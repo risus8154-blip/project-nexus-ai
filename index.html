@@ -85,8 +85,50 @@
 <section class="page" id="page-history"><div class="pagehead"><div><div class="eyebrow">Audit trail</div><h1>Paper Trade History</h1><p>Simulated trades saved in this browser.</p></div><div class="headright"><button class="btn" id="exportTrades">Export CSV</button></div></div><div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net P&amp;L</th><th>Reason</th></tr></thead><tbody id="historyTrades"><tr><td colspan="7" class="empty">No simulated trades yet.</td></tr></tbody></table></div></div></section>
 <section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current V2 capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> dynamic Binance USDT ticker list, selected-pair candles, candle WebSocket, RSS headline aggregation, basic technical indicators, local pattern analogue search and local paper-trading simulator.</div><div class="feedrow"><strong>Not connected yet:</strong> multi-exchange ingestion, order-book archive, derivatives feeds, on-chain intelligence, AI/LLM research, PostgreSQL persistence, Python ML worker, full-market historical dataset and 24/7 hosted autonomous execution.</div><div class="feedrow"><strong>Security:</strong> no real exchange trading keys are requested. No live orders are sent.</div></div></section>
 </div></main></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-client.js"></script>
+<script>
+/* NEXUS AI Supabase REST client — embedded in this page to avoid a missing
+   external supabase-client.js filename/path. This key is a publishable key.
+   Never place Supabase secret/service_role keys in browser code. */
+(()=>{
+'use strict';
+const NEXUS_SUPABASE_URL='https://wqhtyceefghgubfagcym.supabase.co';
+const NEXUS_SUPABASE_KEY='sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT';
+async function nexusSelect(table,params={}){
+  const query=new URLSearchParams(params);
+  const url=NEXUS_SUPABASE_URL+'/rest/v1/'+encodeURIComponent(table)+'?'+query.toString();
+  const response=await fetch(url,{method:'GET',cache:'no-store',headers:{
+    'apikey':NEXUS_SUPABASE_KEY,
+    'Accept':'application/json'
+  }});
+  const body=await response.text();
+  if(!response.ok){
+    let detail=body;
+    try{const parsed=JSON.parse(body);detail=parsed.message||parsed.details||parsed.hint||body;}catch{}
+    throw new Error(table+' HTTP '+response.status+': '+String(detail).slice(0,350));
+  }
+  try{return body?JSON.parse(body):[];}catch{throw new Error(table+': Supabase returned invalid JSON.');}
+}
+window.NEXUS_DB=Object.freeze({
+  checkConnection:async function(){
+    try{
+      const [exchanges,assets]=await Promise.all([
+        nexusSelect('exchanges',{select:'code,name,supports_spot,supports_derivatives,is_enabled',order:'name.asc',limit:'50'}),
+        nexusSelect('assets',{select:'symbol,name,network,coingecko_id,is_stablecoin,is_enabled',order:'symbol.asc',limit:'100'})
+      ]);
+      return{ok:true,exchanges,assets,checkedAt:new Date().toISOString()};
+    }catch(error){return{ok:false,error:error&&error.message?error.message:String(error),checkedAt:new Date().toISOString()};}
+  },
+  getExchanges:()=>nexusSelect('exchanges',{select:'code,name,website_url,supports_spot,supports_derivatives,is_enabled',order:'name.asc'}),
+  getAssets:()=>nexusSelect('assets',{select:'symbol,name,network,coingecko_id,is_stablecoin,is_enabled',order:'symbol.asc'}),
+  getNews:(limit=30)=>nexusSelect('news_articles',{select:'id,source,title,url,summary,published_at,fetched_at,categories,sentiment_label,sentiment_score,credibility_score',order:'published_at.desc.nullslast',limit:String(Math.min(Math.max(Number(limit)||30,1),100))}),
+  getTickers:(limit=100)=>nexusSelect('market_tickers',{select:'market_id,last_price,bid_price,ask_price,base_volume_24h,quote_volume_24h,change_percent_24h,high_24h,low_24h,event_time,ingested_at',order:'quote_volume_24h.desc.nullslast',limit:String(Math.min(Math.max(Number(limit)||100,1),500))}),
+  getCandles:(marketId,timeframe='1h',limit=500)=>{
+    if(!marketId)throw new Error('marketId is required.');
+    return nexusSelect('market_candles',{select:'timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,is_final',market_id:'eq.'+marketId,timeframe:'eq.'+timeframe,order:'open_time.desc',limit:String(Math.min(Math.max(Number(limit)||500,1),1000))}).then(rows=>rows.reverse());
+  }
+});
+})();
+</script>
 <script>
 (()=>{
 'use strict';

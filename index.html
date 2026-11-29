@@ -30,7 +30,7 @@
   <div class="sidebox"><strong>V2 · LIVE DATA + RESEARCH</strong><p>Market breadth, public RSS feeds and on-chart technical research. Advanced AI models and 24/7 workers are not connected yet.</p></div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="crumb">Workspace&nbsp; / &nbsp;<b id="crumb">Overview</b></div><div class="top-actions"><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting to market data…</span></div><span class="pill sim">SIMULATED TRADING ONLY</span><div class="avatar">NX</div></div></header>
+<header class="topbar"><div class="crumb">Workspace&nbsp; / &nbsp;<b id="crumb">Overview</b></div><div class="top-actions"><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting to market data…</span></div><div class="connection"><span class="dot" id="supabaseDot"></span><span id="supabaseText">Checking database…</span></div><span class="pill sim">SIMULATED TRADING ONLY</span><div class="avatar">NX</div></div></header>
 <div class="content">
 <section class="page active" id="page-overview">
   <div class="pagehead"><div><div class="eyebrow">Institutional-style research terminal</div><h1>Global Crypto Market Overview</h1><p>Live Binance spot market snapshot · multi-asset watchlist · news aggregation · virtual trading account</p></div><div class="headright"><span class="tiny" id="updatedAt">Waiting for market data…</span><button class="btn" id="refreshAll">↻ Refresh all</button></div></div>
@@ -85,6 +85,8 @@
 <section class="page" id="page-history"><div class="pagehead"><div><div class="eyebrow">Audit trail</div><h1>Paper Trade History</h1><p>Simulated trades saved in this browser.</p></div><div class="headright"><button class="btn" id="exportTrades">Export CSV</button></div></div><div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net P&amp;L</th><th>Reason</th></tr></thead><tbody id="historyTrades"><tr><td colspan="7" class="empty">No simulated trades yet.</td></tr></tbody></table></div></div></section>
 <section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current V2 capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> dynamic Binance USDT ticker list, selected-pair candles, candle WebSocket, RSS headline aggregation, basic technical indicators, local pattern analogue search and local paper-trading simulator.</div><div class="feedrow"><strong>Not connected yet:</strong> multi-exchange ingestion, order-book archive, derivatives feeds, on-chain intelligence, AI/LLM research, PostgreSQL persistence, Python ML worker, full-market historical dataset and 24/7 hosted autonomous execution.</div><div class="feedrow"><strong>Security:</strong> no real exchange trading keys are requested. No live orders are sent.</div></div></section>
 </div></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-client.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -108,6 +110,16 @@ const fmtPrice=n=>{n=Number(n);if(!Number.isFinite(n))return'—';return n>=1000
 const pct=n=>(Number(n)>=0?'+':'')+Number(n||0).toFixed(2)+'%';
 const shortNum=n=>{n=Number(n||0);return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)};
 function setConnection(state,msg){$('connectionDot').className='dot '+(state==='ok'?'ok':state==='bad'?'bad':'');$('connectionText').textContent=msg;}
+async function initializeSupabaseConnection(){
+  const dot=$('supabaseDot'),label=$('supabaseText');
+  if(!window.NEXUS_DB){dot.className='dot bad';label.textContent='Database client not loaded';return;}
+  dot.className='dot';label.textContent='Checking Supabase…';
+  const result=await window.NEXUS_DB.checkConnection();
+  if(!result.ok){dot.className='dot bad';label.textContent='Database error';logLocal('SUPABASE CONNECTION ERROR',result.error);return;}
+  dot.className='dot ok';
+  label.textContent=`Database connected · ${result.exchanges.length} exchanges · ${result.assets.length} assets`;
+  logLocal('SUPABASE CONNECTED',`Read-only connection verified. ${result.exchanges.length} exchanges and ${result.assets.length} assets loaded from Supabase.`);
+}
 async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
 function loadAccount(){try{const a=JSON.parse(localStorage.getItem('nexus_paper_v2')||'null');if(a&&a.startBalance===START&&Number.isFinite(a.cash))return a;}catch{}return{startBalance:START,cash:START,realized:0,positions:[],trades:[],botEnabled:false,dayKey:new Date().toISOString().slice(0,10),dayStartEquity:START,dailyRealized:0,createdAt:Date.now()};}
 function saveAccount(){localStorage.setItem('nexus_paper_v2',JSON.stringify(account));}
@@ -154,7 +166,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-interval]').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;document.querySelectorAll('[data-interval]').forEach(x=>x.classList.toggle('active',x===b));loadCandles();}));
 $('refreshAll').addEventListener('click',()=>{refreshMarkets();refreshNews(true);});$('refreshMarkets').addEventListener('click',refreshMarkets);$('marketSearch').addEventListener('input',renderMarketTable);$('marketSort').addEventListener('change',renderMarketTable);$('refreshNews').addEventListener('click',()=>refreshNews(true));$('newsSearch').addEventListener('input',renderNews);$('newsFilter').addEventListener('change',renderNews);$('runPattern').addEventListener('click',runPatternSearch);$('startBot').addEventListener('click',startBot);$('startBot2').addEventListener('click',startBot);$('pauseBot').addEventListener('click',pauseBot);$('pauseBot2').addEventListener('click',pauseBot);$('botSwitch').addEventListener('click',()=>botRunning?pauseBot():startBot());$('exportTrades').addEventListener('click',exportCSV);
 window.addEventListener('beforeunload',()=>closeSocket());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(!socket||socket.readyState===WebSocket.CLOSED)&&candles.length)connectSocket();});
-initChart();updateAccountUI();refreshMarkets();refreshNews(true);setInterval(refreshMarkets,60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);
+initChart();updateAccountUI();refreshMarkets();refreshNews(true);initializeSupabaseConnection();setInterval(refreshMarkets,60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);
 })();
 </script>
 </body></html>

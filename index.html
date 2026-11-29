@@ -19,6 +19,7 @@
   <div><div class="navlabel">WORKSPACE</div><nav class="nav" id="nav">
     <button class="active" data-page="overview"><span class="ico">▦</span>Overview</button>
     <button data-page="markets"><span class="ico">◈</span>Live Markets</button>
+    <button data-page="orderflow"><span class="ico">⇅</span>Order Flow</button>
     <button data-page="patterns"><span class="ico">⌁</span>Pattern Explorer</button>
     <button data-page="news"><span class="ico">▤</span>News Intelligence</button>
     <button data-page="research"><span class="ico">◎</span>Technical Research</button>
@@ -54,6 +55,41 @@
   <div class="pagehead"><div><div class="eyebrow">Live exchange data</div><h1>USDT Spot Markets</h1><p id="marketDescription">Top active Binance USDT pairs ranked by 24h quote volume.</p></div><div class="headright"><button class="btn" id="refreshMarkets">↻ Refresh market list</button></div></div>
   <div class="card"><div class="tableSearch"><input class="input" id="marketSearch" placeholder="Search BTC, ETH, SOL…" style="flex:1;min-width:180px"><select class="select" id="marketSort"><option value="volume">Sort: 24h volume</option><option value="change">Sort: Biggest gainers</option><option value="losers">Sort: Biggest losers</option><option value="price">Sort: Price high-low</option></select><span class="tiny" id="marketRows">0 markets</span></div><div class="scrollTable"><table class="table"><thead><tr><th>Pair</th><th>Last Price</th><th>24h Change</th><th>24h High</th><th>24h Low</th><th>Quote Volume</th><th>Trades</th></tr></thead><tbody id="marketsTable"><tr><td colspan="7" class="empty">Waiting for exchange data…</td></tr></tbody></table></div></div>
 </section>
+<section class="page" id="page-orderflow">
+  <div class="pagehead">
+    <div><div class="eyebrow">Trade-by-trade research · Binance Spot</div><h1>Order Flow Intelligence</h1><p>Read-only analysis of trade events stored in Supabase. This page reflects the currently ingested capture mode.</p></div>
+    <div class="headright"><span class="tiny" id="ofUpdatedAt">Not loaded yet</span><button class="btn" id="ofRefresh">↻ Refresh order flow</button></div>
+  </div>
+  <div class="notice"><span>ⓘ</span><div><b>Data quality warning:</b> Current Binance collector uses a latest-window REST sample (up to 10 aggregate trades per selected market per minute), not a continuous WebSocket trade tape. Buy/Sell volume, CVD and imbalance shown here are <b>sampled observations only</b>, can miss intervening trades and must not be treated as full-market totals or standalone trading signals.</div></div>
+  <div class="card" style="margin-bottom:13px">
+    <div class="tableSearch">
+      <label class="tiny" for="ofExchangeFilter">Exchange</label>
+      <select class="select" id="ofExchangeFilter"><option value="all">All exchanges in view</option><option value="binance">Binance</option></select>
+      <label class="tiny" for="ofPairFilter">Pair</label>
+      <select class="select" id="ofPairFilter"><option value="all">All pairs</option></select>
+      <span class="tiny" id="ofStatus" style="margin-left:auto">Waiting for Supabase…</span>
+    </div>
+  </div>
+  <div class="grid stats">
+    <div class="card"><div class="cardhead"><span class="ctitle">Sampled Taker Buy</span><span class="tiny">SHOWN ROWS</span></div><div class="statbody"><div class="statvalue" id="ofBuyValue">—</div><div class="statfoot">Quote notional in sampled trades</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Sampled Taker Sell</span><span class="tiny">SHOWN ROWS</span></div><div class="statbody"><div class="statvalue" id="ofSellValue">—</div><div class="statfoot">Quote notional in sampled trades</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Sampled Net Delta</span><span class="tiny">NOT FULL CVD</span></div><div class="statbody"><div class="statvalue" id="ofDeltaValue">—</div><div class="statfoot">Buy minus sell quote notional</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Stored Trade Events</span><span class="tiny">SHOWN ROWS</span></div><div class="statbody"><div class="statvalue" id="ofTradeCount">—</div><div class="statfoot" id="ofBucketCount">Minute buckets loaded</div></div></div>
+  </div>
+  <div class="card" style="margin-bottom:13px">
+    <div class="cardhead"><span class="ctitle">Capture Quality & Interpretation</span><span class="tag" id="ofQualityTag">NOT VERIFIED</span></div>
+    <div class="botbody">
+      <div class="feedrow"><strong>Capture mode:</strong> <span id="ofCaptureMode">Waiting for records.</span></div>
+      <div class="feedrow"><strong>Interpretation:</strong> Positive sampled delta means more taker-buy notional than taker-sell notional in the stored sample. It does not prove net market-wide buying pressure.</div>
+      <div class="feedrow"><strong>Next upgrade required:</strong> A persistent, reconnecting WebSocket collector with cursor recovery, sequence-gap monitoring and batched writes before this can be treated as continuous order-flow data.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><span class="ctitle">Latest Sampled Order-Flow Buckets</span><span class="tiny" id="ofRowsLabel">0 rows</span></div>
+    <div class="scrollTable"><table class="table"><thead><tr><th>Time (local)</th><th>Exchange</th><th>Market</th><th>Buy Quote</th><th>Sell Quote</th><th>Net Delta</th><th>Imbalance</th><th>Trades</th><th>VWAP</th><th>Capture Quality</th></tr></thead><tbody id="ofTable"><tr><td colspan="10" class="empty">Load Order Flow to view stored trade buckets.</td></tr></tbody></table></div>
+  </div>
+  <div class="footnote">NEXUS AI Order Flow V1 · Source: public Binance aggregate trades · REST sampled capture · not an execution signal.</div>
+</section>
 <section class="page" id="page-patterns">
   <div class="pagehead"><div><div class="eyebrow">Historical analogue research</div><h1>Pattern Explorer</h1><p>Compare the latest five candles with earlier five-candle windows in the currently loaded history.</p></div><div class="headright"><button class="btn" id="runPattern">↻ Recalculate patterns</button></div></div>
   <div class="notice blue"><span>ⓘ</span><div>This is a local similarity experiment using the most recently loaded candle history for one pair and timeframe. It is not a trained AI model, does not search a complete market-history database and does not prove predictive power. Similarity score is not a probability.</div></div>
@@ -83,7 +119,7 @@
   <div class="grid twocol"><div class="card" style="padding:15px"><div class="ctitle">Open Position</div><div id="openPosition" class="feedrow">No open position.</div></div><div class="card" style="padding:15px"><div class="ctitle">Execution model</div><div class="feedrow">Estimated 0.10% fee per side and 0.03% adverse slippage.</div><div class="feedrow">EMA 9/21 cross + RSI confirmation, selected pair only.</div><div class="feedrow">Local browser storage; not a hosted 24/7 worker.</div></div></div>
 </section>
 <section class="page" id="page-history"><div class="pagehead"><div><div class="eyebrow">Audit trail</div><h1>Paper Trade History</h1><p>Simulated trades saved in this browser.</p></div><div class="headright"><button class="btn" id="exportTrades">Export CSV</button></div></div><div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net P&amp;L</th><th>Reason</th></tr></thead><tbody id="historyTrades"><tr><td colspan="7" class="empty">No simulated trades yet.</td></tr></tbody></table></div></div></section>
-<section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current V2 capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> dynamic Binance USDT ticker list, selected-pair candles, candle WebSocket, RSS headline aggregation, basic technical indicators, local pattern analogue search and local paper-trading simulator.</div><div class="feedrow"><strong>Not connected yet:</strong> multi-exchange ingestion, order-book archive, derivatives feeds, on-chain intelligence, AI/LLM research, PostgreSQL persistence, Python ML worker, full-market historical dataset and 24/7 hosted autonomous execution.</div><div class="feedrow"><strong>Security:</strong> no real exchange trading keys are requested. No live orders are sent.</div></div></section>
+<section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current V2 capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> dynamic Binance USDT ticker list, selected-pair candles, candle WebSocket, RSS headline aggregation, basic technical indicators, local pattern analogue search and local paper-trading simulator.</div><div class="feedrow"><strong>Partially connected:</strong> Supabase market database and 12 exchange Spot REST collector setup (as individually deployed and verified by the operator); Binance aggregate-trade collector is REST-sampled for a limited market subset, not a complete trade tape. Continuous multi-exchange WebSocket order flow, full order-book archive, derivatives feeds, on-chain intelligence, AI/LLM research, Python ML worker and 24/7 autonomous execution are not yet complete.</div><div class="feedrow"><strong>Security:</strong> no real exchange trading keys are requested. No live orders are sent.</div></div></section>
 </div></main></div>
 <script>
 /* NEXUS AI Supabase REST client — embedded in this page to avoid a missing
@@ -122,6 +158,7 @@ window.NEXUS_DB=Object.freeze({
   getAssets:()=>nexusSelect('assets',{select:'symbol,name,network,coingecko_id,is_stablecoin,is_enabled',order:'symbol.asc'}),
   getNews:(limit=30)=>nexusSelect('news_articles',{select:'id,source,title,url,summary,published_at,fetched_at,categories,sentiment_label,sentiment_score,credibility_score',order:'published_at.desc.nullslast',limit:String(Math.min(Math.max(Number(limit)||30,1),100))}),
   getTickers:(limit=100)=>nexusSelect('market_tickers',{select:'market_id,last_price,bid_price,ask_price,base_volume_24h,quote_volume_24h,change_percent_24h,high_24h,low_24h,event_time,ingested_at',order:'quote_volume_24h.desc.nullslast',limit:String(Math.min(Math.max(Number(limit)||100,1),500))}),
+  getOrderflow:(limit=200)=>nexusSelect('v_nexus_orderflow_1m',{select:'market_id,exchange_code,exchange_name,market_symbol,base_symbol,quote_symbol,bucket_start,total_base_volume,total_quote_volume,taker_buy_base_volume,taker_sell_base_volume,taker_buy_quote_volume,taker_sell_quote_volume,net_delta_quote,rolling_7d_cvd_quote,trade_imbalance_pct,trade_count,taker_buy_count,taker_sell_count,unknown_side_count,vwap,low_price,high_price,capture_modes,capture_quality,last_trade_time,latest_ingested_at',order:'bucket_start.desc',limit:String(Math.min(Math.max(Number(limit)||200,1),1000))}),
   getCandles:(marketId,timeframe='1h',limit=500)=>{
     if(!marketId)throw new Error('marketId is required.');
     return nexusSelect('market_candles',{select:'timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,is_final',market_id:'eq.'+marketId,timeframe:'eq.'+timeframe,order:'open_time.desc',limit:String(Math.min(Math.max(Number(limit)||500,1),1000))}).then(rows=>rows.reverse());
@@ -146,6 +183,7 @@ const FEEDS=[
 const stableBases=new Set(['USDC','BUSD','FDUSD','TUSD','USDP','DAI','USDE','PYUSD','EUR','AEUR','USTC']);
 const excludedSuffixes=['UP','DOWN','BULL','BEAR'];
 let markets=[],tickerMap={},selected='BTCUSDT',interval='1h',candles=[],socket=null,chart=null,candleSeries=null,chartReady=false,newsItems=[],newsBusy=false,lastNewsFetch=0,botRunning=false;
+let orderflowRows=[],orderflowBusy=false;
 let account=loadAccount();
 const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtPrice=n=>{n=Number(n);if(!Number.isFinite(n))return'—';return n>=1000?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):n>=1?n.toFixed(4):n>=.01?n.toFixed(5):n.toPrecision(5)};
@@ -161,6 +199,60 @@ async function initializeSupabaseConnection(){
   dot.className='dot ok';
   label.textContent=`Database connected · ${result.exchanges.length} exchanges · ${result.assets.length} assets`;
   logLocal('SUPABASE CONNECTED',`Read-only connection verified. ${result.exchanges.length} exchanges and ${result.assets.length} assets loaded from Supabase.`);
+}
+function fmtNotional(n){n=Number(n||0);if(!Number.isFinite(n))return '—';const sign=n<0?'-':'';const a=Math.abs(n);return sign+'$'+a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function renderOrderflow(){
+  const exchange=$('ofExchangeFilter')?.value||'all';
+  const pair=$('ofPairFilter')?.value||'all';
+  const rows=orderflowRows.filter(r=>(exchange==='all'||r.exchange_code===exchange)&&(pair==='all'||r.market_symbol===pair));
+  const body=$('ofTable');
+  body.innerHTML='';
+  $('ofRowsLabel').textContent=rows.length+' rows';
+  if(!rows.length){body.innerHTML='<tr><td colspan="10" class="empty">No order-flow rows found for this filter. Confirm the Binance trade collector has inserted events.</td></tr>';['ofBuyValue','ofSellValue','ofDeltaValue','ofTradeCount'].forEach(id=>$(id).textContent='—');$('ofBucketCount').textContent='No minute buckets';$('ofCaptureMode').textContent='No records available.';$('ofQualityTag').textContent='NO DATA';return;}
+  const buy=rows.reduce((s,r)=>s+Number(r.taker_buy_quote_volume||0),0);
+  const sell=rows.reduce((s,r)=>s+Number(r.taker_sell_quote_volume||0),0);
+  const trades=rows.reduce((s,r)=>s+Number(r.trade_count||0),0);
+  $('ofBuyValue').textContent=fmtNotional(buy);
+  $('ofSellValue').textContent=fmtNotional(sell);
+  $('ofDeltaValue').textContent=fmtNotional(buy-sell);
+  $('ofDeltaValue').className='statvalue '+(buy-sell>=0?'up':'down');
+  $('ofTradeCount').textContent=trades.toLocaleString('en-US');
+  $('ofBucketCount').textContent=rows.length+' sampled market-minute buckets';
+  const modes=[...new Set(rows.flatMap(r=>Array.isArray(r.capture_modes)?r.capture_modes:[]))];
+  const qualities=[...new Set(rows.map(r=>r.capture_quality||'unknown_capture_quality'))];
+  $('ofCaptureMode').textContent=modes.join(', ')||'Not supplied';
+  $('ofQualityTag').textContent=qualities.includes('partial_or_mixed_capture')?'PARTIAL / SAMPLED':qualities.join(', ').toUpperCase();
+  $('ofQualityTag').className='tag';
+  if(qualities.includes('partial_or_mixed_capture'))$('ofQualityTag').style.cssText='border-color:#725a2d;background:#2a2418;color:#f0d28e';
+  else $('ofQualityTag').style.cssText='';
+  rows.slice(0,200).forEach(r=>{
+    const tr=document.createElement('tr');
+    const dt=r.bucket_start?new Date(r.bucket_start).toLocaleString():'—';
+    const delta=Number(r.net_delta_quote||0);
+    const imbalance=r.trade_imbalance_pct===null||r.trade_imbalance_pct===undefined?'—':Number(r.trade_imbalance_pct).toFixed(1)+'%';
+    const vals=[dt,(r.exchange_code||'').toUpperCase(),r.market_symbol||'—',fmtNotional(r.taker_buy_quote_volume),fmtNotional(r.taker_sell_quote_volume),fmtNotional(delta),imbalance,Number(r.trade_count||0).toLocaleString('en-US'),fmtNotional(r.vwap),r.capture_quality||'unknown'];
+    vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===5)td.className=delta>=0?'up':'down';tr.append(td);});
+    body.append(tr);
+  });
+}
+async function loadOrderflow(){
+  if(orderflowBusy)return;
+  orderflowBusy=true;$('ofStatus').textContent='Loading Supabase order-flow view…';
+  try{
+    if(!window.NEXUS_DB?.getOrderflow)throw new Error('Order-flow database reader is unavailable. Check the updated page deployment.');
+    orderflowRows=await window.NEXUS_DB.getOrderflow(500);
+    const pairSelect=$('ofPairFilter'),current=pairSelect.value||'all';
+    const pairs=[...new Set(orderflowRows.map(r=>r.market_symbol).filter(Boolean))].sort();
+    pairSelect.innerHTML='<option value="all">All pairs</option>';
+    pairs.forEach(p=>{const opt=document.createElement('option');opt.value=p;opt.textContent=p;pairSelect.append(opt);});
+    pairSelect.value=pairs.includes(current)?current:'all';
+    renderOrderflow();
+    const latest=orderflowRows[0]?.latest_ingested_at;
+    $('ofUpdatedAt').textContent=latest?'Latest ingest '+new Date(latest).toLocaleTimeString():'No stored trades';
+    $('ofStatus').textContent=orderflowRows.length+' rows loaded · read-only';
+    if(orderflowRows.some(r=>r.capture_quality==='partial_or_mixed_capture'))logLocal('ORDER FLOW DATA QUALITY','Order-flow view contains REST-sampled records; not a complete trade tape.');
+  }catch(error){$('ofStatus').textContent='Database query failed';$('ofTable').innerHTML='';const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.className='empty';td.textContent=error.message;tr.append(td);$('ofTable').append(tr);logLocal('ORDER FLOW ERROR',error.message);}
+  finally{orderflowBusy=false;}
 }
 async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
 function loadAccount(){try{const a=JSON.parse(localStorage.getItem('nexus_paper_v2')||'null');if(a&&a.startBalance===START&&Number.isFinite(a.cash))return a;}catch{}return{startBalance:START,cash:START,realized:0,positions:[],trades:[],botEnabled:false,dayKey:new Date().toISOString().slice(0,10),dayStartEquity:START,dailyRealized:0,createdAt:Date.now()};}
@@ -203,12 +295,12 @@ function pauseBot(){botRunning=false;account.botEnabled=false;saveAccount();upda
 function evaluateBot(){if(!botRunning||candles.length<35)return;const close=candles.map(c=>c.close),fast=ema(close,9),slow=ema(close,21),prevFast=ema(close.slice(0,-1),9),prevSlow=ema(close.slice(0,-1),21),r=rsi(close),a=atr(candles);if([fast,slow,prevFast,prevSlow,r,a].some(x=>x===null))return;const c=candles.at(-1),day=new Date().toISOString().slice(0,10);if(account.dayKey!==day){account.dayKey=day;account.dayStartEquity=equity();account.dailyRealized=0;}if(account.dailyRealized<=-Math.max(START*DAILY_LIMIT,account.dayStartEquity*DAILY_LIMIT)){pauseBot();logLocal('RISK STOP','Daily realized loss limit reached. Bot paused automatically.');return;}let pos=account.positions.find(p=>p.symbol===selected);if(pos){let exit=null,reason='';if(c.low<=pos.stop){exit=pos.stop;reason='Stop loss';}else if(c.high>=pos.target){exit=pos.target;reason='Take profit';}else if(prevFast>=prevSlow&&fast<slow){exit=c.close;reason='EMA bearish crossover';}if(exit!==null)closePosition(pos,exit,reason);return;}if(account.positions.length>=1)return;const bull=prevFast<=prevSlow&&fast>slow&&r>=50&&r<72;if(!bull)return;const eq=equity(),risk=eq*RISK,stopDistance=Math.max(a*1.5,c.close*.003),qty=risk/stopDistance,notional=qty*c.close;if(notional>eq*.25||account.cash<notional*(1+FEE))return;const fill=c.close*(1+SLIPPAGE),fee=fill*qty*FEE;account.cash-=notional+fee;account.positions.push({symbol:selected,side:'LONG',entry:fill,qty,stop:fill-stopDistance,target:fill+stopDistance*2,fee,openedAt:Date.now(),risk});saveAccount();updateAccountUI();logLocal('SIMULATED BUY',baseOf(selected)+' opened near '+money(fill)+' · EMA 9/21 bullish cross · RSI '+r.toFixed(1));}
 function closePosition(pos,raw,reason){const fill=raw*(1-SLIPPAGE),gross=(fill-pos.entry)*pos.qty,exitFee=fill*pos.qty*FEE,net=gross-pos.fee-exitFee;account.cash+=fill*pos.qty-exitFee;account.realized+=net;account.dailyRealized+=net;account.positions=account.positions.filter(p=>p!==pos);account.trades.push({time:Date.now(),symbol:pos.symbol,side:pos.side,entry:pos.entry,exit:fill,qty:pos.qty,pnl:net,reason});saveAccount();updateAccountUI();logLocal('SIMULATED SELL',baseOf(pos.symbol)+' closed · '+reason+' · Net '+money(net));}
 function exportCSV(){const rows=[['time','symbol','side','entry','exit','quantity','net_pnl','reason'],...account.trades.map(t=>[new Date(t.time).toISOString(),t.symbol,t.side,t.entry,t.exit,t.qty,t.pnl,t.reason])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=url;a.download='nexus-paper-trades.csv';a.click();URL.revokeObjectURL(url);}
-function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page)?.classList.add('active');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const b=document.querySelector('#nav button.active');$('crumb').textContent=b?b.textContent.trim():page;if(page==='news')refreshNews();if(page==='patterns')runPatternSearch();if(page==='research')updateResearch();if(page==='trading')updateAccountUI();}
+function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page)?.classList.add('active');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const b=document.querySelector('#nav button.active');$('crumb').textContent=b?b.textContent.trim():page;if(page==='news')refreshNews();if(page==='orderflow')loadOrderflow();if(page==='patterns')runPatternSearch();if(page==='research')updateResearch();if(page==='trading')updateAccountUI();}
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
 document.querySelectorAll('[data-interval]').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;document.querySelectorAll('[data-interval]').forEach(x=>x.classList.toggle('active',x===b));loadCandles();}));
-$('refreshAll').addEventListener('click',()=>{refreshMarkets();refreshNews(true);});$('refreshMarkets').addEventListener('click',refreshMarkets);$('marketSearch').addEventListener('input',renderMarketTable);$('marketSort').addEventListener('change',renderMarketTable);$('refreshNews').addEventListener('click',()=>refreshNews(true));$('newsSearch').addEventListener('input',renderNews);$('newsFilter').addEventListener('change',renderNews);$('runPattern').addEventListener('click',runPatternSearch);$('startBot').addEventListener('click',startBot);$('startBot2').addEventListener('click',startBot);$('pauseBot').addEventListener('click',pauseBot);$('pauseBot2').addEventListener('click',pauseBot);$('botSwitch').addEventListener('click',()=>botRunning?pauseBot():startBot());$('exportTrades').addEventListener('click',exportCSV);
+$('refreshAll').addEventListener('click',()=>{refreshMarkets();refreshNews(true);});$('ofRefresh').addEventListener('click',loadOrderflow);$('ofExchangeFilter').addEventListener('change',renderOrderflow);$('ofPairFilter').addEventListener('change',renderOrderflow);$('refreshMarkets').addEventListener('click',refreshMarkets);$('marketSearch').addEventListener('input',renderMarketTable);$('marketSort').addEventListener('change',renderMarketTable);$('refreshNews').addEventListener('click',()=>refreshNews(true));$('newsSearch').addEventListener('input',renderNews);$('newsFilter').addEventListener('change',renderNews);$('runPattern').addEventListener('click',runPatternSearch);$('startBot').addEventListener('click',startBot);$('startBot2').addEventListener('click',startBot);$('pauseBot').addEventListener('click',pauseBot);$('pauseBot2').addEventListener('click',pauseBot);$('botSwitch').addEventListener('click',()=>botRunning?pauseBot():startBot());$('exportTrades').addEventListener('click',exportCSV);
 window.addEventListener('beforeunload',()=>closeSocket());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(!socket||socket.readyState===WebSocket.CLOSED)&&candles.length)connectSocket();});
-initChart();updateAccountUI();refreshMarkets();refreshNews(true);initializeSupabaseConnection();setInterval(refreshMarkets,60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);
+initChart();updateAccountUI();refreshMarkets();refreshNews(true);initializeSupabaseConnection();setInterval(refreshMarkets,60000);setInterval(()=>{if($('page-orderflow').classList.contains('active'))loadOrderflow();},60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);
 })();
 </script>
 </body></html>

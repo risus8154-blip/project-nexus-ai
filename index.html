@@ -51,6 +51,32 @@
   <div class="card" style="margin-top:13px"><div class="cardhead"><span class="ctitle">System & Research Activity</span><span class="tag">LOCAL EVENT LOG</span></div><div class="newslist" id="activityFeed"><div class="newsitem"><div class="newstag">SYSTEM</div><p>NEXUS AI V2 initialized. Waiting for market and news feeds.</p><small>Just now</small></div></div></div>
   <div class="footnote">NEXUS AI V2 · Binance public data · RSS feeds belong to their publishers · headlines are not investment recommendations.</div>
 </section>
+<section class="page" id="page-account">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Personal workspace</div>
+      <h1>My Account</h1>
+      <p>Manage your NEXUS AI account and wallet connections.</p>
+    </div>
+  </div>
+
+  <div class="grid twocol">
+    <div class="card" style="padding:18px">
+      <div class="ctitle">Account Information</div>
+      <div class="feedrow">Email: <strong id="accountEmail">Loading...</strong></div>
+      <div class="feedrow">Account status: <span class="statepill ok">Logged in</span></div>
+      <div class="feedrow">Platform: NEXUS AI</div>
+    </div>
+
+    <div class="card" style="padding:18px">
+      <div class="ctitle">Wallet Connections</div>
+      <div class="feedrow">Wallet status: <span class="statepill warn">Not connected</span></div>
+      <p class="tiny">Connect your wallet in a future setup step.</p>
+      <button class="btn primary" disabled>Connect Wallet — Coming Soon</button>
+    </div>
+  </div>
+</section>
+
 <section class="page" id="page-markets">
   <div class="pagehead"><div><div class="eyebrow">Live exchange data</div><h1>USDT Spot Markets</h1><p id="marketDescription">Top active Binance USDT pairs ranked by 24h quote volume.</p></div><div class="headright"><button class="btn" id="refreshMarkets">↻ Refresh market list</button></div></div>
   <div class="card"><div class="tableSearch"><input class="input" id="marketSearch" placeholder="Search BTC, ETH, SOL…" style="flex:1;min-width:180px"><select class="select" id="marketSort"><option value="volume">Sort: 24h volume</option><option value="change">Sort: Biggest gainers</option><option value="losers">Sort: Biggest losers</option><option value="price">Sort: Price high-low</option></select><span class="tiny" id="marketRows">0 markets</span></div><div class="scrollTable"><table class="table"><thead><tr><th>Pair</th><th>Last Price</th><th>24h Change</th><th>24h High</th><th>24h Low</th><th>Quote Volume</th><th>Trades</th></tr></thead><tbody id="marketsTable"><tr><td colspan="7" class="empty">Waiting for exchange data…</td></tr></tbody></table></div></div>

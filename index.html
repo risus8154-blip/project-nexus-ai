@@ -476,15 +476,27 @@ if (savedSession) {
     }catch(e){
       message.textContent="Error: "+e.message;
     }finally{this.disabled=false;}
-  }; function showNexusAccount(){
+  }; async function showNexusAccount(){
   const old=document.getElementById("nexus-account");
   if(old) old.remove();
 
   const saved=localStorage.getItem("nexus_auth_session");
   if(!saved) return;
 
-  const session=JSON.parse(saved);const accountEmail=document.getElementById("accountEmail");
-if(accountEmail) accountEmail.textContent=session.user?.email||"NEXUS User";
+  const session=JSON.parse(saved);
+
+const accountEmail=document.getElementById("accountEmail");
+
+if(accountEmail){
+  accountEmail.textContent=session.user?.email||"NEXUS User";
+
+  try{
+    const profile=await NEXUS_DB.getMyProfile();
+    accountEmail.textContent=profile?.email||"NEXUS User";
+  }catch(error){
+    console.error("Profile loading error:",error);
+  }
+}
   const account=document.createElement("div");
   account.id="nexus-account";
   account.style="position:fixed;top:12px;right:15px;z-index:99998;background:#111a2b;color:white;padding:12px 16px;border:1px solid #263650;border-radius:10px;font:13px Arial";

@@ -496,7 +496,15 @@ if(accountEmail){
   try{
     const profile=await NEXUS_DB.getMyProfile();
     accountEmail.textContent=profile?.email||"NEXUS User";
-  }catch(error){
+const accountName=document.getElementById("accountName");
+const accountUserId=document.getElementById("accountUserId");
+const accountCreated=document.getElementById("accountCreated");
+
+if(accountName) accountName.textContent=profile?.display_name||"NEXUS User";
+if(accountUserId) accountUserId.textContent=profile?.id||"—";
+if(accountCreated) accountCreated.textContent=profile?.created_at
+  ? new Date(profile.created_at).toLocaleDateString()
+  : "—";  }catch(error){
     console.error("Profile loading error:",error);
   }
 }

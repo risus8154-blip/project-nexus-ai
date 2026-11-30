@@ -165,6 +165,75 @@ window.NEXUS_DB=Object.freeze({
   }
 });
 })();
+/* =====================================
+   NEXUS AI - EMAIL OTP AUTHENTICATION
+   ===================================== */
+
+window.NEXUS_AUTH = {
+  supabaseUrl: "https://wqhtyceefghgubfagcym.supabase.co",
+  publishableKey: "sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT",
+
+  async sendOTP(email) {
+    const response = await fetch(
+      this.supabaseUrl + "/auth/v1/otp",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": this.publishableKey
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          create_user: true
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    return true;
+  },
+
+  async verifyOTP(email, token) {
+    const response = await fetch(
+      this.supabaseUrl + "/auth/v1/verify",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": this.publishableKey
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          token: token.trim(),
+          type: "email"
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.msg || result.message || "OTP verification failed"
+      );
+    }
+
+    localStorage.setItem(
+      "nexus_auth_session",
+      JSON.stringify(result)
+    );
+
+    return result;
+  },
+
+  logout() {
+    localStorage.removeItem("nexus_auth_session");
+  }
+};
+
 </script>
 <script>
 (()=>{

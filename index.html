@@ -188,6 +188,33 @@ window.NEXUS_DB=Object.freeze({
   getCandles:(marketId,timeframe='1h',limit=500)=>{
     if(!marketId)throw new Error('marketId is required.');
     return nexusSelect('market_candles',{select:'timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,is_final',market_id:'eq.'+marketId,timeframe:'eq.'+timeframe,order:'open_time.desc',limit:String(Math.min(Math.max(Number(limit)||500,1),1000))}).then(rows=>rows.reverse());
+  },
+  getMyProfile: async function(){
+    const saved = localStorage.getItem("nexus_auth_session");
+    if(!saved) throw new Error("Please login first.");
+
+    const session = JSON.parse(saved);
+    if(!session.access_token || !session.user?.id){
+      throw new Error("Invalid login session.");
+    }
+
+    const response = await fetch(
+      NEXUS_SUPABASE_URL + "/rest/v1/profiles?id=eq." +
+      encodeURIComponent(session.user.id) +
+      "&select=id,email,display_name,wallet_address,created_at",
+      {
+        headers:{
+          "apikey":NEXUS_SUPABASE_KEY,
+          "Authorization":"Bearer " + session.access_token,
+          "Accept":"application/json"
+        }
+      }
+    );
+
+    if(!response.ok) throw new Error("Profile HTTP " + response.status);
+
+    const rows = await response.json();
+    return rows[0] || null;
   }
 });
 })();

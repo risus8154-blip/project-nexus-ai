@@ -216,22 +216,52 @@ document.addEventListener("DOMContentLoaded", function() {
 'use strict';
 const NEXUS_SUPABASE_URL='https://wqhtyceefghgubfagcym.supabase.co';
 const NEXUS_SUPABASE_KEY='sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT';
+
 async function nexusSelect(table,params={}){
   const query=new URLSearchParams(params);
   const url=NEXUS_SUPABASE_URL+'/rest/v1/'+encodeURIComponent(table)+'?'+query.toString();
-  const response=await fetch(url,{method:'GET',cache:'no-store',headers:{
+
+  const saved=localStorage.getItem('nexus_auth_session');
+  let accessToken='';
+
+  try{
+    const session=saved?JSON.parse(saved):null;
+    accessToken=session?.access_token||'';
+  }catch{}
+
+  const headers={
     'apikey':NEXUS_SUPABASE_KEY,
     'Accept':'application/json'
-  }});
+  };
+
+  if(accessToken){
+    headers['Authorization']='Bearer '+accessToken;
+  }
+
+  const response=await fetch(url,{
+    method:'GET',
+    cache:'no-store',
+    headers
+  });
+
   const body=await response.text();
+
   if(!response.ok){
     let detail=body;
-    try{const parsed=JSON.parse(body);detail=parsed.message||parsed.details||parsed.hint||body;}catch{}
+    try{
+      const parsed=JSON.parse(body);
+      detail=parsed.message||parsed.details||parsed.hint||body;
+    }catch{}
     throw new Error(table+' HTTP '+response.status+': '+String(detail).slice(0,350));
   }
-  try{return body?JSON.parse(body):[];}catch{throw new Error(table+': Supabase returned invalid JSON.');}
+
+  try{
+    return body?JSON.parse(body):[];
+  }catch{
+    throw new Error(table+': Supabase returned invalid JSON.');
+  }
 }
-window.NEXUS_DB=Object.freeze({
+
   checkConnection:async function(){
     try{
       const [exchanges,assets]=await Promise.all([

@@ -401,7 +401,7 @@ if (savedSession) {
   try {
     const session = JSON.parse(savedSession);
     if (session.access_token && session.refresh_token) {
-      overlay.style.display = "none";
+      overlay.style.display = "none";showNexusAccount();
     }
   } catch (e) {
     localStorage.removeItem("nexus_auth_session");
@@ -423,7 +423,29 @@ if (savedSession) {
     }catch(e){
       message.textContent="Error: "+e.message;
     }finally{this.disabled=false;}
+  }; function showNexusAccount(){
+  const old=document.getElementById("nexus-account");
+  if(old) old.remove();
+
+  const saved=localStorage.getItem("nexus_auth_session");
+  if(!saved) return;
+
+  const session=JSON.parse(saved);
+  const account=document.createElement("div");
+  account.id="nexus-account";
+  account.style="position:fixed;top:12px;right:15px;z-index:99998;background:#111a2b;color:white;padding:12px 16px;border:1px solid #263650;border-radius:10px;font:13px Arial";
+
+  account.innerHTML="<div style='margin-bottom:8px'>Logged in: "+(session.user?.email||"NEXUS User")+"</div><button id='nexus-logout' style='background:#b83245;color:white;border:0;padding:7px 12px;border-radius:6px;cursor:pointer'>Logout</button>";
+
+  document.body.appendChild(account);
+
+  document.getElementById("nexus-logout").onclick=function(){
+    NEXUS_AUTH.logout();
+    account.remove();
+    overlay.style.display="flex";
+    message.textContent="You have been logged out.";
   };
+}
 
   document.getElementById("nexus-verify").onclick=async function(){
     if(!code.value.trim()){message.textContent="Enter OTP.";return;}
@@ -431,7 +453,7 @@ if (savedSession) {
     message.textContent="Verifying...";
     try{
       await NEXUS_AUTH.verifyOTP(email.value,code.value);
-      message.textContent="Login successful!";
+      message.textContent="Login successful!"; showNexusAccount();
       overlay.style.display="none";
     }catch(e){
       message.textContent="Verification failed: "+e.message;

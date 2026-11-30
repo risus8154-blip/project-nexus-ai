@@ -90,11 +90,20 @@
 </div>
 
     <div class="card" style="padding:18px">
-      <div class="ctitle">Wallet Connections</div>
-      <div class="feedrow">Wallet status: <span class="statepill warn">Not connected</span></div>
-      <p class="tiny">Connect your wallet in a future setup step.</p>
-      <button class="btn primary" disabled>Connect Wallet — Coming Soon</button>
-    </div>
+  <div class="ctitle">Wallet Connections</div>
+  <div class="feedrow">
+    Wallet status:
+    <span class="statepill warn" id="walletStatus">Not connected</span>
+  </div>
+  <div class="feedrow">
+    Wallet address:
+    <strong id="walletAddress">Not connected</strong>
+  </div>
+  <p class="tiny">Connect Trust Wallet, MetaMask or another supported wallet.</p>
+  <button class="btn primary" id="walletConnectBtn">
+    Connect Wallet
+  </button>
+</div>
   </div>
 </section>
 

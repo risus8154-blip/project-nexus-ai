@@ -372,4 +372,61 @@ window.addEventListener('beforeunload',()=>closeSocket());document.addEventListe
 initChart();updateAccountUI();refreshMarkets();refreshNews(true);initializeSupabaseConnection();setInterval(refreshMarkets,60000);setInterval(()=>{if($('page-orderflow').classList.contains('active'))loadOrderflow();},60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);
 })();
 </script>
+<!-- NEXUS AI LOGIN / OTP -->
+<div id="nexus-login" style="position:fixed;inset:0;z-index:99999;background:#080d18;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif;color:white">
+  <div style="width:100%;max-width:390px;background:#111a2b;border:1px solid #263650;border-radius:18px;padding:28px;box-sizing:border-box">
+    <h2 style="text-align:center;color:#55d6ff;margin-top:0">NEXUS AI</h2>
+    <p style="text-align:center;color:#aab8cc">Secure Email Verification</p>
+
+    <label>Email Address</label>
+    <input id="nexus-email" type="email" placeholder="Enter your email" style="width:100%;padding:13px;margin:9px 0 15px;box-sizing:border-box;border-radius:8px;border:1px solid #34445e;background:#080f1d;color:white">
+
+    <button id="nexus-send" style="width:100%;padding:13px;background:#087fa8;color:white;border:0;border-radius:8px;cursor:pointer">Send OTP</button>
+
+    <div id="nexus-otp-area" style="display:none;margin-top:18px">
+      <label>Verification Code</label>
+      <input id="nexus-code" inputmode="numeric" placeholder="Enter OTP" style="width:100%;padding:13px;margin:9px 0 15px;box-sizing:border-box;border-radius:8px;border:1px solid #34445e;background:#080f1d;color:white">
+      <button id="nexus-verify" style="width:100%;padding:13px;background:#16865b;color:white;border:0;border-radius:8px;cursor:pointer">Verify & Login</button>
+    </div>
+
+    <p id="nexus-message" style="font-size:13px;text-align:center;margin-bottom:0"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const overlay=document.getElementById("nexus-login");
+  const email=document.getElementById("nexus-email");
+  const code=document.getElementById("nexus-code");
+  const message=document.getElementById("nexus-message");
+  const otpArea=document.getElementById("nexus-otp-area");
+
+  document.getElementById("nexus-send").onclick=async function(){
+    if(!email.value.trim()){message.textContent="Enter your email first.";return;}
+    this.disabled=true;
+    message.textContent="Sending OTP...";
+    try{
+      await NEXUS_AUTH.sendOTP(email.value);
+      otpArea.style.display="block";
+      message.textContent="OTP sent. Check your email.";
+    }catch(e){
+      message.textContent="Error: "+e.message;
+    }finally{this.disabled=false;}
+  };
+
+  document.getElementById("nexus-verify").onclick=async function(){
+    if(!code.value.trim()){message.textContent="Enter OTP.";return;}
+    this.disabled=true;
+    message.textContent="Verifying...";
+    try{
+      await NEXUS_AUTH.verifyOTP(email.value,code.value);
+      message.textContent="Login successful!";
+      overlay.style.display="none";
+    }catch(e){
+      message.textContent="Verification failed: "+e.message;
+    }finally{this.disabled=false;}
+  };
+})();
+</script>
+
 </body></html>

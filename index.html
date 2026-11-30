@@ -395,7 +395,18 @@ initChart();updateAccountUI();refreshMarkets();refreshNews(true);initializeSupab
 
 <script>
 (function(){
-  const overlay=document.getElementById("nexus-login");
+  const overlay=document.getElementById("nexus-login");const savedSession = localStorage.getItem("nexus_auth_session");
+
+if (savedSession) {
+  try {
+    const session = JSON.parse(savedSession);
+    if (session.access_token && session.refresh_token) {
+      overlay.style.display = "none";
+    }
+  } catch (e) {
+    localStorage.removeItem("nexus_auth_session");
+  }
+}
   const email=document.getElementById("nexus-email");
   const code=document.getElementById("nexus-code");
   const message=document.getElementById("nexus-message");

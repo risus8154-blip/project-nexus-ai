@@ -261,7 +261,7 @@ async function nexusSelect(table,params={}){
     throw new Error(table+': Supabase returned invalid JSON.');
   }
 }
-
+window.NEXUS_DB=Object.freeze({
   checkConnection:async function(){
     try{
       const [exchanges,assets]=await Promise.all([

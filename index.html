@@ -27,15 +27,38 @@
       url: window.location.origin,
       icons: []
     }
-  }); document.addEventListener("DOMContentLoaded", function() {
+  });
+document.addEventListener("DOMContentLoaded", function() {
   const walletButton = document.getElementById("walletConnectBtn");
+  const walletStatus = document.getElementById("walletStatus");
+  const walletAddress = document.getElementById("walletAddress");
+
+  function updateWalletDisplay(account) {
+    const connected = Boolean(account?.isConnected && account?.address);
+
+    if (walletStatus) {
+      walletStatus.textContent = connected ? "Connected" : "Not connected";
+      walletStatus.className = connected ? "statepill ok" : "statepill warn";
+    }
+
+    if (walletAddress) {
+      walletAddress.textContent = connected ? account.address : "Not connected";
+    }
+
+    if (walletButton) {
+      walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
+    }
+  }
+
+  window.NEXUS_WALLET.subscribeAccount(updateWalletDisplay);
 
   if (walletButton) {
     walletButton.addEventListener("click", function() {
       window.NEXUS_WALLET.open({ view: "Connect" });
     });
   }
-}); 
+});
+
   </script>
 </head>
 <body>

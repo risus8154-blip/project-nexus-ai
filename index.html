@@ -10,7 +10,25 @@
 @media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr)}.mainGrid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.markettiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sectiongrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:10;padding:9px 10px;border:0;border-bottom:1px solid var(--line);gap:8px}.brand{padding:0 4px}.navlabel,.sidebox{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:10px}.nav .ico{display:none}.topbar{height:50px;padding:0 12px}.content{padding:14px 11px 30px}.pagehead{display:block}.headright{margin-top:10px}.stats{gap:8px}.statvalue{font-size:18px}.markettiles{gap:8px}.tile{padding:10px}.tileprice{font-size:13px}.charthead{align-items:flex-start;flex-direction:column}.chartarea{height:300px}.lowergrid,.twocol,.sectiongrid{grid-template-columns:1fr}.connection{display:none}}
 @media(max-width:390px){.markettiles{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
-</style>
+</style><script type="module">
+  import { createAppKit } from "https://esm.sh/@reown/appkit@1.8.17";
+  import { EthersAdapter } from "https://esm.sh/@reown/appkit-adapter-ethers@1.8.17";
+  import { mainnet, polygon, arbitrum } from "https://esm.sh/@reown/appkit/networks";
+
+  const projectId = "9d0caa217eeba0b8046cc1a8a7428f70";
+
+  window.NEXUS_WALLET = createAppKit({
+    adapters: [new EthersAdapter()],
+    networks: [mainnet, polygon, arbitrum],
+    projectId,
+    metadata: {
+      name: "NEXUS AI",
+      description: "NEXUS AI Market Intelligence",
+      url: window.location.origin,
+      icons: []
+    }
+  });
+</script>
 </head>
 <body>
 <div class="app">

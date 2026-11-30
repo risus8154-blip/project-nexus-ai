@@ -27,7 +27,13 @@
       url: window.location.origin,
       icons: []
     }
-  });
+  });  const walletButton = document.getElementById("walletConnectBtn");
+
+  if (walletButton) {
+    walletButton.addEventListener("click", function() {
+      window.NEXUS_WALLET.open();
+    });
+  }
 </script>
 </head>
 <body>

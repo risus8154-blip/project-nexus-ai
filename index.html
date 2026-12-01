@@ -1,808 +1,729 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18">
-<meta name="description" content="NEXUS AI — crypto market intelligence, news aggregation and paper trading research terminal.">
-<title>NEXUS AI — Market Intelligence</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-<style>
-:root{--bg:#080d18;--panel:#0e1727;--panel2:#121f32;--line:#203049;--text:#e9eff9;--muted:#8fa0b8;--green:#29d3a0;--red:#ff7182;--blue:#75adff;--gold:#e9bd68;--purple:#a78bfa;--radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:14px}button,input,select{font:inherit}button{cursor:pointer}a{color:var(--blue);text-decoration:none}.app{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:100vh}.sidebar{background:#0a111e;border-right:1px solid var(--line);padding:20px 13px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:2px 9px}.brandmark{height:36px;width:36px;border-radius:11px;background:linear-gradient(145deg,#59a4ff,#805ce8);display:grid;place-items:center;font-weight:900;font-size:18px;box-shadow:0 8px 25px #397ce744}.brandname{font-size:16px;font-weight:850;letter-spacing:1.5px}.brandname span{color:#82b6ff}.subbrand{font-size:9px;color:var(--muted);letter-spacing:1.8px;margin-top:3px}.navlabel{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#647792;padding:0 12px;margin-bottom:7px}.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;color:#9eafc6;text-align:left;padding:10px 12px;border-radius:9px;display:flex;align-items:center;gap:11px;font-size:12px}.nav button:hover,.nav button.active{background:#172740;color:white}.nav button.active{box-shadow:inset 2px 0 #74adff}.nav .ico{width:16px;color:#89acd8;text-align:center;font-size:15px}.sidebox{margin-top:auto;padding:12px;border:1px solid var(--line);background:#0e1a2b;border-radius:12px}.sidebox strong{font-size:10px;letter-spacing:.7px}.sidebox p{margin:7px 0 0;color:var(--muted);font-size:10px;line-height:1.5}.main{min-width:0}.topbar{height:64px;position:sticky;top:0;z-index:5;background:#0a111d;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px}.crumb{font-size:12px;color:var(--muted)}.crumb b{color:#f4f7fc}.top-actions{display:flex;align-items:center;gap:13px}.connection{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}.dot{height:7px;width:7px;background:var(--gold);border-radius:50%;box-shadow:0 0 10px currentColor}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.pill,.tag{display:inline-flex;align-items:center;border:1px solid #314966;background:#14253c;color:#b9d6ff;border-radius:50px;padding:5px 9px;font-size:9px;letter-spacing:.5px}.pill.sim{border-color:#315b50;background:#10271f;color:#8ae1bd}.avatar{height:29px;width:29px;display:grid;place-items:center;border-radius:50%;background:#263958;color:#d7e7ff;font-weight:800;font-size:10px}.content{max-width:1700px;margin:auto;padding:23px 25px 42px}.page{display:none}.page.active{display:block}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.eyebrow{font-size:9px;color:#83b5f2;letter-spacing:1.7px;text-transform:uppercase;font-weight:850}.pagehead h1{font-size:23px;letter-spacing:-.5px;margin:6px 0}.pagehead p{font-size:11px;color:var(--muted);margin:0;line-height:1.5}.headright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.btn{background:#14233a;border:1px solid #30445f;color:#deebff;padding:8px 11px;border-radius:8px;font-size:10px;font-weight:700}.btn:hover{background:#203553}.btn.primary{background:#397bdc;border-color:#397bdc;color:white}.btn.danger{background:#291a22;border-color:#77404b;color:#ffb8c0}.btn:disabled{opacity:.5;cursor:not-allowed}.input,.select{background:#0c1727;border:1px solid #2b3d57;border-radius:8px;padding:9px 10px;color:var(--text);font-size:11px;min-width:0;outline:none}.input:focus,.select:focus{border-color:#659ce7}.notice{display:flex;gap:10px;padding:11px 13px;background:#211d14;border:1px solid #574725;border-radius:10px;color:#e8d19b;font-size:10px;line-height:1.55;margin-bottom:15px}.notice b{color:#ffe4a6}.notice.blue{background:#101d31;border-color:#263f60;color:#bdd2ef}.grid{display:grid;gap:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:13px}.card{background:linear-gradient(155deg,#111d2f,#0d1624);border:1px solid var(--line);border-radius:var(--radius);min-width:0}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 15px 0}.ctitle{font-weight:750;font-size:11px;color:#dce8f8}.muted{color:var(--muted)}.tiny{font-size:9px;color:var(--muted)}.statbody{padding:9px 15px 14px}.statvalue{font:750 22px var(--mono);letter-spacing:-.8px}.statfoot{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:9px;color:var(--muted)}.up{color:var(--green)!important}.down{color:var(--red)!important}.gold{color:var(--gold)!important}.markettiles{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:13px}.tile{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(150deg,#111e30,#0d1624);cursor:pointer}.tile:hover,.tile.selected{border-color:#4e82c2;background:#13243b}.tiletop{display:flex;justify-content:space-between;align-items:center}.tileidentity{display:flex;align-items:center;gap:8px}.coinicon{height:27px;width:27px;border-radius:50%;display:grid;place-items:center;background:#263a58;color:#e5f1ff;font-weight:850;font-size:10px}.coinsymbol{font-size:11px;font-weight:800}.coinname{font-size:9px;color:var(--muted);margin-top:2px}.tileprice{font:750 16px var(--mono);margin-top:11px}.tilechange{font-size:9px;margin-top:4px}.mainGrid{grid-template-columns:minmax(0,1.75fr) minmax(260px,.75fr);align-items:stretch}.chartcard{min-height:430px}.charthead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line)}.chartidentity{display:flex;align-items:center;gap:9px}.chartidentity h2{font-size:12px;margin:0}.chartprice{font:750 14px var(--mono);margin-top:4px}.chartcontrols{display:flex;gap:4px;flex-wrap:wrap}.chartcontrols button{background:transparent;border:1px solid transparent;color:#91a4bf;border-radius:6px;font-size:9px;padding:6px 7px}.chartcontrols button.active{background:#1a2e49;border-color:#36577f;color:#e5f1ff}.chartarea{height:345px;position:relative;padding:6px}.chartplaceholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:11px;pointer-events:none}.chartfoot{display:flex;justify-content:space-between;gap:10px;padding:0 15px 12px;font-size:9px;color:var(--muted)}.botbody{padding:13px 15px}.balancebox{background:#14243b;border:1px solid #2a4262;border-radius:10px;padding:11px}.balancebox small{display:block;color:#a2b7d3;font-size:9px}.balancebox strong{font:750 23px var(--mono);display:block;margin:5px 0}.switchrow{display:flex;align-items:center;justify-content:space-between;margin:13px 0 7px}.switch{height:22px;width:41px;border:0;border-radius:20px;background:#35455c;padding:3px}.switch:after{content:"";display:block;height:16px;width:16px;border-radius:50%;background:#dce7f5;transition:.15s}.switch.on{background:#138c6e}.switch.on:after{transform:translateX(19px);background:white}.riskbox{background:#0b1422;border:1px solid #20324b;border-radius:9px;padding:9px;margin-top:10px}.kv{display:flex;justify-content:space-between;gap:9px;padding:6px 0;border-bottom:1px solid #1c2b40;font-size:10px}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.botbuttons{display:flex;gap:7px;margin-top:11px}.botbuttons button{flex:1}.lowergrid{grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);margin-top:13px}.tablewrap{overflow:auto;padding:0 13px 12px}.table{border-collapse:collapse;width:100%;white-space:nowrap}.table th{text-align:left;color:#7e92ae;font-size:8px;letter-spacing:.85px;text-transform:uppercase;padding:11px 8px;border-bottom:1px solid var(--line)}.table td{padding:10px 8px;border-bottom:1px solid #1b293d;font-size:10px;color:#d0dced}.table tr:last-child td{border:0}.table tbody tr.clickrow{cursor:pointer}.table tbody tr.clickrow:hover{background:#14243a}.empty{text-align:center!important;padding:24px 8px!important;color:#768ba6!important}.tableSearch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:13px 14px}.scrollTable{max-height:660px;overflow:auto}.newslist{padding:5px 15px 12px}.newsitem{padding:11px 0;border-bottom:1px solid #1d2a3d}.newsitem:last-child{border:0}.newstop{display:flex;justify-content:space-between;gap:8px;align-items:center}.newstag{font-size:8px;color:#9bc4ff;letter-spacing:.8px;text-transform:uppercase}.newsitem a{display:block;color:#e2ebf7;font-size:11px;font-weight:700;line-height:1.45;margin:5px 0}.newsitem a:hover{color:#91bdff}.newsitem p{font-size:9px;color:#9aabc0;line-height:1.5;margin:4px 0}.newsitem small{font-size:8px;color:#6f829d}.sectiongrid{grid-template-columns:repeat(3,minmax(0,1fr))}.metriccard{padding:13px}.metriccard .label{font-size:9px;color:var(--muted)}.metriccard .value{font:750 20px var(--mono);margin-top:7px}.metriccard .hint{font-size:9px;color:var(--muted);margin-top:5px;line-height:1.45}.feedrow{border-bottom:1px solid var(--line);padding:11px 0;font-size:10px;line-height:1.5}.feedrow:last-child{border:0}.feedrow strong{color:#dce8f8}.statepill{border-radius:5px;padding:3px 6px;font-size:8px;background:#172b42;color:#a9cbf2}.statepill.ok{background:#102b23;color:#80dcb5}.statepill.warn{background:#2d2518;color:#e7c783}.twocol{grid-template-columns:1fr 1fr}.footnote{text-align:center;color:#60718a;font-size:8px;line-height:1.6;margin-top:16px}.sourcechips{display:flex;flex-wrap:wrap;gap:6px}.sourcechips span{background:#14253b;border:1px solid #2b405e;color:#9db9dd;padding:5px 7px;border-radius:6px;font-size:8px}.nowrap{white-space:nowrap}.right{text-align:right}
-@media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr)}.mainGrid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.markettiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sectiongrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:10;padding:9px 10px;border:0;border-bottom:1px solid var(--line);gap:8px}.brand{padding:0 4px}.navlabel,.sidebox{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:10px}.nav .ico{display:none}.topbar{height:50px;padding:0 12px}.content{padding:14px 11px 30px}.pagehead{display:block}.headright{margin-top:10px}.stats{gap:8px}.statvalue{font-size:18px}.markettiles{gap:8px}.tile{padding:10px}.tileprice{font-size:13px}.charthead{align-items:flex-start;flex-direction:column}.chartarea{height:300px}.lowergrid,.twocol,.sectiongrid{grid-template-columns:1fr}.connection{display:none}}
-@media(max-width:390px){.markettiles{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+<!-- NEXUS AI CHAT + AIRDROP INTELLIGENCE ADD-ON -->
+<script>
+(function () {
+  "use strict";
 
-/* NEXUS AI CHAT */
-.chat-shell{display:flex;flex-direction:column;min-height:500px;height:min(72vh,760px);padding:14px}
-.chat-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 12px;border-bottom:1px solid var(--line)}
-.chat-brand{display:flex;align-items:center;gap:9px;min-width:0}
-.chat-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#59a4ff,#805ce8);display:grid;place-items:center;color:white;font-weight:900}
-.chat-meta{min-width:0}.chat-meta strong{display:block;font-size:11px}.chat-meta small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
-.chat-messages{flex:1;min-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:15px 3px}
-.chat-message{max-width:min(88%,820px);border:1px solid #2b405e;border-radius:13px;padding:11px 13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.chat-message.user{align-self:flex-end;background:#173b62;border-color:#35699d}
-.chat-message.assistant{align-self:flex-start;background:#14243b}
-.chat-message.error{border-color:#77404b;background:#291a22}
-.chat-message-label{font-size:9px;font-weight:850;letter-spacing:.7px;margin-bottom:5px;color:#91baff}
-.chat-message.user .chat-message-label{color:#b8d8ff}
-.chat-message.error .chat-message-label{color:#ffb8c0}
-.chat-message-text{font-size:12px;color:#e9eff9;white-space:pre-wrap}
-.chat-composer{display:flex;gap:9px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}
-.chat-input{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;background:#0c1727;border:1px solid #2b3d57;border-radius:10px;padding:12px;color:var(--text);font:inherit;font-size:12px;outline:none}
-.chat-input:focus{border-color:#659ce7}
-.chat-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;min-height:16px}
-.chat-status span{font-size:9px;color:var(--muted)}
-.chat-status .connected{color:var(--green)}
-.chat-status .failed{color:#ff9aa7}
-.chat-hint{font-size:9px;color:var(--muted);line-height:1.5;margin:9px 2px 0}
-@media(max-width:760px){.chat-shell{height:calc(100vh - 205px);min-height:420px;padding:10px}.chat-composer{gap:6px}.chat-message{max-width:94%}.chat-input{font-size:12px}}
+  const SUPABASE_URL = "https://wqhtyceefghgubfagcym.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT";
+  const $ = (id) => document.getElementById(id);
+  const nav = document.getElementById("nav");
+  const content = document.querySelector(".content");
+  if (!nav || !content) return;
 
-</style>
-<script type="module">
-  import { createAppKit } from "https://esm.sh/@reown/appkit@1.8.17";
-  import { EthersAdapter } from "https://esm.sh/@reown/appkit-adapter-ethers@1.8.17";
-  import { mainnet, polygon, arbitrum } from "https://esm.sh/@reown/appkit/networks";
+  const style = document.createElement("style");
+  style.textContent = `
+    .nx-chat-card,.nx-airdrop-card{background:linear-gradient(155deg,#111d2f,#0d1624);border:1px solid #203049;border-radius:14px;padding:14px;min-width:0}
+    .nx-chat-messages{height:min(58vh,560px);min-height:280px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:5px 2px 14px}
+    .nx-msg{max-width:88%;border:1px solid #2b405e;background:#14243b;border-radius:12px;padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:12px}
+    .nx-msg.user{align-self:flex-end;background:#173b62;border-color:#35699d}
+    .nx-msg.ai{align-self:flex-start}
+    .nx-msg-label{font-size:9px;font-weight:800;color:#91baff;margin-bottom:5px}
+    .nx-chat-compose{display:flex;gap:8px;align-items:flex-end;border-top:1px solid #203049;padding-top:12px}
+    .nx-chat-compose textarea{flex:1;min-width:0;resize:vertical;background:#0c1727;border:1px solid #2b3d57;border-radius:9px;padding:11px;color:#e9eff9;font:inherit;font-size:12px}
+    .nx-status{font-size:10px;color:#8fa0b8;margin-top:9px;line-height:1.5}
+    .nx-airdrop-tools{display:flex;gap:8px;flex-wrap:wrap;padding:13px 14px;align-items:center}
+    .nx-airdrop-tools input,.nx-airdrop-tools select,.nx-airdrop-card select{background:#0c1727;border:1px solid #2b3d57;border-radius:8px;padding:9px 10px;color:#e9eff9;font-size:11px;min-width:0}
+    .nx-airdrop-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 13px 14px}
+    .nx-airdrop-item{background:#0c1727;border:1px solid #263a54;border-radius:12px;padding:13px;min-width:0}
+    .nx-airdrop-item h3{font-size:12px;line-height:1.45;margin:8px 0;overflow-wrap:anywhere}
+    .nx-airdrop-item p{font-size:10px;color:#9aabc0;line-height:1.55;margin:6px 0;overflow-wrap:anywhere}
+    .nx-tags,.nx-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .nx-tag{font-size:8px;padding:4px 7px;border-radius:6px;background:#172b42;color:#a9cbf2;border:1px solid #29415f}
+    .nx-tag.warn{background:#2d2518;color:#e7c783;border-color:#725a2d}
+    .nx-actions{margin-top:10px}
+    .nx-actions a,.nx-actions button{font:700 9px system-ui;border:1px solid #30445f;background:#14233a;color:#deebff;border-radius:8px;padding:8px 10px;cursor:pointer;text-decoration:none}
+    .nx-actions button.primary{background:#397bdc;border-color:#397bdc;color:white}
+    .nx-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .nx-empty{padding:24px 10px;text-align:center;color:#8fa0b8;font-size:11px;grid-column:1/-1}
+    @media(max-width:900px){.nx-airdrop-list{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(style);
 
-  const projectId = "9d0caa217eeba0b8046cc1a8a7428f70";
+  function makePage(id, html) {
+    const section = document.createElement("section");
+    section.className = "page";
+    section.id = id;
+    section.innerHTML = html;
+    content.appendChild(section);
+    return section;
+  }
 
-  window.NEXUS_WALLET = createAppKit({
-    adapters: [new EthersAdapter()],
-    networks: [mainnet, polygon, arbitrum],
-    projectId,
-    metadata: {
-      name: "NEXUS AI",
-      description: "NEXUS AI Market Intelligence",
-      url: window.location.origin,
-      icons: []
-    }
-  });
+  const chatButton = document.createElement("button");
+  chatButton.type = "button";
+  chatButton.dataset.page = "nx-chat";
+  chatButton.innerHTML = '<span class="ico">✦</span>AI Chat';
+  nav.appendChild(chatButton);
 
-  document.addEventListener("DOMContentLoaded", function () {
-    const walletButton = document.getElementById("walletConnectBtn");
-    const walletStatus = document.getElementById("walletStatus");
-    const walletAddress = document.getElementById("walletAddress");
+  const airdropButton = document.createElement("button");
+  airdropButton.type = "button";
+  airdropButton.dataset.page = "nx-airdrops";
+  airdropButton.innerHTML = '<span class="ico">◇</span>Airdrop & Crypto Tasks';
+  nav.appendChild(airdropButton);
 
-    function updateWalletDisplay(account) {
-      const connected = Boolean(account?.isConnected && account?.address);
-      if (walletStatus) {
-        walletStatus.textContent = connected ? "Connected" : "Not connected";
-        walletStatus.className = connected ? "statepill ok" : "statepill warn";
-      }
-      if (walletAddress) {
-        walletAddress.textContent = connected ? account.address : "Not connected";
-      }
-      if (walletButton) {
-        walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
-      }
-    }
-
-    window.NEXUS_WALLET.subscribeAccount(updateWalletDisplay);
-    if (walletButton) {
-      walletButton.addEventListener("click", function () {
-        if (!window.NEXUS_WALLET) {
-          if (walletStatus) walletStatus.textContent = "Wallet module unavailable";
-          return;
-        }
-        window.NEXUS_WALLET.open({ view: "Connect" });
-      });
-    }
-  });
-</script>
-
-</head>
-<body>
-<div class="app">
-<aside class="sidebar">
-  <div class="brand"><div class="brandmark">N</div><div><div class="brandname">NEXUS <span>AI</span></div><div class="subbrand">MARKET INTELLIGENCE</div></div></div>
-  <div><div class="navlabel">WORKSPACE</div><nav class="nav" id="nav">
-    <button class="active" data-page="overview"><span class="ico">▦</span>Overview</button>
-    <button data-page="markets"><span class="ico">◈</span>Live Markets</button>
-    <button data-page="orderflow"><span class="ico">⇅</span>Order Flow</button>
-    <button data-page="patterns"><span class="ico">⌁</span>Pattern Explorer</button>
-    <button data-page="news"><span class="ico">▤</span>News Intelligence</button>
-    <button data-page="chat"><span class="ico">✦</span>AI Chat</button>
-    <button data-page="research"><span class="ico">◎</span>Technical Research</button>
-    <button data-page="backtest"><span class="ico">◫</span>Backtesting</button>
-    <button data-page="trading"><span class="ico">⇄</span>Paper Trading</button>
-    <button data-page="history"><span class="ico">☷</span>Trade History</button>
-    <button data-page="system"><span class="ico">⚙</span>System Health</button><button data-page="account"><span class="ico">👤</span>My Account</button>
-  </nav></div>
-  <div class="sidebox"><strong>V2 · LIVE DATA + RESEARCH</strong><p>Market breadth, public RSS feeds and on-chart technical research. Advanced AI models and 24/7 workers are not connected yet.</p></div>
-</aside>
-<main class="main">
-<header class="topbar"><div class="crumb">Workspace&nbsp; / &nbsp;<b id="crumb">Overview</b></div><div class="top-actions"><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting to market data…</span></div><div class="connection"><span class="dot" id="supabaseDot"></span><span id="supabaseText">Checking database…</span></div><span class="pill sim">SIMULATED TRADING ONLY</span><div class="avatar">NX</div></div></header>
-<div class="content">
-<section class="page active" id="page-overview">
-  <div class="pagehead"><div><div class="eyebrow">Institutional-style research terminal</div><h1>Global Crypto Market Overview</h1><p>Live Binance spot market snapshot · multi-asset watchlist · news aggregation · virtual trading account</p></div><div class="headright"><span class="tiny" id="updatedAt">Waiting for market data…</span><button class="btn" id="refreshAll">↻ Refresh all</button></div></div>
-  <div class="notice"><span>ⓘ</span><div><b>Data & model transparency:</b> Market prices and candles are public Binance spot data. Headlines are aggregated from publisher RSS feeds through a third-party CORS relay. Technical signals and pattern comparisons are deterministic calculations, not an autonomous AI model. Paper trading uses virtual money only and this browser must remain open for the local bot to run.</div></div>
-  <div class="grid stats">
-    <div class="card"><div class="cardhead"><span class="ctitle">Tracked USDT Markets</span><span class="tiny">BINANCE SPOT</span></div><div class="statbody"><div class="statvalue" id="trackedCount">—</div><div class="statfoot">Active tickers discovered</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Market Breadth</span><span class="tiny">TOP 50</span></div><div class="statbody"><div class="statvalue" id="breadthValue">—</div><div class="statfoot" id="breadthHint">Advancers vs decliners</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Top-50 24h Volume</span><span class="tiny">USDT</span></div><div class="statbody"><div class="statvalue" id="volumeValue">—</div><div class="statfoot">Quote volume aggregate</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">News Loaded</span><span class="tiny">RSS SOURCES</span></div><div class="statbody"><div class="statvalue" id="newsCount">—</div><div class="statfoot" id="newsHint">Waiting for feeds</div></div></div>
-  </div>
-  <div class="grid markettiles" id="marketTiles"><div class="tile">Loading top markets…</div></div>
-  <div class="grid mainGrid">
-    <div class="card chartcard"><div class="charthead"><div class="chartidentity"><div class="coinicon" id="chartIcon">₿</div><div><h2 id="chartPair">BTC / USDT</h2><div class="chartprice" id="chartPrice">—</div></div></div><div class="chartcontrols"><button data-interval="1m">1m</button><button data-interval="5m">5m</button><button data-interval="15m">15m</button><button data-interval="1h" class="active">1h</button><button data-interval="4h">4h</button><button data-interval="1d">1D</button></div></div><div class="chartarea"><div id="chart" style="width:100%;height:100%"></div><div class="chartplaceholder" id="chartPlaceholder">Loading candles…</div></div><div class="chartfoot"><span id="chartSource">Source: Binance public market data</span><span id="candleTime">UTC</span></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Autonomous Paper Bot</span><span class="tag">VIRTUAL ONLY</span></div><div class="botbody"><div class="balancebox"><small>Starting virtual balance</small><strong>$10,000.00</strong><small>Current equity: <span id="botEquity">$10,000.00</span></small></div><div class="switchrow"><div><b style="font-size:11px">Auto Trading</b><div class="tiny" id="botStatusText">Paused · no orders</div></div><button class="switch" id="botSwitch" aria-label="Toggle paper bot" aria-pressed="false"></button></div><div class="riskbox"><div class="tiny">RISK GUARDRAILS</div><div class="kv"><span>Risk per trade</span><b>0.5% equity</b></div><div class="kv"><span>Daily loss stop</span><b>2.0%</b></div><div class="kv"><span>Max open positions</span><b>1 (V2 local)</b></div><div class="kv"><span>Leverage</span><b>None · 1x</b></div></div><div class="botbuttons"><button class="btn primary" id="startBot">Start bot</button><button class="btn danger" id="pauseBot">Pause</button></div><p class="tiny" style="line-height:1.55;margin:9px 0 0">Rule-based EMA 9/21 + RSI on the selected pair. Not an AI model. Runs only while this page stays open.</p></div></div>
-  </div>
-  <div class="grid lowergrid"><div class="card"><div class="cardhead"><span class="ctitle">Top 24h Movers</span><button class="btn" data-goto="markets">All markets</button></div><div class="tablewrap"><table class="table"><thead><tr><th>Pair</th><th>Last Price</th><th>24h Change</th><th>24h Volume</th></tr></thead><tbody id="moversTable"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div></div><div class="card"><div class="cardhead"><span class="ctitle">Latest Crypto News</span><button class="btn" data-goto="news">View feed</button></div><div class="newslist" id="overviewNews"><div class="newsitem"><p>Loading publisher feeds…</p></div></div></div></div>
-  <div class="card" style="margin-top:13px"><div class="cardhead"><span class="ctitle">System & Research Activity</span><span class="tag">LOCAL EVENT LOG</span></div><div class="newslist" id="activityFeed"><div class="newsitem"><div class="newstag">SYSTEM</div><p>NEXUS AI V2 initialized. Waiting for market and news feeds.</p><small>Just now</small></div></div></div>
-  <div class="footnote">NEXUS AI V2 · Binance public data · RSS feeds belong to their publishers · headlines are not investment recommendations.</div>
-</section>
-<section class="page" id="page-account">
-  <div class="pagehead">
-    <div>
-      <div class="eyebrow">Personal workspace</div>
-      <h1>My Account</h1>
-      <p>Manage your NEXUS AI account and wallet connections.</p>
-    </div>
-  </div>
-
-  <div class="grid twocol">
-    <div class="card" style="padding:18px">
-      <div class="ctitle">Account Information</div>
-      <div class="feedrow">Email: <strong id="accountEmail">Loading...</strong></div>
-      <div class="feedrow">Display Name: <strong id="accountName">Loading...</strong></div>
-      <div class="feedrow">User ID: <strong id="accountUserId">Loading...</strong></div>
-      <div class="feedrow">Account Created: <strong id="accountCreated">Loading...</strong></div>
-      <div class="feedrow">Account status: <span class="statepill ok">Logged in</span></div>
-      <div class="feedrow">Platform: NEXUS AI</div>
+  makePage("page-nx-chat", `
+    <div class="pagehead">
+      <div>
+        <div class="eyebrow">NEXUS AI ASSISTANT</div>
+        <h1>AI Chat</h1>
+        <p>Chat with your existing Supabase AI Engine.</p>
+      </div>
     </div>
 
-    <div class="card" style="padding:18px">
-      <div class="ctitle">Wallet Connections</div>
-      <div class="feedrow">Wallet status: <span class="statepill warn" id="walletStatus">Not connected</span></div>
-      <div class="feedrow">Wallet address: <strong id="walletAddress">Not connected</strong></div>
-      <p class="tiny">Connect Trust Wallet, MetaMask or another supported wallet.</p>
-      <button class="btn primary" id="walletConnectBtn">Connect Wallet</button>
+    <div class="notice blue">
+      <span>ⓘ</span>
+      <div>This chat uses the existing <b>nexus-ai-engine</b>. It does not itself perform quests, click social actions, or send wallet transactions. Never enter seed phrases or private keys.</div>
     </div>
-  </div>
-</section>
 
-<section class="page" id="page-markets">
-  <div class="pagehead"><div><div class="eyebrow">Live exchange data</div><h1>USDT Spot Markets</h1><p id="marketDescription">Top active Binance USDT pairs ranked by 24h quote volume.</p></div><div class="headright"><button class="btn" id="refreshMarkets">↻ Refresh market list</button></div></div>
-  <div class="card"><div class="tableSearch"><input class="input" id="marketSearch" placeholder="Search BTC, ETH, SOL…" style="flex:1;min-width:180px"><select class="select" id="marketSort"><option value="volume">Sort: 24h volume</option><option value="change">Sort: Biggest gainers</option><option value="losers">Sort: Biggest losers</option><option value="price">Sort: Price high-low</option></select><span class="tiny" id="marketRows">0 markets</span></div><div class="scrollTable"><table class="table"><thead><tr><th>Pair</th><th>Last Price</th><th>24h Change</th><th>24h High</th><th>24h Low</th><th>Quote Volume</th><th>Trades</th></tr></thead><tbody id="marketsTable"><tr><td colspan="7" class="empty">Waiting for exchange data…</td></tr></tbody></table></div></div>
-</section>
-<section class="page" id="page-orderflow">
-  <div class="pagehead">
-    <div><div class="eyebrow">Trade-by-trade research · Binance Spot</div><h1>Order Flow Intelligence</h1><p>Read-only analysis of trade events stored in Supabase. This page reflects the currently ingested capture mode.</p></div>
-    <div class="headright"><span class="tiny" id="ofUpdatedAt">Not loaded yet</span><button class="btn" id="ofRefresh">↻ Refresh order flow</button></div>
-  </div>
-  <div class="notice"><span>ⓘ</span><div><b>Data quality warning:</b> Current Binance collector uses a latest-window REST sample (up to 10 aggregate trades per selected market per minute), not a continuous WebSocket trade tape. Buy/Sell volume, CVD and imbalance shown here are <b>sampled observations only</b>, can miss intervening trades and must not be treated as full-market totals or standalone trading signals.</div></div>
-  <div class="card" style="margin-bottom:13px">
-    <div class="tableSearch">
-      <label class="tiny" for="ofExchangeFilter">Exchange</label>
-      <select class="select" id="ofExchangeFilter"><option value="all">All exchanges in view</option><option value="binance">Binance</option></select>
-      <label class="tiny" for="ofPairFilter">Pair</label>
-      <select class="select" id="ofPairFilter"><option value="all">All pairs</option></select>
-      <span class="tiny" id="ofStatus" style="margin-left:auto">Waiting for Supabase…</span>
-    </div>
-  </div>
-  <div class="grid stats">
-    <div class="card"><div class="cardhead"><span class="ctitle">Sampled Taker Buy</span><span class="tiny">SHOWN ROWS</span></div><div class="statbody"><div class="statvalue" id="ofBuyValue">—</div><div class="statfoot">Quote notional in sampled trades</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Sampled Taker Sell</span><span class="tiny">SHOWN ROWS</span></div><div class="statbody"><div class="statvalue" id="ofSellValue">—</div><div class="statfoot">Quote notional in sampled trades</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Sampled Net Delta</span><span class="tiny">NOT FULL CVD</span></div><div class="statbody"><div class="statvalue" id="ofDeltaValue">—</div><div class="statfoot">Buy minus sell quote notional</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Stored Trade Events</span><span class="tiny">SHOWN ROWS</span></div><div class="statbody"><div class="statvalue" id="ofTradeCount">—</div><div class="statfoot" id="ofBucketCount">Minute buckets loaded</div></div></div>
-  </div>
-  <div class="card" style="margin-bottom:13px">
-    <div class="cardhead"><span class="ctitle">Capture Quality & Interpretation</span><span class="tag" id="ofQualityTag">NOT VERIFIED</span></div>
-    <div class="botbody">
-      <div class="feedrow"><strong>Capture mode:</strong> <span id="ofCaptureMode">Waiting for records.</span></div>
-      <div class="feedrow"><strong>Interpretation:</strong> Positive sampled delta means more taker-buy notional than taker-sell notional in the stored sample. It does not prove net market-wide buying pressure.</div>
-      <div class="feedrow"><strong>Next upgrade required:</strong> A persistent, reconnecting WebSocket collector with cursor recovery, sequence-gap monitoring and batched writes before this can be treated as continuous order-flow data.</div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="cardhead"><span class="ctitle">Latest Sampled Order-Flow Buckets</span><span class="tiny" id="ofRowsLabel">0 rows</span></div>
-    <div class="scrollTable"><table class="table"><thead><tr><th>Time (local)</th><th>Exchange</th><th>Market</th><th>Buy Quote</th><th>Sell Quote</th><th>Net Delta</th><th>Imbalance</th><th>Trades</th><th>VWAP</th><th>Capture Quality</th></tr></thead><tbody id="ofTable"><tr><td colspan="10" class="empty">Load Order Flow to view stored trade buckets.</td></tr></tbody></table></div>
-  </div>
-  <div class="footnote">NEXUS AI Order Flow V1 · Source: public Binance aggregate trades · REST sampled capture · not an execution signal.</div>
-</section>
-<section class="page" id="page-patterns">
-  <div class="pagehead"><div><div class="eyebrow">Historical analogue research</div><h1>Pattern Explorer</h1><p>Compare the latest five candles with earlier five-candle windows in the currently loaded history.</p></div><div class="headright"><button class="btn" id="runPattern">↻ Recalculate patterns</button></div></div>
-  <div class="notice blue"><span>ⓘ</span><div>This is a local similarity experiment using the most recently loaded candle history for one pair and timeframe. It is not a trained AI model, does not search a complete market-history database and does not prove predictive power. Similarity score is not a probability.</div></div>
-  <div class="grid stats"><div class="card"><div class="cardhead"><span class="ctitle">Current Pattern</span></div><div class="statbody"><div class="statvalue" id="patternName">—</div><div class="statfoot" id="patternDesc">Waiting for candles</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Historical Matches</span></div><div class="statbody"><div class="statvalue" id="matchCount">—</div><div class="statfoot">Compared in loaded data</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Positive Outcomes</span></div><div class="statbody"><div class="statvalue" id="positiveRate">—</div><div class="statfoot" id="outcomeHint">After 6 candles</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Current Pair / TF</span></div><div class="statbody"><div class="statvalue" id="patternPair">BTC / 1h</div><div class="statfoot">Select pair and timeframe on Overview</div></div></div></div>
-  <div class="card"><div class="cardhead"><span class="ctitle">Closest Historical Analogues</span><span class="tag">SIMILARITY ≠ FORECAST</span></div><div class="tablewrap"><table class="table"><thead><tr><th>Historical Time</th><th>Similarity</th><th>Pattern Return</th><th>6-Candle Outcome</th><th>Outcome</th></tr></thead><tbody id="patternTable"><tr><td colspan="5" class="empty">Load candles to search historical analogues.</td></tr></tbody></table></div></div>
-</section>
-<section class="page" id="page-news">
-  <div class="pagehead"><div><div class="eyebrow">Publisher RSS intelligence</div><h1>Global Crypto News</h1><p>Headlines from Cointelegraph, CoinDesk, The Block and Google News RSS search.</p></div><div class="headright"><button class="btn" id="refreshNews">↻ Refresh news</button></div></div>
-  <div class="notice blue"><span>ⓘ</span><div>News is aggregated from public RSS sources through a third-party CORS relay. Feed availability and publisher update frequency vary. This is not comprehensive global coverage, and headline sentiment is only a simple keyword heuristic—not AI verification.</div></div>
-  <div class="sourcechips" style="margin-bottom:13px"><span>COINTELEGRAPH RSS</span><span>COINDESK RSS</span><span>THE BLOCK RSS</span><span>GOOGLE NEWS RSS</span><span>ORIGINAL PUBLISHER LINKS</span></div>
-  <div class="card"><div class="tableSearch"><input class="input" id="newsSearch" placeholder="Search headlines or coin name…" style="flex:1;min-width:180px"><select class="select" id="newsFilter"><option value="all">All news</option><option value="bitcoin">Bitcoin</option><option value="ethereum">Ethereum</option><option value="regulation">Regulation</option><option value="markets">Markets</option><option value="security">Security / Hacks</option><option value="positive">Positive language</option><option value="negative">Negative language</option></select><span class="tiny" id="newsStatus">Loading RSS feeds…</span></div><div class="newslist" id="newsFeed"><div class="empty">Fetching publisher RSS feeds…</div></div></div>
-</section>
-<section class="page" id="page-chat">
-  <div class="pagehead">
-    <div>
-      <div class="eyebrow">NEXUS AI ASSISTANT</div>
-      <h1>AI Chat</h1>
-      <p>Ask questions and continue a conversation with the NEXUS AI Engine.</p>
-    </div>
-    <div class="headright">
-      <span class="tag">CONNECTED TO SUPABASE EDGE FUNCTION</span>
-    </div>
-  </div>
-
-  <div class="notice blue">
-    <span>ⓘ</span>
-    <div>This chat sends your message to the existing <b>nexus-ai-engine</b>. It does not automatically run research tasks, access live market data, or execute trades. Do not send passwords, wallet seed phrases, private keys, or other secrets.</div>
-  </div>
-
-  <div class="card chat-shell">
-    <div class="chat-toolbar">
-      <div class="chat-brand">
-        <div class="chat-mark">N</div>
-        <div class="chat-meta">
-          <strong>NEXUS AI</strong>
-          <small id="nexusChatModel">Ready to assist</small>
+    <div class="nx-chat-card">
+      <div class="nx-chat-messages" id="nxChatMessages" aria-live="polite">
+        <div class="nx-msg ai">
+          <div class="nx-msg-label">NEXUS AI</div>
+          Hello! Send a message to start.
         </div>
       </div>
-      <button class="btn" id="nexusChatClear" type="button">Clear chat</button>
-    </div>
 
-    <div class="chat-messages" id="nexusChatMessages" aria-live="polite" aria-label="Chat messages">
-      <div class="chat-message assistant">
-        <div class="chat-message-label">NEXUS AI</div>
-        <div class="chat-message-text">Hello! I am NEXUS AI. Send a message to start chatting.</div>
+      <form class="nx-chat-compose" id="nxChatForm">
+        <textarea id="nxChatInput" rows="2" maxlength="9000" placeholder="Message NEXUS AI..."></textarea>
+        <button class="btn primary" id="nxChatSend" type="submit">Send</button>
+      </form>
+
+      <div class="nx-status" id="nxChatStatus">Ready · Sign in to NEXUS to send a message.</div>
+    </div>
+  `);
+
+  makePage("page-nx-airdrops", `
+    <div class="pagehead">
+      <div>
+        <div class="eyebrow">AUTOMATED PUBLIC DISCOVERY</div>
+        <h1>Airdrop & Crypto Tasks</h1>
+        <p>Public campaigns, testnets, points, quests, bounties and exchange reward mentions.</p>
+      </div>
+      <div class="headright">
+        <button class="btn" id="nxAirdropReload">↻ Refresh</button>
       </div>
     </div>
 
-    <form class="chat-composer" id="nexusChatForm">
-      <textarea class="chat-input" id="nexusChatInput" maxlength="9000" rows="2" placeholder="Message NEXUS AI..." aria-label="Message NEXUS AI"></textarea>
-      <button class="btn primary" id="nexusChatSend" type="submit" style="min-width:78px;height:42px">Send</button>
-    </form>
-    <div class="chat-status">
-      <span id="nexusChatStatus">Ready · Sign in to NEXUS to send a message.</span>
-      <span id="nexusChatCounter">0 / 9000</span>
+    <div class="notice blue">
+      <span>ⓘ</span>
+      <div>Collected items are discovery leads, not confirmed rewards. Verify every opportunity on its official project source. NEXUS does not bypass CAPTCHAs, automate fake engagement, or sign wallet transactions.</div>
     </div>
-    <p class="chat-hint">Conversation context stays in this browser tab and is not saved as persistent chat history. AI responses can be wrong; verify important information.</p>
-  </div>
-</section>
 
-<section class="page" id="page-research">
-  <div class="pagehead"><div><div class="eyebrow">Deterministic technical analysis</div><h1>Technical Research</h1><p id="researchTitle">Indicators for BTC / USDT on 1h timeframe.</p></div><div class="headright"><button class="btn" data-goto="overview">Open chart</button></div></div>
-  <div class="notice blue"><span>ⓘ</span><div>These calculations are descriptive technical indicators only. They do not use a trained prediction model, news understanding model or order-book intelligence. Values are calculated from the loaded candle history.</div></div>
-  <div class="grid sectiongrid" id="indicatorGrid"><div class="card metriccard"><div class="label">RSI 14</div><div class="value">—</div><div class="hint">Waiting for data</div></div></div>
-  <div class="grid twocol" style="margin-top:13px"><div class="card" style="padding:14px"><div class="ctitle">Trend Readout</div><div id="trendReadout" class="feedrow">Waiting for market candles.</div></div><div class="card" style="padding:14px"><div class="ctitle">Calculation Notes</div><div class="feedrow">EMA 20 / EMA 50: trend context</div><div class="feedrow">RSI 14: momentum oscillator</div><div class="feedrow">MACD 12/26/9: momentum and signal line</div><div class="feedrow">ATR 14: recent volatility estimate</div></div></div>
-</section>
-<section class="page" id="page-backtest">
-  <div class="pagehead"><div><div class="eyebrow">Quantitative validation</div><h1>Backtesting Lab</h1><p>Backtesting is not yet implemented as a reliable engine in this static V2 build.</p></div></div>
-  <div class="notice"><span>ⓘ</span><div>We will not display invented backtest results. A reliable engine needs timestamp-aligned historical data, fees, spread, slippage, funding (for derivatives), chronological train/test splits and walk-forward evaluation.</div></div>
-  <div class="grid sectiongrid"><div class="card metriccard"><div class="label">Required next step</div><div class="value">Historical DB</div><div class="hint">Persist candles by exchange, symbol, interval and open time.</div></div><div class="card metriccard"><div class="label">Validation</div><div class="value">Walk-forward</div><div class="hint">Separate training, validation and out-of-sample periods.</div></div><div class="card metriccard"><div class="label">Execution model</div><div class="value">Realistic costs</div><div class="hint">Fees, spread, slippage and funding assumptions must be explicit.</div></div></div>
-</section>
-<section class="page" id="page-trading">
-  <div class="pagehead"><div><div class="eyebrow">Virtual execution</div><h1>Autonomous Paper Trading</h1><p>Real public spot prices · $10,000 virtual starting balance · simulated orders only.</p></div><div class="headright"><button class="btn primary" id="startBot2">Start bot</button><button class="btn danger" id="pauseBot2">Pause bot</button></div></div>
-  <div class="grid stats"><div class="card"><div class="cardhead"><span class="ctitle">Virtual Equity</span></div><div class="statbody"><div class="statvalue" id="tradingEquity">$10,000.00</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Realized P&amp;L</span></div><div class="statbody"><div class="statvalue" id="tradingPnl">$0.00</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Closed Trades</span></div><div class="statbody"><div class="statvalue" id="tradingCount">0</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Win Rate</span></div><div class="statbody"><div class="statvalue" id="tradingWinRate">0%</div></div></div></div>
-  <div class="grid twocol"><div class="card" style="padding:15px"><div class="ctitle">Open Position</div><div id="openPosition" class="feedrow">No open position.</div></div><div class="card" style="padding:15px"><div class="ctitle">Execution model</div><div class="feedrow">Estimated 0.10% fee per side and 0.03% adverse slippage.</div><div class="feedrow">EMA 9/21 cross + RSI confirmation, selected pair only.</div><div class="feedrow">Local browser storage; not a hosted 24/7 worker.</div></div></div>
-</section>
-<section class="page" id="page-history"><div class="pagehead"><div><div class="eyebrow">Audit trail</div><h1>Paper Trade History</h1><p>Simulated trades saved in this browser.</p></div><div class="headright"><button class="btn" id="exportTrades">Export CSV</button></div></div><div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net P&amp;L</th><th>Reason</th></tr></thead><tbody id="historyTrades"><tr><td colspan="7" class="empty">No simulated trades yet.</td></tr></tbody></table></div></div></section>
-<section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current V2 capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> dynamic Binance USDT ticker list, selected-pair candles, candle WebSocket, RSS headline aggregation, basic technical indicators, local pattern analogue search and local paper-trading simulator.</div><div class="feedrow"><strong>Partially connected:</strong> Supabase market database and 12 exchange Spot REST collector setup (as individually deployed and verified by the operator); Binance aggregate-trade collector is REST-sampled for a limited market subset, not a complete trade tape. Continuous multi-exchange WebSocket order flow, full order-book archive, derivatives feeds, on-chain intelligence, AI/LLM research, Python ML worker and 24/7 autonomous execution are not yet complete.</div><div class="feedrow"><strong>Security:</strong> no real exchange trading keys are requested. No live orders are sent.</div></div></section>
-</div></main></div>
-<script>
-/* NEXUS AI Supabase REST client — embedded in this page to avoid a missing
-   external supabase-client.js filename/path. This key is a publishable key.
-   Never place Supabase secret/service_role keys in browser code. */
-(()=>{
-'use strict';
-const NEXUS_SUPABASE_URL='https://wqhtyceefghgubfagcym.supabase.co';
-const NEXUS_SUPABASE_KEY='sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT';
-async function nexusSelect(table,params={}){
-  const query=new URLSearchParams(params);
-  const url=NEXUS_SUPABASE_URL+'/rest/v1/'+encodeURIComponent(table)+'?'+query.toString();
-  const saved=localStorage.getItem('nexus_auth_session');
-  let accessToken='';
-  try{const session=saved?JSON.parse(saved):null;accessToken=session?.access_token||'';}catch{}
-  const headers={'apikey':NEXUS_SUPABASE_KEY,'Accept':'application/json'};
-  if(accessToken)headers['Authorization']='Bearer '+accessToken;
-  const response=await fetch(url,{method:'GET',cache:'no-store',headers});
-  const body=await response.text();
-  if(!response.ok){
-    let detail=body;
-    try{const parsed=JSON.parse(body);detail=parsed.message||parsed.details||parsed.hint||body;}catch{}
-    throw new Error(table+' HTTP '+response.status+': '+String(detail).slice(0,350));
-  }
-  try{return body?JSON.parse(body):[];}catch{throw new Error(table+': Supabase returned invalid JSON.');}
-}
-window.NEXUS_DB=Object.freeze({
-  checkConnection:async function(){
-    try{
-      const [exchanges,assets]=await Promise.all([
-        nexusSelect('exchanges',{select:'code,name,supports_spot,supports_derivatives,is_enabled',order:'name.asc',limit:'50'}),
-        nexusSelect('assets',{select:'symbol,name,network,coingecko_id,is_stablecoin,is_enabled',order:'symbol.asc',limit:'100'})
-      ]);
-      return{ok:true,exchanges,assets,checkedAt:new Date().toISOString()};
-    }catch(error){return{ok:false,error:error&&error.message?error.message:String(error),checkedAt:new Date().toISOString()};}
-  },
-  getExchanges:()=>nexusSelect('exchanges',{select:'code,name,website_url,supports_spot,supports_derivatives,is_enabled',order:'name.asc'}),
-  getAssets:()=>nexusSelect('assets',{select:'symbol,name,network,coingecko_id,is_stablecoin,is_enabled',order:'symbol.asc'}),
-  getNews:(limit=30)=>nexusSelect('news_articles',{select:'id,source,title,url,summary,published_at,fetched_at,categories,sentiment_label,sentiment_score,credibility_score',order:'published_at.desc.nullslast',limit:String(Math.min(Math.max(Number(limit)||30,1),100))}),
-  getTickers:(limit=100)=>nexusSelect('market_tickers',{select:'market_id,last_price,bid_price,ask_price,base_volume_24h,quote_volume_24h,change_percent_24h,high_24h,low_24h,event_time,ingested_at',order:'quote_volume_24h.desc.nullslast',limit:String(Math.min(Math.max(Number(limit)||100,1),500))}),
-  getOrderflow:(limit=200)=>nexusSelect('v_nexus_orderflow_1m',{select:'market_id,exchange_code,exchange_name,market_symbol,base_symbol,quote_symbol,bucket_start,total_base_volume,total_quote_volume,taker_buy_base_volume,taker_sell_base_volume,taker_buy_quote_volume,taker_sell_quote_volume,net_delta_quote,rolling_7d_cvd_quote,trade_imbalance_pct,trade_count,taker_buy_count,taker_sell_count,unknown_side_count,vwap,low_price,high_price,capture_modes,capture_quality,last_trade_time,latest_ingested_at',order:'bucket_start.desc',limit:String(Math.min(Math.max(Number(limit)||200,1),1000))}),
-  getCandles:(marketId,timeframe='1h',limit=500)=>{
-    if(!marketId)throw new Error('marketId is required.');
-    return nexusSelect('market_candles',{select:'timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,is_final',market_id:'eq.'+marketId,timeframe:'eq.'+timeframe,order:'open_time.desc',limit:String(Math.min(Math.max(Number(limit)||500,1),1000))}).then(rows=>rows.reverse());
-  },
-  initializeEcosystem:async function(){
-    const saved=localStorage.getItem('nexus_auth_session');
-    if(!saved)throw new Error('Please login first.');
-    const session=JSON.parse(saved);
-    if(!session.access_token||!session.user?.id)throw new Error('Invalid login session.');
-    const response=await fetch(NEXUS_SUPABASE_URL+'/rest/v1/rpc/initialize_nexus_ecosystem',{
-      method:'POST',
-      headers:{'apikey':NEXUS_SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({})
+    <div class="grid stats">
+      <div class="card">
+        <div class="cardhead"><span class="ctitle">Collected Leads</span></div>
+        <div class="statbody"><div class="statvalue" id="nxAirdropTotal">—</div></div>
+      </div>
+      <div class="card">
+        <div class="cardhead"><span class="ctitle">Unverified</span></div>
+        <div class="statbody"><div class="statvalue" id="nxAirdropUnverified">—</div></div>
+      </div>
+      <div class="card">
+        <div class="cardhead"><span class="ctitle">In Watchlist</span></div>
+        <div class="statbody"><div class="statvalue" id="nxAirdropTracked">—</div></div>
+      </div>
+      <div class="card">
+        <div class="cardhead"><span class="ctitle">Latest Source Check</span></div>
+        <div class="statbody"><div class="statvalue" style="font-size:15px" id="nxAirdropLastScan">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="nx-airdrop-tools">
+        <input id="nxAirdropSearch" placeholder="Search project, task or token..." style="flex:1;min-width:180px">
+
+        <select id="nxAirdropCategory">
+          <option value="all">All categories</option>
+          <option>Airdrop / Claim</option>
+          <option>Testnet / Points</option>
+          <option>Quest / Learn-to-Earn</option>
+          <option>Bounty / Bug Bounty</option>
+          <option>DePIN / Node / Ambassador</option>
+          <option>Launchpool / Exchange Reward</option>
+          <option>Other Crypto Reward</option>
+        </select>
+
+        <select id="nxAirdropWatchFilter">
+          <option value="all">All opportunities</option>
+          <option value="tracked">My watchlist</option>
+          <option value="untracked">Not tracked</option>
+        </select>
+
+        <span class="tiny" id="nxAirdropStatus">Loading...</span>
+      </div>
+
+      <div class="nx-airdrop-list" id="nxAirdropList">
+        <div class="nx-empty">Loading public crypto opportunities...</div>
+      </div>
+    </div>
+  `);
+
+  function navigate(page) {
+    document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+
+    const target = document.getElementById("page-" + page);
+    if (target) target.classList.add("active");
+
+    nav.querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.page === page);
     });
-    const result=await response.text();
-    if(!response.ok)throw new Error('Ecosystem initialization failed: '+result);
-    return result?JSON.parse(result):null;
-  },
-  getMyProfile:async function(){
-    const saved=localStorage.getItem('nexus_auth_session');
-    if(!saved)throw new Error('Please login first.');
-    const session=JSON.parse(saved);
-    if(!session.access_token||!session.user?.id)throw new Error('Invalid login session.');
-    const response=await fetch(NEXUS_SUPABASE_URL+'/rest/v1/profiles?id=eq.'+encodeURIComponent(session.user.id)+'&select=id,email,display_name,wallet_address,created_at',{
-      headers:{'apikey':NEXUS_SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Accept':'application/json'}
-    });
-    if(!response.ok)throw new Error('Profile HTTP '+response.status);
-    const rows=await response.json();
-    return rows[0]||null;
-  }
-});
-})();
-/* =====================================
-   NEXUS AI - EMAIL OTP AUTHENTICATION
-   ===================================== */
 
-window.NEXUS_AUTH = {
-  supabaseUrl: "https://wqhtyceefghgubfagcym.supabase.co",
-  publishableKey: "sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT",
+    const selected = nav.querySelector("button.active");
+    const crumb = document.getElementById("crumb");
 
-  async sendOTP(email) {
-    const response = await fetch(
-      this.supabaseUrl + "/auth/v1/otp",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": this.publishableKey
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          create_user: true
-        })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(await response.text());
+    if (crumb) {
+      crumb.textContent = selected ? selected.textContent.trim() : page;
     }
 
-    return true;
-  },
+    if (page === "nx-airdrops") loadAirdrops();
+  }
 
-  async verifyOTP(email, token) {
+  chatButton.addEventListener("click", () => navigate("nx-chat"));
+  airdropButton.addEventListener("click", () => navigate("nx-airdrops"));
+
+  function getSession() {
+    try {
+      return JSON.parse(localStorage.getItem("nexus_auth_session") || "null");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function headers(extra) {
+    const session = getSession();
+
+    if (!session?.access_token) {
+      throw new Error("Please sign in with NEXUS email OTP first.");
+    }
+
+    return Object.assign({
+      "apikey": PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + session.access_token,
+      "Accept": "application/json"
+    }, extra || {});
+  }
+
+  async function db(path, options) {
     const response = await fetch(
-      this.supabaseUrl + "/auth/v1/verify",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": this.publishableKey
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          token: token.trim(),
-          type: "email"
-        })
-      }
+      SUPABASE_URL + "/rest/v1/" + path,
+      Object.assign(
+        { cache: "no-store" },
+        options || {},
+        { headers: headers(options?.headers) }
+      )
     );
 
-    const result = await response.json();
+    const raw = await response.text();
+    let data;
+
+    try {
+      data = raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      throw new Error("Database returned unreadable data (HTTP " + response.status + ").");
+    }
 
     if (!response.ok) {
       throw new Error(
-        result.msg || result.message || "OTP verification failed"
+        "Database HTTP " + response.status + ": " +
+        String(data?.message || data?.details || raw).slice(0, 240)
       );
     }
 
-    localStorage.setItem(
-      "nexus_auth_session",
-      JSON.stringify(result)
-    );
-
-    return result;
-  },
-
-  logout() {
-    localStorage.removeItem("nexus_auth_session");
-  }
-};
-
-</script>
-<script>
-(()=>{
-'use strict';
-const $=id=>document.getElementById(id);
-const API='https://data-api.binance.vision/api/v3';
-const WS='wss://data-stream.binance.vision/ws';
-const NEWS_PROXY='https://proxy.cors.dev/';
-const START=10000, FEE=.001, SLIPPAGE=.0003, RISK=.005, DAILY_LIMIT=.02;
-const FEEDS=[
-  {name:'Cointelegraph',url:'https://cointelegraph.com/rss'},
-  {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml'},
-  {name:'The Block',url:'https://www.theblock.co/rss.xml'},
-  {name:'Google News',url:'https://news.google.com/rss/search?q=cryptocurrency%20OR%20bitcoin%20OR%20ethereum&hl=en-US&gl=US&ceid=US:en'}
-];
-const stableBases=new Set(['USDC','BUSD','FDUSD','TUSD','USDP','DAI','USDE','PYUSD','EUR','AEUR','USTC']);
-const excludedSuffixes=['UP','DOWN','BULL','BEAR'];
-let markets=[],tickerMap={},selected='BTCUSDT',interval='1h',candles=[],socket=null,chart=null,candleSeries=null,chartReady=false,newsItems=[],newsBusy=false,lastNewsFetch=0,botRunning=false;
-let orderflowRows=[],orderflowBusy=false;
-let account=loadAccount();
-const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fmtPrice=n=>{n=Number(n);if(!Number.isFinite(n))return'—';return n>=1000?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):n>=1?n.toFixed(4):n>=.01?n.toFixed(5):n.toPrecision(5)};
-const pct=n=>(Number(n)>=0?'+':'')+Number(n||0).toFixed(2)+'%';
-const shortNum=n=>{n=Number(n||0);return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)};
-function setConnection(state,msg){$('connectionDot').className='dot '+(state==='ok'?'ok':state==='bad'?'bad':'');$('connectionText').textContent=msg;}
-async function initializeSupabaseConnection(){
-  const dot=$('supabaseDot'),label=$('supabaseText');
-  if(!window.NEXUS_DB){dot.className='dot bad';label.textContent='Database client not loaded';return;}
-  dot.className='dot';label.textContent='Checking Supabase…';
-  const result=await window.NEXUS_DB.checkConnection();
-  if(!result.ok){dot.className='dot bad';label.textContent='Database error';logLocal('SUPABASE CONNECTION ERROR',result.error);return;}
-  dot.className='dot ok';
-  label.textContent=`Database connected · ${result.exchanges.length} exchanges · ${result.assets.length} assets`;
-  logLocal('SUPABASE CONNECTED',`Read-only connection verified. ${result.exchanges.length} exchanges and ${result.assets.length} assets loaded from Supabase.`);
-}
-function fmtNotional(n){n=Number(n||0);if(!Number.isFinite(n))return '—';const sign=n<0?'-':'';const a=Math.abs(n);return sign+'$'+a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
-function renderOrderflow(){
-  const exchange=$('ofExchangeFilter')?.value||'all';
-  const pair=$('ofPairFilter')?.value||'all';
-  const rows=orderflowRows.filter(r=>(exchange==='all'||r.exchange_code===exchange)&&(pair==='all'||r.market_symbol===pair));
-  const body=$('ofTable');
-  body.innerHTML='';
-  $('ofRowsLabel').textContent=rows.length+' rows';
-  if(!rows.length){body.innerHTML='<tr><td colspan="10" class="empty">No order-flow rows found for this filter. Confirm the Binance trade collector has inserted events.</td></tr>';['ofBuyValue','ofSellValue','ofDeltaValue','ofTradeCount'].forEach(id=>$(id).textContent='—');$('ofBucketCount').textContent='No minute buckets';$('ofCaptureMode').textContent='No records available.';$('ofQualityTag').textContent='NO DATA';return;}
-  const buy=rows.reduce((s,r)=>s+Number(r.taker_buy_quote_volume||0),0);
-  const sell=rows.reduce((s,r)=>s+Number(r.taker_sell_quote_volume||0),0);
-  const trades=rows.reduce((s,r)=>s+Number(r.trade_count||0),0);
-  $('ofBuyValue').textContent=fmtNotional(buy);
-  $('ofSellValue').textContent=fmtNotional(sell);
-  $('ofDeltaValue').textContent=fmtNotional(buy-sell);
-  $('ofDeltaValue').className='statvalue '+(buy-sell>=0?'up':'down');
-  $('ofTradeCount').textContent=trades.toLocaleString('en-US');
-  $('ofBucketCount').textContent=rows.length+' sampled market-minute buckets';
-  const modes=[...new Set(rows.flatMap(r=>Array.isArray(r.capture_modes)?r.capture_modes:[]))];
-  const qualities=[...new Set(rows.map(r=>r.capture_quality||'unknown_capture_quality'))];
-  $('ofCaptureMode').textContent=modes.join(', ')||'Not supplied';
-  $('ofQualityTag').textContent=qualities.includes('partial_or_mixed_capture')?'PARTIAL / SAMPLED':qualities.join(', ').toUpperCase();
-  $('ofQualityTag').className='tag';
-  if(qualities.includes('partial_or_mixed_capture'))$('ofQualityTag').style.cssText='border-color:#725a2d;background:#2a2418;color:#f0d28e';
-  else $('ofQualityTag').style.cssText='';
-  rows.slice(0,200).forEach(r=>{
-    const tr=document.createElement('tr');
-    const dt=r.bucket_start?new Date(r.bucket_start).toLocaleString():'—';
-    const delta=Number(r.net_delta_quote||0);
-    const imbalance=r.trade_imbalance_pct===null||r.trade_imbalance_pct===undefined?'—':Number(r.trade_imbalance_pct).toFixed(1)+'%';
-    const vals=[dt,(r.exchange_code||'').toUpperCase(),r.market_symbol||'—',fmtNotional(r.taker_buy_quote_volume),fmtNotional(r.taker_sell_quote_volume),fmtNotional(delta),imbalance,Number(r.trade_count||0).toLocaleString('en-US'),fmtNotional(r.vwap),r.capture_quality||'unknown'];
-    vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===5)td.className=delta>=0?'up':'down';tr.append(td);});
-    body.append(tr);
-  });
-}
-async function loadOrderflow(){
-  if(orderflowBusy)return;
-  orderflowBusy=true;$('ofStatus').textContent='Loading Supabase order-flow view…';
-  try{
-    if(!window.NEXUS_DB?.getOrderflow)throw new Error('Order-flow database reader is unavailable. Check the updated page deployment.');
-    orderflowRows=await window.NEXUS_DB.getOrderflow(500);
-    const pairSelect=$('ofPairFilter'),current=pairSelect.value||'all';
-    const pairs=[...new Set(orderflowRows.map(r=>r.market_symbol).filter(Boolean))].sort();
-    pairSelect.innerHTML='<option value="all">All pairs</option>';
-    pairs.forEach(p=>{const opt=document.createElement('option');opt.value=p;opt.textContent=p;pairSelect.append(opt);});
-    pairSelect.value=pairs.includes(current)?current:'all';
-    renderOrderflow();
-    const latest=orderflowRows[0]?.latest_ingested_at;
-    $('ofUpdatedAt').textContent=latest?'Latest ingest '+new Date(latest).toLocaleTimeString():'No stored trades';
-    $('ofStatus').textContent=orderflowRows.length+' rows loaded · read-only';
-    if(orderflowRows.some(r=>r.capture_quality==='partial_or_mixed_capture'))logLocal('ORDER FLOW DATA QUALITY','Order-flow view contains REST-sampled records; not a complete trade tape.');
-  }catch(error){$('ofStatus').textContent='Database query failed';$('ofTable').innerHTML='';const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.className='empty';td.textContent=error.message;tr.append(td);$('ofTable').append(tr);logLocal('ORDER FLOW ERROR',error.message);}
-  finally{orderflowBusy=false;}
-}
-async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
-function loadAccount(){try{const a=JSON.parse(localStorage.getItem('nexus_paper_v2')||'null');if(a&&a.startBalance===START&&Number.isFinite(a.cash))return a;}catch{}return{startBalance:START,cash:START,realized:0,positions:[],trades:[],botEnabled:false,dayKey:new Date().toISOString().slice(0,10),dayStartEquity:START,dailyRealized:0,createdAt:Date.now()};}
-function saveAccount(){localStorage.setItem('nexus_paper_v2',JSON.stringify(account));}
-function baseOf(s){return s.endsWith('USDT')?s.slice(0,-4):s;}
-function iconOf(s){const b=baseOf(s);return ({BTC:'₿',ETH:'◆',BNB:'◆',SOL:'◎',XRP:'✕',DOGE:'Ð',ADA:'₳',TRX:'△',AVAX:'▲',LINK:'⬡',DOT:'●',LTC:'Ł'})[b]||b.slice(0,1);}
-function eligible(t){if(!t.symbol?.endsWith('USDT'))return false;const base=baseOf(t.symbol);if(stableBases.has(base))return false;if(excludedSuffixes.some(x=>base.endsWith(x)))return false;return Number(t.lastPrice)>0&&Number(t.quoteVolume)>0;}
-function renderTiles(){const top=markets.slice(0,4);$('marketTiles').innerHTML='';top.forEach(t=>{const s=t.symbol,card=document.createElement('div');card.className='tile'+(s===selected?' selected':'');card.onclick=()=>selectPair(s);const topRow=document.createElement('div');topRow.className='tiletop';const ident=document.createElement('div');ident.className='tileidentity';const ic=document.createElement('div');ic.className='coinicon';ic.textContent=iconOf(s);const inf=document.createElement('div');const sym=document.createElement('div');sym.className='coinsymbol';sym.textContent=baseOf(s)+'/USDT';const nm=document.createElement('div');nm.className='coinname';nm.textContent='Binance Spot';inf.append(sym,nm);ident.append(ic,inf);const change=document.createElement('span');change.className=Number(t.priceChangePercent)>=0?'up':'down';change.textContent=pct(t.priceChangePercent);topRow.append(ident,change);const p=document.createElement('div');p.className='tileprice';p.textContent='$'+fmtPrice(t.lastPrice);const v=document.createElement('div');v.className='tilechange muted';v.textContent='24h vol '+shortNum(t.quoteVolume);card.append(topRow,p,v);$('marketTiles').append(card);});}
-function renderMarketTable(){const q=($('marketSearch')?.value||'').trim().toUpperCase();let rows=markets.filter(t=>!q||t.symbol.includes(q));const sort=$('marketSort')?.value||'volume';rows=rows.slice().sort((a,b)=>sort==='change'?Number(b.priceChangePercent)-Number(a.priceChangePercent):sort==='losers'?Number(a.priceChangePercent)-Number(b.priceChangePercent):sort==='price'?Number(b.lastPrice)-Number(a.lastPrice):Number(b.quoteVolume)-Number(a.quoteVolume));$('marketRows').textContent=rows.length+' markets';const body=$('marketsTable');body.innerHTML='';rows.slice(0,150).forEach(t=>{const tr=document.createElement('tr');tr.className='clickrow';tr.title='Click to chart '+t.symbol;tr.onclick=()=>{selectPair(t.symbol);navigate('overview');};const vals=[baseOf(t.symbol)+'/USDT','$'+fmtPrice(t.lastPrice),pct(t.priceChangePercent),'$'+fmtPrice(t.highPrice),'$'+fmtPrice(t.lowPrice),shortNum(t.quoteVolume),Number(t.count||0).toLocaleString()];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===2)td.className=Number(t.priceChangePercent)>=0?'up':'down';tr.append(td);});body.append(tr);});if(!rows.length)body.innerHTML='<tr><td colspan="7" class="empty">No matching markets.</td></tr>';}
-function renderMovers(){const body=$('moversTable');body.innerHTML='';const rows=[...markets].sort((a,b)=>Number(b.priceChangePercent)-Number(a.priceChangePercent)).slice(0,5);rows.forEach(t=>{const tr=document.createElement('tr');tr.className='clickrow';tr.onclick=()=>selectPair(t.symbol);[baseOf(t.symbol), '$'+fmtPrice(t.lastPrice),pct(t.priceChangePercent),shortNum(t.quoteVolume)].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===2)td.className=Number(t.priceChangePercent)>=0?'up':'down';tr.append(td);});body.append(tr);});}
-function updateMarketStats(){const top=markets.slice(0,50),up=top.filter(t=>Number(t.priceChangePercent)>0).length,vol=top.reduce((a,t)=>a+Number(t.quoteVolume||0),0);$('trackedCount').textContent=markets.length.toLocaleString();$('breadthValue').textContent=top.length?up+'/'+top.length:'—';$('breadthHint').textContent=top.length?Math.round(up/top.length*100)+'% advancing':'Advancers vs decliners';$('volumeValue').textContent=shortNum(vol).replace('$','');}
-async function refreshMarkets(){try{setConnection('','Refreshing Binance market tickers…');const data=await getJSON(API+'/ticker/24hr');if(!Array.isArray(data))throw new Error('Unexpected ticker response');markets=data.filter(eligible).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume));tickerMap={};markets.forEach(t=>tickerMap[t.symbol]=t);if(!markets.some(t=>t.symbol===selected))selected=markets[0]?.symbol||'BTCUSDT';renderTiles();renderMarketTable();renderMovers();updateMarketStats();$('updatedAt').textContent='Market snapshot '+new Date().toLocaleTimeString();setConnection('ok','Binance spot data connected');if(!candles.length||!chartReady)await loadCandles();updateAccountUI();updateResearch();}catch(e){setConnection('bad','Market feed unavailable: '+e.message);logLocal('DATA ERROR','Market refresh failed: '+e.message);}}
-function initChart(){if(!window.LightweightCharts){$('chartPlaceholder').textContent='Chart library failed to load. Check internet connection.';return;}chart=LightweightCharts.createChart($('chart'),{width:$('chart').clientWidth,height:$('chart').clientHeight,layout:{background:{color:'#0d1624'},textColor:'#9aabc1'},grid:{vertLines:{color:'#1b2a3e'},horzLines:{color:'#1b2a3e'}},rightPriceScale:{borderColor:'#283a53'},timeScale:{borderColor:'#283a53',timeVisible:true,secondsVisible:false},crosshair:{mode:1}});candleSeries=chart.addCandlestickSeries({upColor:'#29c99a',downColor:'#ff697c',borderUpColor:'#29c99a',borderDownColor:'#ff697c',wickUpColor:'#29c99a',wickDownColor:'#ff697c'});chartReady=true;window.addEventListener('resize',()=>chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight}));}
-function closeSocket(){if(socket){try{socket.close();}catch{}socket=null;}}
-function connectSocket(){closeSocket();const stream=selected.toLowerCase()+'@kline_'+interval;try{socket=new WebSocket(WS+'/'+stream);socket.onopen=()=>setConnection('ok','Binance live candle stream connected');socket.onmessage=ev=>{try{const msg=JSON.parse(ev.data);const k=msg.k;if(!k)return;const c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,closeTime:+k.T};if(candles.length&&candles[candles.length-1].time===c.time)candles[candles.length-1]=c;else candles.push(c);if(candles.length>600)candles.shift();candleSeries.update({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close});$('chartPrice').textContent='$'+fmtPrice(c.close);$('candleTime').textContent=(k.x?'Closed':'Live')+' · '+new Date(k.T).toLocaleTimeString();if(k.x){runPatternSearch();updateResearch();evaluateBot();}}catch{}};socket.onerror=()=>setConnection('bad','WebSocket issue · REST snapshot remains available');socket.onclose=()=>{};}catch(e){setConnection('bad','WebSocket unavailable');}}
-async function loadCandles(){if(!chartReady)return;closeSocket();$('chartPlaceholder').style.display='grid';$('chartPlaceholder').textContent='Loading '+selected+' '+interval+' candles…';try{const data=await getJSON(API+'/klines?symbol='+encodeURIComponent(selected)+'&interval='+interval+'&limit=500');candles=data.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],closeTime:+k[6]}));if(!candles.length)throw new Error('No candles returned');candleSeries.setData(candles);chart.timeScale().fitContent();$('chartPlaceholder').style.display='none';$('chartPair').textContent=baseOf(selected)+' / USDT';$('chartIcon').textContent=iconOf(selected);$('chartPrice').textContent='$'+fmtPrice(candles[candles.length-1].close);$('chartSource').textContent='Source: Binance public market-data endpoint';$('candleTime').textContent='Loaded '+candles.length+' candles · '+interval;connectSocket();runPatternSearch();updateResearch();}catch(e){$('chartPlaceholder').style.display='grid';$('chartPlaceholder').textContent='Could not load '+selected+' candles: '+e.message;setConnection('bad','Candles unavailable');}}
-function selectPair(s){if(!s||s===selected)return;selected=s;$('chartPair').textContent=baseOf(s)+' / USDT';$('chartIcon').textContent=iconOf(s);renderTiles();loadCandles();updateResearch();}
-function ema(values,p){if(values.length<p)return null;const k=2/(p+1);let e=values.slice(0,p).reduce((a,b)=>a+b,0)/p;for(let i=p;i<values.length;i++)e=values[i]*k+e*(1-k);return e;}
-function rsi(values,p=14){if(values.length<p+1)return null;let gain=0,loss=0;for(let i=values.length-p;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d;}if(loss===0)return 100;const rs=(gain/p)/(loss/p);return 100-100/(1+rs);}
-function atr(data,p=14){if(data.length<p+1)return null;const tr=[];for(let i=1;i<data.length;i++){const c=data[i],prev=data[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close)));}return tr.slice(-p).reduce((a,b)=>a+b,0)/p;}
-function macd(values){if(values.length<35)return null;const fast=[],slow=[];for(let i=0;i<values.length;i++){fast.push(ema(values.slice(0,i+1),12));slow.push(ema(values.slice(0,i+1),26));}const line=fast.map((v,i)=>v===null||slow[i]===null?null:v-slow[i]);const clean=line.filter(v=>v!==null);const signal=ema(clean.slice(-40),9);return{line:line[line.length-1],signal,hist:line[line.length-1]-signal};}
-function updateResearch(){if(candles.length<55)return;const closes=candles.map(c=>c.close),e20=ema(closes,20),e50=ema(closes,50),r=rsi(closes),a=atr(candles),m=macd(closes),last=closes.at(-1);const trend=last>e20&&e20>e50?'Bullish alignment':last<e20&&e20<e50?'Bearish alignment':'Mixed / range';$('researchTitle').textContent='Indicators for '+baseOf(selected)+'/USDT · '+interval+' · '+candles.length+' candles';const vals=[['Last Price','$'+fmtPrice(last),'Latest loaded candle close'],['RSI 14',r.toFixed(1),r>70?'Overbought zone heuristic':r<30?'Oversold zone heuristic':'Between 30 and 70'],['EMA 20','$'+fmtPrice(e20),last>=e20?'Price above EMA 20':'Price below EMA 20'],['EMA 50','$'+fmtPrice(e50),e20>=e50?'EMA 20 above EMA 50':'EMA 20 below EMA 50'],['MACD','$'+fmtPrice(m.line),m.hist>=0?'Histogram positive':'Histogram negative'],['ATR 14','$'+fmtPrice(a),((a/last)*100).toFixed(2)+'% of price']];$('indicatorGrid').innerHTML='';vals.forEach(v=>{const c=document.createElement('div');c.className='card metriccard';const l=document.createElement('div');l.className='label';l.textContent=v[0];const val=document.createElement('div');val.className='value';val.textContent=v[1];const hint=document.createElement('div');hint.className='hint';hint.textContent=v[2];c.append(l,val,hint);$('indicatorGrid').append(c);});$('trendReadout').textContent=trend+'. This is a descriptive indicator state, not a forecast or trade recommendation.';}
-function detectCandlePattern(data){if(data.length<3)return{name:'Insufficient data',desc:'Need more candles'};const c=data.at(-1),p=data.at(-2),range=Math.max(c.high-c.low,1e-12),body=Math.abs(c.close-c.open),upper=c.high-Math.max(c.open,c.close),lower=Math.min(c.open,c.close)-c.low;let name='Mixed candle',desc='No simple single-candle pattern rule matched.';if(body/range<.1){name='Doji-like';desc='Small real body relative to the full candle range; indecision heuristic.';}else if(lower>body*2&&upper<range*.25){name='Hammer-like';desc='Long lower wick and compact body; context and confirmation matter.';}else if(upper>body*2&&lower<range*.25){name='Shooting-star-like';desc='Long upper wick and compact body; context and confirmation matter.';}else if(c.close>c.open&&p.close<p.open&&c.close>=p.open&&c.open<=p.close){name='Bullish engulfing';desc='Latest bullish body engulfs the preceding bearish body.';}else if(c.close<c.open&&p.close>p.open&&c.open>=p.close&&c.close<=p.open){name='Bearish engulfing';desc='Latest bearish body engulfs the preceding bullish body.';}else{const prior=data.slice(-21,-1);if(prior.length>=15&&c.close>Math.max(...prior.map(x=>x.high))){name='20-candle upside breakout';desc='Latest close is above the prior 20-candle high.';}else if(prior.length>=15&&c.close<Math.min(...prior.map(x=>x.low))){name='20-candle downside breakout';desc='Latest close is below the prior 20-candle low.';}}
-return{name,desc};}
-function vectorFor(start,len){const arr=[];for(let j=0;j<len;j++){const c=candles[start+j],p=candles[start+j-1]||c,range=Math.max(c.high-c.low,1e-12);arr.push((c.close-c.open)/Math.max(c.open,1e-12),range/Math.max(c.open,1e-12),(c.close-c.low)/range,(c.close-p.close)/Math.max(p.close,1e-12));}return arr;}
-function runPatternSearch(){if(candles.length<40)return;const pat=detectCandlePattern(candles);$('patternName').textContent=pat.name;$('patternDesc').textContent=pat.desc;$('patternPair').textContent=baseOf(selected)+' / '+interval;const len=5,horizon=6,n=candles.length,current=vectorFor(n-len,len),matches=[];for(let i=1;i<=n-len-horizon-1;i++){const v=vectorFor(i,len);let sum=0;for(let j=0;j<current.length;j++){const scale=j%4===0||j%4===3?.025:.08;const d=(current[j]-v[j])/scale;sum+=d*d;}const dist=Math.sqrt(sum/current.length);const from=candles[i],to=candles[i+len-1],future=candles[i+len-1+horizon];const ret=(future.close/to.close-1)*100;matches.push({time:from.time,dist,similarity:100/(1+dist),patternReturn:(to.close/from.open-1)*100,outcome:ret});}matches.sort((a,b)=>a.dist-b.dist);const top=matches.slice(0,20),positive=top.filter(x=>x.outcome>0).length;$('matchCount').textContent=top.length;$('positiveRate').textContent=top.length?(positive/top.length*100).toFixed(0)+'%':'—';$('outcomeHint').textContent='Positive outcomes among closest '+top.length+' matches · '+horizon+' candles forward';const body=$('patternTable');body.innerHTML='';top.slice(0,10).forEach(m=>{const tr=document.createElement('tr');const vals=[new Date(m.time*1000).toLocaleString(),m.similarity.toFixed(1)+'%',pct(m.patternReturn),pct(m.outcome),m.outcome>0?'Positive':m.outcome<0?'Negative':'Flat'];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=m.outcome>=0?'up':'down';tr.append(td);});body.append(tr);});if(!top.length)body.innerHTML='<tr><td colspan="5" class="empty">Not enough historical data.</td></tr>';}
-function sentiment(title,desc){const text=(title+' '+desc).toLowerCase(),pos=['surge','gain','rally','rise','approval','approve','adoption','bullish','breakout','record high','inflow','launch','partnership','growth','upgrade','recovery'],neg=['hack','exploit','breach','lawsuit','ban','crash','drop','fall','loss','fraud','scam','outflow','liquidation','attack','secures','warning','risk','investigation','bearish'];let s=0;pos.forEach(w=>{if(text.includes(w))s++;});neg.forEach(w=>{if(text.includes(w))s--;});return s>0?'Positive language':s<0?'Negative language':'Neutral / unclear';}
-function categoryOf(text){const t=text.toLowerCase();if(/hack|exploit|attack|breach|stolen|vulnerab/.test(t))return'Security';if(/sec |regulat|court|lawsuit|ban |policy|government|treasury/.test(t))return'Regulation';if(/bitcoin|\bbtc\b/.test(t))return'Bitcoin';if(/ethereum|\beth\b/.test(t))return'Ethereum';if(/etf|market|price|trading|fund|flows|volume/.test(t))return'Markets';return'General';}
-function plainText(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');return(d.body.textContent||'').replace(/\s+/g,' ').trim();}
-async function fetchFeed(feed){const res=await fetch(NEWS_PROXY+feed.url,{cache:'no-store'});if(!res.ok)throw new Error(feed.name+' HTTP '+res.status);const xml=new DOMParser().parseFromString(await res.text(),'text/xml');if(xml.querySelector('parsererror'))throw new Error(feed.name+' invalid RSS');const root=xml.documentElement,atom=root.localName==='feed';if(!['rss','feed','RDF'].includes(root.localName))throw new Error(feed.name+' unsupported feed format');const nodes=[...root.querySelectorAll(atom?'entry':'item')];return nodes.map(node=>{const get=(...names)=>{for(const n of names){const el=node.getElementsByTagName(n)[0];if(el?.textContent)return el.textContent.trim();}return'';};let link='';if(atom){link=node.querySelector('link[rel="alternate"]')?.getAttribute('href')||node.querySelector('link')?.getAttribute('href')||'';}else link=get('link');const title=get('title');const desc=plainText(get('description','summary','content:encoded'));const date=get('pubDate','published','updated','dc:date');return{title,description:desc,link,date:date?new Date(date).getTime():0,source:feed.name};}).filter(x=>x.title&&x.link);}
-async function refreshNews(force=false){if(newsBusy)return;if(!force&&Date.now()-lastNewsFetch<180000&&newsItems.length)return;newsBusy=true;$('newsStatus').textContent='Fetching '+FEEDS.length+' feeds…';try{const settled=await Promise.allSettled(FEEDS.map(fetchFeed));let got=[];const errs=[];settled.forEach((r,i)=>{if(r.status==='fulfilled')got.push(...r.value);else errs.push(FEEDS[i].name+': '+r.reason.message);});const unique=new Map();got.forEach(x=>{const k=x.title.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(!unique.has(k))unique.set(k,x);});newsItems=[...unique.values()].sort((a,b)=>b.date-a.date);lastNewsFetch=Date.now();renderNews();$('newsCount').textContent=newsItems.length;$('newsHint').textContent=errs.length?`${FEEDS.length-errs.length}/${FEEDS.length} feeds loaded`:'Publisher feeds loaded';$('newsStatus').textContent=`${newsItems.length} headlines · ${errs.length} feed errors`;if(errs.length)logLocal('NEWS SOURCE WARNING',errs.join(' | '));}catch(e){$('newsStatus').textContent='News unavailable: '+e.message;}finally{newsBusy=false;}}
-function renderNews(){const q=($('newsSearch')?.value||'').toLowerCase().trim(),filter=$('newsFilter')?.value||'all';const list=newsItems.filter(n=>{const hay=(n.title+' '+n.description+' '+n.source).toLowerCase(),cat=categoryOf(hay),sent=sentiment(n.title,n.description);return(!q||hay.includes(q))&&(filter==='all'||(filter==='positive'&&sent==='Positive language')||(filter==='negative'&&sent==='Negative language')||(filter==='bitcoin'&&/bitcoin|\bbtc\b/.test(hay))||(filter==='ethereum'&&/ethereum|\beth\b/.test(hay))||(filter==='regulation'&&cat==='Regulation')||(filter==='markets'&&cat==='Markets')||(filter==='security'&&cat==='Security'));});const target=$('newsFeed');target.innerHTML='';if(!list.length){target.innerHTML='<div class="empty">No headlines match this filter. Refresh or try another filter.</div>';return;}list.slice(0,80).forEach(n=>{const item=document.createElement('div');item.className='newsitem';const top=document.createElement('div');top.className='newstop';const tag=document.createElement('span');tag.className='newstag';tag.textContent=n.source+' · '+categoryOf(n.title+' '+n.description);const sent=document.createElement('span');sent.className='statepill '+(sentiment(n.title,n.description)==='Positive language'?'ok':sentiment(n.title,n.description)==='Negative language'?'warn':'');sent.textContent=sentiment(n.title,n.description);top.append(tag,sent);const a=document.createElement('a');a.href=n.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title;const p=document.createElement('p');p.textContent=n.description.slice(0,280)+(n.description.length>280?'…':'');const small=document.createElement('small');small.textContent=(n.date?new Date(n.date).toLocaleString():'Publication time not supplied')+' · Open original publisher';item.append(top,a,p,small);target.append(item);});const mini=$('overviewNews');if(mini){mini.innerHTML='';newsItems.slice(0,5).forEach(n=>{const item=document.createElement('div');item.className='newsitem';const tag=document.createElement('div');tag.className='newstag';tag.textContent=n.source+' · '+categoryOf(n.title);const a=document.createElement('a');a.href=n.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title;const small=document.createElement('small');small.textContent=n.date?new Date(n.date).toLocaleString():'Time unavailable';item.append(tag,a,small);mini.append(item);});}}
-function logLocal(type,message){const feed=$('activityFeed');if(!feed)return;const el=document.createElement('div');el.className='newsitem';const tag=document.createElement('div');tag.className='newstag';tag.textContent=type;const p=document.createElement('p');p.textContent=message;const small=document.createElement('small');small.textContent=new Date().toLocaleTimeString();el.append(tag,p,small);feed.prepend(el);while(feed.children.length>8)feed.lastChild.remove();}
-function currentPriceFor(s){return Number(tickerMap[s]?.lastPrice|| (s===selected&&candles.length?candles.at(-1).close:0));}
-function equity(){let v=account.cash;account.positions.forEach(p=>{const px=currentPriceFor(p.symbol)||p.entry;v+=px*p.qty;});return v;}
-function updateAccountUI(){const eq=equity(),pnl=eq-START,wr=account.trades.length?account.trades.filter(t=>t.pnl>0).length/account.trades.length*100:0;const open=account.positions[0];$('botEquity').textContent=money(eq);$('botStatusText').textContent=botRunning?'Running · simulated only':'Paused · no orders';$('botSwitch').classList.toggle('on',botRunning);$('botSwitch').setAttribute('aria-pressed',String(botRunning));$('tradingEquity').textContent=money(eq);$('tradingPnl').textContent=money(account.realized);$('tradingCount').textContent=account.trades.length;$('tradingWinRate').textContent=wr.toFixed(1)+'%';$('openPosition').textContent=open?`${baseOf(open.symbol)} · ${open.side} · Qty ${open.qty.toPrecision(5)} · Entry ${money(open.entry)} · SL ${money(open.stop)} · TP ${money(open.target)}`:'No open position.';renderHistory();}
-function renderHistory(){const body=$('historyTrades');body.innerHTML='';const rows=[...account.trades].reverse();if(!rows.length){body.innerHTML='<tr><td colspan="7" class="empty">No simulated trades yet.</td></tr>';return;}rows.forEach(t=>{const tr=document.createElement('tr');[new Date(t.time).toLocaleString(),baseOf(t.symbol)+'/USDT',t.side,money(t.entry),money(t.exit),money(t.pnl),t.reason].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===5)td.className=t.pnl>=0?'up':'down';tr.append(td);});body.append(tr);});}
-function startBot(){if(botRunning)return;if(!candles.length){alert('Wait for live candles to load first.');return;}botRunning=true;account.botEnabled=true;saveAccount();updateAccountUI();logLocal('PAPER BOT STARTED','Rule-based V2 bot enabled for '+baseOf(selected)+'. Virtual orders only.');}
-function pauseBot(){botRunning=false;account.botEnabled=false;saveAccount();updateAccountUI();logLocal('PAPER BOT PAUSED','The local demo bot has been paused.');}
-function evaluateBot(){if(!botRunning||candles.length<35)return;const close=candles.map(c=>c.close),fast=ema(close,9),slow=ema(close,21),prevFast=ema(close.slice(0,-1),9),prevSlow=ema(close.slice(0,-1),21),r=rsi(close),a=atr(candles);if([fast,slow,prevFast,prevSlow,r,a].some(x=>x===null))return;const c=candles.at(-1),day=new Date().toISOString().slice(0,10);if(account.dayKey!==day){account.dayKey=day;account.dayStartEquity=equity();account.dailyRealized=0;}if(account.dailyRealized<=-Math.max(START*DAILY_LIMIT,account.dayStartEquity*DAILY_LIMIT)){pauseBot();logLocal('RISK STOP','Daily realized loss limit reached. Bot paused automatically.');return;}let pos=account.positions.find(p=>p.symbol===selected);if(pos){let exit=null,reason='';if(c.low<=pos.stop){exit=pos.stop;reason='Stop loss';}else if(c.high>=pos.target){exit=pos.target;reason='Take profit';}else if(prevFast>=prevSlow&&fast<slow){exit=c.close;reason='EMA bearish crossover';}if(exit!==null)closePosition(pos,exit,reason);return;}if(account.positions.length>=1)return;const bull=prevFast<=prevSlow&&fast>slow&&r>=50&&r<72;if(!bull)return;const eq=equity(),risk=eq*RISK,stopDistance=Math.max(a*1.5,c.close*.003),qty=risk/stopDistance,notional=qty*c.close;if(notional>eq*.25||account.cash<notional*(1+FEE))return;const fill=c.close*(1+SLIPPAGE),fee=fill*qty*FEE;account.cash-=notional+fee;account.positions.push({symbol:selected,side:'LONG',entry:fill,qty,stop:fill-stopDistance,target:fill+stopDistance*2,fee,openedAt:Date.now(),risk});saveAccount();updateAccountUI();logLocal('SIMULATED BUY',baseOf(selected)+' opened near '+money(fill)+' · EMA 9/21 bullish cross · RSI '+r.toFixed(1));}
-function closePosition(pos,raw,reason){const fill=raw*(1-SLIPPAGE),gross=(fill-pos.entry)*pos.qty,exitFee=fill*pos.qty*FEE,net=gross-pos.fee-exitFee;account.cash+=fill*pos.qty-exitFee;account.realized+=net;account.dailyRealized+=net;account.positions=account.positions.filter(p=>p!==pos);account.trades.push({time:Date.now(),symbol:pos.symbol,side:pos.side,entry:pos.entry,exit:fill,qty:pos.qty,pnl:net,reason});saveAccount();updateAccountUI();logLocal('SIMULATED SELL',baseOf(pos.symbol)+' closed · '+reason+' · Net '+money(net));}
-function exportCSV(){const rows=[['time','symbol','side','entry','exit','quantity','net_pnl','reason'],...account.trades.map(t=>[new Date(t.time).toISOString(),t.symbol,t.side,t.entry,t.exit,t.qty,t.pnl,t.reason])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=url;a.download='nexus-paper-trades.csv';a.click();URL.revokeObjectURL(url);}
-function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+page)?.classList.add('active');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const b=document.querySelector('#nav button.active');$('crumb').textContent=b?b.textContent.trim():page;if(page==='news')refreshNews();if(page==='orderflow')loadOrderflow();if(page==='patterns')runPatternSearch();if(page==='research')updateResearch();if(page==='trading')updateAccountUI();}
-document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
-document.querySelectorAll('[data-interval]').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;document.querySelectorAll('[data-interval]').forEach(x=>x.classList.toggle('active',x===b));loadCandles();}));
-$('refreshAll').addEventListener('click',()=>{refreshMarkets();refreshNews(true);});$('ofRefresh').addEventListener('click',loadOrderflow);$('ofExchangeFilter').addEventListener('change',renderOrderflow);$('ofPairFilter').addEventListener('change',renderOrderflow);$('refreshMarkets').addEventListener('click',refreshMarkets);$('marketSearch').addEventListener('input',renderMarketTable);$('marketSort').addEventListener('change',renderMarketTable);$('refreshNews').addEventListener('click',()=>refreshNews(true));$('newsSearch').addEventListener('input',renderNews);$('newsFilter').addEventListener('change',renderNews);$('runPattern').addEventListener('click',runPatternSearch);$('startBot').addEventListener('click',startBot);$('startBot2').addEventListener('click',startBot);$('pauseBot').addEventListener('click',pauseBot);$('pauseBot2').addEventListener('click',pauseBot);$('botSwitch').addEventListener('click',()=>botRunning?pauseBot():startBot());$('exportTrades').addEventListener('click',exportCSV);
-window.addEventListener('beforeunload',()=>closeSocket());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(!socket||socket.readyState===WebSocket.CLOSED)&&candles.length)connectSocket();});
-initChart();updateAccountUI();refreshMarkets();refreshNews(true);initializeSupabaseConnection();setInterval(refreshMarkets,60000);setInterval(()=>{if($('page-orderflow').classList.contains('active'))loadOrderflow();},60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);
-})();
-</script>
-<!-- NEXUS AI LOGIN / OTP -->
-<div id="nexus-login" style="position:fixed;inset:0;z-index:99999;background:#080d18;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif;color:white">
-  <div style="width:100%;max-width:390px;background:#111a2b;border:1px solid #263650;border-radius:18px;padding:28px;box-sizing:border-box">
-    <h2 style="text-align:center;color:#55d6ff;margin-top:0">NEXUS AI</h2>
-    <p style="text-align:center;color:#aab8cc">Secure Email Verification</p>
-
-    <label>Email Address</label>
-    <input id="nexus-email" type="email" placeholder="Enter your email" style="width:100%;padding:13px;margin:9px 0 15px;box-sizing:border-box;border-radius:8px;border:1px solid #34445e;background:#080f1d;color:white">
-
-    <button id="nexus-send" style="width:100%;padding:13px;background:#087fa8;color:white;border:0;border-radius:8px;cursor:pointer">Send OTP</button>
-
-    <div id="nexus-otp-area" style="display:none;margin-top:18px">
-      <label>Verification Code</label>
-      <input id="nexus-code" inputmode="numeric" placeholder="Enter OTP" style="width:100%;padding:13px;margin:9px 0 15px;box-sizing:border-box;border-radius:8px;border:1px solid #34445e;background:#080f1d;color:white">
-      <button id="nexus-verify" style="width:100%;padding:13px;background:#16865b;color:white;border:0;border-radius:8px;cursor:pointer">Verify & Login</button>
-    </div>
-
-    <p id="nexus-message" style="font-size:13px;text-align:center;margin-bottom:0"></p>
-  </div>
-</div>
-
-<script>
-(function(){
-  const overlay=document.getElementById("nexus-login");const savedSession = localStorage.getItem("nexus_auth_session");
-
-if (savedSession) {
-  try {
-    const session = JSON.parse(savedSession);
-    if (session.access_token && session.refresh_token) {
-      overlay.style.display = "none";showNexusAccount();
-    }
-  } catch (e) {
-    localStorage.removeItem("nexus_auth_session");
-  }
-}
-  const email=document.getElementById("nexus-email");
-  const code=document.getElementById("nexus-code");
-  const message=document.getElementById("nexus-message");
-  const otpArea=document.getElementById("nexus-otp-area");
-
-  document.getElementById("nexus-send").onclick=async function(){
-    if(!email.value.trim()){message.textContent="Enter your email first.";return;}
-    this.disabled=true;
-    message.textContent="Sending OTP...";
-    try{
-      await NEXUS_AUTH.sendOTP(email.value);
-      otpArea.style.display="block";
-      message.textContent="OTP sent. Check your email.";
-    }catch(e){
-      message.textContent="Error: "+e.message;
-    }finally{this.disabled=false;}
-  }; async function showNexusAccount(){
-  const old=document.getElementById("nexus-account");
-  if(old) old.remove();
-  const saved=localStorage.getItem("nexus_auth_session");
-  if(!saved) return;
-  const session=JSON.parse(saved);
-
-  const accountEmail=document.getElementById("accountEmail");
-  if(accountEmail){
-    accountEmail.textContent=session.user?.email||"NEXUS User";
-    try{
-      const profile=await NEXUS_DB.getMyProfile();
-      accountEmail.textContent=profile?.email||"NEXUS User";
-      const accountName=document.getElementById("accountName");
-      const accountUserId=document.getElementById("accountUserId");
-      const accountCreated=document.getElementById("accountCreated");
-      if(accountName)accountName.textContent=profile?.display_name||"NEXUS User";
-      if(accountUserId)accountUserId.textContent=profile?.id||"—";
-      if(accountCreated)accountCreated.textContent=profile?.created_at?new Date(profile.created_at).toLocaleDateString():"—";
-    }catch(error){console.error("Profile loading error:",error);}
-  }
-
-  const account=document.createElement("div");
-  account.id="nexus-account";
-  account.style="position:fixed;top:12px;right:15px;z-index:99998;background:#111a2b;color:white;padding:12px 16px;border:1px solid #263650;border-radius:10px;font:13px Arial";
-  account.innerHTML="<div style='margin-bottom:8px'>Logged in: "+(session.user?.email||"NEXUS User")+"</div><button id='nexus-logout' style='background:#b83245;color:white;border:0;padding:7px 12px;border-radius:6px;cursor:pointer'>Logout</button>";
-  document.body.appendChild(account);
-  document.getElementById("nexus-logout").onclick=function(){
-    NEXUS_AUTH.logout();
-    account.remove();
-    overlay.style.display="flex";
-    message.textContent="You have been logged out.";
-    const status=document.getElementById("nexusChatStatus");
-    if(status)status.textContent="Signed out · Sign in again to chat.";
-  };
-}
-
-  document.getElementById("nexus-verify").onclick=async function(){
-    if(!code.value.trim()){message.textContent="Enter OTP.";return;}
-    this.disabled=true;
-    message.textContent="Verifying...";
-    try{
-      await NEXUS_AUTH.verifyOTP(email.value,code.value);
-      message.textContent="Login successful!"; showNexusAccount();
-      overlay.style.display="none";
-    }catch(e){
-      message.textContent="Verification failed: "+e.message;
-    }finally{this.disabled=false;}
-  };
-})();
-</script>
-
-<script>
-(function(){
-  "use strict";
-
-  const form=document.getElementById("nexusChatForm");
-  const input=document.getElementById("nexusChatInput");
-  const sendButton=document.getElementById("nexusChatSend");
-  const messagesBox=document.getElementById("nexusChatMessages");
-  const status=document.getElementById("nexusChatStatus");
-  const modelLabel=document.getElementById("nexusChatModel");
-  const counter=document.getElementById("nexusChatCounter");
-  const clearButton=document.getElementById("nexusChatClear");
-  if(!form||!input||!sendButton||!messagesBox||!status)return;
-
-  let conversation=[];
-  let busy=false;
-
-  function setStatus(message,state){
-    status.textContent=message;
-    status.className=state||"";
-  }
-
-  function getSession(){
-    try{return JSON.parse(localStorage.getItem("nexus_auth_session")||"null");}
-    catch(_){return null;}
-  }
-
-  function addMessage(role,text,isError){
-    const wrapper=document.createElement("div");
-    wrapper.className="chat-message "+(role==="user"?"user":"assistant")+(isError?" error":"");
-    const label=document.createElement("div");
-    label.className="chat-message-label";
-    label.textContent=isError?"NEXUS AI · ERROR":(role==="user"?"YOU":"NEXUS AI");
-    const content=document.createElement("div");
-    content.className="chat-message-text";
-    content.textContent=String(text??"");
-    wrapper.append(label,content);
-    messagesBox.appendChild(wrapper);
-    messagesBox.scrollTop=messagesBox.scrollHeight;
-    return content;
-  }
-
-  function buildPrompt(latestMessage){
-    const history=conversation.slice(0,-1).slice(-8);
-    const transcript=history.map(item=>(item.role==="user"?"User: ":"NEXUS AI: ")+item.text.slice(-1400)).join("\n\n");
-    const prompt="You are NEXUS AI, a helpful assistant. Continue the conversation using the context below. Answer the latest user message clearly. If information is uncertain or unavailable, say so. Do not claim to have performed actions you have not performed.\n\n"+
-      (transcript?"RECENT CONVERSATION:\n"+transcript+"\n\n":"")+
-      "LATEST USER MESSAGE:\n"+latestMessage+"\n\nNEXUS AI:";
-    return prompt.length>9500?prompt.slice(-9500):prompt;
-  }
-
-  async function askNexus(prompt){
-    const session=getSession();
-    const auth=window.NEXUS_AUTH;
-    if(!session||!session.access_token)throw new Error("Please sign in to NEXUS again, then retry.");
-    if(!auth?.supabaseUrl||!auth?.publishableKey)throw new Error("NEXUS authentication settings are not available.");
-
-    const response=await fetch(auth.supabaseUrl+"/functions/v1/nexus-ai-engine",{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "apikey":auth.publishableKey,
-        "Authorization":"Bearer "+session.access_token
-      },
-      body:JSON.stringify({prompt})
-    });
-
-    const raw=await response.text();
-    let data={};
-    try{data=raw?JSON.parse(raw):{};}
-    catch(_){throw new Error("AI Engine returned an unreadable response (HTTP "+response.status+").");}
-    if(!response.ok||data.success!==true){
-      throw new Error(data.error||data.message||("AI Engine HTTP "+response.status));
-    }
-    if(typeof data.answer!=="string"||!data.answer.trim())throw new Error("AI Engine returned an empty answer.");
     return data;
   }
 
-  form.addEventListener("submit",async function(event){
-    event.preventDefault();
-    if(busy)return;
-    const message=input.value.trim();
-    if(!message)return;
-    if(message.length>9000){setStatus("Message is too long. Please shorten it.","failed");return;}
-    const session=getSession();
-    if(!session?.access_token){
-      addMessage("assistant","Please sign in using your NEXUS email OTP before sending a message.",true);
-      setStatus("Not signed in · Sign in first.","failed");
+  function categoryOf(text) {
+    const t = String(text || "").toLowerCase();
+
+    if (/launchpool|megadrop|hodler airdrop|exchange reward/.test(t))
+      return "Launchpool / Exchange Reward";
+
+    if (/bug bounty|security bounty|bounty program|bug-bounty/.test(t))
+      return "Bounty / Bug Bounty";
+
+    if (/depin|node operator|validator|ambassador/.test(t))
+      return "DePIN / Node / Ambassador";
+
+    if (/testnet|points program|incentivized testnet|snapshot|retroactive/.test(t))
+      return "Testnet / Points";
+
+    if (/quest|learn.to.earn|learn and earn|galxe|zealy|intract|layer3|questn/.test(t))
+      return "Quest / Learn-to-Earn";
+
+    if (/airdrop|token claim|claim window|token distribution/.test(t))
+      return "Airdrop / Claim";
+
+    return "Other Crypto Reward";
+  }
+
+  function safeUrl(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" ? url.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function node(tag, text, cls) {
+    const n = document.createElement(tag);
+    if (text !== undefined) n.textContent = String(text);
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  function dateText(value) {
+    if (!value) return "Time unavailable";
+
+    const d = new Date(value);
+
+    return Number.isFinite(d.getTime())
+      ? d.toLocaleString()
+      : "Time unavailable";
+  }
+
+  let campaigns = [];
+  let sources = [];
+  let tracked = new Map();
+  let airdropBusy = false;
+
+  function renderAirdrops() {
+    const q = ($("#nxAirdropSearch").value || "").trim().toLowerCase();
+    const category = $("#nxAirdropCategory").value;
+    const filter = $("#nxAirdropWatchFilter").value;
+
+    const rows = campaigns.filter(c => {
+      const p = c.source_payload || {};
+      const cat = p.category || categoryOf(
+        (c.project_name || "") + " " + (p.description || "")
+      );
+
+      const hay = [
+        c.project_name,
+        c.ticker,
+        c.chain_family,
+        p.description,
+        p.publisher,
+        p.category,
+        c.announcement_url,
+        c.campaign_url
+      ].join(" ").toLowerCase();
+
+      const isTracked = tracked.has(c.id);
+
+      return (!q || hay.includes(q)) &&
+        (category === "all" || cat === category) &&
+        (
+          filter === "all" ||
+          (filter === "tracked" && isTracked) ||
+          (filter === "untracked" && !isTracked)
+        );
+    });
+
+    $("#nxAirdropTotal").textContent = campaigns.length;
+    $("#nxAirdropUnverified").textContent =
+      campaigns.filter(c => c.verification_status !== "verified").length;
+    $("#nxAirdropTracked").textContent = tracked.size;
+
+    const checked = sources
+      .map(s => s.last_checked_at)
+      .filter(Boolean)
+      .sort()
+      .at(-1);
+
+    $("#nxAirdropLastScan").textContent = checked
+      ? new Date(checked).toLocaleTimeString()
+      : "No scan yet";
+
+    $("#nxAirdropStatus").textContent =
+      rows.length + " shown · " + campaigns.length + " stored";
+
+    const box = $("#nxAirdropList");
+    box.innerHTML = "";
+
+    if (!rows.length) {
+      box.append(node(
+        "div",
+        campaigns.length
+          ? "No opportunities match your filters."
+          : "No published opportunities found. Check the collector and database.",
+        "nx-empty"
+      ));
       return;
     }
 
-    busy=true;
-    addMessage("user",message);
-    conversation.push({role:"user",text:message});
-    input.value="";
-    counter.textContent="0 / 9000";
-    sendButton.disabled=true;
-    sendButton.textContent="...";
-    input.disabled=true;
-    setStatus("NEXUS AI is thinking…");
-    if(modelLabel)modelLabel.textContent="Generating response";
-    const answerNode=addMessage("assistant","Thinking…");
+    rows.forEach(c => {
+      const p = c.source_payload || {};
+      const cat = p.category || categoryOf(
+        (c.project_name || "") + " " + (p.description || "")
+      );
 
-    try{
-      const result=await askNexus(buildPrompt(message));
-      answerNode.textContent=result.answer;
-      conversation.push({role:"assistant",text:result.answer});
-      if(conversation.length>12)conversation=conversation.slice(-12);
-      const provider=result.provider||"AI provider";
-      const model=result.model||"model";
-      setStatus("Connected · "+provider+" · "+model,"connected");
-      if(modelLabel)modelLabel.textContent=provider+" · "+model;
-    }catch(error){
-      const detail=error?.message||String(error);
-      answerNode.textContent="Error: "+detail;
-      conversation.pop();
-      setStatus("Could not get a response · "+detail,"failed");
-      if(modelLabel)modelLabel.textContent="Connection issue";
-    }finally{
-      busy=false;
-      sendButton.disabled=false;
-      sendButton.textContent="Send";
-      input.disabled=false;
-      input.focus();
-      messagesBox.scrollTop=messagesBox.scrollHeight;
+      const card = node("article", undefined, "nx-airdrop-item");
+      const badges = node("div", undefined, "nx-tags");
+
+      badges.append(
+        node("span", cat, "nx-tag"),
+        node(
+          "span",
+          String(c.verification_status || "unverified").toUpperCase(),
+          "nx-tag warn"
+        )
+      );
+
+      card.append(
+        badges,
+        node("h3", c.project_name || "Untitled opportunity"),
+        node(
+          "p",
+          p.description ||
+          "No description captured. Open the source and confirm the details on the official project website."
+        ),
+        node(
+          "div",
+          "Publisher: " + (p.publisher || "Public feed") +
+          " · Published: " + dateText(c.source_published_at),
+          "tiny"
+        ),
+        node(
+          "p",
+          "NEXUS has not confirmed eligibility, rewards, fees, deadlines or official status."
+        )
+      );
+
+      const actions = node("div", undefined, "nx-actions");
+      const link = safeUrl(c.official_url || c.campaign_url || c.announcement_url);
+
+      if (link) {
+        const a = node("a", "Open source ↗");
+        a.href = link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        actions.append(a);
+      }
+
+      const watch = node(
+        "button",
+        tracked.has(c.id) ? "Tracked ✓" : "Add to watchlist",
+        "primary"
+      );
+
+      watch.type = "button";
+      watch.addEventListener("click", async () => {
+        watch.disabled = true;
+
+        try {
+          await trackCampaign(
+            c,
+            tracked.has(c.id) ? tracked.get(c.id) : "watching"
+          );
+          $("#nxAirdropStatus").textContent = "Watchlist saved.";
+        } catch (e) {
+          $("#nxAirdropStatus").textContent = e.message;
+        } finally {
+          watch.disabled = false;
+        }
+      });
+
+      actions.append(watch);
+
+      if (tracked.has(c.id)) {
+        const select = node("select", undefined);
+
+        [
+          "watching",
+          "eligibility_check",
+          "eligible",
+          "ineligible",
+          "in_progress",
+          "awaiting_approval",
+          "submitted",
+          "completed",
+          "claimable",
+          "claimed",
+          "expired",
+          "abandoned"
+        ].forEach(v => {
+          const o = node("option", v.replaceAll("_", " "));
+          o.value = v;
+          select.append(o);
+        });
+
+        select.value = tracked.get(c.id);
+
+        select.addEventListener("change", async () => {
+          select.disabled = true;
+
+          try {
+            await trackCampaign(c, select.value);
+          } catch (e) {
+            $("#nxAirdropStatus").textContent = e.message;
+          } finally {
+            select.disabled = false;
+          }
+        });
+
+        actions.append(select);
+      }
+
+      const review = node("button", "AI review");
+      review.type = "button";
+
+      review.addEventListener("click", () => {
+        const prompt =
+          "Review this crypto opportunity cautiously. You have NOT opened or verified the source URL. " +
+          "Do not claim it is genuine, safe, profitable, eligible or active unless evidence proves it. " +
+          "Explain known facts, unknowns, red flags, possible fees/wallet risks, and a manual official-source verification checklist.\n\n" +
+          "Title: " + c.project_name +
+          "\nCategory: " + cat +
+          "\nPublisher: " + (p.publisher || "Unknown") +
+          "\nURL: " + (c.announcement_url || c.campaign_url || "Not supplied") +
+          "\nDescription: " + (p.description || "Not captured") +
+          "\nStatus: " + (c.verification_status || "unverified");
+
+        navigate("nx-chat");
+        $("#nxChatInput").value = prompt;
+        $("#nxChatInput").focus();
+      });
+
+      actions.append(review);
+      card.append(actions);
+      box.append(card);
+    });
+  }
+
+  async function trackCampaign(c, status) {
+    const session = getSession();
+
+    if (!session?.user?.id) {
+      throw new Error("Sign in again to use your watchlist.");
+    }
+
+    const row = {
+      user_id: session.user.id,
+      campaign_id: c.id,
+      participation_status: status || "watching",
+      last_checked_at: new Date().toISOString()
+    };
+
+    await db(
+      "user_airdrop_campaigns?on_conflict=user_id%2Ccampaign_id",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        },
+        body: JSON.stringify(row)
+      }
+    );
+
+    tracked.set(c.id, row.participation_status);
+    renderAirdrops();
+  }
+
+  async function loadAirdrops() {
+    if (airdropBusy) return;
+
+    airdropBusy = true;
+    $("#nxAirdropStatus").textContent = "Loading from Supabase...";
+
+    try {
+      const session = getSession();
+
+      if (!session?.user?.id) {
+        throw new Error("Please sign in using your NEXUS email OTP first.");
+      }
+
+      const sourcePath =
+        "airdrop_sources?select=id,source_code,display_name,last_checked_at,health_status&enabled=eq.true&order=display_name.asc";
+
+      const campaignPath =
+        "airdrop_campaigns?select=id,source_id,project_name,ticker,chain_family,official_url,announcement_url,campaign_url,campaign_status,verification_status,source_published_at,last_seen_at,source_payload,is_published&is_published=eq.true&order=last_seen_at.desc&limit=150";
+
+      const watchPath =
+        "user_airdrop_campaigns?select=campaign_id,participation_status&user_id=eq." +
+        encodeURIComponent(session.user.id) + "&limit=500";
+
+      const result = await Promise.all([
+        db(sourcePath),
+        db(campaignPath),
+        db(watchPath)
+      ]);
+
+      sources = Array.isArray(result[0]) ? result[0] : [];
+      campaigns = Array.isArray(result[1]) ? result[1] : [];
+
+      tracked = new Map(
+        (Array.isArray(result[2]) ? result[2] : [])
+          .map(x => [x.campaign_id, x.participation_status])
+      );
+
+      renderAirdrops();
+
+    } catch (error) {
+      $("#nxAirdropStatus").textContent = error.message;
+      $("#nxAirdropList").replaceChildren(
+        node("div", error.message, "nx-empty")
+      );
+    } finally {
+      airdropBusy = false;
+    }
+  }
+
+  $("#nxAirdropReload").addEventListener("click", loadAirdrops);
+  $("#nxAirdropSearch").addEventListener("input", renderAirdrops);
+  $("#nxAirdropCategory").addEventListener("change", renderAirdrops);
+  $("#nxAirdropWatchFilter").addEventListener("change", renderAirdrops);
+
+  // Direct chat connection to the existing NEXUS AI Edge Function.
+  const chatForm = $("#nxChatForm");
+  const chatInput = $("#nxChatInput");
+  const chatMessages = $("#nxChatMessages");
+  const chatStatus = $("#nxChatStatus");
+  const chatSend = $("#nxChatSend");
+
+  let chatHistory = [];
+  let chatBusy = false;
+
+  function addChat(role, text) {
+    const wrap = node(
+      "div",
+      undefined,
+      "nx-msg " + (role === "user" ? "user" : "ai")
+    );
+
+    wrap.append(
+      node("div", role === "user" ? "YOU" : "NEXUS AI", "nx-msg-label"),
+      node("div", text)
+    );
+
+    chatMessages.append(wrap);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    return wrap.lastChild;
+  }
+
+  chatForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    if (chatBusy) return;
+
+    const message = chatInput.value.trim();
+    if (!message) return;
+
+    if (message.length > 9000) {
+      chatStatus.textContent = "Message is too long. Shorten it.";
+      return;
+    }
+
+    const session = getSession();
+
+    if (!session?.access_token) {
+      chatStatus.textContent = "Please sign in with NEXUS email OTP.";
+      addChat("ai", "Please sign in first.");
+      return;
+    }
+
+    chatBusy = true;
+    addChat("user", message);
+    chatHistory.push({ role: "user", text: message });
+
+    chatInput.value = "";
+    chatSend.disabled = true;
+    chatSend.textContent = "...";
+    chatStatus.textContent = "NEXUS AI is thinking...";
+
+    const answer = addChat("ai", "Thinking...");
+
+    try {
+      const transcript = chatHistory
+        .slice(0, -1)
+        .slice(-8)
+        .map(x =>
+          (x.role === "user" ? "User: " : "NEXUS AI: ") +
+          x.text.slice(-1000)
+        )
+        .join("\n\n");
+
+      let prompt =
+        "You are NEXUS AI. Answer the latest user message clearly. " +
+        "State uncertainty honestly and do not claim to have performed actions you did not perform.\n\n" +
+        (transcript ? "Recent conversation:\n" + transcript + "\n\n" : "") +
+        "User: " + message;
+
+      if (prompt.length > 9500) prompt = prompt.slice(-9500);
+
+      const response = await fetch(
+        SUPABASE_URL + "/functions/v1/nexus-ai-engine",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + session.access_token
+          },
+          body: JSON.stringify({ prompt })
+        }
+      );
+
+      const raw = await response.text();
+      let data = {};
+
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        throw new Error(
+          "AI Engine returned unreadable data (HTTP " + response.status + ")."
+        );
+      }
+
+      if (!response.ok || data.success !== true) {
+        throw new Error(
+          data.error || data.message || ("AI Engine HTTP " + response.status)
+        );
+      }
+
+      if (typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error("AI Engine returned an empty answer.");
+      }
+
+      answer.textContent = data.answer;
+
+      chatHistory.push({
+        role: "assistant",
+        text: data.answer
+      });
+
+      if (chatHistory.length > 12) {
+        chatHistory = chatHistory.slice(-12);
+      }
+
+      chatStatus.textContent =
+        "Connected · " + (data.provider || "AI") +
+        " · " + (data.model || "model");
+
+    } catch (error) {
+      answer.textContent = "Error: " + (error.message || String(error));
+      chatStatus.textContent =
+        "Could not get an answer. Check the error above.";
+
+    } finally {
+      chatBusy = false;
+      chatSend.disabled = false;
+      chatSend.textContent = "Send";
+      chatInput.focus();
+      chatMessages.scrollTop = chatMessages.scrollHeight;
     }
   });
 
-  input.addEventListener("input",function(){counter.textContent=input.value.length+" / 9000";});
-  input.addEventListener("keydown",function(event){
-    if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}
+  chatInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      chatForm.requestSubmit();
+    }
   });
-  if(clearButton){
-    clearButton.addEventListener("click",function(){
-      if(busy)return;
-      conversation=[];
-      messagesBox.innerHTML="";
-      addMessage("assistant","Chat cleared. Hello again! What would you like to ask?");
-      setStatus(getSession()?.access_token?"Ready · Connected session found.":"Ready · Sign in to NEXUS to send a message.");
-      if(modelLabel)modelLabel.textContent="Ready to assist";
-      input.focus();
-    });
-  }
+
+  window.NEXUS_AIRDROPS_LOAD = loadAirdrops;
+  window.NEXUS_AIRDROPS_READY = true;
 })();
 </script>
-
-</body></html>
+<!-- END NEXUS AI CHAT + AIRDROP INTELLIGENCE ADD-ON -->

@@ -10,7 +10,34 @@
 @media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr)}.mainGrid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.markettiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sectiongrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:10;padding:9px 10px;border:0;border-bottom:1px solid var(--line);gap:8px}.brand{padding:0 4px}.navlabel,.sidebox{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:10px}.nav .ico{display:none}.topbar{height:50px;padding:0 12px}.content{padding:14px 11px 30px}.pagehead{display:block}.headright{margin-top:10px}.stats{gap:8px}.statvalue{font-size:18px}.markettiles{gap:8px}.tile{padding:10px}.tileprice{font-size:13px}.charthead{align-items:flex-start;flex-direction:column}.chartarea{height:300px}.lowergrid,.twocol,.sectiongrid{grid-template-columns:1fr}.connection{display:none}}
 @media(max-width:390px){.markettiles{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
-</style><script type="module">
+
+/* NEXUS AI CHAT */
+.chat-shell{display:flex;flex-direction:column;min-height:500px;height:min(72vh,760px);padding:14px}
+.chat-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 12px;border-bottom:1px solid var(--line)}
+.chat-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.chat-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#59a4ff,#805ce8);display:grid;place-items:center;color:white;font-weight:900}
+.chat-meta{min-width:0}.chat-meta strong{display:block;font-size:11px}.chat-meta small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.chat-messages{flex:1;min-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:15px 3px}
+.chat-message{max-width:min(88%,820px);border:1px solid #2b405e;border-radius:13px;padding:11px 13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-message.user{align-self:flex-end;background:#173b62;border-color:#35699d}
+.chat-message.assistant{align-self:flex-start;background:#14243b}
+.chat-message.error{border-color:#77404b;background:#291a22}
+.chat-message-label{font-size:9px;font-weight:850;letter-spacing:.7px;margin-bottom:5px;color:#91baff}
+.chat-message.user .chat-message-label{color:#b8d8ff}
+.chat-message.error .chat-message-label{color:#ffb8c0}
+.chat-message-text{font-size:12px;color:#e9eff9;white-space:pre-wrap}
+.chat-composer{display:flex;gap:9px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}
+.chat-input{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;background:#0c1727;border:1px solid #2b3d57;border-radius:10px;padding:12px;color:var(--text);font:inherit;font-size:12px;outline:none}
+.chat-input:focus{border-color:#659ce7}
+.chat-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;min-height:16px}
+.chat-status span{font-size:9px;color:var(--muted)}
+.chat-status .connected{color:var(--green)}
+.chat-status .failed{color:#ff9aa7}
+.chat-hint{font-size:9px;color:var(--muted);line-height:1.5;margin:9px 2px 0}
+@media(max-width:760px){.chat-shell{height:calc(100vh - 205px);min-height:420px;padding:10px}.chat-composer{gap:6px}.chat-message{max-width:94%}.chat-input{font-size:12px}}
+
+</style>
+<script type="module">
   import { createAppKit } from "https://esm.sh/@reown/appkit@1.8.17";
   import { EthersAdapter } from "https://esm.sh/@reown/appkit-adapter-ethers@1.8.17";
   import { mainnet, polygon, arbitrum } from "https://esm.sh/@reown/appkit/networks";
@@ -28,38 +55,39 @@
       icons: []
     }
   });
-document.addEventListener("DOMContentLoaded", function() {
-  const walletButton = document.getElementById("walletConnectBtn");
-  const walletStatus = document.getElementById("walletStatus");
-  const walletAddress = document.getElementById("walletAddress");
 
-  function updateWalletDisplay(account) {
-    const connected = Boolean(account?.isConnected && account?.address);
+  document.addEventListener("DOMContentLoaded", function () {
+    const walletButton = document.getElementById("walletConnectBtn");
+    const walletStatus = document.getElementById("walletStatus");
+    const walletAddress = document.getElementById("walletAddress");
 
-    if (walletStatus) {
-      walletStatus.textContent = connected ? "Connected" : "Not connected";
-      walletStatus.className = connected ? "statepill ok" : "statepill warn";
+    function updateWalletDisplay(account) {
+      const connected = Boolean(account?.isConnected && account?.address);
+      if (walletStatus) {
+        walletStatus.textContent = connected ? "Connected" : "Not connected";
+        walletStatus.className = connected ? "statepill ok" : "statepill warn";
+      }
+      if (walletAddress) {
+        walletAddress.textContent = connected ? account.address : "Not connected";
+      }
+      if (walletButton) {
+        walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
+      }
     }
 
-    if (walletAddress) {
-      walletAddress.textContent = connected ? account.address : "Not connected";
-    }
-
+    window.NEXUS_WALLET.subscribeAccount(updateWalletDisplay);
     if (walletButton) {
-      walletButton.textContent = connected ? "Wallet Connected" : "Connect Wallet";
+      walletButton.addEventListener("click", function () {
+        if (!window.NEXUS_WALLET) {
+          if (walletStatus) walletStatus.textContent = "Wallet module unavailable";
+          return;
+        }
+        window.NEXUS_WALLET.open({ view: "Connect" });
+      });
     }
-  }
+  });
+</script>
 
-  window.NEXUS_WALLET.subscribeAccount(updateWalletDisplay);
-
-  if (walletButton) {
-    walletButton.addEventListener("click", function() {
-      window.NEXUS_WALLET.open({ view: "Connect" });
-    });
-  }
-});
-
-  </script>
 </head>
 <body>
 <div class="app">
@@ -71,6 +99,7 @@ document.addEventListener("DOMContentLoaded", function() {
     <button data-page="orderflow"><span class="ico">⇅</span>Order Flow</button>
     <button data-page="patterns"><span class="ico">⌁</span>Pattern Explorer</button>
     <button data-page="news"><span class="ico">▤</span>News Intelligence</button>
+    <button data-page="chat"><span class="ico">✦</span>AI Chat</button>
     <button data-page="research"><span class="ico">◎</span>Technical Research</button>
     <button data-page="backtest"><span class="ico">◫</span>Backtesting</button>
     <button data-page="trading"><span class="ico">⇄</span>Paper Trading</button>
@@ -111,30 +140,22 @@ document.addEventListener("DOMContentLoaded", function() {
 
   <div class="grid twocol">
     <div class="card" style="padding:18px">
-  <div class="ctitle">Account Information</div>
-  <div class="feedrow">Email: <strong id="accountEmail">Loading...</strong></div>
-  <div class="feedrow">Display Name: <strong id="accountName">Loading...</strong></div>
-  <div class="feedrow">User ID: <strong id="accountUserId">Loading...</strong></div>
-  <div class="feedrow">Account Created: <strong id="accountCreated">Loading...</strong></div>
-  <div class="feedrow">Account status: <span class="statepill ok">Logged in</span></div>
-  <div class="feedrow">Platform: NEXUS AI</div>
-</div>
+      <div class="ctitle">Account Information</div>
+      <div class="feedrow">Email: <strong id="accountEmail">Loading...</strong></div>
+      <div class="feedrow">Display Name: <strong id="accountName">Loading...</strong></div>
+      <div class="feedrow">User ID: <strong id="accountUserId">Loading...</strong></div>
+      <div class="feedrow">Account Created: <strong id="accountCreated">Loading...</strong></div>
+      <div class="feedrow">Account status: <span class="statepill ok">Logged in</span></div>
+      <div class="feedrow">Platform: NEXUS AI</div>
+    </div>
 
     <div class="card" style="padding:18px">
-  <div class="ctitle">Wallet Connections</div>
-  <div class="feedrow">
-    Wallet status:
-    <span class="statepill warn" id="walletStatus">Not connected</span>
-  </div>
-  <div class="feedrow">
-    Wallet address:
-    <strong id="walletAddress">Not connected</strong>
-  </div>
-  <p class="tiny">Connect Trust Wallet, MetaMask or another supported wallet.</p>
-  <button class="btn primary" id="walletConnectBtn">
-    Connect Wallet
-  </button>
-</div>
+      <div class="ctitle">Wallet Connections</div>
+      <div class="feedrow">Wallet status: <span class="statepill warn" id="walletStatus">Not connected</span></div>
+      <div class="feedrow">Wallet address: <strong id="walletAddress">Not connected</strong></div>
+      <p class="tiny">Connect Trust Wallet, MetaMask or another supported wallet.</p>
+      <button class="btn primary" id="walletConnectBtn">Connect Wallet</button>
+    </div>
   </div>
 </section>
 
@@ -189,6 +210,54 @@ document.addEventListener("DOMContentLoaded", function() {
   <div class="sourcechips" style="margin-bottom:13px"><span>COINTELEGRAPH RSS</span><span>COINDESK RSS</span><span>THE BLOCK RSS</span><span>GOOGLE NEWS RSS</span><span>ORIGINAL PUBLISHER LINKS</span></div>
   <div class="card"><div class="tableSearch"><input class="input" id="newsSearch" placeholder="Search headlines or coin name…" style="flex:1;min-width:180px"><select class="select" id="newsFilter"><option value="all">All news</option><option value="bitcoin">Bitcoin</option><option value="ethereum">Ethereum</option><option value="regulation">Regulation</option><option value="markets">Markets</option><option value="security">Security / Hacks</option><option value="positive">Positive language</option><option value="negative">Negative language</option></select><span class="tiny" id="newsStatus">Loading RSS feeds…</span></div><div class="newslist" id="newsFeed"><div class="empty">Fetching publisher RSS feeds…</div></div></div>
 </section>
+<section class="page" id="page-chat">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">NEXUS AI ASSISTANT</div>
+      <h1>AI Chat</h1>
+      <p>Ask questions and continue a conversation with the NEXUS AI Engine.</p>
+    </div>
+    <div class="headright">
+      <span class="tag">CONNECTED TO SUPABASE EDGE FUNCTION</span>
+    </div>
+  </div>
+
+  <div class="notice blue">
+    <span>ⓘ</span>
+    <div>This chat sends your message to the existing <b>nexus-ai-engine</b>. It does not automatically run research tasks, access live market data, or execute trades. Do not send passwords, wallet seed phrases, private keys, or other secrets.</div>
+  </div>
+
+  <div class="card chat-shell">
+    <div class="chat-toolbar">
+      <div class="chat-brand">
+        <div class="chat-mark">N</div>
+        <div class="chat-meta">
+          <strong>NEXUS AI</strong>
+          <small id="nexusChatModel">Ready to assist</small>
+        </div>
+      </div>
+      <button class="btn" id="nexusChatClear" type="button">Clear chat</button>
+    </div>
+
+    <div class="chat-messages" id="nexusChatMessages" aria-live="polite" aria-label="Chat messages">
+      <div class="chat-message assistant">
+        <div class="chat-message-label">NEXUS AI</div>
+        <div class="chat-message-text">Hello! I am NEXUS AI. Send a message to start chatting.</div>
+      </div>
+    </div>
+
+    <form class="chat-composer" id="nexusChatForm">
+      <textarea class="chat-input" id="nexusChatInput" maxlength="9000" rows="2" placeholder="Message NEXUS AI..." aria-label="Message NEXUS AI"></textarea>
+      <button class="btn primary" id="nexusChatSend" type="submit" style="min-width:78px;height:42px">Send</button>
+    </form>
+    <div class="chat-status">
+      <span id="nexusChatStatus">Ready · Sign in to NEXUS to send a message.</span>
+      <span id="nexusChatCounter">0 / 9000</span>
+    </div>
+    <p class="chat-hint">Conversation context stays in this browser tab and is not saved as persistent chat history. AI responses can be wrong; verify important information.</p>
+  </div>
+</section>
+
 <section class="page" id="page-research">
   <div class="pagehead"><div><div class="eyebrow">Deterministic technical analysis</div><h1>Technical Research</h1><p id="researchTitle">Indicators for BTC / USDT on 1h timeframe.</p></div><div class="headright"><button class="btn" data-goto="overview">Open chart</button></div></div>
   <div class="notice blue"><span>ⓘ</span><div>These calculations are descriptive technical indicators only. They do not use a trained prediction model, news understanding model or order-book intelligence. Values are calculated from the loaded candle history.</div></div>
@@ -216,50 +285,22 @@ document.addEventListener("DOMContentLoaded", function() {
 'use strict';
 const NEXUS_SUPABASE_URL='https://wqhtyceefghgubfagcym.supabase.co';
 const NEXUS_SUPABASE_KEY='sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT';
-
 async function nexusSelect(table,params={}){
   const query=new URLSearchParams(params);
   const url=NEXUS_SUPABASE_URL+'/rest/v1/'+encodeURIComponent(table)+'?'+query.toString();
-
   const saved=localStorage.getItem('nexus_auth_session');
   let accessToken='';
-
-  try{
-    const session=saved?JSON.parse(saved):null;
-    accessToken=session?.access_token||'';
-  }catch{}
-
-  const headers={
-    'apikey':NEXUS_SUPABASE_KEY,
-    'Accept':'application/json'
-  };
-
-  if(accessToken){
-    headers['Authorization']='Bearer '+accessToken;
-  }
-
-  const response=await fetch(url,{
-    method:'GET',
-    cache:'no-store',
-    headers
-  });
-
+  try{const session=saved?JSON.parse(saved):null;accessToken=session?.access_token||'';}catch{}
+  const headers={'apikey':NEXUS_SUPABASE_KEY,'Accept':'application/json'};
+  if(accessToken)headers['Authorization']='Bearer '+accessToken;
+  const response=await fetch(url,{method:'GET',cache:'no-store',headers});
   const body=await response.text();
-
   if(!response.ok){
     let detail=body;
-    try{
-      const parsed=JSON.parse(body);
-      detail=parsed.message||parsed.details||parsed.hint||body;
-    }catch{}
+    try{const parsed=JSON.parse(body);detail=parsed.message||parsed.details||parsed.hint||body;}catch{}
     throw new Error(table+' HTTP '+response.status+': '+String(detail).slice(0,350));
   }
-
-  try{
-    return body?JSON.parse(body):[];
-  }catch{
-    throw new Error(table+': Supabase returned invalid JSON.');
-  }
+  try{return body?JSON.parse(body):[];}catch{throw new Error(table+': Supabase returned invalid JSON.');}
 }
 window.NEXUS_DB=Object.freeze({
   checkConnection:async function(){
@@ -280,68 +321,31 @@ window.NEXUS_DB=Object.freeze({
     if(!marketId)throw new Error('marketId is required.');
     return nexusSelect('market_candles',{select:'timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,is_final',market_id:'eq.'+marketId,timeframe:'eq.'+timeframe,order:'open_time.desc',limit:String(Math.min(Math.max(Number(limit)||500,1),1000))}).then(rows=>rows.reverse());
   },
-  initializeEcosystem: async function(){
-    const saved = localStorage.getItem("nexus_auth_session");
-
-    if(!saved){
-      throw new Error("Please login first.");
-    }
-
-    const session = JSON.parse(saved);
-
-    if(!session.access_token || !session.user?.id){
-      throw new Error("Invalid login session.");
-    }
-
-    const response = await fetch(
-      NEXUS_SUPABASE_URL + "/rest/v1/rpc/initialize_nexus_ecosystem",
-      {
-        method: "POST",
-        headers: {
-          "apikey": NEXUS_SUPABASE_KEY,
-          "Authorization": "Bearer " + session.access_token,
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({})
-      }
-    );
-
-    const result = await response.text();
-
-    if(!response.ok){
-      throw new Error("Ecosystem initialization failed: " + result);
-    }
-
-    return result ? JSON.parse(result) : null;
+  initializeEcosystem:async function(){
+    const saved=localStorage.getItem('nexus_auth_session');
+    if(!saved)throw new Error('Please login first.');
+    const session=JSON.parse(saved);
+    if(!session.access_token||!session.user?.id)throw new Error('Invalid login session.');
+    const response=await fetch(NEXUS_SUPABASE_URL+'/rest/v1/rpc/initialize_nexus_ecosystem',{
+      method:'POST',
+      headers:{'apikey':NEXUS_SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({})
+    });
+    const result=await response.text();
+    if(!response.ok)throw new Error('Ecosystem initialization failed: '+result);
+    return result?JSON.parse(result):null;
   },
-
-  getMyProfile: async function(){
-    const saved = localStorage.getItem("nexus_auth_session");
-    if(!saved) throw new Error("Please login first.");
-
-    const session = JSON.parse(saved);
-    if(!session.access_token || !session.user?.id){
-      throw new Error("Invalid login session.");
-    }
-
-    const response = await fetch(
-      NEXUS_SUPABASE_URL + "/rest/v1/profiles?id=eq." +
-      encodeURIComponent(session.user.id) +
-      "&select=id,email,display_name,wallet_address,created_at",
-      {
-        headers:{
-          "apikey":NEXUS_SUPABASE_KEY,
-          "Authorization":"Bearer " + session.access_token,
-          "Accept":"application/json"
-        }
-      }
-    );
-
-    if(!response.ok) throw new Error("Profile HTTP " + response.status);
-
-    const rows = await response.json();
-    return rows[0] || null;
+  getMyProfile:async function(){
+    const saved=localStorage.getItem('nexus_auth_session');
+    if(!saved)throw new Error('Please login first.');
+    const session=JSON.parse(saved);
+    if(!session.access_token||!session.user?.id)throw new Error('Invalid login session.');
+    const response=await fetch(NEXUS_SUPABASE_URL+'/rest/v1/profiles?id=eq.'+encodeURIComponent(session.user.id)+'&select=id,email,display_name,wallet_address,created_at',{
+      headers:{'apikey':NEXUS_SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Accept':'application/json'}
+    });
+    if(!response.ok)throw new Error('Profile HTTP '+response.status);
+    const rows=await response.json();
+    return rows[0]||null;
   }
 });
 })();
@@ -606,45 +610,37 @@ if (savedSession) {
   }; async function showNexusAccount(){
   const old=document.getElementById("nexus-account");
   if(old) old.remove();
-
   const saved=localStorage.getItem("nexus_auth_session");
   if(!saved) return;
-
   const session=JSON.parse(saved);
 
-const accountEmail=document.getElementById("accountEmail");
-
-if(accountEmail){
-  accountEmail.textContent=session.user?.email||"NEXUS User";
-
-  try{
-    const profile=await NEXUS_DB.getMyProfile();
-    accountEmail.textContent=profile?.email||"NEXUS User";
-const accountName=document.getElementById("accountName");
-const accountUserId=document.getElementById("accountUserId");
-const accountCreated=document.getElementById("accountCreated");
-
-if(accountName) accountName.textContent=profile?.display_name||"NEXUS User";
-if(accountUserId) accountUserId.textContent=profile?.id||"—";
-if(accountCreated) accountCreated.textContent=profile?.created_at
-  ? new Date(profile.created_at).toLocaleDateString()
-  : "—";  }catch(error){
-    console.error("Profile loading error:",error);
+  const accountEmail=document.getElementById("accountEmail");
+  if(accountEmail){
+    accountEmail.textContent=session.user?.email||"NEXUS User";
+    try{
+      const profile=await NEXUS_DB.getMyProfile();
+      accountEmail.textContent=profile?.email||"NEXUS User";
+      const accountName=document.getElementById("accountName");
+      const accountUserId=document.getElementById("accountUserId");
+      const accountCreated=document.getElementById("accountCreated");
+      if(accountName)accountName.textContent=profile?.display_name||"NEXUS User";
+      if(accountUserId)accountUserId.textContent=profile?.id||"—";
+      if(accountCreated)accountCreated.textContent=profile?.created_at?new Date(profile.created_at).toLocaleDateString():"—";
+    }catch(error){console.error("Profile loading error:",error);}
   }
-}
+
   const account=document.createElement("div");
   account.id="nexus-account";
   account.style="position:fixed;top:12px;right:15px;z-index:99998;background:#111a2b;color:white;padding:12px 16px;border:1px solid #263650;border-radius:10px;font:13px Arial";
-
   account.innerHTML="<div style='margin-bottom:8px'>Logged in: "+(session.user?.email||"NEXUS User")+"</div><button id='nexus-logout' style='background:#b83245;color:white;border:0;padding:7px 12px;border-radius:6px;cursor:pointer'>Logout</button>";
-
   document.body.appendChild(account);
-
   document.getElementById("nexus-logout").onclick=function(){
     NEXUS_AUTH.logout();
     account.remove();
     overlay.style.display="flex";
     message.textContent="You have been logged out.";
+    const status=document.getElementById("nexusChatStatus");
+    if(status)status.textContent="Signed out · Sign in again to chat.";
   };
 }
 
@@ -660,6 +656,152 @@ if(accountCreated) accountCreated.textContent=profile?.created_at
       message.textContent="Verification failed: "+e.message;
     }finally{this.disabled=false;}
   };
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  const form=document.getElementById("nexusChatForm");
+  const input=document.getElementById("nexusChatInput");
+  const sendButton=document.getElementById("nexusChatSend");
+  const messagesBox=document.getElementById("nexusChatMessages");
+  const status=document.getElementById("nexusChatStatus");
+  const modelLabel=document.getElementById("nexusChatModel");
+  const counter=document.getElementById("nexusChatCounter");
+  const clearButton=document.getElementById("nexusChatClear");
+  if(!form||!input||!sendButton||!messagesBox||!status)return;
+
+  let conversation=[];
+  let busy=false;
+
+  function setStatus(message,state){
+    status.textContent=message;
+    status.className=state||"";
+  }
+
+  function getSession(){
+    try{return JSON.parse(localStorage.getItem("nexus_auth_session")||"null");}
+    catch(_){return null;}
+  }
+
+  function addMessage(role,text,isError){
+    const wrapper=document.createElement("div");
+    wrapper.className="chat-message "+(role==="user"?"user":"assistant")+(isError?" error":"");
+    const label=document.createElement("div");
+    label.className="chat-message-label";
+    label.textContent=isError?"NEXUS AI · ERROR":(role==="user"?"YOU":"NEXUS AI");
+    const content=document.createElement("div");
+    content.className="chat-message-text";
+    content.textContent=String(text??"");
+    wrapper.append(label,content);
+    messagesBox.appendChild(wrapper);
+    messagesBox.scrollTop=messagesBox.scrollHeight;
+    return content;
+  }
+
+  function buildPrompt(latestMessage){
+    const history=conversation.slice(0,-1).slice(-8);
+    const transcript=history.map(item=>(item.role==="user"?"User: ":"NEXUS AI: ")+item.text.slice(-1400)).join("\n\n");
+    const prompt="You are NEXUS AI, a helpful assistant. Continue the conversation using the context below. Answer the latest user message clearly. If information is uncertain or unavailable, say so. Do not claim to have performed actions you have not performed.\n\n"+
+      (transcript?"RECENT CONVERSATION:\n"+transcript+"\n\n":"")+
+      "LATEST USER MESSAGE:\n"+latestMessage+"\n\nNEXUS AI:";
+    return prompt.length>9500?prompt.slice(-9500):prompt;
+  }
+
+  async function askNexus(prompt){
+    const session=getSession();
+    const auth=window.NEXUS_AUTH;
+    if(!session||!session.access_token)throw new Error("Please sign in to NEXUS again, then retry.");
+    if(!auth?.supabaseUrl||!auth?.publishableKey)throw new Error("NEXUS authentication settings are not available.");
+
+    const response=await fetch(auth.supabaseUrl+"/functions/v1/nexus-ai-engine",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":auth.publishableKey,
+        "Authorization":"Bearer "+session.access_token
+      },
+      body:JSON.stringify({prompt})
+    });
+
+    const raw=await response.text();
+    let data={};
+    try{data=raw?JSON.parse(raw):{};}
+    catch(_){throw new Error("AI Engine returned an unreadable response (HTTP "+response.status+").");}
+    if(!response.ok||data.success!==true){
+      throw new Error(data.error||data.message||("AI Engine HTTP "+response.status));
+    }
+    if(typeof data.answer!=="string"||!data.answer.trim())throw new Error("AI Engine returned an empty answer.");
+    return data;
+  }
+
+  form.addEventListener("submit",async function(event){
+    event.preventDefault();
+    if(busy)return;
+    const message=input.value.trim();
+    if(!message)return;
+    if(message.length>9000){setStatus("Message is too long. Please shorten it.","failed");return;}
+    const session=getSession();
+    if(!session?.access_token){
+      addMessage("assistant","Please sign in using your NEXUS email OTP before sending a message.",true);
+      setStatus("Not signed in · Sign in first.","failed");
+      return;
+    }
+
+    busy=true;
+    addMessage("user",message);
+    conversation.push({role:"user",text:message});
+    input.value="";
+    counter.textContent="0 / 9000";
+    sendButton.disabled=true;
+    sendButton.textContent="...";
+    input.disabled=true;
+    setStatus("NEXUS AI is thinking…");
+    if(modelLabel)modelLabel.textContent="Generating response";
+    const answerNode=addMessage("assistant","Thinking…");
+
+    try{
+      const result=await askNexus(buildPrompt(message));
+      answerNode.textContent=result.answer;
+      conversation.push({role:"assistant",text:result.answer});
+      if(conversation.length>12)conversation=conversation.slice(-12);
+      const provider=result.provider||"AI provider";
+      const model=result.model||"model";
+      setStatus("Connected · "+provider+" · "+model,"connected");
+      if(modelLabel)modelLabel.textContent=provider+" · "+model;
+    }catch(error){
+      const detail=error?.message||String(error);
+      answerNode.textContent="Error: "+detail;
+      conversation.pop();
+      setStatus("Could not get a response · "+detail,"failed");
+      if(modelLabel)modelLabel.textContent="Connection issue";
+    }finally{
+      busy=false;
+      sendButton.disabled=false;
+      sendButton.textContent="Send";
+      input.disabled=false;
+      input.focus();
+      messagesBox.scrollTop=messagesBox.scrollHeight;
+    }
+  });
+
+  input.addEventListener("input",function(){counter.textContent=input.value.length+" / 9000";});
+  input.addEventListener("keydown",function(event){
+    if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}
+  });
+  if(clearButton){
+    clearButton.addEventListener("click",function(){
+      if(busy)return;
+      conversation=[];
+      messagesBox.innerHTML="";
+      addMessage("assistant","Chat cleared. Hello again! What would you like to ask?");
+      setStatus(getSession()?.access_token?"Ready · Connected session found.":"Ready · Sign in to NEXUS to send a message.");
+      if(modelLabel)modelLabel.textContent="Ready to assist";
+      input.focus();
+    });
+  }
 })();
 </script>
 

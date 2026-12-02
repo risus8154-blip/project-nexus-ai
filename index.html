@@ -96,6 +96,15 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <div class="headright"><button class="btn" id="cfRefreshBtn" type="button">↻ Refresh Workers</button></div>
   </div>
   <div class="notice"><span>ⓘ</span><div><b>Read-only connection:</b> NEXUS can list Worker metadata only. It cannot edit scripts, deploy, delete Workers, or change Cloudflare settings through this connector.</div></div>
+  <div class="card" style="padding:16px;margin-top:13px">
+    <div class="ctitle">Recover current Worker source</div>
+    <p class="tiny" style="margin:8px 0 12px">Temporary read-only recovery for the signed-in project owner. Enter the one-time recovery code supplied in the project conversation. The original Worker source will download as a text file; no deployment or Worker changes are made.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input id="cfSourceRecoveryKey" type="password" autocomplete="off" spellcheck="false" placeholder="One-time recovery code" style="flex:1;min-width:220px">
+      <button class="btn" id="cfRecoverSourceBtn" type="button">Download Worker source</button>
+    </div>
+    <div class="tiny" id="cfSourceRecoveryStatus" role="status" style="margin-top:10px">Waiting for owner authentication and recovery code.</div>
+  </div>
   <div class="grid stats" style="margin-top:13px">
     <div class="card"><div class="cardhead"><span class="ctitle">Connection</span><span class="tiny">SUPABASE EDGE FUNCTION</span></div><div class="statbody"><div class="statvalue" id="cfConnectionStatus" style="font-size:22px">Not checked</div><div class="statfoot" id="cfConnectionHint">Open this page and refresh to check.</div></div></div>
     <div class="card"><div class="cardhead"><span class="ctitle">Workers found</span><span class="tiny">CLOUDFLARE</span></div><div class="statbody"><div class="statvalue" id="cfWorkerCount">—</div><div class="statfoot">Workers visible to the read-only token</div></div></div>
@@ -327,6 +336,53 @@ try{
       button.textContent = '↻ Refresh Workers';
     }
   }
+  async function recoverWorkerSource(){
+    const recoveryButton = $('cfRecoverSourceBtn');
+    const keyInput = $('cfSourceRecoveryKey');
+    const status = $('cfSourceRecoveryStatus');
+    const recoveryKey = (keyInput?.value || '').trim();
+    if (!recoveryKey) {
+      if (status) status.textContent = 'Enter the one-time recovery code first.';
+      keyInput?.focus();
+      return;
+    }
+    recoveryButton.disabled = true;
+    recoveryButton.textContent = 'Downloading…';
+    if (status) status.textContent = 'Verifying signed-in session and requesting the read-only source download…';
+    try {
+      const response = await window.NEXUS_AUTH.fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'download_source', recovery_code: recoveryKey })
+      }, true);
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch (_) { throw new Error('The source-recovery response was unreadable (HTTP ' + response.status + ').'); }
+      if (!response.ok || data.ok !== true || typeof data.script_source !== 'string' || !data.script_source) {
+        const message = data.message || data.error || 'Source download was not authorized.';
+        throw new Error(message + ' (HTTP ' + response.status + ').');
+      }
+      const blob = new Blob([data.script_source], { type: 'text/plain;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = 'project-nexus-ai-worker-source.txt';
+      link.style.display = 'none';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+      keyInput.value = '';
+      if (status) status.textContent = 'Download started: project-nexus-ai-worker-source.txt. Attach that file to the project conversation for inspection.';
+    } catch (error) {
+      if (status) status.textContent = error?.message || 'Source download failed. Check the signed-in session and recovery code.';
+    } finally {
+      recoveryButton.disabled = false;
+      recoveryButton.textContent = 'Download Worker source';
+    }
+  }
+  $('cfRecoverSourceBtn')?.addEventListener('click', recoverWorkerSource);
   button.addEventListener('click', loadWorkers);
   document.querySelector('[data-page="cloudflare"]')?.addEventListener('click', loadWorkers);
 })();

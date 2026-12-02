@@ -203,6 +203,58 @@ if (!exists("supabase/migrations")) {
   warnings.push("supabase/migrations is not tracked in this repository yet; database migrations are outside this CI check.");
 }
 
+
+ // Server-side paper trading release gates. Static checks only; they do not
+ // prove that a database migration, Edge Function, scheduler or live service
+ // has been deployed.
+const paperSqlPath = "supabase/changes/20261202_server_paper_trading.sql";
+const paperRunnerPath = "supabase/functions/nexus-paper-trading-runner/index.ts";
+if (exists(paperSqlPath) && exists(paperRunnerPath)) {
+  const paperSql = fs.readFileSync(path.join(root, paperSqlPath), "utf8");
+  const runner = fs.readFileSync(path.join(root, paperRunnerPath), "utf8");
+  const paperChecks = [
+    [/enabled\\s+boolean\\s+not null default false/i, "paper bot must default to disabled"],
+    [/unique\\s*\\(setting_id,\\s*candle_open_time\\)/i, "one decision per bot/candle idempotency"],
+    [/enable row level security/i, "RLS enabled for paper tables"],
+    [/Users can read own paper bot settings/i, "owner-scoped paper settings policy"],
+    [/Users can read own paper bot events/i, "owner-scoped paper event policy"],
+    [/grant execute on function public\\.nexus_process_paper_candle[\\s\\S]*?to service_role/i, "execution RPC restricted to service role"],
+    [/execution_mode[\\s\\S]{0,100}'paper'/i, "paper-only order mode"],
+    [/daily loss limit reached/i, "daily loss guard"],
+    [/for update/i, "row locking for concurrent processing"],
+  ];
+  for (const [pattern, label] of paperChecks) {
+    if (!pattern.test(paperSql)) fail("Paper trading SQL missing " + label + ".");
+  }
+  const runnerChecks = [
+    [/NEXUS_PAPER_RUNNER_SECRET/, "private runner authentication"],
+    [/SUPABASE_SERVICE_ROLE_KEY/, "server-only service role"],
+    [/STALE_AFTER_MS/, "stale market-data guard"],
+    [/MAX_CANDLES_PER_BOT/, "bounded candle processing"],
+    [/nexus_process_paper_candle/, "atomic database execution RPC"],
+    [/ENTRY_LONG/, "long-entry strategy signal"],
+    [/EXIT_LONG/, "exit strategy signal"],
+  ];
+  for (const [pattern, label] of runnerChecks) {
+    if (!pattern.test(runner)) fail("Paper runner missing " + label + ".");
+  }
+} else {
+  warnings.push("Server paper-trading implementation files are not both present; deployment remains unverified.");
+}
+
+if (exists("index.html")) {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  if (!html.includes('id="serverPaperTradingStatus"')) {
+    fail("Paper trading dashboard is missing the server status panel.");
+  }
+  if (!/SERVER STATUS · NOT ACTIVE/.test(html)) {
+    fail("Paper trading dashboard must not imply an inactive server runner is live.");
+  }
+  if (!/browser-local demo/i.test(html)) {
+    fail("Paper trading dashboard must distinguish browser-local demo execution.");
+  }
+}
+
 console.log("NEXUS baseline repository check");
 console.log(`Files inspected: ${files.length}`);
 

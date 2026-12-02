@@ -194,7 +194,8 @@ async function refreshServerPaperStatus(){
     const heartbeatAge=health?.last_heartbeat_at?Date.now()-new Date(health.last_heartbeat_at).getTime():Infinity;
     const runnerHealthy=health?.status==='healthy'&&heartbeatAge>=0&&heartbeatAge<180000;
     create.disabled=!!serverAccount||serverPaperBusy;
-    start.disabled=!(serverAccount&&serverPaperSettings&&!serverPaperSettings.enabled&&runnerHealthy)||serverPaperBusy;
+    start.disabled=!(serverAccount&&serverPaperSettings&&(!serverPaperSettings.enabled||serverPaperSettings.user_paused)&&runnerHealthy)||serverPaperBusy;
+    start.textContent=serverPaperSettings?.user_paused&&serverPaperSettings.enabled?'Resume server bot':'Enable server bot';
     pause.disabled=!(serverAccount&&serverPaperSettings&&serverPaperSettings.enabled&&!serverPaperSettings.user_paused)||serverPaperBusy;
     const runnerText=runnerHealthy?'Runner healthy · heartbeat '+new Date(health.last_heartbeat_at).toLocaleTimeString():'Runner not ready · no recent healthy server heartbeat';
     const accountText=serverAccount?'Virtual account · '+money(serverAccount.cash_balance)+' cash · '+(serverPaperSettings?.status||'settings pending'):'No server demo account yet';

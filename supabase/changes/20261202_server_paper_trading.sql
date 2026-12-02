@@ -370,7 +370,7 @@ begin
       abs(v_raw_exit - v_fill) * v_position.quantity, v_exit_reason,
       coalesce(p_snapshot, '{}'::jsonb)
     )
-    returning id into v_event_id;
+    returning id into v_order_id;
 
     insert into public.paper_fills(
       user_id, account_id, order_id, position_id, fill_price,
@@ -451,7 +451,7 @@ begin
           'EMA 9/21 bullish crossover with RSI confirmation',
           coalesce(p_snapshot, '{}'::jsonb)
         )
-        returning id into v_event_id;
+        returning id into v_order_id;
 
         insert into public.paper_positions(
           user_id, account_id, market_id, side, quantity,

@@ -297,6 +297,7 @@ declare
   v_remaining_exposure numeric;
   v_risk_pct numeric;
   v_daily_limit numeric;
+  v_daily_pnl numeric;
   v_max_exposure numeric;
   v_max_positions integer;
   v_open_count integer;
@@ -484,7 +485,13 @@ begin
       where account_id = v_account.id and status = 'open'
     ), 0);
 
-    if v_setting.daily_realized_pnl <= -(v_equity * v_daily_limit / 100) then
+    v_daily_pnl := v_setting.daily_realized_pnl + coalesce((
+      select sum(unrealized_pnl)
+      from public.paper_positions
+      where account_id = v_account.id and status = 'open'
+    ), 0);
+
+    if v_daily_pnl <= -(v_equity * v_daily_limit / 100) then
       v_action := 'blocked'; v_reason := 'Daily loss limit reached';
     elsif v_open_count >= v_max_positions then
       v_action := 'blocked'; v_reason := 'Maximum open positions reached';

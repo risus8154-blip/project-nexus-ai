@@ -42,6 +42,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <button data-page="trading"><span class="ico">⇄</span>Paper Trading</button>
     <button data-page="history"><span class="ico">☷</span>Trade History</button>
     <button data-page="system"><span class="ico">⚙</span>System Health</button>
+    <button data-page="cloudflare"><span class="ico">☁</span>Cloudflare</button>
     <button data-page="account"><span class="ico">👤</span>My Account</button>
   </nav></div>
   <div class="sidebox"><strong>V3 · INTELLIGENCE WORKSPACE</strong><p>Live public market data, publisher news, technical research, authenticated AI requests and simulated trading. Private database actions remain protected by Supabase RLS.</p></div>
@@ -88,6 +89,28 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 <section class="page" id="page-trading"><div class="pagehead"><div><div class="eyebrow">Virtual execution</div><h1>Autonomous Paper Trading</h1><p>Real public spot prices · $10,000 virtual starting balance · simulated orders only.</p></div><div class="headright"><button class="btn primary" id="startBot2">Start bot</button><button class="btn danger" id="pauseBot2">Pause bot</button></div></div><div class="grid stats"><div class="card"><div class="cardhead"><span class="ctitle">Virtual Equity</span></div><div class="statbody"><div class="statvalue" id="tradingEquity">$10,000.00</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Realized P&amp;L</span></div><div class="statbody"><div class="statvalue" id="tradingPnl">$0.00</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Closed Trades</span></div><div class="statbody"><div class="statvalue" id="tradingCount">0</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Win Rate</span></div><div class="statbody"><div class="statvalue" id="tradingWinRate">0%</div></div></div></div><div class="grid twocol"><div class="card" style="padding:15px"><div class="ctitle">Open Position</div><div id="openPosition" class="feedrow">No open position.</div></div><div class="card" style="padding:15px"><div class="ctitle">Execution model</div><div class="feedrow">Estimated 0.10% fee per side and 0.03% adverse slippage.</div><div class="feedrow">EMA 9/21 cross + RSI confirmation, selected pair only.</div><div class="feedrow">Local browser storage; not a hosted 24/7 worker.</div></div></div></section>
 <section class="page" id="page-history"><div class="pagehead"><div><div class="eyebrow">Audit trail</div><h1>Paper Trade History</h1><p>Simulated trades saved in this browser.</p></div><div class="headright"><button class="btn" id="exportTrades">Export CSV</button></div></div><div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net P&amp;L</th><th>Reason</th></tr></thead><tbody id="historyTrades"><tr><td colspan="7" class="empty">No simulated trades yet.</td></tr></tbody></table></div></div></section>
 <section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> public Binance tickers/candles, RSS news, technical indicators, local pattern analogues, simulated trading, theme presets, OTP auth with refresh-token renewal, chat-to-Edge-Function requests and authenticated airdrop watchlist actions.</div><div class="feedrow"><strong>Backend requirement:</strong> autonomous AI database reads/writes require tools implemented and authorized inside the Supabase Edge Function. A browser prompt alone cannot safely grant the model database access.</div><div class="feedrow"><strong>Security:</strong> only the Supabase publishable key is placed in browser code. Never put a service-role key, exchange secret or wallet private key in this file.</div></div></section>
+
+<section class="page" id="page-cloudflare">
+  <div class="pagehead">
+    <div><div class="eyebrow">Infrastructure monitoring</div><h1>Cloudflare Workers</h1><p>Authenticated read-only inventory from your Cloudflare account.</p></div>
+    <div class="headright"><button class="btn" id="cfRefreshBtn" type="button">↻ Refresh Workers</button></div>
+  </div>
+  <div class="notice"><span>ⓘ</span><div><b>Read-only connection:</b> NEXUS can list Worker metadata only. It cannot edit scripts, deploy, delete Workers, or change Cloudflare settings through this connector.</div></div>
+  <div class="grid stats" style="margin-top:13px">
+    <div class="card"><div class="cardhead"><span class="ctitle">Connection</span><span class="tiny">SUPABASE EDGE FUNCTION</span></div><div class="statbody"><div class="statvalue" id="cfConnectionStatus" style="font-size:22px">Not checked</div><div class="statfoot" id="cfConnectionHint">Open this page and refresh to check.</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Workers found</span><span class="tiny">CLOUDFLARE</span></div><div class="statbody"><div class="statvalue" id="cfWorkerCount">—</div><div class="statfoot">Workers visible to the read-only token</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Last checked</span><span class="tiny">UTC</span></div><div class="statbody"><div class="statvalue" id="cfLastChecked" style="font-size:17px">—</div><div class="statfoot">Updated when you refresh</div></div></div>
+  </div>
+  <div class="card" style="padding:16px;margin-top:13px">
+    <div class="cardhead"><span class="ctitle">Worker inventory</span><span class="tiny">NAME · MODIFIED · COMPATIBILITY</span></div>
+    <div id="cfWorkerList" style="margin-top:12px"><div class="empty">No data loaded yet. Select Refresh Workers.</div></div>
+  </div>
+  <div class="card" style="padding:16px;margin-top:13px">
+    <div class="ctitle">Latest diagnostic</div>
+    <pre id="cfDiagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px var(--mono);color:var(--muted);margin:10px 0 0">No request made yet.</pre>
+  </div>
+</section>
+
 <section class="page" id="page-account"><div class="pagehead"><div><div class="eyebrow">Personal workspace</div><h1>My Account</h1><p>Manage your NEXUS login session and wallet connection.</p></div></div><div class="grid twocol"><div class="card" style="padding:18px"><div class="ctitle">Account Information</div><div class="feedrow">Email: <strong id="accountEmail">Loading…</strong></div><div class="feedrow">Display Name: <strong id="accountName">—</strong></div><div class="feedrow">User ID: <strong id="accountUserId">—</strong></div><div class="feedrow">Account Created: <strong id="accountCreated">—</strong></div><div class="feedrow">Session: <span class="statepill ok" id="accountSession">Checking</span></div><button class="btn danger" id="accountLogout" style="margin-top:12px">Logout</button></div><div class="card" style="padding:18px"><div class="ctitle">Wallet Connections</div><div class="feedrow">Wallet status: <span class="statepill warn" id="walletStatus">Not connected</span></div><div class="feedrow">Wallet address: <strong id="walletAddress">Not connected</strong></div><p class="tiny">Wallet connection is optional. Do not share seed phrases or private keys.</p><button class="btn primary" id="walletConnectBtn">Connect Wallet</button></div></div></section>
 </div></main></div>
 
@@ -212,5 +235,102 @@ try{
  }).catch(e=>console.warn('WalletConnect unavailable:',e));
 }catch(e){console.warn('WalletConnect module unavailable:',e)}
 </script>
+
+<script>
+/* NEXUS Cloudflare read-only monitoring UI */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const endpoint = 'https://wqhtyceefghgubfagcym.supabase.co/functions/v1/nexus-cloudflare-readonly';
+  const button = $('cfRefreshBtn');
+  if (!button || !window.NEXUS_AUTH) return;
+
+  function showDiagnostic(value){
+    const el = $('cfDiagnostic');
+    if (el) el.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  }
+  function setStatus(status, hint, good){
+    const el = $('cfConnectionStatus');
+    if (el) { el.textContent = status; el.style.color = good ? 'var(--green)' : 'var(--red)'; }
+    if ($('cfConnectionHint')) $('cfConnectionHint').textContent = hint || '';
+  }
+  function renderWorkers(workers){
+    const root = $('cfWorkerList');
+    if (!root) return;
+    root.replaceChildren();
+    if (!Array.isArray(workers) || workers.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No Workers were returned for this account.';
+      root.append(empty);
+      return;
+    }
+    workers.forEach(worker => {
+      const card = document.createElement('div');
+      card.className = 'feedrow';
+      card.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line)';
+      const left = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = worker.name || 'Unnamed Worker';
+      const meta = document.createElement('div');
+      meta.className = 'tiny';
+      meta.style.marginTop = '5px';
+      meta.textContent = 'Compatibility date: ' + (worker.compatibility_date || 'Not provided');
+      left.append(name, meta);
+      const right = document.createElement('div');
+      right.className = 'tiny';
+      right.textContent = 'Modified: ' + (worker.modified_on ? new Date(worker.modified_on).toLocaleString() : 'Unknown');
+      card.append(left, right);
+      root.append(card);
+    });
+  }
+  async function loadWorkers(){
+    button.disabled = true;
+    button.textContent = 'Checking…';
+    setStatus('Checking', 'Contacting NEXUS Cloudflare connector…', false);
+    showDiagnostic('Request in progress…');
+    try {
+      const response = await window.NEXUS_AUTH.fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      }, true);
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch (_) { throw new Error('The connector returned an unreadable response (HTTP ' + response.status + ').'); }
+      if (!response.ok || data.ok !== true) {
+        setStatus('Error', 'The Cloudflare inventory could not be loaded.', false);
+        showDiagnostic({ http_status: response.status, response: data });
+        $('cfWorkerCount').textContent = '—';
+        renderWorkers([]);
+        return;
+      }
+      setStatus('Connected', 'Read-only Cloudflare API request succeeded.', true);
+      $('cfWorkerCount').textContent = String(data.workers_count ?? (data.workers || []).length);
+      $('cfLastChecked').textContent = data.checked_at ? new Date(data.checked_at).toLocaleString() : 'Just now';
+      renderWorkers(data.workers || []);
+      showDiagnostic({
+        ok: data.ok,
+        service: data.service,
+        workers_count: data.workers_count,
+        permissions: data.permissions,
+        checked_at: data.checked_at
+      });
+    } catch (error) {
+      setStatus('Error', error && error.message ? error.message : 'Request failed.', false);
+      showDiagnostic({ error: error && error.message ? error.message : String(error) });
+      $('cfWorkerCount').textContent = '—';
+      renderWorkers([]);
+    } finally {
+      button.disabled = false;
+      button.textContent = '↻ Refresh Workers';
+    }
+  }
+  button.addEventListener('click', loadWorkers);
+  document.querySelector('[data-page="cloudflare"]')?.addEventListener('click', loadWorkers);
+})();
+</script>
+
 </body>
 </html>

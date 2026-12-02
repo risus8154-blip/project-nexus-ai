@@ -228,6 +228,7 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
   const sqlLower = paperSql.toLowerCase();
   const paperRequired = [
     ["enabled boolean not null default false", "paper bot must default to disabled"],
+    ["user_paused boolean not null default false", "explicit pause state is stored separately from exit management"],
     ["unique(setting_id, candle_open_time)", "one decision per bot/candle idempotency"],
     ["enable row level security", "RLS enabled for paper tables"],
     ["users can read own paper bot settings", "owner-scoped paper settings policy"],
@@ -251,6 +252,7 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
     [/nexus_process_paper_candle/, "atomic database execution RPC"],
     [/ENTRY_LONG/, "long-entry strategy signal"],
     [/EXIT_LONG/, "exit strategy signal"],
+    [/user_paused/, "pause state prevents new entries while managing open positions"],
   ];
   for (const [pattern, label] of runnerChecks) {
     if (!pattern.test(runner)) fail("Paper runner missing " + label + ".");

@@ -268,7 +268,7 @@ if (exists("index.html")) {
   if (!/browser-local demo/i.test(html)) {
     fail("Paper trading dashboard must distinguish browser-local demo execution.");
   }
-  for (const id of ["serverCreateAccount", "serverStartBot", "serverPauseBot", "serverRefreshStatus", "serverPaperTradingDetail"]) {
+  for (const id of ["serverCreateAccount", "serverStartBot", "serverPauseBot", "serverRefreshStatus", "serverPaperTradingDetail", "serverHistoryTrades", "serverHistorySummary", "serverRefreshHistory"]) {
     if (!html.includes('id="' + id + '"')) fail("Paper trading dashboard is missing control " + id + ".");
   }
   if (!html.includes("create_nexus_paper_account") || !html.includes("set_nexus_paper_bot")) {

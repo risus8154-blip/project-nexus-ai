@@ -1,0 +1,175 @@
+name: NEXUS Self-Improvement CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - edited
+      - closed
+  push:
+    branches:
+      - "nexus/*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: nexus-self-improvement-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: nexus-baseline-checks
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Show Node version
+        run: node --version
+
+      - name: Run NEXUS baseline safety and syntax checks
+        run: node scripts/nexus-ci-check.mjs
+      - name: Require a complete PR change report
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          node --input-type=module <<'NODE'
+          const body = process.env.PR_BODY || "";
+          const required = [
+            ["Before", /^#{1,4}\s*Before\b/im],
+            ["After", /^#{1,4}\s*After\b/im],
+            ["Why", /^#{1,4}\s*Why\b/im],
+            ["Expected effect", /^#{1,4}\s*Expected effect\b/im],
+            ["Risk tier", /^#{1,4}\s*Risk tier\b/im],
+            ["Tests and evidence", /^#{1,4}\s*Tests(?: and)? evidence\b/im],
+            ["Deployment status", /^#{1,4}\s*Deployment status\b/im],
+            ["Rollback", /^#{1,4}\s*Rollback\b/im],
+          ];
+          const missing = required.filter(([, pattern]) => !pattern.test(body)).map(([name]) => name);
+          if (missing.length) {
+            console.error("PR change report is incomplete. Missing sections: " + missing.join(", "));
+            process.exit(1);
+          }
+          console.log("PR change report contains all required sections.");
+          NODE
+
+  notify_owner:
+    name: email-change-report
+    needs:
+      - validate
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Send before-and-after report through Resend
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NEXUS_REPORT_TO: ${{ vars.NEXUS_REPORT_TO }}
+          NEXUS_REPORT_FROM: ${{ vars.NEXUS_REPORT_FROM }}
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node --input-type=module <<'NODE'
+          const {
+            RESEND_API_KEY,
+            NEXUS_REPORT_TO,
+            NEXUS_REPORT_FROM,
+            VALIDATION_RESULT,
+            PR_ACTION,
+            PR_NUMBER,
+            PR_TITLE,
+            PR_BODY,
+            PR_URL,
+            PR_BASE,
+            PR_HEAD,
+            PR_MERGED,
+            REPOSITORY,
+          } = process.env;
+
+          if (!RESEND_API_KEY || !NEXUS_REPORT_TO || !NEXUS_REPORT_FROM) {
+            console.error(
+              "Email report failed: configure RESEND_API_KEY, NEXUS_REPORT_TO and NEXUS_REPORT_FROM in GitHub Actions settings. Values are intentionally not printed."
+            );
+            process.exit(1);
+          }
+
+          const merged = PR_ACTION === "closed" && PR_MERGED === "true";
+          const closedWithoutMerge = PR_ACTION === "closed" && !merged;
+          const state = merged
+            ? "MERGED — deployment not implied"
+            : closedWithoutMerge
+              ? "CLOSED WITHOUT MERGE"
+              : VALIDATION_RESULT === "success"
+                ? "CI PASSED — awaiting merge/deployment"
+                : "CI FAILED — do not merge";
+
+          const subject = `[NEXUS] ${state} — PR #${PR_NUMBER}: ${PR_TITLE || "Code change"}`;
+
+          const body = [
+            "NEXUS SELF-IMPROVEMENT CHANGE REPORT",
+            "",
+            `Repository: ${REPOSITORY}`,
+            `Pull request: #${PR_NUMBER}`,
+            `Title: ${PR_TITLE || "(not supplied)"}`,
+            `Action: ${PR_ACTION}`,
+            `Branch: ${PR_HEAD} -> ${PR_BASE}`,
+            `CI result: ${VALIDATION_RESULT || "unknown"}`,
+            `State: ${state}`,
+            `Pull request: ${PR_URL}`,
+            "",
+            "BEFORE / AFTER / REASON / EXPECTED EFFECT / RISK / TESTS / ROLLBACK",
+            "---------------------------------------------------------------",
+            PR_BODY || "The pull request has no description. A complete change report is required before merge.",
+            "",
+            "IMPORTANT:",
+            "- A passing static check is not a complete application or Supabase deployment test.",
+            "- Merging a pull request does not prove production deployment.",
+            "- High-risk database, auth, wallet, payment, secrets, and deployment changes require owner approval.",
+          ].join("\n");
+
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${RESEND_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: NEXUS_REPORT_FROM,
+              to: [NEXUS_REPORT_TO],
+              subject,
+              text: body,
+            }),
+          });
+
+          const responseText = await response.text();
+
+          if (!response.ok) {
+            console.error(`Resend API failed with HTTP ${response.status}: ${responseText.slice(0, 1200)}`);
+            process.exit(1);
+          }
+
+          console.log("NEXUS change report accepted by Resend:", responseText);
+          NODE

@@ -616,25 +616,53 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
     // Keep the request limited to parameters required for function calling.
     // Some providers do not accept parallel_tool_calls or strict parameter
     // enforcement even though they support tools and tool_choice.
-    const routed = await openRouterRequest(apiKey, {
-      messages,
-      tools: TOOL_DEFINITIONS,
-      tool_choice: "auto",
-      max_tokens: 1800,
-      temperature: 0.2,
-    }, 60000);
+    let routed: Awaited<ReturnType<typeof openRouterRequest>>;
+    try {
+      routed = await openRouterRequest(apiKey, {
+        messages,
+        tools: TOOL_DEFINITIONS,
+        tool_choice: "auto",
+        max_tokens: 1800,
+        temperature: 0.2,
+      }, 60000);
+    } catch (error) {
+      if (toolsUsed.length > 0) {
+        const wrapped = new Error(`OpenRouter failed after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+        (wrapped as any).providerToolsExecuted = true;
+        throw wrapped;
+      }
+      throw error;
+    }
     const response = routed.response;
     model = routed.requestedModel;
 
-    const data = await response.json();
+    let data: any;
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (toolsUsed.length > 0) {
+        const wrapped = new Error(`OpenRouter returned invalid JSON after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+        (wrapped as any).providerToolsExecuted = true;
+        throw wrapped;
+      }
+      throw error;
+    }
     model = data.model || model;
     const assistant = data.choices?.[0]?.message;
-    if (!assistant) throw new Error("OpenRouter returned no assistant message.");
+    if (!assistant) {
+      const error = new Error("OpenRouter returned no assistant message.");
+      if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+      throw error;
+    }
 
     const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
     if (!calls.length) {
       const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
-      if (!answer) throw new Error("OpenRouter returned an empty answer.");
+      if (!answer) {
+        const error = new Error("OpenRouter returned an empty answer.");
+        if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+        throw error;
+      }
       return {
         success: true,
         provider: "OpenRouter",
@@ -668,12 +696,20 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
 
   // If the model exhausted its tool budget, summarize already-returned evidence.
   messages.push({ role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." });
-  const routed = await openRouterRequest(apiKey, {
-    messages,
-    max_tokens: 1800,
-    temperature: 0.2,
-  }, 45000);
-  const finalData = await routed.response.json();
+  let routed: Awaited<ReturnType<typeof openRouterRequest>>;
+  let finalData: any;
+  try {
+    routed = await openRouterRequest(apiKey, {
+      messages,
+      max_tokens: 1800,
+      temperature: 0.2,
+    }, 45000);
+    finalData = await routed.response.json();
+  } catch (error) {
+    const wrapped = new Error(`OpenRouter final summary failed after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+    (wrapped as any).providerToolsExecuted = true;
+    throw wrapped;
+  }
   const answer = finalData.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenRouter final summary was empty.");
   return {
@@ -1001,8 +1037,9 @@ async function generateAnswer(prompt: string, ctx: any, user: any) {
       return await callOpenRouterAgent(prompt, openRouterKey, ctx, user);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
+      if ((error as any)?.providerToolsExecuted) throw error;
       failures.push(`OpenRouter: ${detail}`);
-      console.error("OpenRouter agent failed; trying Gemini tool-capable fallback:", detail);
+      console.error("OpenRouter agent failed; trying next configured provider:", detail);
     }
   }
 
@@ -1112,8 +1149,11 @@ export default {
             return jsonResponse(result);
           } catch (providerError) {
             const detail = providerError instanceof Error ? providerError.message : String(providerError);
+            if ((providerError as any)?.providerToolsExecuted) {
+              return jsonResponse({ success: false, error: detail, message: "OpenRouter failed after a tool action. Request stopped to prevent duplicate actions.", retryable: false }, 502);
+            }
             providerFailures.push(`OpenRouter: ${detail}`);
-            console.error("OpenRouter chat failed; trying Gemini fallback:", detail);
+            console.error("OpenRouter chat failed; trying next configured provider:", detail);
           }
         }
 

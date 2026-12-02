@@ -22,8 +22,8 @@ This directory contains source files retrieved read-only from the deployed Supab
 
 - Retrieved all 20 active Edge Function source entries through the Supabase read-only function inspection API.
 - Stored each returned `index.ts` at its corresponding function path.
-- A preliminary scan found no PEM private-key blocks, GitHub PAT patterns, AWS access-key IDs, or literal Resend API-key patterns in the retrieved source files.
-- This preliminary scan is not a complete secret scanner and does not prove that every possible credential format is absent.
+- A source scan across all 20 retrieved functions found no matches for PEM private-key blocks, GitHub PATs, AWS access-key IDs, Resend keys, Google API keys, OpenAI/OpenRouter key patterns, JWT literals, or Slack token patterns.
+- This pattern scan is not a complete secret scanner and does not prove that every possible credential format is absent. CI must run an independent secret scanner before merge.
 - No function was invoked, redeployed, or modified during source recovery.
 
 ## Next steps

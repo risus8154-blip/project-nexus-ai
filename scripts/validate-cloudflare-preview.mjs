@@ -19,4 +19,4 @@ const localRefs = [...html.matchAll(/(?:src|href)\s*=\s*["'](?!https?:|data:|#|j
   .filter(value => !value.startsWith("//"));
 assert.deepEqual(localRefs, [], "Static candidate must not omit local assets referenced by index.html");
 
-console.log("Cloudflare preview preflight PASS: Worker name, static-only config, public asset allow-list, and self-contained HTML verified. Public Preview URL remains disabled.");
+console.log("Cloudflare preview preflight PASS: Worker name, static-only config, public asset allow-list, and self-contained HTML verified. Public Preview URL is enabled only for the temporary authenticated source-recovery check.");

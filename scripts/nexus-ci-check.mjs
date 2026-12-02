@@ -135,6 +135,8 @@ if (exists("index.html")) {
 // Supabase publishable keys are intentionally not treated as secrets.
 const secretPatterns = [
   ["Supabase secret key", /\bsb_secret_[A-Za-z0-9_-]{20,}\b/g],
+  ["Supabase service-role secret assignment", /(?:SUPABASE_SERVICE_ROLE_KEY|service_role)\s*[:=]\s*['"][^'"]{20,}['"]/gi],
+  ["Cloudflare API token assignment", /CLOUDFLARE_API_TOKEN\s*[:=]\s*['"][^'"]{20,}['"]/gi],
   ["GitHub classic token", /\bgh[pousr]_[A-Za-z0-9]{30,}\b/g],
   ["GitHub fine-grained token", /\bgithub_pat_[A-Za-z0-9_]{35,}\b/g],
   ["Resend API key", /\bre_[A-Za-z0-9]{20,}\b/g],

@@ -5,6 +5,7 @@ on:
     branches:
       - nexus/security-remediation-plan
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
     paths:
@@ -39,7 +40,7 @@ jobs:
   email_report:
     name: email-security-plan-change-report
     needs: validate
-    if: ${{ always() && github.event_name == 'push' }}
+    if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -52,12 +53,16 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           BRANCH_NAME: ${{ github.ref_name }}
-          COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMMIT_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           node --input-type=module <<'NODE'
           const {
             RESEND_API_KEY, NEXUS_REPORT_TO, NEXUS_REPORT_FROM,
-            VALIDATION_RESULT, COMMIT_SHA, COMMIT_MESSAGE, BRANCH_NAME, COMMIT_URL
+            VALIDATION_RESULT, COMMIT_SHA, COMMIT_MESSAGE, BRANCH_NAME, COMMIT_URL,
+            PR_NUMBER, PR_TITLE, PR_BODY
           } = process.env;
 
           if (!RESEND_API_KEY || !NEXUS_REPORT_TO || !NEXUS_REPORT_FROM) {
@@ -75,11 +80,14 @@ jobs:
             body: JSON.stringify({
               from: NEXUS_REPORT_FROM,
               to: [NEXUS_REPORT_TO],
-              subject: `[NEXUS] ${status} — Security remediation plan`,
+              subject: `[NEXUS] ${status} — PR #${PR_NUMBER}: ${PR_TITLE || "Security remediation plan"}`,
               text: [
                 "NEXUS AI — CHANGE REPORT",
                 "",
                 "Change: Live database security remediation and schema baseline plan",
+                `PR: #${PR_NUMBER}`,
+                `PR title: ${PR_TITLE}`,
+                `PR URL: ${COMMIT_URL}`,
                 `Branch: ${BRANCH_NAME}`,
                 `Commit: ${COMMIT_SHA}`,
                 `Commit message: ${COMMIT_MESSAGE}`,
@@ -94,6 +102,8 @@ jobs:
                 "TESTS: Required sections and explicit NOT EXECUTED SQL marker validated in CI.",
                 "DEPLOYMENT: Not deployed; draft PR only.",
                 "ROLLBACK: Close PR without merging, or revert this documentation/workflow commit if merged.",
+                "",
+                PR_BODY || "See the pull request for the complete before/after, tests, deployment status and rollback report.",
                 "",
                 "Production changes remain approval-gated."
               ].join("\n")

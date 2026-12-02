@@ -132,3 +132,22 @@ Cloudflare's GitHub bot reported preview build status `Failed / Not deployed` fo
 5. Add a controlled scheduler for the worker runner only after a safe non-production or no-op validation path is available.
 6. Test model-provider fallback using a harmless non-sensitive prompt only after confirming the required secrets are configured; do not print secrets.
 7. Add regression tests and a rollback plan before any production security or scheduling change.
+
+
+### Runtime log sample (last 24 hours at audit time)
+
+Supabase unified function-edge logs show that the exchange-ingestion schedules are actively calling the deployed functions:
+- Most exchange ingestion endpoints recorded roughly 1,430–1,438 HTTP 200 requests in the 24-hour sample.
+- Airdrop discovery recorded 97 HTTP 200 requests.
+- The worker runner recorded 2 HTTP 200 requests (average execution about 17.9 seconds). This proves the endpoint was invoked successfully, not that it processed a task; the task queue was empty at the database snapshot.
+- The AI engine recorded 5 HTTP 200 and 6 HTTP 204 responses; provider success/fallback is not proven by these HTTP statuses alone.
+- Cloudflare read-only connector recorded 5 HTTP 200, 2 HTTP 404, and 1 HTTP 500 responses in the sample. These failures need request-level correlation before remediation.
+- Email reporter recorded HTTP 200, 401, and 204 responses.
+- Sporadic HTTP 500s were also recorded for Coinbase, HTX, KuCoin, Upbit, and MEXC ingestion, while the bulk of their calls succeeded. Investigate these individual failures from detailed logs before changing ingestion behavior.
+- Average request times varied by exchange; Coinbase averaged about 21 seconds in the sample, so timeouts and cron overlap deserve monitoring.
+
+### Recovered source and static type-check evidence
+
+A separate draft source-recovery PR now contains all 20 live Edge Function entrypoints, a version/hash manifest, a README, a credential-pattern scan, and a Deno type-check workflow: https://github.com/risus8154-blip/project-nexus-ai/pull/4
+
+The first Deno type-check run found four source-level type errors across Coinbase, Kraken, Binance market ingestion, and OKX. These were corrected only on the isolated recovery branch. Latest GitHub Actions push run #7 and pull-request run #8 both passed the source inventory/credential-pattern check and Deno type-check across all 20 functions. This is static/type-check evidence, not a live deployment test. No production functions were changed.

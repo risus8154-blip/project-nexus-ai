@@ -93,6 +93,7 @@ begin
   if v_user is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
 
   select id into v_market
   from public.exchange_markets m
@@ -185,7 +186,8 @@ begin
     enabled = excluded.enabled,
     status = excluded.status,
     last_processed_open_time = case
-      when excluded.enabled and public.paper_bot_settings.enabled = false
+      when excluded.market_id <> public.paper_bot_settings.market_id
+        or (excluded.enabled and public.paper_bot_settings.enabled = false)
       then excluded.last_processed_open_time
       else public.paper_bot_settings.last_processed_open_time
     end,

@@ -224,6 +224,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
         <label class="tiny" for="nxOppNotes">Eligibility, rules, evidence URL and notes</label><textarea id="nxOppNotes" class="input" rows="3" maxlength="2000" placeholder="Record country/KYC, anti-sybil, scope, exclusions, fees and last verification date."></textarea>
         <button class="btn primary" id="nxOppAdd" type="button" style="margin-top:10px">Save opportunity</button>
         <button class="btn" id="nxOppExport" type="button" style="margin-top:10px">Export CSV</button>
+        <label class="btn" for="nxOppImportFile" style="display:inline-block;margin-top:10px;cursor:pointer">Import CSV</label><input id="nxOppImportFile" type="file" accept=".csv,text/csv" style="display:none">
         <button class="btn" id="nxOppClear" type="button" style="margin-top:10px">Clear local tracker</button>
       </div>
       <div>
@@ -637,6 +638,58 @@ try{
   const rows=read(),cols=['name','url','type','deadline','hours','cost','reward','rewardType','eligibility','payoutEvidence','verifiedAt','status','notes','createdAt'];
   const csv=[cols.join(','),...rows.map(r=>cols.map(k=>csvCell(r[k])).join(','))].join('\r\n');
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='nexus-opportunities.csv';a.click();URL.revokeObjectURL(u);
+ });
+ $('nxOppImportFile').addEventListener('change',async event=>{
+  const file=event.target.files&&event.target.files[0];event.target.value='';
+  if(!file)return;
+  if(file.size>1024*1024){alert('CSV file 1 MB se chhoti honi chahiye.');return;}
+  try{
+   const text=await file.text();
+   const parseCSV=source=>{
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<source.length;i++){
+     const ch=source[i],next=source[i+1];
+     if(quoted){if(ch==='"'&&next==='"'){cell+='"';i++;}else if(ch==='"'){quoted=false;}else{cell+=ch;}}
+     else if(ch==='"'){quoted=true;}
+     else if(ch===','){row.push(cell);cell='';}
+     else if(ch==='\\n'){row.push(cell);rows.push(row);row=[];cell='';}
+     else if(ch==='\\r'){if(next==='\\n')continue;row.push(cell);rows.push(row);row=[];cell='';}
+     else{cell+=ch;}
+    }
+    if(quoted)throw new Error('CSV mein unmatched quote hai.');
+    if(cell.length||row.length){row.push(cell);rows.push(row);}
+    return rows;
+   };
+   const parsed=parseCSV(text);
+   if(!parsed.length)throw new Error('CSV empty hai.');
+   const headers=parsed.shift().map(x=>x.trim());
+   const required=['name','url','type'];
+   if(!required.every(x=>headers.includes(x)))throw new Error('CSV headers mein name, url aur type zaroori hain.');
+   const allowedStatus=['Watching','Checking eligibility','In progress','Submitted','Paid (verified)','Rejected','Expired'];
+   const allowedReward=['unknown','cash','stablecoin','token','points','grant'];
+   const allowedEligibility=['unchecked','eligible','ineligible','unclear'];
+   const allowedPayout=['unknown','official_terms','past_payout'];
+   const imported=[];
+   for(const values of parsed.slice(0,500)){
+    const r=Object.fromEntries(headers.map((k,i)=>[k,String(values[i]??'').slice(0,2000)]));
+    const url=safeHttps(r.url),name=String(r.name||'').trim();
+    if(!name||!url)continue;
+    imported.push({
+     name:name.slice(0,120),url,type:String(r.type||'Airdrop / Quest').slice(0,80),
+     deadline:String(r.deadline||'').slice(0,20),hours:String(r.hours||'').slice(0,20),
+     cost:String(r.cost||'0').slice(0,20),reward:String(r.reward||'Unknown').slice(0,80),
+     rewardType:allowedReward.includes(r.rewardType)?r.rewardType:'unknown',
+     eligibility:allowedEligibility.includes(r.eligibility)?r.eligibility:'unchecked',
+     payoutEvidence:allowedPayout.includes(r.payoutEvidence)?r.payoutEvidence:'unknown',
+     verifiedAt:String(r.verifiedAt||'').slice(0,20),
+     status:allowedStatus.includes(r.status)?r.status:'Watching',
+     notes:String(r.notes||'').slice(0,2000),createdAt:new Date().toISOString()
+    });
+   }
+   if(!imported.length)throw new Error('Koi valid record nahi mila. Sirf naam aur HTTPS URL wale records import hote hain.');
+   const existing=read();save([...imported,...existing].slice(0,1000));render();
+   alert(imported.length+' valid opportunities import hui. Invalid rows skip ki gayi.');
+  }catch(error){alert('CSV import nahi hua: '+(error.message||'Invalid file'));}
  });
  $('nxOppClear').addEventListener('click',()=>{if(confirm('Is browser ke local tracker ka data clear karna hai?')){localStorage.removeItem(key);render();}});
  $('nxReportCopy').addEventListener('click',async()=>{

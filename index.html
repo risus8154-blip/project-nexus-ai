@@ -616,7 +616,7 @@ try{
  const save=x=>localStorage.setItem(key,JSON.stringify(x));
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const safeHttps=raw=>{try{const u=new URL(String(raw??''));return u.protocol==='https:'?u.href:'';}catch{return'';}};
- const csvCell=value=>{let s=String(value??'');if(/^[\\s\\u0000-\\u001f]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const csvCell=value=>{let s=String(value??'');if(/^[\s\u0000-\u001f]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  const render=()=>{
   const rows=read(); $('nxOppCount').textContent=rows.length+' saved';
   $('nxOppList').innerHTML=rows.length?rows.map((r,i)=>{const url=safeHttps(r.url);const link=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open official link</a>':'<span class="tiny">Invalid or non-HTTPS link blocked</span>';return '<div class="feedrow"><strong>'+esc(r.name)+'</strong><br><span class="tiny">'+esc(r.type)+' · '+esc(r.status)+' · Deadline: '+esc(r.deadline||'not set')+'</span><br>'+link+'<br><span class="tiny">'+esc(r.reward)+' · Cost ₹'+esc(r.cost||'0')+'</span><br><button class="btn" type="button" data-nx-status="'+i+'">Next status</button> <button class="btn danger" type="button" data-nx-delete="'+i+'">Delete</button></div>';}).join(''):'No opportunities saved yet.';
@@ -634,7 +634,7 @@ try{
  });
  $('nxOppExport').addEventListener('click',()=>{
   const rows=read(),cols=['name','url','type','deadline','hours','cost','reward','status','notes','createdAt'];
-  const csv=[cols.join(','),...rows.map(r=>cols.map(k=>csvCell(r[k])).join(','))].join('\\r\\n');
+  const csv=[cols.join(','),...rows.map(r=>cols.map(k=>csvCell(r[k])).join(','))].join('\r\n');
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='nexus-opportunities.csv';a.click();URL.revokeObjectURL(u);
  });
  $('nxOppClear').addEventListener('click',()=>{if(confirm('Is browser ke local tracker ka data clear karna hai?')){localStorage.removeItem(key);render();}});

@@ -15,7 +15,9 @@ The repository is connected and readable. The current default branch contains th
 - supabase-client.js exists (about 1.3 MB), but begins with a saved ChatGPT webpage (DOCTYPE HTML and ChatGPT page metadata), not JavaScript source. Treat this file as contaminated/misnamed. Do not load it as JavaScript, overwrite it with guessed code, or delete it until references and the known-good deployed source are recovered.
 - The inspected main tree does not contain supabase/functions/, supabase/migrations/, or package.json.
 - A separate seas-foundation branch contains planning/audit documents, but it is not the default branch.
-- The self-improvement foundation PR adds CI, a change-report workflow, policy and templates. Its CI checks are baseline checks only, not full browser, integration, database migration, or deployment tests.
+- The owner confirmed that the website is hosted on Cloudflare Pages and that website edits are made through the GitHub repository's `index.html`.
+- The self-improvement foundation PR adds CI, a change-report workflow, policy and templates. Its CI checks are baseline checks only, not full browser, integration, database migration, or deployment tests. Run #17 passed the baseline checks and report gate; Resend accepted the email report.
+- The Cloudflare monitoring dashboard draft PR now includes a mocked-DOM runtime test harness. GitHub Actions run #4 passed static frontend validation and all five runtime cases. This is not a live browser test.
 - A green baseline CI run is not proof that the complete website or Supabase backend is healthy.
 
 ## Recovery priorities
@@ -25,7 +27,7 @@ The repository is connected and readable. The current default branch contains th
 2. Export the current deployed website source and compare it with main/index.html.
 3. Export deployed Supabase Edge Function source, especially nexus-ai-engine, nexus-airdrop-discovery, and nexus-email-reporter.
 4. Export actual applied SQL schema/migrations and identify which migrations are already applied.
-5. Identify the hosting provider and its connected repository, branch, build command, output directory, and deployment status.
+5. Verify the Cloudflare Pages project's connected repository, production branch, build command, output directory, and latest deployment status. Hosting provider is confirmed as Cloudflare Pages; the exact Pages project configuration still needs verification.
 6. Replace contaminated supabase-client.js only after locating the correct source and confirming whether any page references it.
 
 ### P1 — Make builds reproducible
@@ -42,14 +44,14 @@ The repository is connected and readable. The current default branch contains th
 5. Deploy only validated changes with versioned artifacts, health checks, monitoring, and tested rollback.
 6. Email the owner at meaningful stages: proposal, CI result, approval required, deployment result, and rollback.
 
-## Email workflow configuration still required
+## Email workflow configuration and verification
 
-The GitHub Actions workflow expects these repository settings:
-- Actions secret: RESEND_API_KEY
-- Actions variable: NEXUS_REPORT_TO = the owner's confirmed report address
-- Actions variable: NEXUS_REPORT_FROM = a sender identity accepted by Resend
+The owner has confirmed that the GitHub Actions repository settings are now configured:
+- Actions secret: `RESEND_API_KEY` (value is intentionally not recorded here)
+- Actions variable: `NEXUS_REPORT_TO = risus8154@gmail.com`
+- Actions variable: `NEXUS_REPORT_FROM = onboarding@resend.dev`
 
-A Supabase Edge Function secret does not automatically become a GitHub Actions secret. Configure the GitHub secret separately in repository settings. Never place secret values in commits or pull-request text.
+GitHub Actions run #17 passed the baseline checks and PR-report gate. The email job completed and Resend accepted the report (message ID `01a236f2-c244-728b-928d-cf0b6d1d0454`). This confirms provider acceptance, not final inbox delivery. Never place secret values in commits or pull-request text.
 
 ## Current readiness decision
 
@@ -59,9 +61,15 @@ Safe capabilities can be enabled incrementally: repository research, code propos
 
 ## Next required evidence
 
-- Current deployed nexus-ai-engine source and all related Edge Functions.
+- Current deployed `nexus-ai-engine` source and all related Edge Functions.
 - Current SQL schema/migrations or a Supabase schema export.
-- Hosting provider/deployment configuration.
-- Confirmation whether the deployed website matches main/index.html.
+- Cloudflare Pages project configuration: connected repository, production branch, build command, output directory, and latest deployment status.
+- Confirmation whether the deployed website matches `main/index.html`.
+
+## Current automated test evidence (2026-12-02)
+
+- NEXUS Self-Improvement CI run #17: baseline repository checks PASSED; complete PR change-report gate PASSED; Resend API accepted the change report.
+- NEXUS Frontend Validation run #4 for the Cloudflare dashboard PR: static HTML/JavaScript validation PASSED; runtime tests PASSED for authenticated success, HTTP/auth error, malformed JSON, network rejection, and missing authentication helper.
+- These are CI/static and mocked-DOM tests. A real signed-in browser test, live Cloudflare connector test from the page, full Supabase integration test, and Pages deployment verification remain outstanding.
 
 Never paste secret values into chat or GitHub files. Use the provider's secret manager.

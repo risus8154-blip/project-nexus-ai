@@ -6,7 +6,7 @@
     "directory": "."
   },
   "previews": {},
-  "preview_urls": false,
+  "preview_urls": true,
   "observability": {
     "enabled": true
   }

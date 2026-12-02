@@ -1,18 +1,8 @@
 -- NEXUS server-side paper trading foundation.
 -- Additive only. Do not run automatically against production from this PR.
 
-do $
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.paper_accounts'::regclass
-      and conname = 'paper_accounts_id_user_id_unique'
-  ) then
-    alter table public.paper_accounts
-      add constraint paper_accounts_id_user_id_unique unique (id, user_id);
-  end if;
-end;
-$;
+create unique index if not exists paper_accounts_id_user_id_unique
+  on public.paper_accounts(id, user_id);
 
 create table if not exists public.paper_bot_settings (
   id uuid primary key default gen_random_uuid(),

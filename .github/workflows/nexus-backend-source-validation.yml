@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - "supabase/functions/**"
+      - "supabase/database.types.ts"
       - "scripts/nexus-backend-source-check.mjs"
       - ".github/workflows/nexus-backend-source-validation.yml"
 
@@ -51,4 +52,4 @@ jobs:
             echo "Expected 20 Edge Function entrypoints; found ${#files[@]}."
             exit 1
           fi
-          deno check --no-lock "${files[@]}"
+          deno check --no-lock "${files[@]}" supabase/database.types.ts

@@ -1,0 +1,126 @@
+name: NEXUS Backend Source Validation
+
+on:
+  push:
+    branches:
+      - nexus/recover-live-edge-function-source
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/**"
+      - "supabase/database.types.ts"
+      - "scripts/nexus-backend-source-check.mjs"
+      - ".github/workflows/nexus-backend-source-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-backend-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate-recovered-edge-functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source snapshot
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run source inventory and credential-pattern checks
+        run: node scripts/nexus-backend-source-check.mjs
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check all recovered Edge Functions
+        shell: bash
+        run: |
+          mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          if [ "${#files[@]}" -ne 20 ]; then
+            echo "Expected 20 Edge Function entrypoints; found ${#files[@]}."
+            exit 1
+          fi
+          deno check --no-lock "${files[@]}" supabase/database.types.ts
+
+  notify_owner:
+    name: email-source-recovery-report
+    needs:
+      - validate
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send source recovery report through Resend
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NEXUS_REPORT_TO: ${{ vars.NEXUS_REPORT_TO }}
+          NEXUS_REPORT_FROM: ${{ vars.NEXUS_REPORT_FROM }}
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+        run: |
+          node --input-type=module <<'NODE'
+          const {
+            RESEND_API_KEY, NEXUS_REPORT_TO, NEXUS_REPORT_FROM,
+            VALIDATION_RESULT, PR_NUMBER, PR_TITLE, PR_BODY, PR_URL, PR_HEAD
+          } = process.env;
+
+          if (!RESEND_API_KEY || !NEXUS_REPORT_TO || !NEXUS_REPORT_FROM) {
+            console.error("Email report failed: configure RESEND_API_KEY, NEXUS_REPORT_TO and NEXUS_REPORT_FROM in GitHub Actions settings. Values are not printed.");
+            process.exit(1);
+          }
+
+          const state = VALIDATION_RESULT === "success"
+            ? "CI PASSED — draft PR, not deployed"
+            : "CI FAILED — do not merge";
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${RESEND_API_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              from: NEXUS_REPORT_FROM,
+              to: [NEXUS_REPORT_TO],
+              subject: `[NEXUS] ${state} — PR #${PR_NUMBER}: ${PR_TITLE || "Backend source recovery"}`,
+              text: [
+                "NEXUS AI — CHANGE REPORT",
+                "",
+                `Pull request: #${PR_NUMBER}`,
+                `Branch: ${PR_HEAD}`,
+                `Validation: ${VALIDATION_RESULT}`,
+                `State: ${state}`,
+                `PR URL: ${PR_URL}`,
+                "",
+                "BEFORE / AFTER / REASON / EXPECTED EFFECT / RISK / TESTS / DEPLOYMENT / ROLLBACK",
+                "---------------------------------------------------------------------------------",
+                PR_BODY || "No PR description provided.",
+                "",
+                "A successful CI run does not mean the code is merged or deployed.",
+                "Production database, Auth, secrets, wallet and deployment changes remain approval-gated."
+              ].join("\n")
+            })
+          });
+
+          const body = await response.text();
+          if (!response.ok) {
+            console.error(`Resend failed with HTTP ${response.status}: ${body.slice(0, 1000)}`);
+            process.exit(1);
+          }
+          console.log("NEXUS report accepted by Resend:", body);
+          NODE

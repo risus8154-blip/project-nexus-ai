@@ -73,3 +73,62 @@ Safe capabilities can be enabled incrementally: repository research, code propos
 - These are CI/static and mocked-DOM tests. A real signed-in browser test, live Cloudflare connector test from the page, full Supabase integration test, and Pages deployment verification remain outstanding.
 
 Never paste secret values into chat or GitHub files. Use the provider's secret manager.
+
+
+## Live Supabase backend audit (2026-12-02)
+
+Read-only inspection was performed against the connected Supabase project. No SQL, settings, secrets, functions, or production data were modified.
+
+### Project and runtime inventory
+
+- Supabase project is ACTIVE_HEALTHY (Postgres 17.12, region ap-southeast-1).
+- Deployed Edge Functions are present, including `nexus-ai-engine` (version 31), `nexus-worker-runner` (version 6), `nexus-model-discovery` (version 7), `nexus-email-reporter` (version 5), and `nexus-cloudflare-readonly` (version 3). The full inventory also includes exchange ingestion functions.
+- The database has a substantial live market-data footprint: approximately 793k market candles, 141k order-book snapshots, and 226k market trade events at the time of inspection.
+- Core NEXUS tables exist, including agents, departments, worker registry, worker permissions, task queue, worker logs, model catalog, and memory/approval-related tables.
+- The Supabase migration-history API returned an empty list. This does not mean the schema is empty; it means the applied schema history has not been captured in the migration ledger available to this audit. Recover a schema dump and reconcile it before creating or applying migrations.
+
+### Worker execution reality
+
+Read-only SQL counts at inspection time:
+- Workers: 25 total, 3 active and 22 inactive.
+- Agent-worker mappings: 3.
+- Agents: 6; departments: 6.
+- Tasks: 10 completed, 0 pending, 0 in progress, 0 failed.
+- Worker logs: 9.
+- Discovered AI model catalog rows: 0.
+
+The deployed `nexus-worker-runner` has a real queue-claim path: it calls service-role-only RPCs, caps a batch at 3, uses worker leases/heartbeats, validates worker-to-agent/department mappings and four explicit permissions, and retries transient failures. The claim/recovery RPCs check `auth.role() = service_role`; database grants confirmed that anon/authenticated cannot execute those two RPCs.
+
+However, the current `cron.job` inventory contains 16 active schedules for exchange ingestion, retention, and airdrop discovery, but no schedule for `nexus-worker-runner` or `nexus-model-discovery`. Therefore automatic recurring worker execution is not evidenced by the database scheduler. The queue is currently empty, so no task was submitted or executed during this read-only audit. Do not describe the multi-agent worker system as continuously running until a scheduler/trigger is configured and an end-to-end task is observed.
+
+### Important implementation findings
+
+1. `nexus-ai-engine` is user-authenticated and verifies the signed-in user. Its legacy `run_task` path claims and completes a task directly through the user-scoped client, without the worker runner's lease, permission, heartbeat, retry, or worker-mapping workflow. Keep this path distinct from the controlled worker queue until both are unified and regression-tested.
+2. `nexus-model-discovery` accepts user or secret auth and uses the service-role key to upsert the shared `nexus_ai_models` catalog. The inspected handler does not enforce an owner/admin role before performing that global write. Add authorization/rate-limit tests and restrict this endpoint before exposing it broadly.
+3. The model discovery table currently has zero rows. Its deployed code discovers Hugging Face/GitHub entries, but discovery, license validation, model safety review, and actual provider availability are not yet proven by live test.
+4. `nexus-worker-runner` depends on `NEXUS_OPENROUTER_API_KEY` and/or `NEXUS_GEMINI_API_KEY`. Secret presence and live provider fallback were not tested; never expose or copy secret values into source control.
+5. The email reporter sends to the fixed owner address, but its handler is user-authenticated rather than visibly restricted to an owner/admin identity. Add an authorization and abuse/rate-limit review before treating it as a protected administrative endpoint.
+
+### Security and database advisor findings
+
+- Supabase security checks reported leaked-password protection disabled.
+- The linter reports public/anon and authenticated EXECUTE grants on `public.handle_new_user()` and `public.rls_auto_enable()`, both SECURITY DEFINER. The former is a trigger function and the latter is an event-trigger function; verify their trigger attachments and invocation model before changing grants. Do not blindly revoke permissions or alter either function.
+- The queue claim/recovery SECURITY DEFINER RPCs have a blank search_path, explicitly check service_role, and are not executable by anon/authenticated according to the live privilege check.
+- RLS is enabled on the inspected public tables. Some tables intentionally or otherwise have no policies (including `nexus_ai_models`, `data_source_status`, and `market_trade_cursors`), which means normal API roles have no policy-based access; confirm intended access paths.
+- Performance advisors report 58 foreign keys without covering indexes and 43 unused indexes. These are candidates for workload review, not automatic index changes.
+
+All of these observations are findings, not production changes. Authentication settings, SQL grants/policies, indexes, and function authorization remain approval-gated.
+
+### Preview deployment evidence
+
+Cloudflare's GitHub bot reported preview build status `Failed / Not deployed` for earlier commits associated with PR #1 and PR #2. Those comments refer to earlier commit SHAs, not necessarily the current PR heads. Current-head preview status and failure logs have not been verified. PR #3 has no corresponding preview status in the comments inspected. Do not infer a successful preview or production deployment from GitHub CI alone.
+
+### Next engineering sequence
+
+1. Capture and version the live schema/functions without changing production.
+2. Determine why the earlier Cloudflare preview builds failed; verify the latest head for each PR.
+3. Restrict model discovery and email reporting to an owner/admin authorization model, with rate limits and audit logs.
+4. Decide on one task execution path; preserve worker leases, permission checks, retries, and audit logging.
+5. Add a controlled scheduler for the worker runner only after a safe non-production or no-op validation path is available.
+6. Test model-provider fallback using a harmless non-sensitive prompt only after confirming the required secrets are configured; do not print secrets.
+7. Add regression tests and a rollback plan before any production security or scheduling change.

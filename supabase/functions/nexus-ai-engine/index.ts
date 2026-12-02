@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "jsr:@supabase/server@^1";
+import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "../_shared/nexus-provider-router.ts";
 
 /**
  * NEXUS AI Engine V6 — OpenRouter + Gemini tool-capable fallback
@@ -683,6 +684,135 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
     tools_used: [...new Set(toolsUsed)],
     tool_limit_reached: true,
   };
+}
+
+
+const COMPATIBLE_PROVIDER_ENV_KEYS = [
+  "GROQ_API_KEY", "GROQ_MODEL", "GROQ_TOOLS_ENABLED",
+  "CEREBRAS_API_KEY", "CEREBRAS_MODEL", "CEREBRAS_TOOLS_ENABLED",
+  "NVIDIA_NIM_API_KEY", "NVIDIA_NIM_MODEL", "NVIDIA_NIM_TOOLS_ENABLED",
+  "MISTRAL_API_KEY", "MISTRAL_MODEL", "MISTRAL_TOOLS_ENABLED",
+  "TOGETHER_API_KEY", "TOGETHER_MODEL", "TOGETHER_TOOLS_ENABLED",
+  "FIREWORKS_API_KEY", "FIREWORKS_MODEL", "FIREWORKS_TOOLS_ENABLED",
+  "DEEPINFRA_API_KEY", "DEEPINFRA_MODEL", "DEEPINFRA_TOOLS_ENABLED",
+  "SAMBANOVA_API_KEY", "SAMBANOVA_MODEL", "SAMBANOVA_TOOLS_ENABLED",
+] as const;
+
+function getConfiguredCompatibleProviders() {
+  const env: Record<string, string | undefined> = {};
+  for (const key of COMPATIBLE_PROVIDER_ENV_KEYS) env[key] = Deno.env.get(key);
+  return listConfiguredCompatibleProviders(env);
+}
+
+async function callCompatibleProviderAgent(
+  prompt: string,
+  provider: ReturnType<typeof listConfiguredCompatibleProviders>[number],
+  ctx: any,
+  user: any,
+) {
+  const messages: any[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: prompt },
+  ];
+  const toolsUsed: string[] = [];
+  let model = provider.model;
+
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    let routed;
+    try {
+      routed = await requestCompatibleProvider(provider, {
+        messages,
+        tools: TOOL_DEFINITIONS,
+        tool_choice: "auto",
+        max_tokens: 1800,
+        temperature: 0.2,
+      }, fetch, 60000);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      const wrapped = new Error(
+        round > 0 || toolsUsed.length > 0
+          ? `PROVIDER_FAILED_AFTER_TOOL_EXECUTION: ${detail}`
+          : `PROVIDER_INITIAL_REQUEST_FAILED: ${detail}`,
+      );
+      (wrapped as any).providerToolsExecuted = toolsUsed.length > 0;
+      throw wrapped;
+    }
+
+    const data = await routed.response.json();
+    model = data.model || routed.model;
+    const assistant = data.choices?.[0]?.message;
+    if (!assistant) throw new Error(`${routed.provider} returned no assistant message.`);
+
+    const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
+    if (!calls.length) {
+      const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
+      if (!answer) throw new Error(`${routed.provider} returned an empty answer.`);
+      return { success: true, provider: routed.provider, model, answer, tools_used: [...new Set(toolsUsed)] };
+    }
+
+    messages.push(assistant);
+    for (const call of calls.slice(0, MAX_TOOL_CALLS_PER_ROUND)) {
+      const toolName = String(call.function?.name || "");
+      const args = parseToolArgs(call.function?.arguments);
+      toolsUsed.push(toolName || "unknown_tool");
+      let result: unknown;
+      try {
+        result = await executeTool(toolName, args, ctx, user);
+      } catch (error) {
+        result = { success: false, error: error instanceof Error ? error.message : String(error) };
+      }
+      messages.push({
+        role: "tool",
+        tool_call_id: call.id,
+        content: JSON.stringify(result).slice(0, 14000),
+      });
+    }
+  }
+
+  // Never switch providers after a tool may have changed user data. The same
+  // provider receives the final evidence-only summary request.
+  const routed = await requestCompatibleProvider(provider, {
+    messages: [
+      ...messages,
+      { role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." },
+    ],
+    max_tokens: 1800,
+    temperature: 0.2,
+  }, fetch, 45000);
+  const data = await routed.response.json();
+  const answer = data.choices?.[0]?.message?.content;
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error(`${routed.provider} final summary was empty after tool execution.`);
+  }
+  return {
+    success: true,
+    provider: routed.provider,
+    model: data.model || routed.model || model,
+    answer,
+    tools_used: [...new Set(toolsUsed)],
+    tool_limit_reached: true,
+  };
+}
+
+async function callConfiguredCompatibleAgent(prompt: string, ctx: any, user: any) {
+  const providers = getConfiguredCompatibleProviders();
+  const failures: string[] = [];
+  for (const provider of providers) {
+    try {
+      return await callCompatibleProviderAgent(prompt, provider, ctx, user);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      failures.push(`${provider.name}: ${detail}`);
+      console.error("NEXUS compatible provider failed:", provider.name, detail);
+      // If any tool was executed, do not restart the same user request on a
+      // second provider: doing so could duplicate a database write.
+      if ((error as any)?.providerToolsExecuted || detail.startsWith("PROVIDER_FAILED_AFTER_TOOL_EXECUTION:")) {
+        throw error;
+      }
+    }
+  }
+  if (failures.length) throw new Error("ALL_COMPATIBLE_PROVIDERS_FAILED: " + failures.join(" | ").slice(0, 1600));
+  return null;
 }
 
 function geminiFunctionTools() {

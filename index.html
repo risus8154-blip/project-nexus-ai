@@ -170,10 +170,65 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 const $=id=>document.getElementById(id);const API='https://data-api.binance.vision/api/v3';const WS='wss://data-stream.binance.vision/ws';const NEWS_PROXY='https://proxy.cors.dev/';const START=10000,FEE=.001,SLIPPAGE=.0003,RISK=.005,DAILY_LIMIT=.02;
 const FEEDS=[{name:'Cointelegraph',url:'https://cointelegraph.com/rss'},{name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml'},{name:'The Block',url:'https://www.theblock.co/rss.xml'},{name:'Google News',url:'https://news.google.com/rss/search?q=cryptocurrency%20OR%20bitcoin%20OR%20ethereum&hl=en-US&gl=US'}];
 const stableBases=new Set(['USDC','BUSD','FDUSD','TUSD','USDP','DAI','USDE','PYUSD','EUR','AEUR','USTC']);const excludedSuffixes=['UP','DOWN','BULL','BEAR'];
-let markets=[],tickerMap={},selected='BTCUSDT',interval='1h',candles=[],socket=null,chart=null,candleSeries=null,chartReady=false,newsItems=[],newsBusy=false,lastNewsFetch=0,botRunning=false,orderflowRows=[],orderflowBusy=false,account=loadAccount();
+let markets=[],tickerMap={},selected='BTCUSDT',interval='1h',candles=[],socket=null,chart=null,candleSeries=null,chartReady=false,newsItems=[],newsBusy=false,lastNewsFetch=0,botRunning=false,orderflowRows=[],orderflowBusy=false,account=loadAccount(),serverPaperAccountId=null,serverPaperSettings=null,serverPaperBusy=false;
 const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});const fmtPrice=n=>{n=Number(n);if(!Number.isFinite(n))return'—';return n>=1000?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):n>=1?n.toFixed(4):n>=.01?n.toFixed(5):n.toPrecision(5)};const pct=n=>(Number(n)>=0?'+':'')+Number(n||0).toFixed(2)+'%';const shortNum=n=>{n=Number(n||0);return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)};
 function setConnection(state,msg){$('connectionDot').className='dot '+(state==='ok'?'ok':state==='bad'?'bad':'');$('connectionText').textContent=msg;}
 function logLocal(type,message){const feed=$('activityFeed');if(!feed)return;const el=document.createElement('div'),tag=document.createElement('div'),p=document.createElement('p'),small=document.createElement('small');el.className='newsitem';tag.className='newstag';tag.textContent=type;p.textContent=message;small.textContent=new Date().toLocaleTimeString();el.append(tag,p,small);feed.prepend(el);while(feed.children.length>8)feed.lastChild.remove();}
+async function refreshServerPaperStatus(){
+  const detail=$('serverPaperTradingDetail'),create=$('serverCreateAccount'),start=$('serverStartBot'),pause=$('serverPauseBot');
+  if(!detail||!create||!start||!pause)return;
+  const session=NEXUS_AUTH.getSession();
+  if(!session?.user?.id){detail.textContent='Sign in with your NEXUS email OTP to manage your server paper account.';create.disabled=true;start.disabled=true;pause.disabled=true;return;}
+  try{
+    const [accounts,healthRows]=await Promise.all([
+      NEXUS_DB.select('paper_accounts',{select:'id,account_name,cash_balance,realized_pnl,status',user_id:'eq.'+session.user.id,status:'eq.active',order:'created_at.desc',limit:'1'},true),
+      NEXUS_DB.select('paper_runner_status',{select:'id,status,last_heartbeat_at,last_success_at,last_error,bots_seen,candles_processed',id:'eq.global',limit:'1'},true)
+    ]);
+    const serverAccount=accounts?.[0]||null,health=healthRows?.[0]||null;
+    serverPaperAccountId=serverAccount?.id||null;
+    serverPaperSettings=null;
+    if(serverAccount){
+      const settings=await NEXUS_DB.select('paper_bot_settings',{select:'id,account_id,enabled,user_paused,status,last_heartbeat_at,last_processed_open_time',account_id:'eq.'+serverAccount.id,user_id:'eq.'+session.user.id,limit:'1'},true);
+      serverPaperSettings=settings?.[0]||null;
+    }
+    const heartbeatAge=health?.last_heartbeat_at?Date.now()-new Date(health.last_heartbeat_at).getTime():Infinity;
+    const runnerHealthy=health?.status==='healthy'&&heartbeatAge>=0&&heartbeatAge<180000;
+    create.disabled=!!serverAccount||serverPaperBusy;
+    start.disabled=!(serverAccount&&serverPaperSettings&&!serverPaperSettings.enabled&&runnerHealthy)||serverPaperBusy;
+    pause.disabled=!(serverAccount&&serverPaperSettings&&serverPaperSettings.enabled&&!serverPaperSettings.user_paused)||serverPaperBusy;
+    const runnerText=runnerHealthy?'Runner healthy · heartbeat '+new Date(health.last_heartbeat_at).toLocaleTimeString():'Runner not ready · no recent healthy server heartbeat';
+    const accountText=serverAccount?'Virtual account · '+money(serverAccount.cash_balance)+' cash · '+(serverPaperSettings?.status||'settings pending'):'No server demo account yet';
+    detail.textContent=accountText+' | '+runnerText+(health?.last_error?' | '+health.last_error:'');
+    const tag=$('serverPaperTradingStatus')?.querySelector('.tag');
+    if(tag)tag.textContent=runnerHealthy?'SERVER STATUS · HEALTHY':'SERVER STATUS · NOT ACTIVE';
+    const values=$('serverPaperTradingStatus')?.querySelectorAll('.metriccard .value');
+    if(values?.length===3){values[0].textContent=runnerHealthy?'Healthy':'Not active';values[1].textContent=runnerHealthy?'Heartbeat detected':'Not enabled';values[2].textContent=serverAccount?'Provisioned':'Not provisioned';}
+  }catch(error){
+    detail.textContent='Server paper engine is not deployed or database setup is pending. '+String(error.message||error).slice(0,220);
+    create.disabled=true;start.disabled=true;pause.disabled=true;
+  }
+}
+$('serverCreateAccount')?.addEventListener('click',async()=>{
+  if(serverPaperBusy)return;serverPaperBusy=true;$('serverCreateAccount').disabled=true;
+  try{await NEXUS_DB.rpc('create_nexus_paper_account',{});logLocal('SERVER PAPER','Virtual server paper account provisioned.');}
+  catch(error){$('serverPaperTradingDetail').textContent='Account setup failed: '+error.message;}
+  finally{serverPaperBusy=false;await refreshServerPaperStatus();}
+});
+$('serverStartBot')?.addEventListener('click',async()=>{
+  if(serverPaperBusy||!serverPaperAccountId)return;serverPaperBusy=true;
+  try{await NEXUS_DB.rpc('set_nexus_paper_bot',{p_account_id:serverPaperAccountId,p_enabled:true,p_market_symbol:selected});logLocal('SERVER PAPER','Server paper strategy enabled for '+selected+'.');}
+  catch(error){$('serverPaperTradingDetail').textContent='Could not enable server bot: '+error.message;}
+  finally{serverPaperBusy=false;await refreshServerPaperStatus();}
+});
+$('serverPauseBot')?.addEventListener('click',async()=>{
+  if(serverPaperBusy||!serverPaperAccountId)return;serverPaperBusy=true;
+  try{await NEXUS_DB.rpc('set_nexus_paper_bot',{p_account_id:serverPaperAccountId,p_enabled:false,p_market_symbol:selected});logLocal('SERVER PAPER','Server paper bot paused; any open position remains managed to exit.');}
+  catch(error){$('serverPaperTradingDetail').textContent='Could not pause server bot: '+error.message;}
+  finally{serverPaperBusy=false;await refreshServerPaperStatus();}
+});
+$('serverRefreshStatus')?.addEventListener('click',refreshServerPaperStatus);
+window.addEventListener('nexus-auth-change',()=>{refreshServerPaperStatus();});
+refreshServerPaperStatus();
 async function initializeSupabaseConnection(){const dot=$('supabaseDot'),label=$('supabaseText');dot.className='dot';label.textContent='Checking Supabase…';try{const result=await NEXUS_DB.checkConnection();dot.className='dot ok';label.textContent=`Database connected · ${result.exchanges.length} exchanges · ${result.assets.length} assets`;logLocal('SUPABASE CONNECTED','Read-only database connection verified.')}catch(error){dot.className='dot bad';label.textContent='Database check failed';logLocal('SUPABASE CONNECTION ERROR',error.message);}}
 async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
 function baseOf(s){return s.endsWith('USDT')?s.slice(0,-4):s;}function iconOf(s){const b=baseOf(s);return({BTC:'₿',ETH:'◆',BNB:'◆',SOL:'◎',XRP:'✕',DOGE:'Ð',ADA:'₳',TRX:'△',AVAX:'▲',LINK:'⬡',DOT:'●',LTC:'Ł'})[b]||b.slice(0,1);}function eligible(t){if(!t.symbol?.endsWith('USDT'))return false;const b=baseOf(t.symbol);if(stableBases.has(b)||excludedSuffixes.some(x=>b.endsWith(x)))return false;return Number(t.lastPrice)>0&&Number(t.quoteVolume)>0;}

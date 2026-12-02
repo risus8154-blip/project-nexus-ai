@@ -1,6 +1,19 @@
 -- NEXUS server-side paper trading foundation.
 -- Additive only. Do not run automatically against production from this PR.
 
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.paper_accounts'::regclass
+      and conname = 'paper_accounts_id_user_id_unique'
+  ) then
+    alter table public.paper_accounts
+      add constraint paper_accounts_id_user_id_unique unique (id, user_id);
+  end if;
+end;
+$;
+
 create table if not exists public.paper_bot_settings (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null unique references public.paper_accounts(id) on delete cascade,
@@ -223,7 +236,7 @@ declare
   v_account public.paper_accounts%rowtype;
   v_candle public.market_candles%rowtype;
   v_position public.paper_positions%rowtype;
-  v_event_id bigint;
+  v_event_id bigint;\n  v_order_id uuid;\n  v_position_id uuid;
   v_existing boolean;
   v_signal text := upper(coalesce(p_signal, 'HOLD'));
   v_action text := 'none';
@@ -364,7 +377,7 @@ begin
       fill_quantity, fee_amount, slippage_amount
     )
     values (
-      v_setting.user_id, v_account.id, v_event_id, v_position.id,
+      v_setting.user_id, v_account.id, v_order_id, v_position.id,
       v_fill, v_position.quantity, v_fee,
       abs(v_raw_exit - v_fill) * v_position.quantity
     );
@@ -451,14 +464,14 @@ begin
           v_fill - v_stop_distance, v_fill + (v_stop_distance * 2),
           0, (v_candle.close - v_fill) * v_qty, 'open'
         )
-        returning id into v_position.id;
+        returning id into v_position_id;
 
         insert into public.paper_fills(
           user_id, account_id, order_id, position_id, fill_price,
           fill_quantity, fee_amount, slippage_amount
         )
         values (
-          v_setting.user_id, v_account.id, v_event_id, v_position.id,
+          v_setting.user_id, v_account.id, v_order_id, v_position_id,
           v_fill, v_qty, v_fee, abs(v_fill - v_candle.close) * v_qty
         );
 

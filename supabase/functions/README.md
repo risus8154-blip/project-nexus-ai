@@ -3,7 +3,7 @@
 Snapshot date: 2026-12-02
 Supabase project ref: `wqhtyceefghgubfagcym`
 
-This directory contains source files retrieved read-only from the deployed Supabase Edge Functions API. Each function is stored at the Supabase CLI-compatible path:
+This directory contains source files retrieved read-only from the deployed Supabase Edge Functions API. The repository also includes a generated public database type snapshot at `supabase/database.types.ts`. Each function is stored at the Supabase CLI-compatible path:
 
 `supabase/functions/<function-slug>/index.ts`
 
@@ -13,6 +13,7 @@ This directory contains source files retrieved read-only from the deployed Supab
 - No production Edge Function was changed by creating these files.
 - Do not run `supabase functions deploy` from this branch without a separate reviewed release plan and explicit owner approval.
 - Function secrets are not included. Keep API keys, service-role keys, JWTs, and provider credentials in Supabase secrets only.
+- The generated TypeScript definitions describe the public schema at retrieval time; they are not a SQL schema dump and do not replace migrations.
 - The snapshot does not include database schema migrations, Vault secrets, cron schedules, project Auth settings, or Cloudflare deployment configuration.
 - Supabase's migration-history API returned no entries during the audit. Recover a schema-only dump and reconcile it before introducing migration files.
 - Compare each source snapshot with the live deployed version before making changes. Supabase's reported function bundle hash and version are recorded in `SNAPSHOT_MANIFEST.md`.

@@ -148,7 +148,7 @@ Deno.serve(async (request: Request) => {
     .from("paper_bot_settings")
     .select("id,account_id,user_id,market_id,timeframe,enabled,status,last_processed_open_time")
     .eq("enabled", true)
-    .eq("status", "enabled")
+    .in("status", ["enabled", "degraded"])
     .order("updated_at", { ascending: true })
     .limit(MAX_BOTS_PER_RUN);
 
@@ -189,6 +189,7 @@ Deno.serve(async (request: Request) => {
         await db.from("paper_bot_settings").update({
           last_heartbeat_at: new Date().toISOString(),
           last_success_at: new Date().toISOString(),
+          status: "enabled",
           last_error: null,
           updated_at: new Date().toISOString(),
         }).eq("id", setting.id);

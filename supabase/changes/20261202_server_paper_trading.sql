@@ -11,7 +11,7 @@ begin
     select 1 from vault.secrets where name = 'nexus_paper_runner_secret'
   ) then
     perform vault.create_secret(
-      encode(gen_random_bytes(32), 'hex'),
+      encode(extensions.gen_random_bytes(32), 'hex'),
       'nexus_paper_runner_secret',
       'NEXUS server paper-trading runner authentication',
       null

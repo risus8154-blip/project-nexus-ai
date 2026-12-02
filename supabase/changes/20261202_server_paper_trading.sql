@@ -142,6 +142,9 @@ begin
   if v_user is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
+  if p_enabled is null then
+    raise exception 'p_enabled must be true or false';
+  end if;
   if not exists (
     select 1 from public.paper_accounts
     where id = p_account_id and user_id = v_user and status = 'active'
@@ -331,15 +334,15 @@ begin
     or (v_position.stop_loss is not null and v_candle.low <= v_position.stop_loss)
     or (v_position.take_profit is not null and v_candle.high >= v_position.take_profit)
   ) then
-    if v_signal = 'EXIT_LONG' then
-      v_raw_exit := v_candle.close;
-      v_exit_reason := 'EMA bearish crossover';
-    elsif v_position.stop_loss is not null and v_candle.low <= v_position.stop_loss then
+    if v_position.stop_loss is not null and v_candle.low <= v_position.stop_loss then
       v_raw_exit := v_position.stop_loss;
       v_exit_reason := 'Stop loss';
-    else
+    elsif v_position.take_profit is not null and v_candle.high >= v_position.take_profit then
       v_raw_exit := v_position.take_profit;
       v_exit_reason := 'Take profit';
+    else
+      v_raw_exit := v_candle.close;
+      v_exit_reason := 'EMA bearish crossover';
     end if;
 
     v_fill := v_raw_exit * (1 - v_slippage_rate);

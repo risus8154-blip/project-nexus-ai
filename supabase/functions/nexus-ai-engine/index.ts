@@ -738,15 +738,33 @@ async function callCompatibleProviderAgent(
       throw wrapped;
     }
 
-    const data = await routed.response.json();
+    let data: any;
+    try {
+      data = await routed.response.json();
+    } catch (error) {
+      if (toolsUsed.length > 0) {
+        const wrapped = new Error(`Provider returned invalid JSON after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+        (wrapped as any).providerToolsExecuted = true;
+        throw wrapped;
+      }
+      throw error;
+    }
     model = data.model || routed.model;
     const assistant = data.choices?.[0]?.message;
-    if (!assistant) throw new Error(`${routed.provider} returned no assistant message.`);
+    if (!assistant) {
+      const error = new Error(`${routed.provider} returned no assistant message.`);
+      if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+      throw error;
+    }
 
     const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
     if (!calls.length) {
       const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
-      if (!answer) throw new Error(`${routed.provider} returned an empty answer.`);
+      if (!answer) {
+        const error = new Error(`${routed.provider} returned an empty answer.`);
+        if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+        throw error;
+      }
       return { success: true, provider: routed.provider, model, answer, tools_used: [...new Set(toolsUsed)] };
     }
 
@@ -771,18 +789,28 @@ async function callCompatibleProviderAgent(
 
   // Never switch providers after a tool may have changed user data. The same
   // provider receives the final evidence-only summary request.
-  const routed = await requestCompatibleProvider(provider, {
-    messages: [
-      ...messages,
-      { role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." },
-    ],
-    max_tokens: 1800,
-    temperature: 0.2,
-  }, fetch, 45000);
-  const data = await routed.response.json();
+  let routed;
+  let data: any;
+  try {
+    routed = await requestCompatibleProvider(provider, {
+      messages: [
+        ...messages,
+        { role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." },
+      ],
+      max_tokens: 1800,
+      temperature: 0.2,
+    }, fetch, 45000);
+    data = await routed.response.json();
+  } catch (error) {
+    const wrapped = new Error(`Provider failed during final summary after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+    (wrapped as any).providerToolsExecuted = true;
+    throw wrapped;
+  }
   const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error(`${routed.provider} final summary was empty after tool execution.`);
+    const error = new Error(`${routed.provider} final summary was empty after tool execution.`);
+    (error as any).providerToolsExecuted = true;
+    throw error;
   }
   return {
     success: true,

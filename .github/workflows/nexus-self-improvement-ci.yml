@@ -49,14 +49,14 @@ jobs:
           node --input-type=module <<'NODE'
           const body = process.env.PR_BODY || "";
           const required = [
-            ["Before", /^#{1,4}\\s*Before\\b/im],
-            ["After", /^#{1,4}\\s*After\\b/im],
-            ["Why", /^#{1,4}\\s*Why\\b/im],
-            ["Expected effect", /^#{1,4}\\s*Expected effect\\b/im],
-            ["Risk tier", /^#{1,4}\\s*Risk tier\\b/im],
-            ["Tests and evidence", /^#{1,4}\\s*Tests(?: and)? evidence\\b/im],
-            ["Deployment status", /^#{1,4}\\s*Deployment status\\b/im],
-            ["Rollback", /^#{1,4}\\s*Rollback\\b/im],
+            ["Before", /^#{1,4}\s*Before\b/im],
+            ["After", /^#{1,4}\s*After\b/im],
+            ["Why", /^#{1,4}\s*Why\b/im],
+            ["Expected effect", /^#{1,4}\s*Expected effect\b/im],
+            ["Risk tier", /^#{1,4}\s*Risk tier\b/im],
+            ["Tests and evidence", /^#{1,4}\s*Tests(?: and)? evidence\b/im],
+            ["Deployment status", /^#{1,4}\s*Deployment status\b/im],
+            ["Rollback", /^#{1,4}\s*Rollback\b/im],
           ];
           const missing = required.filter(([, pattern]) => !pattern.test(body)).map(([name]) => name);
           if (missing.length) {

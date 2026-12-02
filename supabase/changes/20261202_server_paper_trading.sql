@@ -20,6 +20,24 @@ begin
 end;
 $nexus$;
 
+create table if not exists public.paper_runner_status (
+  id text primary key default 'global' check (id = 'global'),
+  status text not null default 'not_started' check (status in ('not_started','healthy','degraded','error')),
+  last_heartbeat_at timestamptz,
+  last_success_at timestamptz,
+  last_error text,
+  bots_seen integer not null default 0,
+  candles_processed integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.paper_runner_status enable row level security;
+drop policy if exists "Authenticated users can read paper runner health" on public.paper_runner_status;
+create policy "Authenticated users can read paper runner health"
+  on public.paper_runner_status for select to authenticated
+  using (true);
+grant select on public.paper_runner_status to authenticated;
+grant all on public.paper_runner_status to service_role;
+
 create table if not exists public.paper_bot_settings (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null unique references public.paper_accounts(id) on delete cascade,

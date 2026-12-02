@@ -7,10 +7,11 @@
 
 1. `supabase/changes/20261202_server_paper_trading.sql`
    - Owner-bound `paper_bot_settings` and `paper_bot_events`.
-   - RLS owner read/write policies for settings; owner read-only events.
+   - RLS owner-read policies; authenticated settings writes are restricted to ownership-checking RPCs.
    - Authenticated account provisioning with a fixed USD 10,000 virtual starting balance.
    - Explicit per-account enable/pause RPC and a selected active Binance spot market.
    - Service-role-only atomic candle processing RPC.
+   - Generates a dedicated high-entropy runner secret inside Supabase Vault and exposes only a service-role-only verifier RPC; the secret is never returned to the browser.
    - One event per bot/candle, row locks, fresh finalized-candle checks, simulated fee/slippage, sizing limits, daily loss guard, stop-loss/take-profit, fills and P&L ledger updates.
    - Bot starts disabled by default.
 
@@ -53,11 +54,11 @@ Before production activation:
 1. Review the SQL against the live schema and run Supabase security/performance advisors.
 2. Apply the additive SQL through a reviewed migration.
 3. Deploy this new function with `verify_jwt=false` only because it enforces a dedicated high-entropy server secret itself.
-4. Configure `NEXUS_PAPER_RUNNER_SECRET` and the service-role key only in Supabase server secrets/Vault. Never put them in HTML or browser storage.
+4. The migration provisions a dedicated runner secret in Supabase Vault. The Edge Function verifies the incoming header through a service-role-only verifier RPC; the service-role key remains server-side and is never placed in HTML or browser storage.
 5. Test account provisioning and enable/pause using an authenticated test account.
 6. Replay finalized candles and verify no duplicate orders/fills, owner isolation, stop/target priority, fees, P&L and kill switch.
 7. Confirm the selected hosting plan supports the desired schedule and cost. Do not promise uninterrupted 24×7 on the current Free plan.
-8. Only then activate a minute scheduler and test that the service continues while the website is closed.
+8. Only then run the separately gated `supabase/changes/activate_nexus_paper_runner.sql` scheduler script and test that the service continues while the website is closed.
 9. Monitor heartbeat, last processed candle, stale-feed state, error rate, DB usage and quotas. Keep rollback ready.
 
 ## Known limits of this first implementation slice

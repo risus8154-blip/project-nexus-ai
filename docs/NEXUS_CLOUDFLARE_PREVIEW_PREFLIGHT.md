@@ -13,6 +13,7 @@ This branch adds a **preview-only candidate configuration** to investigate the c
 - Compatibility date: `2026-12-02`
 - Observability: enabled
 - Wrangler Previews: explicitly enabled with an empty `previews` block, because this static-only candidate has no preview-specific bindings
+- Preview URL host: explicitly enabled with `preview_urls: true` so the branch preview can be opened for testing
 
 The `.assetsignore` allow-list prevents repository source, documentation, configuration, scripts, and other files from being uploaded as public assets. The page currently makes its application/backend requests directly to Supabase and external APIs; it does not reference a same-origin Worker API route in the inspected HTML.
 

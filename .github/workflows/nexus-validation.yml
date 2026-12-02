@@ -27,3 +27,5 @@ jobs:
           node-version: 22
       - name: Validate NEXUS frontend
         run: node scripts/validate-html.mjs index.html
+      - name: Test Cloudflare dashboard runtime and failure handling
+        run: node scripts/test-cloudflare-dashboard.mjs

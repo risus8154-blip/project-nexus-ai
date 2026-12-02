@@ -76,4 +76,9 @@ The audit never changes the catalogue, database, provider activation state or pr
 
 The optional TypeScript adapter module at `supabase/functions/_shared/nexus-provider-router.ts` contains fixed-endpoint adapters for Groq, Cerebras, NVIDIA NIM, Mistral, Together AI, Fireworks, DeepInfra and SambaNova. A provider is returned as configured only when all three server-side environment values are present: its API key, a model ID, and an explicit `*_TOOLS_ENABLED=true` opt-in. Endpoints are hard-coded allowlist entries; callers cannot supply arbitrary URLs. Credentials are never returned from the configuration function.
 
-The module is not yet imported by the live AI Engine, no provider secrets were read or created, and no provider was activated. This separation allows offline tests and review before wiring it into the engine's fallback chain. The Deno unit tests use a mocked fetch and no real API keys or network calls.
+The module is now wired into the AI Engine source branch as an optional fallback between OpenRouter and Gemini. It remains dormant unless server-side API key, model ID and explicit tool-compatibility opt-in are configured. No provider secrets were read or created, and no provider was activated. Deno unit tests use a mocked fetch and no real API keys or network calls. A dedicated CI workflow type-checks the full AI Engine entrypoint and runs the offline adapter tests.
+
+
+## Safe fallback behavior
+
+Provider failover is allowed only before any tool has executed. If an upstream provider fails after a tool action may have run, the engine stops and returns an error instead of replaying the same user request against another provider. This avoids duplicate database writes from retrying a partially completed agent turn. The same guard is applied to OpenRouter and the new compatible-provider chain.

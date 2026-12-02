@@ -231,6 +231,8 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
     ["user_paused boolean not null default false", "explicit pause state is stored separately from exit management"],
     ["unique(setting_id, candle_open_time)", "one decision per bot/candle idempotency"],
     ["enable row level security", "RLS enabled for paper tables"],
+    ["create table if not exists public.paper_runner_status", "global runner heartbeat table"],
+    ["authenticated users can read paper runner health", "authenticated read-only runner health policy"],
     ["users can read own paper bot settings", "owner-scoped paper settings policy"],
     ["users can read own paper bot events", "owner-scoped paper event policy"],
     ["grant execute on function public.nexus_process_paper_candle", "service-only execution RPC grant"],
@@ -248,6 +250,7 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
     [/verify_nexus_paper_runner_secret/, "Vault-backed private runner authentication"],
     [/SUPABASE_SERVICE_ROLE_KEY/, "server-only service role"],
     [/STALE_AFTER_MS/, "stale market-data guard"],
+    [/paper_runner_status/, "persistent runner heartbeat status"],
     [/MAX_CANDLES_PER_BOT/, "bounded candle processing"],
     [/nexus_process_paper_candle/, "atomic database execution RPC"],
     [/ENTRY_LONG/, "long-entry strategy signal"],
@@ -271,6 +274,12 @@ if (exists("index.html")) {
   }
   if (!/browser-local demo/i.test(html)) {
     fail("Paper trading dashboard must distinguish browser-local demo execution.");
+  }
+  for (const id of ["serverCreateAccount", "serverStartBot", "serverPauseBot", "serverRefreshStatus", "serverPaperTradingDetail"]) {
+    if (!html.includes('id="' + id + '"')) fail("Paper trading dashboard is missing control " + id + ".");
+  }
+  if (!html.includes("create_nexus_paper_account") || !html.includes("set_nexus_paper_bot")) {
+    fail("Paper trading dashboard is missing authenticated server RPC controls.");
   }
 }
 

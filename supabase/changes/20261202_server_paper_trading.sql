@@ -193,6 +193,8 @@ begin
     and m.market_symbol = upper(trim(p_market_symbol))
     and m.market_type = 'spot'
     and m.is_active = true
+    and e.is_enabled = true
+    and e.supports_spot = true
   limit 1;
   if v_market is null then
     raise exception 'Selected Binance spot market is not available';
@@ -287,7 +289,9 @@ declare
   v_account public.paper_accounts%rowtype;
   v_candle public.market_candles%rowtype;
   v_position public.paper_positions%rowtype;
-  v_event_id bigint;\n  v_order_id uuid;\n  v_position_id uuid;
+  v_event_id bigint;
+  v_order_id uuid;
+  v_position_id uuid;
   v_existing boolean;
   v_signal text := upper(coalesce(p_signal, 'HOLD'));
   v_action text := 'none';

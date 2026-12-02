@@ -186,7 +186,7 @@ async function loadServerPaperHistory(accountId){
       NEXUS_DB.select('paper_positions',{select:'id,status,realized_pnl,unrealized_pnl',account_id:'eq.'+accountId,limit:'100'},true)
     ]);
     const marketIds=[...new Set((orders||[]).map(row=>String(row.market_id||'')).filter(Boolean))];
-    let marketMap={};
+    let marketMap=Object.create(null);
     if(marketIds.length){
       const markets=await NEXUS_DB.select('exchange_markets',{select:'id,market_symbol',id:'in.('+marketIds.join(',')+')',limit:String(marketIds.length)},true);
       marketMap=Object.fromEntries((markets||[]).map(row=>[row.id,row.market_symbol]));
@@ -197,7 +197,7 @@ async function loadServerPaperHistory(accountId){
       const tr=document.createElement('tr');
       const values=[
         order.submitted_at?new Date(order.submitted_at).toLocaleString():'—',
-        marketMap[order.market_id]||String(order.market_id||'—').slice(0,8),
+        marketMap[String(order.market_id||'')]||String(order.market_id||'—').slice(0,8),
         String(order.side||'—').toUpperCase(),
         Number(order.quantity||0).toLocaleString(undefined,{maximumFractionDigits:8}),
         order.average_fill_price==null?'—':fmtPrice(order.average_fill_price),

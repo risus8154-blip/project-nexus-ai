@@ -107,7 +107,7 @@ if (exists("index.html")) {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const ids = new Set();
   const duplicateIds = new Set();
-  const idPattern = /\\bid\\s*=\\s*["']([^"']+)["']/gi;
+  const idPattern = /\bid\s*=\s*["']([^"']+)["']/gi;
   let idMatch;
 
   while ((idMatch = idPattern.exec(html)) !== null) {
@@ -117,16 +117,16 @@ if (exists("index.html")) {
   }
 
   for (const id of duplicateIds) {
-    fail(`Duplicate HTML id detected: ${id}`);
+    fail("Duplicate HTML id detected: " + id);
   }
 
-  const pagePattern = /\\bdata-page\\s*=\\s*["']([a-zA-Z0-9_-]+)["']/gi;
+  const pagePattern = /\bdata-page\s*=\s*["']([a-zA-Z0-9_-]+)["']/gi;
   let pageMatch;
 
   while ((pageMatch = pagePattern.exec(html)) !== null) {
-    const pageId = `page-${pageMatch[1]}`;
-    if (!new RegExp(`\\\\bid=["']${pageId}["']`).test(html)) {
-      fail(`Navigation item points to a missing page section: ${pageId}`);
+    const pageId = "page-" + pageMatch[1];
+    if (!html.includes('id="' + pageId + '"') && !html.includes("id='" + pageId + "'")) {
+      fail("Navigation item points to a missing page section: " + pageId);
     }
   }
 }

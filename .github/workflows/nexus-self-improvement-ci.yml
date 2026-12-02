@@ -110,10 +110,10 @@ jobs:
           } = process.env;
 
           if (!RESEND_API_KEY || !NEXUS_REPORT_TO || !NEXUS_REPORT_FROM) {
-            console.log(
-              "Email not sent: configure RESEND_API_KEY, NEXUS_REPORT_TO and NEXUS_REPORT_FROM."
+            console.error(
+              "Email report failed: configure RESEND_API_KEY, NEXUS_REPORT_TO and NEXUS_REPORT_FROM in GitHub Actions settings. Values are intentionally not printed."
             );
-            process.exit(0);
+            process.exit(1);
           }
 
           const merged = PR_ACTION === "closed" && PR_MERGED === "true";

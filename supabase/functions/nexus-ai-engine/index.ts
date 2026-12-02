@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "jsr:@supabase/server@^1";
+import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "../_shared/nexus-provider-router.ts";
 
 /**
  * NEXUS AI Engine V6 — OpenRouter + Gemini tool-capable fallback
@@ -615,25 +616,53 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
     // Keep the request limited to parameters required for function calling.
     // Some providers do not accept parallel_tool_calls or strict parameter
     // enforcement even though they support tools and tool_choice.
-    const routed = await openRouterRequest(apiKey, {
-      messages,
-      tools: TOOL_DEFINITIONS,
-      tool_choice: "auto",
-      max_tokens: 1800,
-      temperature: 0.2,
-    }, 60000);
+    let routed: Awaited<ReturnType<typeof openRouterRequest>>;
+    try {
+      routed = await openRouterRequest(apiKey, {
+        messages,
+        tools: TOOL_DEFINITIONS,
+        tool_choice: "auto",
+        max_tokens: 1800,
+        temperature: 0.2,
+      }, 60000);
+    } catch (error) {
+      if (toolsUsed.length > 0) {
+        const wrapped = new Error(`OpenRouter failed after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+        (wrapped as any).providerToolsExecuted = true;
+        throw wrapped;
+      }
+      throw error;
+    }
     const response = routed.response;
     model = routed.requestedModel;
 
-    const data = await response.json();
+    let data: any;
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (toolsUsed.length > 0) {
+        const wrapped = new Error(`OpenRouter returned invalid JSON after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+        (wrapped as any).providerToolsExecuted = true;
+        throw wrapped;
+      }
+      throw error;
+    }
     model = data.model || model;
     const assistant = data.choices?.[0]?.message;
-    if (!assistant) throw new Error("OpenRouter returned no assistant message.");
+    if (!assistant) {
+      const error = new Error("OpenRouter returned no assistant message.");
+      if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+      throw error;
+    }
 
     const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
     if (!calls.length) {
       const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
-      if (!answer) throw new Error("OpenRouter returned an empty answer.");
+      if (!answer) {
+        const error = new Error("OpenRouter returned an empty answer.");
+        if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+        throw error;
+      }
       return {
         success: true,
         provider: "OpenRouter",
@@ -667,12 +696,20 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
 
   // If the model exhausted its tool budget, summarize already-returned evidence.
   messages.push({ role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." });
-  const routed = await openRouterRequest(apiKey, {
-    messages,
-    max_tokens: 1800,
-    temperature: 0.2,
-  }, 45000);
-  const finalData = await routed.response.json();
+  let routed: Awaited<ReturnType<typeof openRouterRequest>>;
+  let finalData: any;
+  try {
+    routed = await openRouterRequest(apiKey, {
+      messages,
+      max_tokens: 1800,
+      temperature: 0.2,
+    }, 45000);
+    finalData = await routed.response.json();
+  } catch (error) {
+    const wrapped = new Error(`OpenRouter final summary failed after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+    (wrapped as any).providerToolsExecuted = true;
+    throw wrapped;
+  }
   const answer = finalData.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenRouter final summary was empty.");
   return {
@@ -683,6 +720,163 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
     tools_used: [...new Set(toolsUsed)],
     tool_limit_reached: true,
   };
+}
+
+
+const COMPATIBLE_PROVIDER_ENV_KEYS = [
+  "GROQ_API_KEY", "GROQ_MODEL", "GROQ_TOOLS_ENABLED",
+  "CEREBRAS_API_KEY", "CEREBRAS_MODEL", "CEREBRAS_TOOLS_ENABLED",
+  "NVIDIA_NIM_API_KEY", "NVIDIA_NIM_MODEL", "NVIDIA_NIM_TOOLS_ENABLED",
+  "MISTRAL_API_KEY", "MISTRAL_MODEL", "MISTRAL_TOOLS_ENABLED",
+  "TOGETHER_API_KEY", "TOGETHER_MODEL", "TOGETHER_TOOLS_ENABLED",
+  "FIREWORKS_API_KEY", "FIREWORKS_MODEL", "FIREWORKS_TOOLS_ENABLED",
+  "DEEPINFRA_API_KEY", "DEEPINFRA_MODEL", "DEEPINFRA_TOOLS_ENABLED",
+  "SAMBANOVA_API_KEY", "SAMBANOVA_MODEL", "SAMBANOVA_TOOLS_ENABLED",
+] as const;
+
+function getConfiguredCompatibleProviders() {
+  const env: Record<string, string | undefined> = {};
+  for (const key of COMPATIBLE_PROVIDER_ENV_KEYS) env[key] = Deno.env.get(key);
+  return listConfiguredCompatibleProviders(env);
+}
+
+async function callCompatibleProviderAgent(
+  prompt: string,
+  provider: ReturnType<typeof listConfiguredCompatibleProviders>[number],
+  ctx: any,
+  user: any,
+) {
+  const messages: any[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: prompt },
+  ];
+  const toolsUsed: string[] = [];
+  let model = provider.model;
+
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    let routed;
+    try {
+      routed = await requestCompatibleProvider(provider, {
+        messages,
+        tools: TOOL_DEFINITIONS,
+        tool_choice: "auto",
+        max_tokens: 1800,
+        temperature: 0.2,
+      }, fetch, 60000);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      const wrapped = new Error(
+        round > 0 || toolsUsed.length > 0
+          ? `PROVIDER_FAILED_AFTER_TOOL_EXECUTION: ${detail}`
+          : `PROVIDER_INITIAL_REQUEST_FAILED: ${detail}`,
+      );
+      (wrapped as any).providerToolsExecuted = toolsUsed.length > 0;
+      throw wrapped;
+    }
+
+    let data: any;
+    try {
+      data = await routed.response.json();
+    } catch (error) {
+      if (toolsUsed.length > 0) {
+        const wrapped = new Error(`Provider returned invalid JSON after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+        (wrapped as any).providerToolsExecuted = true;
+        throw wrapped;
+      }
+      throw error;
+    }
+    model = data.model || routed.model;
+    const assistant = data.choices?.[0]?.message;
+    if (!assistant) {
+      const error = new Error(`${routed.provider} returned no assistant message.`);
+      if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+      throw error;
+    }
+
+    const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
+    if (!calls.length) {
+      const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
+      if (!answer) {
+        const error = new Error(`${routed.provider} returned an empty answer.`);
+        if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
+        throw error;
+      }
+      return { success: true, provider: routed.provider, model, answer, tools_used: [...new Set(toolsUsed)] };
+    }
+
+    messages.push(assistant);
+    for (const call of calls.slice(0, MAX_TOOL_CALLS_PER_ROUND)) {
+      const toolName = String(call.function?.name || "");
+      const args = parseToolArgs(call.function?.arguments);
+      toolsUsed.push(toolName || "unknown_tool");
+      let result: unknown;
+      try {
+        result = await executeTool(toolName, args, ctx, user);
+      } catch (error) {
+        result = { success: false, error: error instanceof Error ? error.message : String(error) };
+      }
+      messages.push({
+        role: "tool",
+        tool_call_id: call.id,
+        content: JSON.stringify(result).slice(0, 14000),
+      });
+    }
+  }
+
+  // Never switch providers after a tool may have changed user data. The same
+  // provider receives the final evidence-only summary request.
+  let routed: Awaited<ReturnType<typeof requestCompatibleProvider>>;
+  let data: any;
+  try {
+    routed = await requestCompatibleProvider(provider, {
+      messages: [
+        ...messages,
+        { role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." },
+      ],
+      max_tokens: 1800,
+      temperature: 0.2,
+    }, fetch, 45000);
+    data = await routed.response.json();
+  } catch (error) {
+    const wrapped = new Error(`Provider failed during final summary after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+    (wrapped as any).providerToolsExecuted = true;
+    throw wrapped;
+  }
+  const answer = data.choices?.[0]?.message?.content;
+  if (typeof answer !== "string" || !answer.trim()) {
+    const error = new Error(`${routed.provider} final summary was empty after tool execution.`);
+    (error as any).providerToolsExecuted = true;
+    throw error;
+  }
+  return {
+    success: true,
+    provider: routed.provider,
+    model: data.model || routed.model || model,
+    answer,
+    tools_used: [...new Set(toolsUsed)],
+    tool_limit_reached: true,
+  };
+}
+
+async function callConfiguredCompatibleAgent(prompt: string, ctx: any, user: any) {
+  const providers = getConfiguredCompatibleProviders();
+  const failures: string[] = [];
+  for (const provider of providers) {
+    try {
+      return await callCompatibleProviderAgent(prompt, provider, ctx, user);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      failures.push(`${provider.name}: ${detail}`);
+      console.error("NEXUS compatible provider failed:", provider.name, detail);
+      // If any tool was executed, do not restart the same user request on a
+      // second provider: doing so could duplicate a database write.
+      if ((error as any)?.providerToolsExecuted || detail.startsWith("PROVIDER_FAILED_AFTER_TOOL_EXECUTION:")) {
+        throw error;
+      }
+    }
+  }
+  if (failures.length) throw new Error("ALL_COMPATIBLE_PROVIDERS_FAILED: " + failures.join(" | ").slice(0, 1600));
+  return null;
 }
 
 function geminiFunctionTools() {
@@ -843,9 +1037,20 @@ async function generateAnswer(prompt: string, ctx: any, user: any) {
       return await callOpenRouterAgent(prompt, openRouterKey, ctx, user);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
+      if ((error as any)?.providerToolsExecuted) throw error;
       failures.push(`OpenRouter: ${detail}`);
-      console.error("OpenRouter agent failed; trying Gemini tool-capable fallback:", detail);
+      console.error("OpenRouter agent failed; trying next configured provider:", detail);
     }
+  }
+
+  try {
+    const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
+    if (compatibleResult) return compatibleResult;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    if (detail.startsWith("PROVIDER_FAILED_AFTER_TOOL_EXECUTION:")) throw error;
+    failures.push(`Compatible providers: ${detail}`);
+    console.error("NEXUS compatible provider fallback failed:", detail);
   }
 
   if (geminiKey) {
@@ -858,7 +1063,7 @@ async function generateAnswer(prompt: string, ctx: any, user: any) {
     }
   }
 
-  if (!openRouterKey && !geminiKey) {
+  if (!openRouterKey && !geminiKey && getConfiguredCompatibleProviders().length === 0) {
     throw new Error("No AI provider keys are configured. Add NEXUS_OPENROUTER_API_KEY and/or NEXUS_GEMINI_API_KEY to Supabase Edge Function secrets.");
   }
   throw new Error("ALL_AI_PROVIDERS_FAILED: " + failures.join(" | ").slice(0, 1800));
@@ -944,9 +1149,24 @@ export default {
             return jsonResponse(result);
           } catch (providerError) {
             const detail = providerError instanceof Error ? providerError.message : String(providerError);
+            if ((providerError as any)?.providerToolsExecuted) {
+              return jsonResponse({ success: false, error: detail, message: "OpenRouter failed after a tool action. Request stopped to prevent duplicate actions.", retryable: false }, 502);
+            }
             providerFailures.push(`OpenRouter: ${detail}`);
-            console.error("OpenRouter chat failed; trying Gemini fallback:", detail);
+            console.error("OpenRouter chat failed; trying next configured provider:", detail);
           }
+        }
+
+        try {
+          const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
+          if (compatibleResult) return jsonResponse(compatibleResult);
+        } catch (providerError) {
+          const detail = providerError instanceof Error ? providerError.message : String(providerError);
+          if (detail.startsWith("PROVIDER_FAILED_AFTER_TOOL_EXECUTION:")) {
+            return jsonResponse({ success: false, error: detail, message: "Provider failed after a tool action. Request stopped to prevent duplicate actions.", retryable: false }, 502);
+          }
+          providerFailures.push(`Compatible providers: ${detail}`);
+          console.error("NEXUS compatible provider fallback failed:", detail);
         }
 
         if (geminiKey) {
@@ -960,8 +1180,8 @@ export default {
           }
         }
 
-        const failureDetail = !openRouterKey && !geminiKey
-          ? "No AI provider keys are configured. Add NEXUS_OPENROUTER_API_KEY and/or NEXUS_GEMINI_API_KEY to Supabase Edge Function secrets."
+        const failureDetail = !openRouterKey && !geminiKey && getConfiguredCompatibleProviders().length === 0
+          ? "No AI provider keys are configured. Configure NEXUS_OPENROUTER_API_KEY, NEXUS_GEMINI_API_KEY, or a compatible provider key/model/tool opt-in in Supabase Edge Function secrets."
           : "ALL_AI_PROVIDERS_FAILED: " + providerFailures.join(" | ").slice(0, 1800);
         return jsonResponse({ success: false, error: failureDetail, message: failureDetail, retryable: /HTTP 429|HTTP 503|HTTP 504|temporarily|capacity|busy|timeout|UNAVAILABLE/i.test(failureDetail) }, 503);
 

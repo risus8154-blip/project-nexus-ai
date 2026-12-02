@@ -120,7 +120,7 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ ok: false, error: "POST required" }, 405);
 
   const suppliedSecret = request.headers.get("x-nexus-runner-secret")
-    || request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+    || request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!suppliedSecret || suppliedSecret.length < 32 || suppliedSecret.length > 256) {
     return json({ ok: false, error: "Runner authentication failed" }, 401);
   }

@@ -2,8 +2,6 @@ name: NEXUS Self-Improvement CI
 
 on:
   pull_request:
-    branches:
-      - main
     types:
       - opened
       - synchronize

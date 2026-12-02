@@ -102,6 +102,35 @@ if (exists("index.html")) {
   }
 }
 
+// Validate navigation targets and duplicate HTML IDs in the single-page app.
+if (exists("index.html")) {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const ids = new Set();
+  const duplicateIds = new Set();
+  const idPattern = /\\bid\\s*=\\s*["']([^"']+)["']/gi;
+  let idMatch;
+
+  while ((idMatch = idPattern.exec(html)) !== null) {
+    const id = idMatch[1];
+    if (ids.has(id)) duplicateIds.add(id);
+    ids.add(id);
+  }
+
+  for (const id of duplicateIds) {
+    fail(`Duplicate HTML id detected: ${id}`);
+  }
+
+  const pagePattern = /\\bdata-page\\s*=\\s*["']([a-zA-Z0-9_-]+)["']/gi;
+  let pageMatch;
+
+  while ((pageMatch = pagePattern.exec(html)) !== null) {
+    const pageId = `page-${pageMatch[1]}`;
+    if (!new RegExp(`\\\\bid=["']${pageId}["']`).test(html)) {
+      fail(`Navigation item points to a missing page section: ${pageId}`);
+    }
+  }
+}
+
 // Fail on high-confidence private credentials in tracked source files.
 // Supabase publishable keys are intentionally not treated as secrets.
 const secretPatterns = [

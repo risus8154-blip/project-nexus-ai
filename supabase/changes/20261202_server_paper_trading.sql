@@ -441,10 +441,10 @@ begin
     or (v_position.take_profit is not null and v_candle.high >= v_position.take_profit)
   ) then
     if v_position.stop_loss is not null and v_candle.low <= v_position.stop_loss then
-      v_raw_exit := v_position.stop_loss;
+      v_raw_exit := least(v_position.stop_loss, v_candle.open);
       v_exit_reason := 'Stop loss';
     elsif v_position.take_profit is not null and v_candle.high >= v_position.take_profit then
-      v_raw_exit := v_position.take_profit;
+      v_raw_exit := greatest(v_position.take_profit, v_candle.open);
       v_exit_reason := 'Take profit';
     else
       v_raw_exit := v_candle.close;

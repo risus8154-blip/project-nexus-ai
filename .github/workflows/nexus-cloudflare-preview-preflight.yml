@@ -35,3 +35,5 @@ jobs:
           node-version: 22
       - name: Validate Cloudflare static preview configuration
         run: node scripts/validate-cloudflare-preview.mjs
+      - name: Build Worker preview without deploying
+        run: npx --yes wrangler@latest deploy --dry-run

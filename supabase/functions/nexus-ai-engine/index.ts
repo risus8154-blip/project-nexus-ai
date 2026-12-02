@@ -978,6 +978,16 @@ async function generateAnswer(prompt: string, ctx: any, user: any) {
     }
   }
 
+  try {
+    const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
+    if (compatibleResult) return compatibleResult;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    if (detail.startsWith("PROVIDER_FAILED_AFTER_TOOL_EXECUTION:")) throw error;
+    failures.push(`Compatible providers: ${detail}`);
+    console.error("NEXUS compatible provider fallback failed:", detail);
+  }
+
   if (geminiKey) {
     try {
       return await callGeminiAgent(prompt, geminiKey, ctx, user);
@@ -988,7 +998,7 @@ async function generateAnswer(prompt: string, ctx: any, user: any) {
     }
   }
 
-  if (!openRouterKey && !geminiKey) {
+  if (!openRouterKey && !geminiKey && getConfiguredCompatibleProviders().length === 0) {
     throw new Error("No AI provider keys are configured. Add NEXUS_OPENROUTER_API_KEY and/or NEXUS_GEMINI_API_KEY to Supabase Edge Function secrets.");
   }
   throw new Error("ALL_AI_PROVIDERS_FAILED: " + failures.join(" | ").slice(0, 1800));
@@ -1090,8 +1100,8 @@ export default {
           }
         }
 
-        const failureDetail = !openRouterKey && !geminiKey
-          ? "No AI provider keys are configured. Add NEXUS_OPENROUTER_API_KEY and/or NEXUS_GEMINI_API_KEY to Supabase Edge Function secrets."
+        const failureDetail = !openRouterKey && !geminiKey && getConfiguredCompatibleProviders().length === 0
+          ? "No AI provider keys are configured. Configure NEXUS_OPENROUTER_API_KEY, NEXUS_GEMINI_API_KEY, or a compatible provider key/model/tool opt-in in Supabase Edge Function secrets."
           : "ALL_AI_PROVIDERS_FAILED: " + providerFailures.join(" | ").slice(0, 1800);
         return jsonResponse({ success: false, error: failureDetail, message: failureDetail, retryable: /HTTP 429|HTTP 503|HTTP 504|temporarily|capacity|busy|timeout|UNAVAILABLE/i.test(failureDetail) }, 503);
 

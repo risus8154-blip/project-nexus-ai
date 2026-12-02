@@ -14,7 +14,9 @@ Create a broad, provider-neutral catalogue of useful open-source AI frameworks, 
 
 ## Catalogue coverage
 
-The machine-readable registry at `config/ai-source-catalog.json` includes candidate entries for:
+The machine-readable registry at `config/ai-source-catalog.json` currently includes 48 source candidates and 20 provider adapters. A read-only GitHub metadata audit workflow checks repository reachability, archive status, upstream SPDX license, stars and last-push age. The audit does not clone or execute repositories. It runs on pull requests, manual dispatch and weekly after the workflow is available on the default branch.
+
+Candidate entries include:
 
 - Agent orchestration and multi-agent frameworks: LangGraph, LangChain, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK, Google ADK, PydanticAI, smolagents, Mastra, Agno.
 - Model routing and runtimes: LiteLLM, Hugging Face Hub, Ollama, llama.cpp, vLLM, Transformers.
@@ -61,3 +63,10 @@ This PR adds the source catalogue and documentation only. It does not install de
 - LlamaIndex: https://github.com/run-llama/llama_index
 - Haystack: https://github.com/deepset-ai/haystack
 - MCP specification and SDKs: https://github.com/modelcontextprotocol
+
+
+## Upstream metadata audit
+
+Run `node scripts/nexus-source-upstream-audit.mjs` in a Node 22 environment with network access. The GitHub Actions workflow `.github/workflows/nexus-ai-upstream-audit.yml` performs this read-only audit automatically on PR/push and weekly on the default branch. It uses the built-in GitHub Actions token only for public metadata API quota, and writes a summary to the Actions job summary.
+
+The audit never changes the catalogue, database, provider activation state or production configuration. Unreachable/private/rate-limited repositories are reported as unverified. License mismatches are flagged for human review; no license is silently overwritten. The catalogue's UNVERIFIED marker means exactly that: do not integrate until checked.

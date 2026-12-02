@@ -18,6 +18,7 @@ type BotSetting = {
   market_id: string;
   timeframe: "1m";
   enabled: boolean;
+  user_paused: boolean;
   status: string;
   last_processed_open_time: string | null;
 };
@@ -147,9 +148,9 @@ Deno.serve(async (request: Request) => {
   const summary = { bots_seen: 0, candles_processed: 0, opened: 0, closed: 0, blocked: 0, errors: 0 };
   const { data: settings, error: settingsError } = await db
     .from("paper_bot_settings")
-    .select("id,account_id,user_id,market_id,timeframe,enabled,status,last_processed_open_time")
+    .select("id,account_id,user_id,market_id,timeframe,enabled,user_paused,status,last_processed_open_time")
     .eq("enabled", true)
-    .in("status", ["enabled", "degraded"])
+    .in("status", ["enabled", "degraded", "paused", "error"])
     .order("updated_at", { ascending: true })
     .limit(MAX_BOTS_PER_RUN);
 
@@ -172,7 +173,7 @@ Deno.serve(async (request: Request) => {
       const latest = history.at(-1);
       if (!latest?.close_time || Date.now() - new Date(latest.close_time).getTime() > STALE_AFTER_MS) {
         await db.from("paper_bot_settings").update({
-          status: "degraded",
+          status: setting.user_paused ? "paused" : "degraded",
           last_heartbeat_at: new Date().toISOString(),
           last_error: "Market candle feed is stale; no paper decisions were executed.",
           updated_at: new Date().toISOString(),
@@ -192,7 +193,7 @@ Deno.serve(async (request: Request) => {
         await db.from("paper_bot_settings").update({
           last_heartbeat_at: new Date().toISOString(),
           last_success_at: new Date().toISOString(),
-          status: "enabled",
+          status: setting.user_paused ? "paused" : "enabled",
           last_error: null,
           updated_at: new Date().toISOString(),
         }).eq("id", setting.id);
@@ -220,7 +221,7 @@ Deno.serve(async (request: Request) => {
     } catch (error) {
       summary.errors++;
       await db.from("paper_bot_settings").update({
-        status: "error",
+        status: setting.user_paused ? "paused" : "error",
         last_heartbeat_at: new Date().toISOString(),
         last_error: safeError(error),
         updated_at: new Date().toISOString(),

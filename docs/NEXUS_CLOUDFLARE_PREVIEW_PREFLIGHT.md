@@ -15,7 +15,7 @@ This branch adds a **preview-only candidate configuration** to investigate the c
 - Wrangler Previews: explicitly enabled with an empty `previews` block, because this static-only candidate has no preview-specific bindings
 - Preview URL host: explicitly disabled with `preview_urls: false` until a staging Supabase backend or an access-restricted test environment is configured
 
-The `.assetsignore` allow-list prevents repository source, documentation, configuration, scripts, and other files from being uploaded as public assets. The page currently makes its application/backend requests directly to Supabase and external APIs; it does not reference a same-origin Worker API route in the inspected HTML.
+The `.assetsignore` allow-list prevents repository source, documentation, configuration, scripts, and other files from being uploaded as public assets. The inspected `index.html` contains a hard-coded production Supabase project URL and a publishable client key, and its auth/data calls go directly to that project. A publicly reachable branch Preview would therefore connect to production Auth and database resources unless the frontend is changed to use a staging backend. The Preview host is explicitly disabled with `preview_urls: false` until that isolation or an access-restricted testing design exists.
 
 ## Wrangler Preview configuration
 
@@ -23,11 +23,12 @@ Cloudflare Workers Previews require a `previews` block in the Wrangler configura
 
 ## Mandatory preview checks
 
-1. Cloudflare Workers Builds must report a successful PR preview build.
-2. Open the preview URL and verify the page loads without a blank screen or 404.
-3. Verify OTP sign-in, Supabase profile/data access, AI Engine request, and read-only Cloudflare inventory from the preview.
-4. Confirm the production Worker URL and its active deployment remain unchanged during preview testing.
-5. Confirm the preview contains only the intended `index.html` asset.
+1. Cloudflare Workers Builds must report a successful PR Preview build.
+2. While `preview_urls` is false, verify the build and asset configuration only; do not try to expose or use a public Preview URL.
+3. Before enabling a Preview URL, configure a staging Supabase project or another access-restricted test backend and switch the Preview frontend to it.
+4. After backend isolation is verified, open the Preview URL and test OTP sign-in, data access, AI Engine requests, and read-only Cloudflare inventory.
+5. Confirm the production Worker URL and active deployment remain unchanged during Preview testing.
+6. Confirm the Preview contains only the intended `index.html` asset.
 
 ## Production safety boundary
 

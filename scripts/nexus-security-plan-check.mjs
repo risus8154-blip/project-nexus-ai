@@ -13,11 +13,14 @@ const required = [
   "## 7. Migration baseline and Supabase CLI v3",
   "## 8. Verification matrix before any production change",
   "Candidate SQL (NOT EXECUTED):",
-  "No production database changes were made."
 ];
 const missing = required.filter(section => !text.includes(section));
 if (missing.length) {
   console.error("Missing required audit sections:", missing.join(", "));
+  process.exit(1);
+}
+if (!text.toLowerCase().includes("no production database changes were made")) {
+  console.error("Audit must explicitly state that no production database changes were made.");
   process.exit(1);
 }
 if (!text.includes("REVOKE EXECUTE ON FUNCTION public.handle_new_user()") ||

@@ -5,7 +5,7 @@ const config = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
 assert.equal(config.name, "project-nexus-ai", "Worker name must match the existing Worker");
 assert.equal(config.assets?.directory, ".", "Static asset directory must remain repository root");
 assert.deepEqual(config.previews, {}, "Wrangler Previews config is required; empty is valid when no preview-specific bindings are needed");
-assert.equal(config.preview_urls, true, "Preview URL is required for the temporary owner-authenticated source-recovery check");
+assert.equal(config.preview_urls, false, "Public Preview URLs must remain disabled until a staging backend or access policy is configured");
 assert.equal("main" in config, false, "Static-assets-only candidate must not invent a Worker script entry point");
 assert.match(config.compatibility_date || "", /^\d{4}-\d{2}-\d{2}$/, "A valid compatibility date is required");
 
@@ -19,4 +19,4 @@ const localRefs = [...html.matchAll(/(?:src|href)\s*=\s*["'](?!https?:|data:|#|j
   .filter(value => !value.startsWith("//"));
 assert.deepEqual(localRefs, [], "Static candidate must not omit local assets referenced by index.html");
 
-console.log("Cloudflare preview preflight PASS: Worker name, static-only config, public asset allow-list, and self-contained HTML verified. Public Preview URL is enabled only for the temporary authenticated source-recovery check.");
+console.log("Cloudflare preview preflight PASS: Worker name, static-only config, public asset allow-list, and self-contained HTML verified. Public Preview URL remains disabled until backend isolation is ready.");

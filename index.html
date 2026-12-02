@@ -43,6 +43,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <button data-page="history"><span class="ico">☷</span>Trade History</button>
     <button data-page="system"><span class="ico">⚙</span>System Health</button>
     <button data-page="cloudflare"><span class="ico">☁</span>Cloudflare</button>
+    <button data-page="intelligence"><span class="ico">⌘</span>Global Intelligence</button>
     <button data-page="account"><span class="ico">👤</span>My Account</button>
   </nav></div>
   <div class="sidebox"><strong>V3 · INTELLIGENCE WORKSPACE</strong><p>Live public market data, publisher news, technical research, authenticated AI requests and simulated trading. Private database actions remain protected by Supabase RLS.</p></div>
@@ -108,6 +109,39 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
   <div class="card" style="padding:16px;margin-top:13px">
     <div class="ctitle">Latest diagnostic</div>
     <pre id="cfDiagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px var(--mono);color:var(--muted);margin:10px 0 0">No request made yet.</pre>
+  </div>
+</section>
+
+<section class="page" id="page-intelligence">
+  <div class="pagehead"><div><div class="eyebrow">Open-source research · public APIs</div><h1>Global Intelligence & Earning Lab</h1><p>Discover AI repositories, pull requests and public security advisories through GitHub's public API.</p></div><div class="headright"><span class="tag">NO GITHUB KEY REQUIRED</span></div></div>
+  <div class="notice blue"><span>ⓘ</span><div><b>Safe discovery mode:</b> this workspace reads public GitHub data only. It does not clone or execute third-party code, access private repositories, create PRs, or deploy changes. GitHub's unauthenticated API has rate limits; use it responsibly.</div></div>
+  <div class="card" style="padding:15px;margin-bottom:13px">
+    <div class="ctitle">Open-source & AI source discovery</div>
+    <div class="tableSearch" style="padding:12px 0 7px">
+      <input class="input" id="nxGithubQuery" value="topic:ai topic:agents" placeholder="Search AI agents, RAG, security tools…" style="flex:1;min-width:180px">
+      <select class="select" id="nxGithubMode" aria-label="GitHub search type"><option value="repositories">Repositories</option><option value="pulls">Pull requests</option><option value="advisories">Security advisories</option></select>
+      <button class="btn primary" id="nxGithubSearch" type="button">Search GitHub</button>
+    </div>
+    <div class="tiny" id="nxGithubStatus" role="status" aria-live="polite">Ready · Search public GitHub metadata.</div>
+    <div id="nxGithubResults" class="newslist" style="padding-left:0;padding-right:0"><div class="empty">No search run yet.</div></div>
+  </div>
+  <div class="grid twocol">
+    <div class="card" style="padding:15px">
+      <div class="ctitle">Public API sources</div>
+      <div class="feedrow"><strong>GitHub REST API</strong> · Public repositories, PRs, releases and security advisories · connected in this page</div>
+      <div class="feedrow"><strong>Hugging Face Hub</strong> · Public model cards and model metadata · candidate discovery source</div>
+      <div class="feedrow"><strong>arXiv / OpenAlex</strong> · Research papers and scholarly metadata · candidate discovery source</div>
+      <div class="feedrow"><strong>CoinPaprika / exchange APIs</strong> · Public crypto market metadata and prices · evaluate quota, terms and freshness before adding</div>
+      <div class="tiny">Only GitHub search is wired in this page. Other sources remain clearly marked candidates until their data contracts and rate limits are verified.</div>
+    </div>
+    <div class="card" style="padding:15px">
+      <div class="ctitle">Earning opportunities · preparation stage</div>
+      <div class="feedrow"><strong>AI Code Review</strong><br><span class="tiny">Repository audits, PR review, test and security reports.</span></div>
+      <div class="feedrow"><strong>Open-source Intelligence</strong><br><span class="tiny">Research briefs on AI tools, dependencies, licences and upstream changes.</span></div>
+      <div class="feedrow"><strong>Crypto Market Research</strong><br><span class="tiny">Transparent data-backed reports and paper-trading analytics; no guaranteed returns.</span></div>
+      <div class="feedrow"><strong>AI Workflow Automation</strong><br><span class="tiny">Custom agent workflows and integrations for small teams.</span></div>
+      <div class="notice" style="margin:10px 0 0"><span>ⓘ</span><div><b>Not earning yet:</b> no payments, subscriptions, customers or revenue are connected. Pricing, legal terms, support and payment processing require separate validation before launch.</div></div>
+    </div>
   </div>
 </section>
 
@@ -329,6 +363,148 @@ try{
   }
   button.addEventListener('click', loadWorkers);
   document.querySelector('[data-page="cloudflare"]')?.addEventListener('click', loadWorkers);
+})();
+</script>
+
+
+<script>
+/* NEXUS Global Intelligence: public GitHub metadata only; no token or arbitrary URL input. */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const searchButton = $('nxGithubSearch');
+  const queryInput = $('nxGithubQuery');
+  const modeSelect = $('nxGithubMode');
+  const resultsRoot = $('nxGithubResults');
+  const status = $('nxGithubStatus');
+  if (!searchButton || !queryInput || !modeSelect || !resultsRoot) return;
+  const API = 'https://api.github.com';
+  function node(tag, value, cls){
+    const el = document.createElement(tag);
+    if (value !== undefined) el.textContent = String(value);
+    if (cls) el.className = cls;
+    return el;
+  }
+  function dateLabel(value){
+    if (!value) return 'Date unavailable';
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? 'Date unavailable' : d.toLocaleDateString();
+  }
+  async function getPublic(path){
+    const response = await fetch(API + path, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      },
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer'
+    });
+    const raw = await response.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; }
+    catch (_) { throw new Error('GitHub returned an unreadable response.'); }
+    if (!response.ok) {
+      if (response.status === 403 || response.status === 429) {
+        const reset = response.headers.get('X-RateLimit-Reset');
+        const when = reset ? new Date(Number(reset) * 1000).toLocaleTimeString() : 'later';
+        throw new Error('GitHub public API rate limit reached. Try again after ' + when + '.');
+      }
+      throw new Error(data.message || ('GitHub API HTTP ' + response.status));
+    }
+    return data;
+  }
+  function safeGithubUrl(raw){
+    try {
+      const u = new URL(raw);
+      return u.protocol === 'https:' && u.hostname === 'github.com' ? u.href : '';
+    } catch (_) { return ''; }
+  }
+  function render(items, mode){
+    resultsRoot.replaceChildren();
+    if (!items.length) {
+      resultsRoot.append(node('div', 'No public results found for this search.', 'empty'));
+      return;
+    }
+    items.forEach(item => {
+      const row = node('article', undefined, 'newsitem');
+      const top = node('div', undefined, 'newstop');
+      const kind = mode === 'repositories' ? 'REPOSITORY' : mode === 'pulls' ? 'PULL REQUEST' : 'SECURITY ADVISORY';
+      top.append(node('span', kind, 'newstag'));
+      const date = item.updated_at || item.published_at || item.created_at;
+      top.append(node('small', dateLabel(date)));
+      row.append(top);
+      const title = mode === 'repositories'
+        ? (item.full_name || item.name || 'Unnamed repository')
+        : (item.title || item.summary || item.ghsa_id || 'Untitled result');
+      const url = safeGithubUrl(item.html_url || item.htmlUrl || '');
+      if (url) {
+        const a = node('a', title);
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        row.append(a);
+      } else row.append(node('strong', title));
+      const description = mode === 'repositories'
+        ? (item.description || 'No description supplied by the repository owner.')
+        : (item.body || item.description || item.summary || 'No additional public summary supplied.');
+      row.append(node('p', description.slice(0, 420)));
+      const meta = mode === 'repositories'
+        ? ('★ ' + Number(item.stargazers_count || 0).toLocaleString() + ' · Forks ' + Number(item.forks_count || 0).toLocaleString() + ' · ' + (item.language || 'Language not supplied'))
+        : (item.repository_url ? 'Repository: ' + item.repository_url.replace('https://api.github.com/repos/','') : (item.severity ? 'Severity: ' + item.severity : 'Public GitHub record'));
+      row.append(node('small', meta));
+      resultsRoot.append(row);
+    });
+  }
+  async function runSearch(){
+    const mode = modeSelect.value;
+    const query = queryInput.value.trim();
+    if (mode !== 'advisories' && !query) {
+      status.textContent = 'Enter a search term first.';
+      queryInput.focus();
+      return;
+    }
+    searchButton.disabled = true;
+    searchButton.textContent = 'Searching…';
+    status.textContent = 'Contacting GitHub public API…';
+    resultsRoot.replaceChildren(node('div','Loading public results…','empty'));
+    try {
+      let data;
+      if (mode === 'repositories') {
+        const q = query.includes('stars:') ? query : query + ' stars:>10';
+        data = await getPublic('/search/repositories?q=' + encodeURIComponent(q) + '&sort=stars&order=desc&per_page=10');
+        render(data.items || [], mode);
+        status.textContent = Number(data.total_count || 0).toLocaleString() + ' matching repositories · showing up to 10 · public metadata only.';
+      } else if (mode === 'pulls') {
+        const q = query + ' is:pr';
+        data = await getPublic('/search/issues?q=' + encodeURIComponent(q) + '&sort=updated&order=desc&per_page=10');
+        render(data.items || [], mode);
+        status.textContent = Number(data.total_count || 0).toLocaleString() + ' matching pull requests · showing up to 10.';
+      } else {
+        data = await getPublic('/advisories?per_page=10');
+        render(Array.isArray(data) ? data : [], mode);
+        status.textContent = (Array.isArray(data) ? data.length : 0) + ' recent public security advisories returned by GitHub.';
+      }
+    } catch (error) {
+      resultsRoot.replaceChildren(node('div', error.message || 'GitHub search failed.', 'empty'));
+      status.textContent = 'Search unavailable · ' + (error.message || 'Unknown error');
+    } finally {
+      searchButton.disabled = false;
+      searchButton.textContent = 'Search GitHub';
+    }
+  }
+  searchButton.addEventListener('click', runSearch);
+  queryInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') runSearch();
+  });
+  modeSelect.addEventListener('change', () => {
+    queryInput.placeholder = modeSelect.value === 'pulls'
+      ? 'Search PR topic, for example agent framework'
+      : modeSelect.value === 'advisories'
+        ? 'Recent public advisories do not need a search term'
+        : 'Search AI agents, RAG, security tools…';
+  });
 })();
 </script>
 

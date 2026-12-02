@@ -44,6 +44,11 @@ const dirs = fs.readdirSync(root, { withFileTypes: true })
 const unexpected = dirs.filter(name => !expected.includes(name));
 if (unexpected.length) errors.push("Unexpected function directories: " + unexpected.join(", "));
 
+const databaseTypes = "supabase/database.types.ts";
+if (!fs.existsSync(databaseTypes) || !fs.readFileSync(databaseTypes, "utf8").includes("export type Database =")) {
+  errors.push("Generated public database type snapshot is missing or invalid.");
+}
+
 const manifest = fs.readFileSync(path.join(root, "SNAPSHOT_MANIFEST.md"), "utf8");
 for (const slug of expected) {
   if (!manifest.includes("| " + slug + " |")) errors.push("Manifest entry missing: " + slug);
@@ -55,5 +60,6 @@ if (errors.length) {
 }
 console.log("PASS: all " + expected.length + " recovered Edge Function files exist.");
 console.log("PASS: snapshot manifest contains all deployed function entries.");
+console.log("PASS: generated public database types are present.");
 console.log("PASS: no high-confidence credential patterns found.");
 console.log("Note: pattern scanning is not a guarantee that all secret formats are absent.");

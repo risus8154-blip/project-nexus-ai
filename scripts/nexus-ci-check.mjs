@@ -212,18 +212,11 @@ const paperRunnerPath = "supabase/functions/nexus-paper-trading-runner/index.ts"
 if (exists(paperSqlPath) && exists(paperRunnerPath)) {
   const paperSql = fs.readFileSync(path.join(root, paperSqlPath), "utf8");
   const runner = fs.readFileSync(path.join(root, paperRunnerPath), "utf8");
-  const paperDenoConfigPath = "supabase/functions/nexus-paper-trading-runner/deno.json";
-  if (!exists(paperDenoConfigPath)) {
-    fail("Paper runner is missing its function-local deno.json dependency configuration.");
-  } else {
-    try {
-      const denoConfig = JSON.parse(fs.readFileSync(path.join(root, paperDenoConfigPath), "utf8"));
-      if (denoConfig.imports?.["@supabase/supabase-js"] !== "npm:@supabase/supabase-js@2.117.2") {
-        fail("Paper runner Supabase JS dependency must remain pinned to the reviewed version.");
-      }
-    } catch {
-      fail("Paper runner deno.json is not valid JSON.");
-    }
+  if (/@supabase\\/supabase-js|from\\s+["']npm:/i.test(runner)) {
+    fail("Paper runner must use the reviewed dependency-free REST client.");
+  }
+  if (!runner.includes("createDatabaseClient") || !runner.includes('Authorization: "Bearer " + serviceRoleKey')) {
+    fail("Paper runner is missing its server-only authenticated REST client.");
   }
   const sqlLower = paperSql.toLowerCase();
   const paperRequired = [

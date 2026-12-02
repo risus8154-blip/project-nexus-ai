@@ -70,3 +70,10 @@ This PR adds the source catalogue and documentation only. It does not install de
 Run `node scripts/nexus-source-upstream-audit.mjs` in a Node 22 environment with network access. The GitHub Actions workflow `.github/workflows/nexus-ai-upstream-audit.yml` performs this read-only audit automatically on PR/push and weekly on the default branch. It uses the built-in GitHub Actions token only for public metadata API quota, and writes a summary to the Actions job summary.
 
 The audit never changes the catalogue, database, provider activation state or production configuration. Unreachable/private/rate-limited repositories are reported as unverified. License mismatches are flagged for human review; no license is silently overwritten. The catalogue's UNVERIFIED marker means exactly that: do not integrate until checked.
+
+
+## Guarded provider adapter layer (prepared, not active)
+
+The optional TypeScript adapter module at `supabase/functions/_shared/nexus-provider-router.ts` contains fixed-endpoint adapters for Groq, Cerebras, NVIDIA NIM, Mistral, Together AI, Fireworks, DeepInfra and SambaNova. A provider is returned as configured only when all three server-side environment values are present: its API key, a model ID, and an explicit `*_TOOLS_ENABLED=true` opt-in. Endpoints are hard-coded allowlist entries; callers cannot supply arbitrary URLs. Credentials are never returned from the configuration function.
+
+The module is not yet imported by the live AI Engine, no provider secrets were read or created, and no provider was activated. This separation allows offline tests and review before wiring it into the engine's fallback chain. The Deno unit tests use a mocked fetch and no real API keys or network calls.

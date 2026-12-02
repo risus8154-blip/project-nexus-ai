@@ -1,0 +1,31 @@
+name: NEXUS Frontend Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate HTML and inline JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate NEXUS frontend
+        run: node scripts/validate-html.mjs index.html
+      - name: Test Cloudflare dashboard runtime and failure handling
+        run: node scripts/test-cloudflare-dashboard.mjs

@@ -21,6 +21,12 @@ begin
           ) || '/functions/v1/nexus-paper-trading-runner',
           headers := jsonb_build_object(
             'Content-Type', 'application/json',
+            'apikey', (
+              select decrypted_secret
+              from vault.decrypted_secrets
+              where name = 'nexus_ingest_secret'
+              limit 1
+            ),
             'x-nexus-runner-secret', (
               select decrypted_secret
               from vault.decrypted_secrets

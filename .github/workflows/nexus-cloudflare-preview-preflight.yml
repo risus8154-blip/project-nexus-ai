@@ -2,16 +2,18 @@ name: NEXUS Cloudflare Preview Preflight
 
 on:
   pull_request:
-    branches: [main]
+    branches: [nexus/cloudflare-preview-deploy-fix]
     paths:
       - "wrangler.jsonc"
       - ".assetsignore"
       - "index.html"
+      - "supabase/functions/nexus-cloudflare-readonly/**"
       - "scripts/validate-cloudflare-preview.mjs"
       - ".github/workflows/nexus-cloudflare-preview-preflight.yml"
   push:
     branches:
       - "nexus/cloudflare-preview-deploy-fix"
+      - "nexus/cloudflare-worker-source-recovery"
 
 permissions:
   contents: read

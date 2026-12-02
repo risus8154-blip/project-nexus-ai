@@ -4,6 +4,22 @@
 create unique index if not exists paper_accounts_id_user_id_unique
   on public.paper_accounts(id, user_id);
 
+-- Generate a dedicated runner credential in Vault without returning it to SQL clients.
+do $nexus$
+begin
+  if not exists (
+    select 1 from vault.secrets where name = 'nexus_paper_runner_secret'
+  ) then
+    perform vault.create_secret(
+      encode(gen_random_bytes(32), 'hex'),
+      'nexus_paper_runner_secret',
+      'NEXUS server paper-trading runner authentication',
+      null
+    );
+  end if;
+end;
+$nexus$;
+
 create table if not exists public.paper_bot_settings (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null unique references public.paper_accounts(id) on delete cascade,
@@ -204,6 +220,20 @@ end;
 $$;
 revoke all on function public.set_nexus_paper_bot(uuid, boolean, text) from public, anon;
 grant execute on function public.set_nexus_paper_bot(uuid, boolean, text) to authenticated;
+
+create or replace function public.verify_nexus_paper_runner_secret(p_secret text)
+returns boolean
+language sql
+security definer
+set search_path = public, vault, pg_temp
+as $nexus$
+  select coalesce(bool_or(decrypted_secret = p_secret), false)
+  from vault.decrypted_secrets
+  where name = 'nexus_paper_runner_secret'
+    and p_secret is not null;
+$nexus$;
+revoke all on function public.verify_nexus_paper_runner_secret(text) from public, anon, authenticated;
+grant execute on function public.verify_nexus_paper_runner_secret(text) to service_role;
 
 -- Called only by the server runner with service_role. It processes one finalized
 -- candle atomically and is idempotent per bot/candle.

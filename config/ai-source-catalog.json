@@ -483,6 +483,114 @@
       "runtime_integration": "not_verified",
       "free_hosted_inference": "not_guaranteed",
       "safety_notes": "Verify current upstream license, maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw",
+      "category": "personal_agent",
+      "repository": "https://github.com/openclaw/openclaw",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Cross-platform personal AI assistant; isolate tools and permissions",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "ag2",
+      "name": "AG2",
+      "category": "multi_agent",
+      "repository": "https://github.com/ag2ai/ag2",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Multi-agent conversation and workflow framework",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "camel_ai",
+      "name": "CAMEL-AI",
+      "category": "multi_agent_research",
+      "repository": "https://github.com/camel-ai/camel",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Communicative agents and multi-agent research workflows",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "strands_agents",
+      "name": "Amazon Strands Agents",
+      "category": "agent_framework",
+      "repository": "https://github.com/strands-agents/sdk-python",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Model-driven agent SDK; provider and AWS dependency review required",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "metagpt",
+      "name": "MetaGPT",
+      "category": "multi_agent",
+      "repository": "https://github.com/geekan/MetaGPT",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Multi-agent software workflow research framework",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "atomic_agents",
+      "name": "Atomic Agents",
+      "category": "agent_framework",
+      "repository": "https://github.com/BrainBlend-AI/atomic-agents",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Composable small agent components",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "mcp_agent",
+      "name": "mcp-agent",
+      "category": "mcp_agent_framework",
+      "repository": "https://github.com/lastmile-ai/mcp-agent",
+      "declared_license": "UNVERIFIED",
+      "purpose": "MCP-native agent orchestration and durable workflows",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "langflow",
+      "name": "Langflow",
+      "category": "visual_agent_builder",
+      "repository": "https://github.com/langflow-ai/langflow",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Visual builder for AI agents and workflows; heavier optional platform",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
+    },
+    {
+      "id": "deepagents",
+      "name": "Deep Agents",
+      "category": "agent_harness",
+      "repository": "https://github.com/langchain-ai/deepagents",
+      "declared_license": "UNVERIFIED",
+      "purpose": "Agent harness with planning, filesystem and subagent patterns; sandbox required",
+      "status": "candidate_not_installed",
+      "runtime_integration": "not_verified",
+      "free_hosted_inference": "not_guaranteed",
+      "safety_notes": "License intentionally unverified until upstream API audit. Review maintenance, dependencies, vulnerabilities, model/data licenses and compute costs before activation."
     }
   ],
   "provider_adapters": [
@@ -569,6 +677,62 @@
       "endpoint": "https://api.replicate.com/v1",
       "status": "candidate",
       "free_tier": "generally usage billed; do not assume free"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "endpoint": "https://api.anthropic.com/v1",
+      "status": "candidate",
+      "free_tier": "Provider-specific API and terms; pricing/account dependent"
+    },
+    {
+      "id": "aws_bedrock",
+      "name": "AWS Bedrock",
+      "endpoint": "https://bedrock-runtime.{region}.amazonaws.com",
+      "status": "candidate",
+      "free_tier": "AWS account, IAM and usage billing; not assumed free"
+    },
+    {
+      "id": "azure_openai",
+      "name": "Azure AI Foundry / Azure OpenAI",
+      "endpoint": "https://{resource}.openai.azure.com/openai/v1",
+      "status": "candidate",
+      "free_tier": "Azure subscription, deployment and usage billing"
+    },
+    {
+      "id": "nvidia_nim",
+      "name": "NVIDIA NIM",
+      "endpoint": "https://integrate.api.nvidia.com/v1",
+      "status": "candidate",
+      "free_tier": "Free credits or hosted quotas can change; GPU and account terms apply"
+    },
+    {
+      "id": "sambanova",
+      "name": "SambaNova Cloud",
+      "endpoint": "https://api.sambanova.ai/v1",
+      "status": "candidate",
+      "free_tier": "Account and free-tier quotas may change"
+    },
+    {
+      "id": "siliconflow",
+      "name": "SiliconFlow",
+      "endpoint": "https://api.siliconflow.com/v1",
+      "status": "candidate",
+      "free_tier": "Account, model availability and pricing dependent"
+    },
+    {
+      "id": "dashscope",
+      "name": "Alibaba Cloud Model Studio",
+      "endpoint": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "status": "candidate",
+      "free_tier": "Region, account and usage billing dependent"
+    },
+    {
+      "id": "novita",
+      "name": "Novita AI",
+      "endpoint": "https://api.novita.ai/v3/openai",
+      "status": "candidate",
+      "free_tier": "Account and usage billing dependent"
     }
   ]
 }

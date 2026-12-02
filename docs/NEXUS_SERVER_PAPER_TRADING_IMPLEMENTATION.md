@@ -13,7 +13,7 @@
    - Service-role-only atomic candle processing RPC.
    - Generates a dedicated high-entropy runner secret inside Supabase Vault and exposes only a service-role-only verifier RPC; the secret is never returned to the browser.
    - One event per bot/candle, row locks, fresh finalized-candle checks, simulated fee/slippage, sizing limits, daily loss guard, stop-loss/take-profit, fills and P&L ledger updates.
-   - Bot starts disabled by default.
+   - Bot starts disabled by default. A user pause blocks new entries but keeps the runner active only long enough to manage an existing position to exit; market switching is blocked while a position is open.
 
 2. `supabase/functions/nexus-paper-trading-runner/index.ts`
    - Server-side Deno Edge Function with a function-local Deno config and pinned `@supabase/supabase-js@2.117.2` dependency.

@@ -38,7 +38,7 @@ for (const slug of expected) {
 }
 
 const dirs = fs.readdirSync(root, { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
+  .filter(entry => entry.isDirectory() && entry.name !== "_shared")
   .map(entry => entry.name)
   .sort();
 const unexpected = dirs.filter(name => !expected.includes(name));

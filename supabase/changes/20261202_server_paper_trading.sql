@@ -112,6 +112,8 @@ begin
     and m.market_symbol = 'BTCUSDT'
     and m.market_type = 'spot'
     and m.is_active = true
+    and e.is_enabled = true
+    and e.supports_spot = true
   limit 1;
 
   if v_market is null then
@@ -310,6 +312,10 @@ declare
   v_net numeric;
   v_raw_exit numeric;
   v_exit_reason text;
+  v_min_notional numeric;
+  v_min_quantity numeric;
+  v_quantity_precision integer;
+  v_price_precision integer;
 begin
   if p_signal not in ('HOLD','ENTRY_LONG','EXIT_LONG') then
     raise exception 'Invalid paper signal';
@@ -342,6 +348,20 @@ begin
      or v_candle.close_time > now()
      or v_candle.close_time < now() - interval '3 minutes' then
     return jsonb_build_object('ok', false, 'action', 'blocked', 'reason', 'Candle is not fresh, final, or newer than checkpoint');
+  end if;
+
+  select coalesce(m.min_notional, 5), coalesce(m.min_quantity, 0),
+         greatest(0, least(12, coalesce(m.quantity_precision, 8))),
+         greatest(0, least(12, coalesce(m.price_precision, 8)))
+  into v_min_notional, v_min_quantity, v_quantity_precision, v_price_precision
+  from public.exchange_markets m
+  join public.exchanges e on e.id = m.exchange_id
+  where m.id = v_setting.market_id
+    and m.is_active = true
+    and e.is_enabled = true
+    and e.supports_spot = true;
+  if not found then
+    return jsonb_build_object('ok', false, 'action', 'blocked', 'reason', 'Market or exchange is disabled');
   end if;
 
   insert into public.paper_bot_events(
@@ -409,7 +429,7 @@ begin
       v_exit_reason := 'EMA bearish crossover';
     end if;
 
-    v_fill := v_raw_exit * (1 - v_slippage_rate);
+    v_fill := round(v_raw_exit * (1 - v_slippage_rate), v_price_precision);
     v_fee := v_fill * v_position.quantity * v_fee_rate;
     select coalesce(sum(fee_amount), 0) into v_entry_fee
     from public.paper_fills where position_id = v_position.id;
@@ -505,16 +525,17 @@ begin
       where account_id = v_account.id and status = 'open';
       v_remaining_exposure := greatest(0, (v_equity * v_max_exposure / 100) - v_open_exposure);
 
-      v_qty := least(
+      v_qty := trunc(least(
         (v_equity * v_risk_pct / 100) / v_stop_distance,
         v_remaining_exposure / (v_candle.close * (1 + v_slippage_rate) * (1 + v_fee_rate)),
         v_account.cash_balance / (v_candle.close * (1 + v_slippage_rate) * (1 + v_fee_rate))
-      );
-      v_fill := v_candle.close * (1 + v_slippage_rate);
+      ), v_quantity_precision);
+      v_fill := round(v_candle.close * (1 + v_slippage_rate), v_price_precision);
       v_notional := v_qty * v_fill;
       v_fee := v_notional * v_fee_rate;
 
-      if v_qty <= 0 or v_notional < 5 or (v_notional + v_fee) > v_account.cash_balance then
+      if v_qty <= 0 or v_qty < v_min_quantity or v_notional < v_min_notional
+         or (v_notional + v_fee) > v_account.cash_balance then
         v_action := 'blocked'; v_reason := 'Position size below minimum or cash limit';
       else
         insert into public.paper_orders(
@@ -540,7 +561,8 @@ begin
         values (
           v_setting.user_id, v_account.id, v_setting.market_id, 'long',
           v_qty, v_fill, v_candle.close,
-          v_fill - v_stop_distance, v_fill + (v_stop_distance * 2),
+          round(v_fill - v_stop_distance, v_price_precision),
+          round(v_fill + (v_stop_distance * 2), v_price_precision),
           0, (v_candle.close - v_fill) * v_qty, 'open'
         )
         returning id into v_position_id;

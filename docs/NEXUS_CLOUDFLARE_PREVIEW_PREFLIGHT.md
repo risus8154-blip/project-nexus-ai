@@ -10,7 +10,7 @@ This short-lived branch enables the branch Preview URL so the project owner can 
 - Static asset directory: repository root
 - Public assets: `index.html` only
 - Required Wrangler Preview block: `previews: {}`
-- Branch Preview URL: temporarily enabled with `preview_urls: true`
+- Branch Preview URL: temporarily enabled with `preview_urls: true`; this PR targets `main` only to generate the isolated source-recovery Preview and must not be merged
 - Production Worker: unchanged
 
 ## Source recovery protection

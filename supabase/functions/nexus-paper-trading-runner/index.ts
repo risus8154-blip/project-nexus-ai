@@ -1,5 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
-
 type Candle = {
   id: number;
   open_time: string;
@@ -33,6 +31,53 @@ function json(body: unknown, status = 200) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+function createDatabaseClient(url: string, serviceRoleKey: string) {
+  const headers = {
+    apikey: serviceRoleKey,
+    Authorization: "Bearer " + serviceRoleKey,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+  async function request(path: string, init: RequestInit = {}) {
+    const response = await fetch(url + path, {
+      ...init,
+      headers: { ...headers, ...(init.headers || {}) },
+    });
+    const raw = await response.text();
+    let data: unknown = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+    if (!response.ok) {
+      const detail = typeof data === "object" && data !== null
+        ? String((data as Record<string, unknown>).message || (data as Record<string, unknown>).details || (data as Record<string, unknown>).hint || raw)
+        : String(data || raw);
+      throw new Error("Supabase HTTP " + response.status + ": " + detail.slice(0, 400));
+    }
+    return data;
+  }
+  const query = (params: Record<string, string>) => new URLSearchParams(params).toString();
+  return {
+    select: (table: string, params: Record<string, string>) =>
+      request("/rest/v1/" + encodeURIComponent(table) + "?" + query(params)) as Promise<Record<string, unknown>[]>,
+    update: (table: string, values: Record<string, unknown>, filters: Record<string, string>) =>
+      request("/rest/v1/" + encodeURIComponent(table) + "?" + query(filters), {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify(values),
+      }),
+    upsert: (table: string, values: Record<string, unknown>, conflict: string) =>
+      request("/rest/v1/" + encodeURIComponent(table) + "?on_conflict=" + encodeURIComponent(conflict), {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(values),
+      }),
+    rpc: (name: string, args: Record<string, unknown>) =>
+      request("/rest/v1/rpc/" + encodeURIComponent(name), {
+        method: "POST",
+        body: JSON.stringify(args),
+      }),
+  };
 }
 
 function ema(values: number[], period: number): number | null {
@@ -82,7 +127,6 @@ function signalFor(history: Candle[]) {
   const slowPrevious = ema(previous, 21);
   const rsiNow = rsi(closes, 14);
   const atrNow = atr(history, 14);
-
   let signal = "HOLD";
   let reason = "No EMA crossover";
   if ([fastNow, slowNow, fastPrevious, slowPrevious, rsiNow].every(v => v !== null)) {
@@ -118,7 +162,6 @@ function safeError(error: unknown): string {
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ ok: false, error: "POST required" }, 405);
-
   const suppliedSecret = request.headers.get("x-nexus-runner-secret")
     || request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!suppliedSecret || suppliedSecret.length < 32 || suppliedSecret.length > 256) {
@@ -127,86 +170,89 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) {
-    return json({ ok: false, error: "Server configuration incomplete" }, 503);
-  }
+  if (!supabaseUrl || !serviceRoleKey) return json({ ok: false, error: "Server configuration incomplete" }, 503);
+  const db = createDatabaseClient(supabaseUrl, serviceRoleKey);
 
-  const db = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { "X-NEXUS-Runner": "paper-trading-v1" } },
-  });
-
-  const { data: authorized, error: authError } = await db.rpc(
-    "verify_nexus_paper_runner_secret",
-    { p_secret: suppliedSecret },
-  );
-  if (authError || authorized !== true) {
+  try {
+    const authorized = await db.rpc("verify_nexus_paper_runner_secret", { p_secret: suppliedSecret });
+    if (authorized !== true) return json({ ok: false, error: "Runner authentication failed" }, 401);
+  } catch {
     return json({ ok: false, error: "Runner authentication failed" }, 401);
   }
 
   const startedAt = new Date().toISOString();
-  const heartbeatStart = await db.from("paper_runner_status").upsert({
-    id: "global",
-    status: "degraded",
-    last_heartbeat_at: startedAt,
-    last_error: "Runner invocation in progress",
-    updated_at: startedAt,
-  }, { onConflict: "id" });
-  if (heartbeatStart.error) {
+  try {
+    await db.upsert("paper_runner_status", {
+      id: "global",
+      status: "degraded",
+      last_heartbeat_at: startedAt,
+      last_error: "Runner invocation in progress",
+      updated_at: startedAt,
+    }, "id");
+  } catch {
     return json({ ok: false, error: "Could not record runner heartbeat" }, 503);
   }
+
   const summary = { bots_seen: 0, candles_processed: 0, opened: 0, closed: 0, blocked: 0, errors: 0 };
-  const { data: settings, error: settingsError } = await db
-    .from("paper_bot_settings")
-    .select("id,account_id,user_id,market_id,timeframe,enabled,user_paused,status,last_processed_open_time")
-    .eq("enabled", true)
-    .in("status", ["enabled", "degraded", "paused", "error"])
-    .order("updated_at", { ascending: true })
-    .limit(MAX_BOTS_PER_RUN);
+  let settings: Record<string, unknown>[];
+  try {
+    settings = await db.select("paper_bot_settings", {
+      select: "id,account_id,user_id,market_id,timeframe,enabled,user_paused,status,last_processed_open_time",
+      enabled: "eq.true",
+      status: "in.(enabled,degraded,paused,error)",
+      order: "updated_at.asc",
+      limit: String(MAX_BOTS_PER_RUN),
+    });
+  } catch {
+    return json({ ok: false, error: "Could not load enabled paper bots" }, 500);
+  }
 
-  if (settingsError) return json({ ok: false, error: "Could not load enabled paper bots" }, 500);
-
-  for (const setting of (settings || []) as BotSetting[]) {
+  for (const rawSetting of settings || []) {
+    const setting = rawSetting as unknown as BotSetting;
     summary.bots_seen++;
     try {
-      const { data: rows, error: candleError } = await db
-        .from("market_candles")
-        .select("id,open_time,close_time,open,high,low,close,is_final")
-        .eq("market_id", setting.market_id)
-        .eq("timeframe", setting.timeframe)
-        .eq("is_final", true)
-        .order("open_time", { ascending: false })
-        .limit(HISTORY_LIMIT);
-
-      if (candleError) throw candleError;
-      const history = ((rows || []) as Candle[]).reverse();
+      const rows = await db.select("market_candles", {
+        select: "id,open_time,close_time,open,high,low,close,is_final",
+        market_id: "eq." + setting.market_id,
+        timeframe: "eq." + setting.timeframe,
+        is_final: "eq.true",
+        order: "open_time.desc",
+        limit: String(HISTORY_LIMIT),
+      });
+      const history = (rows as unknown as Candle[]).reverse();
       const latest = history.at(-1);
-      if (!latest?.close_time || Date.now() - new Date(latest.close_time).getTime() > STALE_AFTER_MS) {
-        await db.from("paper_bot_settings").update({
+      const latestCloseTime = latest?.close_time ? new Date(latest.close_time).getTime() : 0;
+      if (!latest?.close_time || !Number.isFinite(latestCloseTime)
+        || latestCloseTime > Date.now()
+        || Date.now() - latestCloseTime > STALE_AFTER_MS) {
+        await db.update("paper_bot_settings", {
           status: setting.user_paused ? "paused" : "degraded",
           last_heartbeat_at: new Date().toISOString(),
           last_error: "Market candle feed is stale; no paper decisions were executed.",
           updated_at: new Date().toISOString(),
-        }).eq("id", setting.id);
+        }, { id: "eq." + setting.id });
         summary.blocked++;
         continue;
       }
 
-      const pending = history.filter(c =>
-        (!setting.last_processed_open_time
+      const pending = history.filter(c => {
+        const closeTime = c.close_time ? new Date(c.close_time).getTime() : 0;
+        return (!setting.last_processed_open_time
           || new Date(c.open_time).getTime() > new Date(setting.last_processed_open_time).getTime())
-        && !!c.close_time
-        && Date.now() - new Date(c.close_time).getTime() <= STALE_AFTER_MS
-      ).slice(0, MAX_CANDLES_PER_BOT);
+          && Number.isFinite(closeTime)
+          && closeTime > 0
+          && closeTime <= Date.now()
+          && Date.now() - closeTime <= STALE_AFTER_MS;
+      }).slice(0, MAX_CANDLES_PER_BOT);
 
       if (!pending.length) {
-        await db.from("paper_bot_settings").update({
+        await db.update("paper_bot_settings", {
           last_heartbeat_at: new Date().toISOString(),
           last_success_at: new Date().toISOString(),
           status: setting.user_paused ? "paused" : "enabled",
           last_error: null,
           updated_at: new Date().toISOString(),
-        }).eq("id", setting.id);
+        }, { id: "eq." + setting.id });
         continue;
       }
 
@@ -214,42 +260,46 @@ Deno.serve(async (request: Request) => {
         const candleIndex = history.findIndex(item => item.id === candle.id);
         const candleHistory = history.slice(0, candleIndex + 1);
         const decision = signalFor(candleHistory);
-        const { data: result, error: processError } = await db.rpc("nexus_process_paper_candle", {
+        const result = await db.rpc("nexus_process_paper_candle", {
           p_setting_id: setting.id,
           p_candle_id: candle.id,
           p_signal: decision.signal,
           p_atr: decision.atr,
           p_snapshot: decision.snapshot,
-        });
-        if (processError) throw processError;
+        }) as Record<string, unknown>;
 
         summary.candles_processed++;
         if (result?.action === "opened") summary.opened++;
         if (result?.action === "closed") summary.closed++;
-        if (["blocked", "duplicate"].includes(result?.action)) summary.blocked++;
+        if (["blocked", "duplicate"].includes(String(result?.action))) summary.blocked++;
       }
     } catch (error) {
       summary.errors++;
-      await db.from("paper_bot_settings").update({
-        status: setting.user_paused ? "paused" : "error",
-        last_heartbeat_at: new Date().toISOString(),
-        last_error: safeError(error),
-        updated_at: new Date().toISOString(),
-      }).eq("id", setting.id);
+      try {
+        await db.update("paper_bot_settings", {
+          status: setting.user_paused ? "paused" : "error",
+          last_heartbeat_at: new Date().toISOString(),
+          last_error: safeError(error),
+          updated_at: new Date().toISOString(),
+        }, { id: "eq." + setting.id });
+      } catch {
+        // Keep the aggregate run failure; never expose secrets in the response.
+      }
     }
   }
 
   const finishedAt = new Date().toISOString();
-  const heartbeatFinish = await db.from("paper_runner_status").update({
-    status: summary.errors === 0 ? "healthy" : "degraded",
-    last_heartbeat_at: finishedAt,
-    last_success_at: summary.errors === 0 ? finishedAt : undefined,
-    last_error: summary.errors === 0 ? null : "One or more bot executions failed; inspect per-bot status.",
-    bots_seen: summary.bots_seen,
-    candles_processed: summary.candles_processed,
-    updated_at: finishedAt,
-  }).eq("id", "global");
-  if (heartbeatFinish.error) {
+  try {
+    await db.update("paper_runner_status", {
+      status: summary.errors === 0 ? "healthy" : "degraded",
+      last_heartbeat_at: finishedAt,
+      ...(summary.errors === 0 ? { last_success_at: finishedAt } : {}),
+      last_error: summary.errors === 0 ? null : "One or more bot executions failed; inspect per-bot status.",
+      bots_seen: summary.bots_seen,
+      candles_processed: summary.candles_processed,
+      updated_at: finishedAt,
+    }, { id: "eq.global" });
+  } catch {
     return json({ ok: false, error: "Could not finalize runner heartbeat" }, 500);
   }
 

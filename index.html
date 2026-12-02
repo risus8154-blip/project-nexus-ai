@@ -176,6 +176,45 @@ let markets=[],tickerMap={},selected='BTCUSDT',interval='1h',candles=[],socket=n
 const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});const fmtPrice=n=>{n=Number(n);if(!Number.isFinite(n))return'—';return n>=1000?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):n>=1?n.toFixed(4):n>=.01?n.toFixed(5):n.toPrecision(5)};const pct=n=>(Number(n)>=0?'+':'')+Number(n||0).toFixed(2)+'%';const shortNum=n=>{n=Number(n||0);return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)};
 function setConnection(state,msg){$('connectionDot').className='dot '+(state==='ok'?'ok':state==='bad'?'bad':'');$('connectionText').textContent=msg;}
 function logLocal(type,message){const feed=$('activityFeed');if(!feed)return;const el=document.createElement('div'),tag=document.createElement('div'),p=document.createElement('p'),small=document.createElement('small');el.className='newsitem';tag.className='newstag';tag.textContent=type;p.textContent=message;small.textContent=new Date().toLocaleTimeString();el.append(tag,p,small);feed.prepend(el);while(feed.children.length>8)feed.lastChild.remove();}
+async function loadServerPaperHistory(accountId){
+  const summary=$('serverHistorySummary'),tbody=$('serverHistoryTrades');
+  if(!summary||!tbody)return;
+  if(!accountId){summary.textContent='Create a server demo account to view server-side orders.';tbody.innerHTML='<tr><td colspan="8" class="empty">No server account.</td></tr>';return;}
+  try{
+    const [orders,positions]=await Promise.all([
+      NEXUS_DB.select('paper_orders',{select:'id,submitted_at,market_id,side,quantity,average_fill_price,fees_paid,status,decision_reason,execution_mode',account_id:'eq.'+accountId,execution_mode:'eq.paper',order:'submitted_at.desc',limit:'100'},true),
+      NEXUS_DB.select('paper_positions',{select:'id,status,realized_pnl,unrealized_pnl',account_id:'eq.'+accountId,limit:'100'},true)
+    ]);
+    const marketIds=[...new Set((orders||[]).map(row=>String(row.market_id||'')).filter(Boolean))];
+    let marketMap={};
+    if(marketIds.length){
+      const markets=await NEXUS_DB.select('exchange_markets',{select:'id,market_symbol',id:'in.('+marketIds.join(',')+')',limit:String(marketIds.length)},true);
+      marketMap=Object.fromEntries((markets||[]).map(row=>[row.id,row.market_symbol]));
+    }
+    tbody.replaceChildren();
+    if(!orders?.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent='No server-side paper orders yet.';tr.append(td);tbody.append(tr);}
+    else for(const order of orders){
+      const tr=document.createElement('tr');
+      const values=[
+        order.submitted_at?new Date(order.submitted_at).toLocaleString():'—',
+        marketMap[order.market_id]||String(order.market_id||'—').slice(0,8),
+        String(order.side||'—').toUpperCase(),
+        Number(order.quantity||0).toLocaleString(undefined,{maximumFractionDigits:8}),
+        order.average_fill_price==null?'—':fmtPrice(order.average_fill_price),
+        money(order.fees_paid),
+        String(order.status||'—'),
+        String(order.decision_reason||'—')
+      ];
+      for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+      tbody.append(tr);
+    }
+    const realized=(positions||[]).reduce((sum,row)=>sum+Number(row.realized_pnl||0),0);
+    const unrealized=(positions||[]).filter(row=>row.status==='open').reduce((sum,row)=>sum+Number(row.unrealized_pnl||0),0);
+    summary.textContent='Server orders: '+(orders?.length||0)+' (latest 100) · Realized P&L: '+money(realized)+' · Open-position P&L: '+money(unrealized);
+  }catch(error){
+    summary.textContent='Could not load server-side history: '+String(error.message||error).slice(0,220);
+  }
+}
 async function refreshServerPaperStatus(){
   const detail=$('serverPaperTradingDetail'),create=$('serverCreateAccount'),start=$('serverStartBot'),pause=$('serverPauseBot');
   if(!detail||!create||!start||!pause)return;
@@ -190,8 +229,11 @@ async function refreshServerPaperStatus(){
     serverPaperAccountId=serverAccount?.id||null;
     serverPaperSettings=null;
     if(serverAccount){
-      const settings=await NEXUS_DB.select('paper_bot_settings',{select:'id,account_id,enabled,user_paused,status,last_heartbeat_at,last_processed_open_time',account_id:'eq.'+serverAccount.id,user_id:'eq.'+session.user.id,limit:'1'},true);
+      const settings=await NEXUS_DB.select('paper_bot_settings',{select:'id,account_id,enabled,user_paused,status,last_heartbeat_at,last_processed_open_time,market_id',account_id:'eq.'+serverAccount.id,user_id:'eq.'+session.user.id,limit:'1'},true);
       serverPaperSettings=settings?.[0]||null;
+      await loadServerPaperHistory(serverAccount.id);
+    }else{
+      await loadServerPaperHistory(null);
     }
     const heartbeatAge=health?.last_heartbeat_at?Date.now()-new Date(health.last_heartbeat_at).getTime():Infinity;
     const runnerHealthy=health?.status==='healthy'&&heartbeatAge>=0&&heartbeatAge<180000;
@@ -230,6 +272,7 @@ $('serverPauseBot')?.addEventListener('click',async()=>{
   finally{serverPaperBusy=false;await refreshServerPaperStatus();}
 });
 $('serverRefreshStatus')?.addEventListener('click',refreshServerPaperStatus);
+$('serverRefreshHistory')?.addEventListener('click',()=>loadServerPaperHistory(serverPaperAccountId));
 window.addEventListener('nexus-auth-change',()=>{refreshServerPaperStatus();});
 refreshServerPaperStatus();
 async function initializeSupabaseConnection(){const dot=$('supabaseDot'),label=$('supabaseText');dot.className='dot';label.textContent='Checking Supabase…';try{const result=await NEXUS_DB.checkConnection();dot.className='dot ok';label.textContent=`Database connected · ${result.exchanges.length} exchanges · ${result.assets.length} assets`;logLocal('SUPABASE CONNECTED','Read-only database connection verified.')}catch(error){dot.className='dot bad';label.textContent='Database check failed';logLocal('SUPABASE CONNECTION ERROR',error.message);}}

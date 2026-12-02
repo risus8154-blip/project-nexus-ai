@@ -41,9 +41,11 @@ function createDatabaseClient(url: string, serviceRoleKey: string) {
     Accept: "application/json",
   };
   async function request(path: string, init: RequestInit = {}) {
+    const requestHeaders = new Headers(headers);
+    new Headers(init.headers).forEach((value, key) => requestHeaders.set(key, value));
     const response = await fetch(url + path, {
       ...init,
-      headers: { ...headers, ...(init.headers || {}) },
+      headers: requestHeaders,
     });
     const raw = await response.text();
     let data: unknown = null;

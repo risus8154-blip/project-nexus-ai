@@ -1,0 +1,28 @@
+name: NEXUS Provider Adapter Unit Tests
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/nexus-provider-router.ts"
+      - "supabase/functions/_shared/nexus-provider-router_test.ts"
+      - ".github/workflows/nexus-provider-router-tests.yml"
+  push:
+    branches:
+      - "nexus/ai-source-expansion"
+    paths:
+      - "supabase/functions/_shared/nexus-provider-router.ts"
+      - "supabase/functions/_shared/nexus-provider-router_test.ts"
+      - ".github/workflows/nexus-provider-router-tests.yml"
+permissions:
+  contents: read
+jobs:
+  provider-router-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check provider router
+        run: deno check supabase/functions/_shared/nexus-provider-router.ts
+      - name: Run offline provider adapter tests
+        run: deno test supabase/functions/_shared/nexus-provider-router_test.ts

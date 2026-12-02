@@ -1,71 +1,61 @@
 # NEXUS Server-Side Paper Trading — Implementation Slice
 
-**Status:** implementation prepared in an isolated branch; not deployed; no scheduler active.  
+**Current state:** production schema and security hardening are applied; the new Edge Function is deployed; website UI is still on the PR branch; no paper account or scheduler is active.  
 **Mode:** paper-only. No exchange private keys, live orders, withdrawals or wallet signing.
 
-## What this change adds
+## What is implemented
 
-1. `supabase/changes/20261202_server_paper_trading.sql`
-   - Owner-bound `paper_bot_settings` and `paper_bot_events`.
-- Global `paper_runner_status` heartbeat row, readable by signed-in users; the service updates it on every invocation.
-   - RLS owner-read policies; authenticated settings writes are restricted to ownership-checking RPCs.
+1. Database foundation
+   - Owner-bound paper bot settings/events and global runner heartbeat.
    - Authenticated account provisioning with a fixed USD 10,000 virtual starting balance.
-   - Explicit per-account enable/pause RPC and a selected active Binance spot market.
+   - Per-account enable/pause and selected active Binance spot market.
    - Service-role-only atomic candle processing RPC.
-   - Generates a dedicated high-entropy runner secret inside Supabase Vault and exposes only a service-role-only verifier RPC; the secret is never returned to the browser.
-   - One event per bot/candle, row locks, fresh finalized-candle checks, simulated fee/slippage, sizing limits, daily loss guard, stop-loss/take-profit, fills and P&L ledger updates.
-   - Bot starts disabled by default. A user pause blocks new entries but keeps the runner active only long enough to manage an existing position to exit; market switching is blocked while a position is open.
+   - Dedicated high-entropy runner secret generated inside Supabase Vault; service-role-only verifier.
+   - One decision per bot/candle, row locks, finalized/fresh candle checks, fee/slippage, quantity precision and exchange minimums, aggregate exposure and daily loss controls, stop-loss/take-profit, fills and P&L.
+   - User pause blocks new entries but leaves existing positions under exit management.
+   - Authenticated account/control RPCs run as SECURITY INVOKER with owner-scoped RLS and limited column grants.
 
-2. `supabase/functions/nexus-paper-trading-runner/index.ts`
-   - Server-side Deno Edge Function using a minimal dependency-free Supabase REST client; no third-party SDK is bundled.
-   - Requires a dedicated `NEXUS_PAPER_RUNNER_SECRET`; uses service-role credentials only in server environment.
-   - Processes bounded batches of finalized 1-minute candles.
+2. Server Edge Function
+   - nexus-paper-trading-runner is deployed, version 1, with gateway JWT verification disabled only because the function validates a dedicated Vault-backed runner secret itself.
+   - Uses a dependency-free Supabase REST client; no third-party SDK is bundled.
+   - Processes bounded batches of fresh finalized 1-minute candles.
    - EMA 9/21 + RSI 14 entry/exit signals; ATR 14 risk sizing.
-   - Stale-feed handling, per-bot errors, heartbeats, retry-on-next-run for degraded feeds.
-   - No LLM calls and no real-money execution in the trading loop.
+   - Stale-feed handling, per-bot errors and global heartbeat.
 
-3. `index.html`
-   - Distinguishes the existing browser-local demo from a future server runner.
-   - Shows an honest server status panel; it does not pretend the runner or 24×7 scheduler is active.
+3. Website code prepared in this branch
+   - Server account creation and enable/resume/pause controls.
+   - Enable remains disabled until a recent healthy server heartbeat is visible.
+   - Separate server-side order/P&L history, distinct from browser-local demo history.
+   - The browser-local demo remains separate and still stops when the page closes.
 
-4. `scripts/nexus-ci-check.mjs`
-   - Adds static release gates for disabled-by-default settings, RLS, idempotency, service-role-only RPC, risk controls, secret auth and truthful UI labels.
+## Production verification
 
-## Current infrastructure facts verified 2026-12-02
+- Supabase project is ACTIVE_HEALTHY; organization plan is Free.
+- Applied migrations: nexus_server_paper_trading_foundation and nexus_paper_rpc_invoker_security.
+- The Vault runner secret exists; its value is not exposed or copied into the website.
+- Dummy runner secret was rejected (false).
+- A no-bot execution RPC test safely returned action=blocked, reason=Bot disabled.
+- Invoker-rights check: account/control RPCs are not SECURITY DEFINER; anon cannot execute them; authenticated users can execute them.
+- Supabase security advisor no longer flags the new account/control RPCs. Remaining advisor warnings are pre-existing functions/settings unrelated to this change.
+- Paper accounts: 0. Active runner cron schedules: 0.
+- Edge Function is deployed but has not yet been exercised with the Vault secret by a scheduler.
+- Website UI has not yet been merged/deployed to Cloudflare.
 
-- Supabase project is ACTIVE_HEALTHY and its organization subscription is **Free**.
-- Existing market ingestion stores finalized 1-minute candles.
-- Existing paper ledger tables exist, but the inspected `paper_accounts` table had no accounts.
-- The existing worker runner is a research task worker, not a paper execution engine.
-- There is no dedicated paper runner schedule in production.
-- Free-plan project pause/quota constraints mean an always-on 24×7 promise cannot be made from the current plan.
+## Free-plan quota and scheduler decision
 
-## Deployment is deliberately gated
+The current organization is on the Free plan. Supabase includes 500,000 Edge Function invocations per month and does not include an uptime SLA; Free projects may pause after one week of inactivity. Live logs counted 18,812 invocations in the inspected 24-hour window, a simple 30-day run-rate of about 564,360. A one-minute runner would add up to 43,200 invocations per 30 days. This projection is not a billing statement, but it is enough to avoid activating another minute schedule without reviewing current quota/usage. No paid plan or infrastructure was enabled.
 
-This PR does **not**:
-- apply the SQL to production;
-- deploy or replace any existing Edge Function;
-- create a Vault secret;
-- create or enable a cron job;
-- create a user paper account;
-- enable a strategy;
-- change the Cloudflare Worker or live website.
+Therefore the scheduler script supabase/changes/activate_nexus_paper_runner.sql remains deliberately unapplied. The server engine is deployed but is NOT running 24×7 yet.
 
-Before production activation:
-1. Review the SQL against the live schema and run Supabase security/performance advisors.
-2. Apply the additive SQL through a reviewed migration.
-3. Deploy this new function with `verify_jwt=false` only because it enforces a dedicated high-entropy server secret itself.
-4. The migration provisions a dedicated runner secret in Supabase Vault. The Edge Function verifies the incoming header through a service-role-only verifier RPC; the service-role key remains server-side and is never placed in HTML or browser storage.
-5. Test account provisioning and enable/pause using an authenticated test account.
-6. Replay finalized candles and verify no duplicate orders/fills, owner isolation, stop/target priority, fees, P&L and kill switch.
-7. Confirm the selected hosting plan supports the desired schedule and cost. Do not promise uninterrupted 24×7 on the current Free plan.
-8. Only then run the separately gated `supabase/changes/activate_nexus_paper_runner.sql` scheduler script and test that the service continues while the website is closed.
-9. Monitor heartbeat, last processed candle, stale-feed state, error rate, DB usage and quotas. Keep rollback ready.
+## CI and tests
 
-## Known limits of this first implementation slice
+- Frontend validation passed on the tested PR head.
+- Backend source inventory/credential scan and Deno type-check passed on the tested PR head.
+- Static JavaScript parse and duplicate HTML ID checks passed.
+- The final invoker-rights SQL hardening migration was applied and verified with live privilege/policy queries and Supabase security advisors.
+- A later SQL-only stop/target fill adjustment and additional CI checks were committed after the last successful backend CI run; the newest branch head needs its final CI rerun before merge.
+- Authenticated account creation/control in a real browser session, scheduler invocation, browser-closed continuity and end-to-end trade replay remain pending.
 
-- First strategy is long-only spot EMA 9/21 + RSI 14 with ATR-based stop distance.
-- First timeframe is 1 minute, matching the current inspected candle feed.
-- No shorting, leverage, live trading, AI-generated strategy execution or high-frequency trading.
-- The 10,000 events/orders per second goal is not implemented or claimed; it needs separate isolated load tests.
-- A successful static CI check is not a substitute for PostgreSQL migration validation, Deno type-checking, runtime tests or a browser-closed scheduler test.
+## Rollback
+
+Before website merge, close/revert the PR. If the runner must be stopped after scheduler activation, disable each bot and unschedule the runner first. The additive database objects and function require a separately reviewed rollback; do not drop ledger tables containing any user data.

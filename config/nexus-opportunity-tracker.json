@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "feature": "opportunity_tracker_and_report_builder",
+  "status": "prototype",
+  "storage": {
+    "mode": "browser_local_only",
+    "local_storage_key": "nexus_opportunity_tracker_v1",
+    "contains_credentials": false,
+    "contains_wallet_secrets": false,
+    "server_sync": false
+  },
+  "opportunity_categories": [
+    "airdrop_quest",
+    "cash_bug_bounty",
+    "web3_bounty",
+    "audit_contest",
+    "grant_open_source_reward"
+  ],
+  "tracking_fields": [
+    "name",
+    "official_https_url",
+    "category",
+    "deadline",
+    "estimated_hours",
+    "estimated_cost_inr",
+    "verified_reward_note",
+    "status",
+    "eligibility_and_policy_notes",
+    "created_at"
+  ],
+  "statuses": [
+    "Watching",
+    "Checking eligibility",
+    "In progress",
+    "Submitted",
+    "Paid (verified)",
+    "Rejected",
+    "Expired"
+  ],
+  "report_builder_fields": [
+    "in_scope_asset_and_program",
+    "finding_title",
+    "impact_and_prerequisites",
+    "minimal_reproduction_steps",
+    "remediation_and_limitations"
+  ],
+  "safety": {
+    "manual_campaign_verification_required": true,
+    "written_authorisation_required_for_active_security_testing": true,
+    "human_review_before_submission": true,
+    "auto_wallet_connect": false,
+    "auto_signing": false,
+    "auto_claim": false,
+    "auto_report_submission": false,
+    "arbitrary_target_scanning": false,
+    "private_key_or_seed_phrase_storage": false,
+    "guaranteed_income_claims": false
+  },
+  "known_gaps": [
+    "no_live_campaign_feed",
+    "no_account_sync",
+    "no_alerts",
+    "no_import",
+    "no_scanner_execution"
+  ]
+}

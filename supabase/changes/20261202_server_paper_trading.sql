@@ -333,6 +333,13 @@ begin
   limit 1
   for update;
 
+  if found then
+    update public.paper_positions
+    set mark_price = v_candle.close,
+        unrealized_pnl = (v_candle.close - average_entry_price) * quantity
+    where id = v_position.id;
+  end if;
+
   -- Stops are evaluated before targets if both were touched inside one candle.
   if found and (
     v_signal = 'EXIT_LONG'

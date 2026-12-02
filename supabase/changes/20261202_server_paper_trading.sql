@@ -28,6 +28,7 @@ create table if not exists public.paper_bot_settings (
   timeframe text not null default '1m' check (timeframe = '1m'),
   strategy_code text not null default 'ema_9_21_rsi_v1' check (strategy_code = 'ema_9_21_rsi_v1'),
   enabled boolean not null default false,
+  user_paused boolean not null default false,
   status text not null default 'paused' check (status in ('paused','enabled','degraded','error')),
   last_processed_open_time timestamptz,
   last_heartbeat_at timestamptz,
@@ -152,6 +153,8 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_market uuid;
+  v_has_open_position boolean := false;
+  v_should_run boolean := false;
   v_setting public.paper_bot_settings%rowtype;
   v_latest timestamptz;
 begin
@@ -180,22 +183,37 @@ begin
     raise exception 'Selected Binance spot market is not available';
   end if;
 
+  select exists (
+    select 1 from public.paper_positions
+    where account_id = p_account_id and status = 'open'
+  ) into v_has_open_position;
+
+  if v_has_open_position and exists (
+    select 1 from public.paper_positions
+    where account_id = p_account_id and status = 'open' and market_id <> v_market
+  ) then
+    raise exception 'Close the existing position before changing the bot market';
+  end if;
+
+  v_should_run := p_enabled or v_has_open_position;
+
   select max(open_time) into v_latest
   from public.market_candles
   where market_id = v_market and timeframe = '1m' and is_final = true;
 
   insert into public.paper_bot_settings(
-    account_id, user_id, market_id, enabled, status,
+    account_id, user_id, market_id, enabled, user_paused, status,
     last_processed_open_time, last_error, updated_at
   )
   values (
-    p_account_id, v_user, v_market, p_enabled,
+    p_account_id, v_user, v_market, v_should_run, not p_enabled,
     case when p_enabled then 'enabled' else 'paused' end,
     v_latest, null, now()
   )
   on conflict (account_id) do update set
     market_id = excluded.market_id,
     enabled = excluded.enabled,
+    user_paused = excluded.user_paused,
     status = excluded.status,
     last_processed_open_time = case
       when excluded.market_id <> public.paper_bot_settings.market_id
@@ -331,7 +349,7 @@ begin
   set last_processed_open_time = v_candle.open_time,
       last_heartbeat_at = now(),
       last_success_at = now(),
-      status = 'enabled',
+      status = case when user_paused then 'paused' else 'enabled' end,
       last_error = null,
       updated_at = now()
   where id = v_setting.id;
@@ -425,10 +443,19 @@ begin
         updated_at = now()
     where id = v_setting.id;
 
+    if v_setting.user_paused and not exists (
+      select 1 from public.paper_positions
+      where account_id = v_account.id and status = 'open'
+    ) then
+      update public.paper_bot_settings
+      set enabled = false, status = 'paused', updated_at = now()
+      where id = v_setting.id;
+    end if;
+
     v_action := 'closed';
     v_reason := v_exit_reason;
 
-  elsif not found and v_signal = 'ENTRY_LONG' then
+  elsif not found and v_signal = 'ENTRY_LONG' and not v_setting.user_paused then
     v_risk_pct := coalesce((v_account.risk_settings->>'risk_per_trade_pct')::numeric, 0.5);
     v_daily_limit := coalesce((v_account.risk_settings->>'max_daily_loss_pct')::numeric, 2);
     v_max_exposure := coalesce((v_account.risk_settings->>'max_exposure_pct')::numeric, 25);

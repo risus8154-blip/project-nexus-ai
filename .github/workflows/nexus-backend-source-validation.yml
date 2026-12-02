@@ -113,7 +113,7 @@ jobs:
                 "",
                 "A successful CI run does not mean the code is merged or deployed.",
                 "Production database, Auth, secrets, wallet and deployment changes remain approval-gated."
-              ].join("\\n")
+              ].join("\n")
             })
           });
 

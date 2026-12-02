@@ -154,3 +154,18 @@ The first Deno type-check run found four source-level type errors across Coinbas
 
 
 The source-recovery PR also now contains `supabase/database.types.ts`, generated from the live public schema (type definitions only; no row data and not a replacement for a SQL schema dump). Its CI checks all 20 recovered Edge Function entrypoints and the generated database types with Deno. Latest completed push and pull-request validation runs both passed. The PR includes an owner email-report job using the existing GitHub Actions Resend secret/variables.
+
+
+### Detailed security catalog audit (2026-12-02)
+
+A fresh read-only catalog check confirmed:
+- 63 public tables; all 63 have RLS enabled.
+- 74 RLS policies across 60 tables.
+- Three RLS-enabled tables have no policies: `data_source_status`, `market_trade_cursors`, and `nexus_ai_models`. No broad policy was added; service-role backend access is separate from client RLS access.
+- Five public views are configured with `security_invoker=true`.
+- Four public SECURITY DEFINER functions exist. The worker task-claim and expired-lease recovery RPCs are restricted to `service_role` and use an empty search path. Two trigger-only functions (`handle_new_user()` and `rls_auto_enable()`) are also executable by PUBLIC, `anon`, and `authenticated`; they are attached to the auth-user-created trigger and the `ensure_rls` event trigger respectively. Candidate revokes are documented, not executed.
+- Supabase reports 36 RLS auth-initplan performance findings and leaked-password protection disabled.
+- Sixteen active cron jobs exist; none schedules the NEXUS worker runner or model discovery.
+- The separate remediation plan is documented in [PR #5](https://github.com/risus8154-blip/project-nexus-ai/pull/5).
+
+The current database catalog is therefore safer than a blanket “RLS off” diagnosis: RLS is enabled everywhere in public, and the important remaining work is narrow function EXECUTE permissions, policy intent/performance, Auth password protection, and worker scheduling. Production changes remain approval-gated.

@@ -789,7 +789,7 @@ async function callCompatibleProviderAgent(
 
   // Never switch providers after a tool may have changed user data. The same
   // provider receives the final evidence-only summary request.
-  let routed;
+  let routed: Awaited<ReturnType<typeof requestCompatibleProvider>>;
   let data: any;
   try {
     routed = await requestCompatibleProvider(provider, {

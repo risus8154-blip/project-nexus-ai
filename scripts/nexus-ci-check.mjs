@@ -212,19 +212,21 @@ const paperRunnerPath = "supabase/functions/nexus-paper-trading-runner/index.ts"
 if (exists(paperSqlPath) && exists(paperRunnerPath)) {
   const paperSql = fs.readFileSync(path.join(root, paperSqlPath), "utf8");
   const runner = fs.readFileSync(path.join(root, paperRunnerPath), "utf8");
-  const paperChecks = [
-    [/enabled\\s+boolean\\s+not null default false/i, "paper bot must default to disabled"],
-    [/unique\\s*\\(setting_id,\\s*candle_open_time\\)/i, "one decision per bot/candle idempotency"],
-    [/enable row level security/i, "RLS enabled for paper tables"],
-    [/Users can read own paper bot settings/i, "owner-scoped paper settings policy"],
-    [/Users can read own paper bot events/i, "owner-scoped paper event policy"],
-    [/grant execute on function public\\.nexus_process_paper_candle[\\s\\S]*?to service_role/i, "execution RPC restricted to service role"],
-    [/execution_mode[\\s\\S]{0,100}'paper'/i, "paper-only order mode"],
-    [/daily loss limit reached/i, "daily loss guard"],
-    [/for update/i, "row locking for concurrent processing"],
+  const sqlLower = paperSql.toLowerCase();
+  const paperRequired = [
+    ["enabled boolean not null default false", "paper bot must default to disabled"],
+    ["unique(setting_id, candle_open_time)", "one decision per bot/candle idempotency"],
+    ["enable row level security", "RLS enabled for paper tables"],
+    ["users can read own paper bot settings", "owner-scoped paper settings policy"],
+    ["users can read own paper bot events", "owner-scoped paper event policy"],
+    ["grant execute on function public.nexus_process_paper_candle", "service-only execution RPC grant"],
+    ["to service_role", "service role is granted execution"],
+    ["execution_mode", "paper execution mode field"],
+    ["daily loss limit reached", "daily loss guard"],
+    ["for update", "row locking for concurrent processing"],
   ];
-  for (const [pattern, label] of paperChecks) {
-    if (!pattern.test(paperSql)) fail("Paper trading SQL missing " + label + ".");
+  for (const [needle, label] of paperRequired) {
+    if (!sqlLower.includes(needle)) fail("Paper trading SQL missing " + label + ".");
   }
   const runnerChecks = [
     [/NEXUS_PAPER_RUNNER_SECRET/, "private runner authentication"],

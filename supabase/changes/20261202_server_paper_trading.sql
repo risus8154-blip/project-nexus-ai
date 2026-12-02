@@ -171,6 +171,19 @@ begin
     raise exception 'Paper account not found or not active';
   end if;
 
+  -- Lock in the same order as the execution RPC (settings, then account).
+  select * into v_setting
+  from public.paper_bot_settings
+  where account_id = p_account_id
+  for update;
+
+  perform 1 from public.paper_accounts
+  where id = p_account_id and user_id = v_user and status = 'active'
+  for update;
+  if not found then
+    raise exception 'Paper account not found or not active';
+  end if;
+
   select m.id into v_market
   from public.exchange_markets m
   join public.exchanges e on e.id = m.exchange_id
@@ -471,8 +484,7 @@ begin
       where account_id = v_account.id and status = 'open'
     ), 0);
 
-    if v_setting.daily_realized_pnl <= -(v_setting.daily_pnl_date::date - v_setting.daily_pnl_date::date + 1) * 0
-       and v_setting.daily_realized_pnl <= -(v_equity * v_daily_limit / 100) then
+    if v_setting.daily_realized_pnl <= -(v_equity * v_daily_limit / 100) then
       v_action := 'blocked'; v_reason := 'Daily loss limit reached';
     elsif v_open_count >= v_max_positions then
       v_action := 'blocked'; v_reason := 'Maximum open positions reached';

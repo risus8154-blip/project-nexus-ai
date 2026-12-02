@@ -16,7 +16,7 @@
    - Bot starts disabled by default.
 
 2. `supabase/functions/nexus-paper-trading-runner/index.ts`
-   - Server-side Deno Edge Function.
+   - Server-side Deno Edge Function with a function-local Deno config and pinned `@supabase/supabase-js@2.117.2` dependency.
    - Requires a dedicated `NEXUS_PAPER_RUNNER_SECRET`; uses service-role credentials only in server environment.
    - Processes bounded batches of finalized 1-minute candles.
    - EMA 9/21 + RSI 14 entry/exit signals; ATR 14 risk sizing.

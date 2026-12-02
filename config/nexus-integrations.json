@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "free_first": true,
+    "public_metadata_only_by_default": true,
+    "no_secrets_in_browser": true,
+    "no_automatic_execution_of_upstream_code": true,
+    "hosted_free_quota_must_be_verified": true,
+    "all_candidate_sources_require_license_and_terms_review": true
+  },
+  "integrations": [
+    {
+      "id": "github-rest",
+      "name": "GitHub REST API",
+      "category": "source-code-and-security-intelligence",
+      "base_url": "https://api.github.com",
+      "auth": "none_for_public_metadata",
+      "status": "connected_in_website_workspace",
+      "features": [
+        "repository search",
+        "pull request search",
+        "public security advisories",
+        "release metadata"
+      ],
+      "limits": "Unauthenticated rate limits apply; respect response headers and back off on 403/429.",
+      "commercial_use": "Review GitHub terms and upstream repository licences before reselling derived reports."
+    },
+    {
+      "id": "huggingface-hub",
+      "name": "Hugging Face Hub API",
+      "category": "model-discovery",
+      "base_url": "https://huggingface.co/api",
+      "auth": "optional_for_public_metadata; token required for gated/private assets",
+      "status": "candidate",
+      "features": [
+        "public model metadata",
+        "model cards",
+        "downloads and likes metadata"
+      ],
+      "limits": "Verify current endpoint limits and model/provider terms; metadata does not imply free inference."
+    },
+    {
+      "id": "arxiv",
+      "name": "arXiv API",
+      "category": "research-discovery",
+      "base_url": "https://export.arxiv.org/api/query",
+      "auth": "none",
+      "status": "candidate",
+      "features": [
+        "paper search",
+        "abstract metadata"
+      ],
+      "limits": "Use polite request rates and follow arXiv API terms."
+    },
+    {
+      "id": "openalex",
+      "name": "OpenAlex API",
+      "category": "research-discovery",
+      "base_url": "https://api.openalex.org",
+      "auth": "none_for_basic_public_access",
+      "status": "candidate",
+      "features": [
+        "works",
+        "authors",
+        "institutions",
+        "topics"
+      ],
+      "limits": "Check current polite-pool guidance and rate limits."
+    },
+    {
+      "id": "crossref",
+      "name": "Crossref REST API",
+      "category": "research-discovery",
+      "base_url": "https://api.crossref.org",
+      "auth": "none_for_public_metadata",
+      "status": "candidate",
+      "features": [
+        "DOI metadata",
+        "works",
+        "funders",
+        "journals"
+      ],
+      "limits": "Identify the client with a mailto parameter and follow current service guidance."
+    },
+    {
+      "id": "coinpaprika",
+      "name": "CoinPaprika API",
+      "category": "crypto-market-data",
+      "base_url": "https://api.coinpaprika.com/v1",
+      "auth": "none_for_public_endpoints",
+      "status": "candidate",
+      "features": [
+        "asset metadata",
+        "market snapshots"
+      ],
+      "limits": "Confirm current plan limits, freshness and commercial terms before production use."
+    },
+    {
+      "id": "coingecko",
+      "name": "CoinGecko API",
+      "category": "crypto-market-data",
+      "base_url": "https://api.coingecko.com/api/v3",
+      "auth": "plan_dependent",
+      "status": "candidate",
+      "features": [
+        "market data",
+        "asset metadata"
+      ],
+      "limits": "API key and rate limits depend on current plan; do not assume free production quota."
+    }
+  ]
+}

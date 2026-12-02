@@ -17,7 +17,7 @@
    - Bot starts disabled by default. A user pause blocks new entries but keeps the runner active only long enough to manage an existing position to exit; market switching is blocked while a position is open.
 
 2. `supabase/functions/nexus-paper-trading-runner/index.ts`
-   - Server-side Deno Edge Function with a function-local Deno config and pinned `@supabase/supabase-js@2.117.2` dependency.
+   - Server-side Deno Edge Function using a minimal dependency-free Supabase REST client; no third-party SDK is bundled.
    - Requires a dedicated `NEXUS_PAPER_RUNNER_SECRET`; uses service-role credentials only in server environment.
    - Processes bounded batches of finalized 1-minute candles.
    - EMA 9/21 + RSI 14 entry/exit signals; ATR 14 risk sizing.

@@ -194,3 +194,14 @@ The live Edge Function source was retrieved read-only and reviewed. No functions
 ### Current capability verdict
 
 The code contains real provider fallback and a bounded worker execution path. That is stronger than a chatbot-only stub, but it is not yet proof of reliable autonomous operation. Live provider execution, scheduled task processing, model discovery persistence, retry/recovery behavior, and multi-worker concurrency still require controlled development tests. No production task was created or executed during this review.
+
+
+## 10. Development environment availability
+
+Supabase currently reports zero development branches for this project. A development branch can incur hourly compute and other usage charges. To preserve the user's ₹0-first requirement, no branch was created and no paid test environment was started.
+
+This means:
+- GitHub static validation and Deno type-checks can run now.
+- Database integration tests for trigger revokes, RLS changes, worker claim/recovery, and cron authentication cannot be truthfully marked passed yet.
+- Before any such test, obtain the exact branch cost and use an already-approved zero-cost isolated environment if available. Do not silently create a billable branch.
+- Production remains unchanged while this environment gap exists.

@@ -1,0 +1,54 @@
+name: NEXUS Backend Source Validation
+
+on:
+  push:
+    branches:
+      - nexus/recover-live-edge-function-source
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/**"
+      - "scripts/nexus-backend-source-check.mjs"
+      - ".github/workflows/nexus-backend-source-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-backend-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate-recovered-edge-functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source snapshot
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run source inventory and credential-pattern checks
+        run: node scripts/nexus-backend-source-check.mjs
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check all recovered Edge Functions
+        shell: bash
+        run: |
+          mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          if [ "${#files[@]}" -ne 20 ]; then
+            echo "Expected 20 Edge Function entrypoints; found ${#files[@]}."
+            exit 1
+          fi
+          deno check --no-lock "${files[@]}"

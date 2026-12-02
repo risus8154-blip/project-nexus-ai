@@ -7,6 +7,7 @@
 
 1. `supabase/changes/20261202_server_paper_trading.sql`
    - Owner-bound `paper_bot_settings` and `paper_bot_events`.
+- Global `paper_runner_status` heartbeat row, readable by signed-in users; the service updates it on every invocation.
    - RLS owner-read policies; authenticated settings writes are restricted to ownership-checking RPCs.
    - Authenticated account provisioning with a fixed USD 10,000 virtual starting balance.
    - Explicit per-account enable/pause RPC and a selected active Binance spot market.

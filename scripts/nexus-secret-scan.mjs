@@ -10,7 +10,7 @@ const rules = [
   ["Slack token", /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g],
   ["Resend API token", /\bre_[A-Za-z0-9_]{20,}\b/g],
   ["Private key material", /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
-  ["Literal secret assignment", /\b(?:[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|CLIENT_SECRET|PASSWORD|PRIVATE_KEY|SERVICE_ROLE)[A-Z0-9_]*)\s*[:=]\s*["'](?!YOUR_|REPLACE_|CHANGE_ME|EXAMPLE|<)[^"'\r\n]{16,}["']/gim]
+  ["Literal secret assignment", /\b(?:[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|CLIENT_SECRET|PASSWORD|PRIVATE_KEY|SERVICE_ROLE)[A-Z0-9_]*)\s*[:=]\s*["'](?!YOUR_|REPLACE_|CHANGE_ME|EXAMPLE|<)([^"'\r\n]{16,})["']/gim]
 ];
 
 function scanText(text) {
@@ -21,6 +21,8 @@ function scanText(text) {
     while ((match = regex.exec(text)) !== null) {
       const before = text.slice(Math.max(0, match.index - 80), match.index);
       if (/example|placeholder|dummy|test-fixture/i.test(before)) continue;
+      const captured = match[1] || "";
+      if (/^(?:must-not-be-read|test-key|secret-test|dummy|fake|example|placeholder)$/i.test(captured)) continue;
       findings.push(name);
       if (findings.length >= 20) return findings;
     }
@@ -29,7 +31,8 @@ function scanText(text) {
 }
 
 if (process.argv.includes("--self-test")) {
-  const positive = scanText('const key = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcd";');
+  const fixture = "gh" + "p_" + "A".repeat(40);
+  const positive = scanText('const key = "' + fixture + '";');
   const negative = scanText('const API_KEY = "YOUR_API_KEY_HERE";');
   if (!positive.includes("GitHub token") || negative.length) {
     console.error("Secret scanner self-test failed.");

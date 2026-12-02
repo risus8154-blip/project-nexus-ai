@@ -155,3 +155,42 @@ Supabase CLI v3 changes commands to target local by default and requires explici
 - No cron schedule, Auth setting, role grant, RLS policy, or function was changed.
 - This PR must remain draft until a development database and complete schema baseline are available.
 - Production changes require explicit owner approval and a rollback plan.
+
+
+## 9. AI engine, worker runner, and model-discovery source review
+
+The live Edge Function source was retrieved read-only and reviewed. No functions were invoked or redeployed.
+
+### AI Engine
+
+- Deployed function version: 31.
+- Gateway `verify_jwt` is false, but the handler uses `withSupabase({ auth: ["user"] })`, explicitly requires `ctx.authMode === "user"`, and calls `ctx.supabase.auth.getUser()` before proceeding. This is an application-level user-auth check; verify it with negative tests for missing, invalid, and expired sessions before relying on it.
+- OpenRouter free tool-calling route is attempted first; Gemini Interactions API is the fallback.
+- Tool use is bounded to five rounds and four calls per round.
+- The source says Gemini requests use `store: false`.
+- The engine uses caller-scoped reads/writes; the admin client is documented as restricted to research inserts with `user_id` derived from the verified caller.
+- Provider keys were not read. Actual OpenRouter/Gemini success, model availability, and fallback behavior are not proven by source inspection.
+
+### Worker Runner
+
+- Deployed function version: 6; `verify_jwt=true`.
+- Uses `withSupabase({ auth: "secret" })` and requires a Supabase admin client.
+- Checks for at least one provider key before it recovers or claims tasks.
+- Calls the service-role-only expired-lease recovery and task-claim RPCs.
+- Caps batch size at 3 and lease duration at 600 seconds; claimed tasks run concurrently.
+- OpenRouter model retries fall back to Gemini if configured.
+- No worker-runner cron job exists, so the endpoint is not currently scheduled by pg_cron.
+- Do not create a schedule until the exact secret/API-key/Authorization header requirements are confirmed against the deployed gateway and a development test.
+
+### Model Discovery
+
+- Deployed function version: 7; gateway `verify_jwt=true`.
+- Uses `withSupabase({ auth: ["user", "secret"] })`.
+- Retrieves model/repository metadata from Hugging Face and GitHub, then upserts to `public.nexus_ai_models` using the existing unique constraint on `(model_name, provider)`.
+- The table currently has zero rows and no client RLS policies; service-role backend writes are separate from user-facing access.
+- No model-discovery cron job exists.
+- The source does not establish that every discovered model is actually callable, free, safe, or suitable. License, API availability, provenance, model quality, and security status must be verified before a model is activated.
+
+### Current capability verdict
+
+The code contains real provider fallback and a bounded worker execution path. That is stronger than a chatbot-only stub, but it is not yet proof of reliable autonomous operation. Live provider execution, scheduled task processing, model discovery persistence, retry/recovery behavior, and multi-worker concurrency still require controlled development tests. No production task was created or executed during this review.

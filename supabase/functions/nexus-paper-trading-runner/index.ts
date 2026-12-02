@@ -181,8 +181,10 @@ Deno.serve(async (request: Request) => {
       }
 
       const pending = history.filter(c =>
-        !setting.last_processed_open_time
-        || new Date(c.open_time).getTime() > new Date(setting.last_processed_open_time).getTime()
+        (!setting.last_processed_open_time
+          || new Date(c.open_time).getTime() > new Date(setting.last_processed_open_time).getTime())
+        && !!c.close_time
+        && Date.now() - new Date(c.close_time).getTime() <= STALE_AFTER_MS
       ).slice(0, MAX_CANDLES_PER_BOT);
 
       if (!pending.length) {

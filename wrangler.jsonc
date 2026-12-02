@@ -1,0 +1,13 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "project-nexus-ai",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "."
+  },
+  "previews": {},
+  "preview_urls": false,
+  "observability": {
+    "enabled": true
+  }
+}

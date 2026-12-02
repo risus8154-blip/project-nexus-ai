@@ -1089,6 +1089,18 @@ export default {
           }
         }
 
+        try {
+          const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
+          if (compatibleResult) return jsonResponse(compatibleResult);
+        } catch (providerError) {
+          const detail = providerError instanceof Error ? providerError.message : String(providerError);
+          if (detail.startsWith("PROVIDER_FAILED_AFTER_TOOL_EXECUTION:")) {
+            return jsonResponse({ success: false, error: detail, message: "Provider failed after a tool action. Request stopped to prevent duplicate actions.", retryable: false }, 502);
+          }
+          providerFailures.push(`Compatible providers: ${detail}`);
+          console.error("NEXUS compatible provider fallback failed:", detail);
+        }
+
         if (geminiKey) {
           try {
             const result = await callGeminiAgent(prompt, geminiKey, ctx, user);

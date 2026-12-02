@@ -262,6 +262,8 @@ declare
   v_fee_rate numeric := 0.001;
   v_slippage_rate numeric := 0.0003;
   v_equity numeric;
+  v_open_exposure numeric;
+  v_remaining_exposure numeric;
   v_risk_pct numeric;
   v_daily_limit numeric;
   v_max_exposure numeric;
@@ -303,7 +305,7 @@ begin
     and market_id = v_setting.market_id
     and timeframe = v_setting.timeframe
     and is_final = true;
-  if not found or v_candle.close <= 0 or v_candle.high < v_candle.low
+  if not found or v_candle.close_time is null or v_candle.close <= 0 or v_candle.high < v_candle.low
      or v_candle.open_time <= coalesce(v_setting.last_processed_open_time, '-infinity'::timestamptz)
      or v_candle.close_time > now()
      or v_candle.close_time < now() - interval '3 minutes' then
@@ -451,9 +453,15 @@ begin
       v_action := 'blocked'; v_reason := 'ATR unavailable';
     else
       v_stop_distance := greatest(p_atr * 1.5, v_candle.close * 0.003);
+        select coalesce(sum(quantity * coalesce(mark_price, average_entry_price)), 0)
+      into v_open_exposure
+      from public.paper_positions
+      where account_id = v_account.id and status = 'open';
+      v_remaining_exposure := greatest(0, (v_equity * v_max_exposure / 100) - v_open_exposure);
+
       v_qty := least(
         (v_equity * v_risk_pct / 100) / v_stop_distance,
-        (v_equity * v_max_exposure / 100) / (v_candle.close * (1 + v_slippage_rate) * (1 + v_fee_rate)),
+        v_remaining_exposure / (v_candle.close * (1 + v_slippage_rate) * (1 + v_fee_rate)),
         v_account.cash_balance / (v_candle.close * (1 + v_slippage_rate) * (1 + v_fee_rate))
       );
       v_fill := v_candle.close * (1 + v_slippage_rate);

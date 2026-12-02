@@ -249,12 +249,17 @@ Deno.serve(async (req: Request) => {
       }
 
       const ticker = item.ticker;
+      const lastPrice = positive(item.last);
+      if (lastPrice === null) {
+        marketErrors.push({ symbol: instId, stage: "ticker", error: "Last price missing or invalid." });
+        continue;
+      }
       const open24h = positive(ticker?.open24h);
-      const changePct = open24h ? ((item.last - open24h) / open24h) * 100 : null;
+      const changePct = open24h !== null ? ((lastPrice - open24h) / open24h) * 100 : null;
       const eventTime = positive(ticker?.ts) ? isoMilliseconds(ticker.ts) : nowIso;
       tickerRows.push({
         market_id: marketId,
-        last_price: String(item.last),
+        last_price: String(lastPrice),
         bid_price: positive(ticker?.bidPx) ? String(ticker.bidPx) : null,
         ask_price: positive(ticker?.askPx) ? String(ticker.askPx) : null,
         base_volume_24h: String(item.baseVolume),

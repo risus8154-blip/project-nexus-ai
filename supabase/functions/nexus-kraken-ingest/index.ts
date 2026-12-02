@@ -379,15 +379,22 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!statusWritten) {
-      await db.from("data_source_status").upsert({
-        source_code: SOURCE_CODE,
-        source_name: SOURCE_NAME,
-        status: "down",
-        last_error_at: new Date().toISOString(),
-        last_error: message.slice(0, 1000),
-        details: { action, started_at: startedAt },
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "source_code" }).catch(() => undefined);
+      try {
+        const { error: statusUpdateError } = await db.from("data_source_status").upsert({
+          source_code: SOURCE_CODE,
+          source_name: SOURCE_NAME,
+          status: "down",
+          last_error_at: new Date().toISOString(),
+          last_error: message.slice(0, 1000),
+          details: { action, started_at: startedAt },
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "source_code" });
+        if (statusUpdateError) {
+          console.warn("Could not persist source failure status:", statusUpdateError.message);
+        }
+      } catch (statusWriteError) {
+        console.warn("Could not persist source failure status:", statusWriteError instanceof Error ? statusWriteError.message : String(statusWriteError));
+      }
     }
     return jsonResponse({ ok: false, action, exchange: EXCHANGE_CODE, error: message }, 500);
   }

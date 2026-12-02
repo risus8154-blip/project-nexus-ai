@@ -118,18 +118,11 @@ function safeError(error: unknown): string {
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ ok: false, error: "POST required" }, 405);
 
-  const expectedSecret = Deno.env.get("NEXUS_PAPER_RUNNER_SECRET");
   const suppliedSecret = request.headers.get("x-nexus-runner-secret")
-    || request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-
-  if (!expectedSecret || !suppliedSecret || suppliedSecret.length !== expectedSecret.length) {
+    || request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  if (!suppliedSecret || suppliedSecret.length < 32 || suppliedSecret.length > 256) {
     return json({ ok: false, error: "Runner authentication failed" }, 401);
   }
-  let mismatch = 0;
-  for (let i = 0; i < expectedSecret.length; i++) {
-    mismatch |= expectedSecret.charCodeAt(i) ^ suppliedSecret.charCodeAt(i);
-  }
-  if (mismatch !== 0) return json({ ok: false, error: "Runner authentication failed" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -141,6 +134,14 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { "X-NEXUS-Runner": "paper-trading-v1" } },
   });
+
+  const { data: authorized, error: authError } = await db.rpc(
+    "verify_nexus_paper_runner_secret",
+    { p_secret: suppliedSecret },
+  );
+  if (authError || authorized !== true) {
+    return json({ ok: false, error: "Runner authentication failed" }, 401);
+  }
 
   const startedAt = new Date().toISOString();
   const summary = { bots_seen: 0, candles_processed: 0, opened: 0, closed: 0, blocked: 0, errors: 0 };

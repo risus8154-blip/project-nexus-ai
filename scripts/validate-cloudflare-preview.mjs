@@ -5,6 +5,7 @@ const config = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
 assert.equal(config.name, "project-nexus-ai", "Worker name must match the existing Worker");
 assert.equal(config.assets?.directory, ".", "Static asset directory must remain repository root");
 assert.deepEqual(config.previews, {}, "Wrangler Previews config is required; empty is valid when no preview-specific bindings are needed");
+assert.equal(config.preview_urls, true, "Preview URLs must be explicitly enabled for isolated PR verification");
 assert.equal("main" in config, false, "Preview candidate must not invent a Worker script entry point");
 assert.match(config.compatibility_date || "", /^\d{4}-\d{2}-\d{2}$/, "A valid compatibility date is required");
 

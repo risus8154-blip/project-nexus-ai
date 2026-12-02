@@ -145,6 +145,16 @@ Deno.serve(async (request: Request) => {
   }
 
   const startedAt = new Date().toISOString();
+  const heartbeatStart = await db.from("paper_runner_status").upsert({
+    id: "global",
+    status: "degraded",
+    last_heartbeat_at: startedAt,
+    last_error: "Runner invocation in progress",
+    updated_at: startedAt,
+  }, { onConflict: "id" });
+  if (heartbeatStart.error) {
+    return json({ ok: false, error: "Could not record runner heartbeat" }, 503);
+  }
   const summary = { bots_seen: 0, candles_processed: 0, opened: 0, closed: 0, blocked: 0, errors: 0 };
   const { data: settings, error: settingsError } = await db
     .from("paper_bot_settings")
@@ -229,12 +239,26 @@ Deno.serve(async (request: Request) => {
     }
   }
 
+  const finishedAt = new Date().toISOString();
+  const heartbeatFinish = await db.from("paper_runner_status").update({
+    status: summary.errors === 0 ? "healthy" : "degraded",
+    last_heartbeat_at: finishedAt,
+    last_success_at: summary.errors === 0 ? finishedAt : undefined,
+    last_error: summary.errors === 0 ? null : "One or more bot executions failed; inspect per-bot status.",
+    bots_seen: summary.bots_seen,
+    candles_processed: summary.candles_processed,
+    updated_at: finishedAt,
+  }).eq("id", "global");
+  if (heartbeatFinish.error) {
+    return json({ ok: false, error: "Could not finalize runner heartbeat" }, 500);
+  }
+
   return json({
     ok: summary.errors === 0,
     service: "nexus-paper-trading-runner",
     mode: "paper_only",
     started_at: startedAt,
-    finished_at: new Date().toISOString(),
+    finished_at: finishedAt,
     summary,
   });
 });

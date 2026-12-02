@@ -27,7 +27,7 @@ The report builder only drafts text. It does not run scans, create proof-of-conc
 
 ## Known limitations
 - Local browser-only prototype; no multi-device sync, account persistence, live opportunity feeds, alerts, API integrations or verified reward database.
-- CSV export only; no import yet.
+- CSV export and validated CSV import are available; import is limited to 1 MB and 500 rows per file.
 - No automated scanner execution.
 - No guaranteed earning or bounty outcome.
 
@@ -47,3 +47,7 @@ The tracker now records reward type (`cash`, `stablecoin`, `token`, `points`, `g
 - Treat unknown eligibility, payout terms, token liquidity, vesting, KYC, fees, and time cost as unresolved blockers.
 - Re-check official terms immediately before participating; campaigns can change or close.
 - Never connect a wallet or sign a transaction solely because a tracker field says eligible.
+
+
+## CSV backup import
+The tracker accepts CSV exports using the `name`, `url` and `type` headers. It accepts up to 1 MB and 500 rows per import, skips records without a name or valid HTTPS URL, constrains field lengths, and falls back to safe enum defaults for diligence/status fields. Imported records remain in the current browser's localStorage; this is not a cloud backup. Review imported records and re-check official campaign terms before acting.

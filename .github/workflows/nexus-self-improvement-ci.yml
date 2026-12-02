@@ -41,6 +41,30 @@ jobs:
 
       - name: Run NEXUS baseline safety and syntax checks
         run: node scripts/nexus-ci-check.mjs
+      - name: Require a complete PR change report
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          node --input-type=module <<'NODE'
+          const body = process.env.PR_BODY || "";
+          const required = [
+            ["Before", /^#{1,4}\\s*Before\\b/im],
+            ["After", /^#{1,4}\\s*After\\b/im],
+            ["Why", /^#{1,4}\\s*Why\\b/im],
+            ["Expected effect", /^#{1,4}\\s*Expected effect\\b/im],
+            ["Risk tier", /^#{1,4}\\s*Risk tier\\b/im],
+            ["Tests and evidence", /^#{1,4}\\s*Tests(?: and)? evidence\\b/im],
+            ["Deployment status", /^#{1,4}\\s*Deployment status\\b/im],
+            ["Rollback", /^#{1,4}\\s*Rollback\\b/im],
+          ];
+          const missing = required.filter(([, pattern]) => !pattern.test(body)).map(([name]) => name);
+          if (missing.length) {
+            console.error("PR change report is incomplete. Missing sections: " + missing.join(", "));
+            process.exit(1);
+          }
+          console.log("PR change report contains all required sections.");
+          NODE
 
   notify_owner:
     name: email-change-report

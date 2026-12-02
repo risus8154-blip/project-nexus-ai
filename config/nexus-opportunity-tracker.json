@@ -65,7 +65,8 @@
     "no_live_campaign_feed",
     "no_account_sync",
     "no_alerts",
-    "no_scanner_execution"
+    "no_scanner_execution",
+    "no_import"
   ],
   "reward_type_values": [
     "unknown",

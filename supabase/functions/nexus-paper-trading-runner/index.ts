@@ -22,8 +22,8 @@ type BotSetting = {
   last_processed_open_time: string | null;
 };
 
-const MAX_BOTS_PER_RUN = 25;
-const MAX_CANDLES_PER_BOT = 3;
+const MAX_BOTS_PER_RUN = 10;
+const MAX_CANDLES_PER_BOT = 1;
 const HISTORY_LIMIT = 120;
 const STALE_AFTER_MS = 3 * 60 * 1000;
 

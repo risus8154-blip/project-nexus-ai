@@ -221,6 +221,8 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
     ["users can read own paper bot events", "owner-scoped paper event policy"],
     ["grant execute on function public.nexus_process_paper_candle", "service-only execution RPC grant"],
     ["to service_role", "service role is granted execution"],
+    ["vault.create_secret", "dedicated runner secret provisioned in Vault"],
+    ["verify_nexus_paper_runner_secret", "Vault secret verification RPC"],
     ["execution_mode", "paper execution mode field"],
     ["daily loss limit reached", "daily loss guard"],
     ["for update", "row locking for concurrent processing"],
@@ -229,7 +231,7 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
     if (!sqlLower.includes(needle)) fail("Paper trading SQL missing " + label + ".");
   }
   const runnerChecks = [
-    [/NEXUS_PAPER_RUNNER_SECRET/, "private runner authentication"],
+    [/verify_nexus_paper_runner_secret/, "Vault-backed private runner authentication"],
     [/SUPABASE_SERVICE_ROLE_KEY/, "server-only service role"],
     [/STALE_AFTER_MS/, "stale market-data guard"],
     [/MAX_CANDLES_PER_BOT/, "bounded candle processing"],

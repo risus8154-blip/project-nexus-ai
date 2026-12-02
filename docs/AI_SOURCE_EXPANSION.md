@@ -1,0 +1,63 @@
+# NEXUS AI Source Expansion
+
+## Purpose
+
+Create a broad, provider-neutral catalogue of useful open-source AI frameworks, model runtimes, retrieval systems, tool protocols, evaluation/security tools, observability systems, and hosted inference adapters. This is a candidate registry, not a claim that every project is installed, free to run, or production-ready.
+
+## Current verified baseline
+
+- The recovered `nexus-model-discovery` Edge Function already queries Hugging Face model metadata and GitHub repositories.
+- The existing AI Engine source has OpenRouter and Gemini fallback paths, but live provider execution has not been verified in this audit.
+- The live `nexus_ai_models` table was previously observed with zero rows.
+- No worker-runner or model-discovery cron schedule was found in the prior read-only audit.
+- The current low-cost architecture is Supabase Edge Functions + Cloudflare Workers; heavyweight inference should remain remote/optional.
+
+## Catalogue coverage
+
+The machine-readable registry at `config/ai-source-catalog.json` includes candidate entries for:
+
+- Agent orchestration and multi-agent frameworks: LangGraph, LangChain, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK, Google ADK, PydanticAI, smolagents, Mastra, Agno.
+- Model routing and runtimes: LiteLLM, Hugging Face Hub, Ollama, llama.cpp, vLLM, Transformers.
+- RAG, embeddings, memory and vector search: LlamaIndex, Haystack, RAGFlow, Sentence Transformers, Chroma, Qdrant, pgvector, Mem0.
+- Tool and browser integrations: MCP SDKs, FastMCP, Playwright, browser-use, Crawl4AI.
+- Evaluation and observability: DSPy, Ragas, promptfoo, Langfuse, Phoenix, BrowserGym.
+- Provider adapters: existing OpenRouter/Gemini plus candidate Hugging Face, Groq, Cerebras, Cloudflare Workers AI, Together, Fireworks, DeepInfra, Mistral, Cohere and Replicate.
+
+## Required integration lifecycle
+
+1. Discover metadata only from documented public APIs and official repositories.
+2. Normalize source IDs, repository URLs, model/provider identifiers and timestamps.
+3. Deduplicate before persistence.
+4. Verify repository activity, release status, SPDX license, model-card license, terms, provenance and known vulnerabilities.
+5. Distinguish source-code license from model weights, datasets, hosted inference terms and commercial-use restrictions.
+6. Test adapter compatibility, rate limits, context window, tool calling, structured output, latency, privacy and failure behavior.
+7. Run tests in an isolated branch/environment. Do not execute untrusted repository code in the main application or CI with secrets.
+8. Keep new sources disabled until they pass checks. A discovery result must never automatically become an active model.
+9. Route only to providers whose credentials are configured server-side and whose cost/quota policy is known.
+10. Log provider, model, version, latency, usage, errors and fallback decisions without storing secrets or unnecessary prompt data.
+
+## Safety and cost rules
+
+- Free/open-source source code does not mean free hosted inference or free compute.
+- Never download or run arbitrary GitHub code automatically.
+- Never run model weights on the user's current 8 GB RAM/no-GPU PC as a default.
+- No secrets in the browser, repository, logs, PR descriptions or catalogue.
+- Do not add paid services, create paid cloud resources, change production database/Auth/security settings, schedule live workers, merge PRs or deploy without the required approval.
+- Keep external actions permission-gated and require human approval for consequential writes.
+- Re-check upstream licenses at the exact version selected; this catalogue's license field is a discovery hint, not legal advice.
+
+## Implementation status
+
+This PR adds the source catalogue and documentation only. It does not install dependencies, change the live Edge Function, write to Supabase, activate a provider, create a cron job, or deploy the website. Runtime integrations must be implemented and tested incrementally after the source-of-truth architecture and database contract are verified.
+
+## References
+
+- Hugging Face Inference Providers: https://huggingface.co/docs/inference-providers
+- Hugging Face model/provider discovery API: https://huggingface.co/docs/inference-providers/en/hub-api
+- LangGraph: https://github.com/langchain-ai/langgraph
+- CrewAI: https://github.com/crewAIInc/crewAI
+- Microsoft Agent Framework: https://github.com/microsoft/agent-framework
+- PydanticAI: https://github.com/pydantic/pydantic-ai
+- LlamaIndex: https://github.com/run-llama/llama_index
+- Haystack: https://github.com/deepset-ai/haystack
+- MCP specification and SDKs: https://github.com/modelcontextprotocol

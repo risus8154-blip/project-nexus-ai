@@ -56,21 +56,14 @@ drop policy if exists "Users can read own paper bot settings" on public.paper_bo
 create policy "Users can read own paper bot settings"
   on public.paper_bot_settings for select to authenticated
   using ((select auth.uid()) = user_id);
-drop policy if exists "Users can create own paper bot settings" on public.paper_bot_settings;
-create policy "Users can create own paper bot settings"
-  on public.paper_bot_settings for insert to authenticated
-  with check ((select auth.uid()) = user_id);
-drop policy if exists "Users can update own paper bot settings" on public.paper_bot_settings;
-create policy "Users can update own paper bot settings"
-  on public.paper_bot_settings for update to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+-- Authenticated clients can only read settings. Provisioning and enable/pause
+-- changes go through ownership-checking RPCs, not direct table writes.
 drop policy if exists "Users can read own paper bot events" on public.paper_bot_events;
 create policy "Users can read own paper bot events"
   on public.paper_bot_events for select to authenticated
   using ((select auth.uid()) = user_id);
 
-grant select, insert, update on public.paper_bot_settings to authenticated;
+grant select on public.paper_bot_settings to authenticated;
 grant select on public.paper_bot_events to authenticated;
 grant all on public.paper_bot_settings, public.paper_bot_events to service_role;
 

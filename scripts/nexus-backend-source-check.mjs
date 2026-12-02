@@ -41,7 +41,8 @@ const dirs = fs.readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
   .sort();
-const unexpected = dirs.filter(name => !expected.includes(name));
+const sourceOnly = ["nexus-paper-trading-runner"];
+const unexpected = dirs.filter(name => name !== "_shared" && !expected.includes(name) && !sourceOnly.includes(name));
 if (unexpected.length) errors.push("Unexpected function directories: " + unexpected.join(", "));
 
 const databaseTypes = "supabase/database.types.ts";

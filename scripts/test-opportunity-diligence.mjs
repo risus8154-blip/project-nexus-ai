@@ -18,3 +18,8 @@ assert.ok(config.safety.human_review_before_submission);
 assert.equal(config.safety.guaranteed_income_claims, false);
 assert.ok(html.includes("safeHttps") && html.includes("csvCell"));
 console.log("Opportunity diligence checks passed: controls, persisted/exported fields, HTTPS guard and manual-verification gates.");
+
+assert.ok(html.includes('id="nxOppImportFile"'), "Missing CSV import control");
+assert.ok(html.includes("parseCSV"), "Missing CSV parser");
+assert.ok(html.includes("1024*1024"), "Missing CSV size limit");
+assert.ok(html.includes("slice(0,500)"), "Missing CSV row limit");

@@ -37,3 +37,13 @@ The report builder only drafts text. It does not run scans, create proof-of-conc
 3. Add reminder notifications with user consent.
 4. Add isolated static-analysis jobs for this repository and local sample projects, not arbitrary public targets.
 5. Add report export and manual review checklist.
+
+
+## Opportunity diligence fields (added in the next stage)
+The tracker now records reward type (`cash`, `stablecoin`, `token`, `points`, `grant`, or unknown), eligibility (`eligible`, `ineligible`, unclear, or unchecked), payout evidence (not verified, official terms checked, or independently verified past payout), and the date last checked. These are user-entered research notes, not automated verification. Existing local records remain readable; older records display safe fallback labels. CSV export includes the new fields. A verified past payout is not a guarantee of future payment, and points or token allocations are not cash income.
+
+## Decision discipline
+- Do not rank an opportunity as profitable solely from its maximum advertised reward.
+- Treat unknown eligibility, payout terms, token liquidity, vesting, KYC, fees, and time cost as unresolved blockers.
+- Re-check official terms immediately before participating; campaigns can change or close.
+- Never connect a wallet or sign a transaction solely because a tracker field says eligible.

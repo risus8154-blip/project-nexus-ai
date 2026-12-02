@@ -494,9 +494,9 @@ begin
     v_reason := v_exit_reason;
 
   elsif not found and v_signal = 'ENTRY_LONG' and not v_setting.user_paused then
-    v_risk_pct := coalesce((v_account.risk_settings->>'risk_per_trade_pct')::numeric, 0.5);
-    v_daily_limit := coalesce((v_account.risk_settings->>'max_daily_loss_pct')::numeric, 2);
-    v_max_exposure := coalesce((v_account.risk_settings->>'max_exposure_pct')::numeric, 25);
+    v_risk_pct := greatest(0.05, least(2, coalesce((v_account.risk_settings->>'risk_per_trade_pct')::numeric, 0.5)));
+    v_daily_limit := greatest(0.5, least(10, coalesce((v_account.risk_settings->>'max_daily_loss_pct')::numeric, 2)));
+    v_max_exposure := greatest(1, least(50, coalesce((v_account.risk_settings->>'max_exposure_pct')::numeric, 25)));
     v_max_positions := least(5, greatest(1, coalesce((v_account.risk_settings->>'max_open_positions')::integer, 1)));
 
     select count(*) into v_open_count
@@ -523,7 +523,7 @@ begin
       v_action := 'blocked'; v_reason := 'ATR unavailable';
     else
       v_stop_distance := greatest(p_atr * 1.5, v_candle.close * 0.003);
-        select coalesce(sum(quantity * coalesce(mark_price, average_entry_price)), 0)
+      select coalesce(sum(quantity * coalesce(mark_price, average_entry_price)), 0)
       into v_open_exposure
       from public.paper_positions
       where account_id = v_account.id and status = 'open';

@@ -89,5 +89,5 @@ const lines = [
   "A reachable repository or SPDX identifier is not a security approval or proof that model weights/data have the same license."
 ];
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-console.log(JSON.stringify({ ...summary, results: results.map(x => ({ id:x.id,status:x.status,license:x.upstream_license_spdx ?? null,stars:x.stars ?? null })) }, null, 2));
+console.log(JSON.stringify({ ...summary, results: results.map(x => ({ id:x.id,status:x.status,declared_license:catalog.sources.find(source => source.id === x.id)?.declared_license ?? null,upstream_license:x.upstream_license_spdx ?? null,license_matches_catalogue:x.license_matches_catalogue ?? null,stars:x.stars ?? null })) }, null, 2));
 if (unverified === results.length) process.exitCode = 1;

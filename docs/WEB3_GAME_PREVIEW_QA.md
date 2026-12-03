@@ -108,3 +108,13 @@ The earlier preview verification above refers to older commits and must not be t
 - All three GitHub Actions workflows for this exact PR head completed successfully: Frontend Validation, Backend Source Validation, and NEXUS Self-Improvement CI. Run IDs: `47091439576`, `47091439590`, and `47091439598` respectively.
 - The 19/19 Chromium E2E and 26/26 static safety results belong to the previously tested feature-code revision `2322b79a80648761d869e07798e87c65f8fe06d4`; the current commit changes this QA document only and did not alter the tested application code.
 - Production status is unchanged: PR remains open/draft/unmerged; no production database migration, Edge Function replacement or Cron activation was performed.
+
+
+## Migration-ledger reconciliation follow-up — 2026-12-03 (UTC)
+
+- The apparent two-row migration-history mismatch has been narrowed and source-reconciled on the repository's `main` branch: commit `f335039feb2b24f5b5cb2910ce052065d7c9fb61` recovered the exact SQL statements from the live `supabase_migrations.schema_migrations` rows into `supabase/migrations/`, with SHA-256 checksums in `manifest.json`.
+- The latest main-branch migration snapshot documentation confirms that both recovered versions/names match the live ledger. This is a **recovered two-entry ledger**, not a full reconstruction of all production DDL: 66 public base tables, 5 views, 12 functions and 81 RLS policies exist, and the origin of all schema objects beyond those two recorded migrations remains unresolved.
+- The recovery is source-only. It did not execute DDL, reset migration history, repair migration versions, or push migrations to production. The snapshot verifier is included in CI.
+- Current PR head at this update: `8eba5345a3a4969285c695a4699511e053ec0a94`; its three CI workflows (Frontend Validation, Backend Source Validation and Self-Improvement CI) all completed successfully.
+- The current preview URL reported for commit `cec4ddc` remains deployed, but the current PR head has no independently verified rendered-page result in this environment. Do not treat deployment status as browser QA.
+- Therefore the old blocker wording “reconcile the incomplete historical migration ledger” is superseded: the two-row ledger is now recovered and checksum-verified. The remaining database prerequisite is a **complete schema-only baseline/reconciliation** for objects not represented by the ledger, followed by isolated hosted Auth/PostgREST tests. No production DDL, Edge Function replacement, Cron activation or PR merge was performed.

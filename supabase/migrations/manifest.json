@@ -1,0 +1,24 @@
+{
+  "snapshot_source": "supabase_migrations.schema_migrations",
+  "recovered_at": "2026-12-03T05:23:00Z",
+  "project_ref": "wqhtyceefghgubfagcym",
+  "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL.",
+  "migrations": [
+    {
+      "version": "20261202235757",
+      "name": "nexus_server_paper_trading_foundation",
+      "file": "20261202235757_nexus_server_paper_trading_foundation.sql",
+      "sha256": "b2a111425f441840e334963b9149d149378040f13bcddea1df32c7e7f5a08d82",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261202235909",
+      "name": "nexus_paper_rpc_invoker_security",
+      "file": "20261202235909_nexus_paper_rpc_invoker_security.sql",
+      "sha256": "fd08c7afc57cfe5792c2cc5ef87d49e874a08fb8906f40772ef0be6a62b29d31",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    }
+  ]
+}

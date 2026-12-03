@@ -32,6 +32,10 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 .game-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:13px 14px}
 .game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 13px 14px}
 .game-card{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}
+.game-cover{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--panel)),var(--panel));border:1px solid var(--line);display:grid;place-items:center;margin-bottom:10px}
+.game-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.game-cover-placeholder{font-size:10px;color:var(--muted);text-align:center;padding:12px}
+.game-cover-placeholder strong{display:block;font-size:23px;margin-bottom:5px;opacity:.8}
 .game-card h3{font-size:12px;margin:8px 0;overflow-wrap:anywhere}
 .game-card p{font-size:10px;line-height:1.5;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}
 .game-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -136,6 +140,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
         <div class="game-field"><label for="nxGameLaunchDate">LAUNCH / DEADLINE (OPTIONAL)</label><input class="input" id="nxGameLaunchDate" type="date"></div>
         <div class="game-field"><label for="nxGameReward">REWARD / POINTS INFO (OPTIONAL)</label><input class="input" id="nxGameReward" maxlength="140" placeholder="Only write what the official source confirms"></div>
         <div class="game-field full"><label for="nxGameNotes">RESEARCH NOTES (OPTIONAL)</label><input class="input" id="nxGameNotes" maxlength="300" placeholder="Eligibility, region limits, fees, official launch notices…"></div>
+        <div class="game-field full"><label for="nxGameCoverUrl">GAME COVER / THEME IMAGE URL (OPTIONAL)</label><input class="input" id="nxGameCoverUrl" type="url" placeholder="Paste this game's official cover image URL; otherwise NEXUS will try its official page"></div>
         <div class="game-field full"><button class="btn primary" type="submit">+ Add to my game tracker</button></div>
       </form>
       <div class="game-status-line" id="nxGameSaveStatus">Entries are stored in this browser only until cloud sync is implemented.</div>
@@ -584,7 +589,15 @@ try{
   }
   let games=readGames();
   function save(){try{localStorage.setItem(STORE,JSON.stringify(games));$('nxGameSaveStatus').textContent='Saved in this browser · '+new Date().toLocaleString();}catch(e){$('nxGameSaveStatus').textContent='Could not save locally: '+String(e.message||e);}}
-  function safeUrl(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch(_){return'';}}
+  function safeUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch(_){return'';}}
+  function safeImageUrl(value){return safeUrl(typeof value==='string'?value.trim():'');}
+  const COVER_LOOKUP_STORE='nexus_web3_game_cover_lookup_v1';
+  const COVER_LOOKUP_DAILY_LIMIT=8;
+  function coverLookupUsage(){
+    try{const row=JSON.parse(localStorage.getItem(COVER_LOOKUP_STORE)||'{}');return row.day===new Date().toISOString().slice(0,10)?row:{day:new Date().toISOString().slice(0,10),count:0};}
+    catch(_){return{day:new Date().toISOString().slice(0,10),count:0};}
+  }
+  function saveCoverLookupUsage(row){try{localStorage.setItem(COVER_LOOKUP_STORE,JSON.stringify(row));}catch(_){}}
   function make(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(className)e.className=className;return e;}
   let discoveryItems=[];
   let discoveryBusy=false;
@@ -650,13 +663,14 @@ try{
         stage:g.stage||'research',
         launch_at:g.launchDate?new Date(g.launchDate+'T12:00:00Z').toISOString():null,
         reward_info:g.reward||'',
+        cover_image_url:safeImageUrl(g.imageUrl)||null,
         tracking_status:statuses[g.status]?g.status:'watching',
         progression_plan:g.plan||'',
         research_notes:g.notes||''
       }));
       if(payload.length)await NEXUS_DB.upsert('nexus_user_game_watchlist',payload,{on_conflict:'user_id,official_url'});
       const rows=await NEXUS_DB.select('nexus_user_game_watchlist',{
-        select:'id,game_name,official_url,chain,stage,launch_at,reward_info,tracking_status,progression_plan,research_notes,updated_at',
+        select:'id,game_name,official_url,chain,stage,launch_at,reward_info,cover_image_url,tracking_status,progression_plan,research_notes,updated_at',
         user_id:'eq.'+userId,
         order:'updated_at.desc',
         limit:'200'
@@ -676,6 +690,8 @@ try{
           status:statuses[row.tracking_status]?row.tracking_status:'watching',
           launchDate:row.launch_at?String(row.launch_at).slice(0,10):'',
           reward:row.reward_info||'',
+          imageUrl:safeImageUrl(row.cover_image_url)||safeImageUrl(local.imageUrl),
+          imageSource:row.cover_image_url?'cloud':'',
           plan:row.progression_plan||'',
           notes:row.research_notes||'',
           updatedAt:row.updated_at||new Date().toISOString()
@@ -692,6 +708,49 @@ try{
         ?'Cloud sync is prepared but the database migration is not deployed yet. Your browser watchlist remains safe. ('+message+')'
         :message;
     }finally{cloudSyncBusy=false;button.disabled=false;button.textContent='Sync to account';}
+  }
+  async function fetchGameCover(game){
+    if(!game||!game.url)return false;
+    if(game.coverLookupBusy)return false;
+    const usage=coverLookupUsage();
+    if(usage.count>=COVER_LOOKUP_DAILY_LIMIT){
+      $('nxGameSaveStatus').textContent='Automatic cover lookup daily limit reached for this browser. Paste an image URL to set the cover manually.';
+      return false;
+    }
+    game.coverLookupBusy=true;
+    usage.count++;saveCoverLookupUsage(usage);
+    $('nxGameSaveStatus').textContent='Finding '+game.name+' cover from its official website…';
+    try{
+      const endpoint=new URL('https://api.microlink.io/');
+      endpoint.searchParams.set('url',game.url);
+      endpoint.searchParams.set('meta','true');
+      const response=await fetch(endpoint.toString(),{
+        method:'GET',
+        headers:{'Accept':'application/json'},
+        credentials:'omit',
+        cache:'no-store',
+        signal:AbortSignal.timeout(15000)
+      });
+      const result=await response.json();
+      const rawImage=result&&result.data&&result.data.image;
+      const imageUrl=safeImageUrl(typeof rawImage==='string'?rawImage:rawImage&&rawImage.url);
+      if(!response.ok||result.status!=='success'||!imageUrl)throw new Error('The official page did not provide a usable cover image.');
+      const current=games.find(g=>g.id===game.id);
+      if(!current)return false;
+      current.imageUrl=imageUrl;
+      current.imageSource='official-page metadata';
+      current.imageCheckedAt=new Date().toISOString();
+      delete current.imageError;
+      save();render();
+      $('nxGameSaveStatus').textContent='Official-page cover image added for '+current.name+'.';
+      return true;
+    }catch(error){
+      const current=games.find(g=>g.id===game.id);
+      if(current)current.imageError=String(error&&error.message||error).slice(0,180);
+      if(current)render();
+      $('nxGameSaveStatus').textContent='Could not auto-find '+game.name+' artwork. Paste a direct HTTPS image URL in its card to add one.';
+      return false;
+    }finally{game.coverLookupBusy=false;}
   }
   async function deleteCloudGame(url){
     try{
@@ -714,8 +773,16 @@ try{
     if(!rows.length){root.append(make('div',games.length?'No games match this filter.':'Your game tracker is empty. Add an official game URL above, or explore the discovery sources below. NEXUS will not invent launch dates or reward values.','game-empty'));return;}
     rows.forEach(g=>{
       const card=make('article',undefined,'game-card'),tags=make('div',undefined,'game-tags');
+      const cover=make('div',undefined,'game-cover'),coverUrl=safeImageUrl(g.imageUrl);
+      if(coverUrl){
+        const image=make('img');image.src=coverUrl;image.alt=g.name+' game cover';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+        image.addEventListener('error',()=>{cover.replaceChildren(make('div','🎮 Cover image unavailable','game-cover-placeholder'));},{once:true});
+        cover.append(image);
+      }else{
+        const placeholder=make('div',undefined,'game-cover-placeholder');placeholder.append(make('strong','🎮'),make('span','Game artwork will appear here'));cover.append(placeholder);
+      }
       tags.append(make('span',stages[g.stage]||'Stage not set','game-tag'),make('span',statuses[g.status]||'Watching',g.status==='playing'?'game-tag good':'game-tag warn'));
-      card.append(tags,make('h3',g.name));
+      card.append(cover,tags,make('h3',g.name));
       card.append(make('p','Chain: '+(g.chain||'Not specified')+' · Launch/deadline: '+(g.launchDate||'Not confirmed')));
       if(g.reward)card.append(make('p','Reward info: '+g.reward));
       if(g.notes)card.append(make('p','Research: '+g.notes));
@@ -723,21 +790,28 @@ try{
       const select=make('select',undefined,'select');select.dataset.gameStatus=g.id;
       Object.entries(statuses).forEach(([value,label])=>{const option=make('option',label);option.value=value;select.append(option);});
       select.value=statuses[g.status]?g.status:'watching';status.append(select);card.append(status);
+      const coverField=make('div',undefined,'game-field');coverField.style.marginTop='9px';
+      const coverLabel=make('label','CUSTOM COVER IMAGE URL (HTTPS)');coverField.append(coverLabel);
+      const coverInput=make('input',undefined,'input');coverInput.type='url';coverInput.placeholder='Paste this game’s cover image URL';coverInput.value=g.imageUrl||'';coverInput.dataset.gameCoverUrl=g.id;coverField.append(coverInput);card.append(coverField);
       const plan=make('textarea');plan.maxLength=2000;plan.placeholder='Your progression plan, verified task checklist, time budget and notes…';plan.value=g.plan||'';plan.dataset.gamePlan=g.id;card.append(plan);
       const actions=make('div',undefined,'game-card-actions'),open=make('a','Open official site ↗');open.href=g.url;open.target='_blank';open.rel='noopener noreferrer';
+      const saveCover=make('button','Save cover URL');saveCover.type='button';saveCover.dataset.saveGameCover=g.id;
+      const findCover=make('button',g.imageUrl?'Find official cover':'Auto-find cover');findCover.type='button';findCover.dataset.findGameCover=g.id;
       const remove=make('button','Remove tracker');remove.type='button';remove.dataset.removeGame=g.id;
       const savePlan=make('button','Save strategy notes');savePlan.type='button';savePlan.dataset.saveGamePlan=g.id;
       const aiPlan=make('button','Prepare AI strategy prompt');aiPlan.type='button';aiPlan.dataset.aiGamePlan=g.id;
-      actions.append(open,savePlan,aiPlan,remove);card.append(actions);root.append(card);
+      actions.append(open,saveCover,findCover,savePlan,aiPlan,remove);card.append(actions);root.append(card);
     });
   }
   $('nxGameAddForm').addEventListener('submit',event=>{
     event.preventDefault();
-    const name=$('nxGameName').value.trim(),url=safeUrl($('nxGameUrl').value.trim());
+    const name=$('nxGameName').value.trim(),url=safeUrl($('nxGameUrl').value.trim()),rawCover=$('nxGameCoverUrl').value.trim(),imageUrl=safeImageUrl(rawCover);
     if(!name||!url){$('nxGameSaveStatus').textContent='Enter a game name and a valid HTTPS official URL.';return;}
+    if(rawCover&&!imageUrl){$('nxGameSaveStatus').textContent='Cover image URL must use HTTPS.';return;}
     if(games.some(g=>g.url===url)){ $('nxGameSaveStatus').textContent='This game URL is already tracked.';return;}
-    games.unshift({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)),name,url,chain:$('nxGameChain').value.trim(),stage:$('nxGameStage').value,status:'watching',launchDate:$('nxGameLaunchDate').value,reward:$('nxGameReward').value.trim(),notes:$('nxGameNotes').value.trim(),plan:'',createdAt:new Date().toISOString()});
-    games=games.slice(0,200);save();event.target.reset();render();
+    const game={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)),name,url,chain:$('nxGameChain').value.trim(),stage:$('nxGameStage').value,status:'watching',launchDate:$('nxGameLaunchDate').value,reward:$('nxGameReward').value.trim(),notes:$('nxGameNotes').value.trim(),imageUrl,imageSource:imageUrl?'manual':'',plan:'',createdAt:new Date().toISOString()};
+    games.unshift(game);games=games.slice(0,200);save();event.target.reset();render();
+    if(!game.imageUrl)void fetchGameCover(game);
   });
   $('nxGameSearch').addEventListener('input',render);
   $('nxGameFilter').addEventListener('change',render);
@@ -754,6 +828,18 @@ try{
     saveReviewed();renderDiscoveries();
   });
   $('nxGameList').addEventListener('click',event=>{
+    const coverLookup=event.target.closest('[data-find-game-cover]');
+    if(coverLookup){const item=games.find(g=>g.id===coverLookup.dataset.findGameCover);if(item)void fetchGameCover(item);return;}
+    const coverSave=event.target.closest('[data-save-game-cover]');
+    if(coverSave){
+      const item=games.find(g=>g.id===coverSave.dataset.saveGameCover);if(!item)return;
+      const input=Array.from($('nxGameList').querySelectorAll('[data-game-cover-url]')).find(node=>node.dataset.gameCoverUrl===item.id);
+      const raw=input?input.value.trim():'',imageUrl=safeImageUrl(raw);
+      if(raw&&!imageUrl){$('nxGameSaveStatus').textContent='Cover image URL must use HTTPS.';return;}
+      item.imageUrl=imageUrl;item.imageSource=imageUrl?'manual':'';delete item.imageError;save();render();
+      $('nxGameSaveStatus').textContent=imageUrl?'Custom game cover saved for '+item.name+'.':'Custom game cover removed for '+item.name+'.';
+      return;
+    }
     const aiButton=event.target.closest('[data-ai-game-plan]');
     if(aiButton){
       const item=games.find(g=>g.id===aiButton.dataset.aiGamePlan);if(!item)return;

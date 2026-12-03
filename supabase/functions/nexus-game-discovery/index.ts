@@ -4,22 +4,17 @@ import {
   GAME_NEWS_SOURCES,
   parseGameNewsFeed,
   readBoundedFeed,
+  withGameDiscoveryCors,
 } from "./discovery.ts";
 
 const FEED_TIMEOUT_MS = 9_000;
 const MAX_STORED_ITEMS = 60;
 const USER_SCAN_COOLDOWN_MS = 5 * 60 * 1000;
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
 function json(body: unknown, status = 200): Response {
   return Response.json(body, {
     status,
-    headers: { ...CORS_HEADERS, "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store" },
   });
 }
 
@@ -311,12 +306,5 @@ const authenticatedHandler = withSupabase(
 );
 
 export default {
-  fetch(req: Request): Promise<Response> {
-    // Supabase browser clients send CORS preflight OPTIONS before POST.
-    // Answer before auth middleware, because OPTIONS carries no user JWT.
-    if (req.method === "OPTIONS") {
-      return Promise.resolve(new Response("ok", { headers: CORS_HEADERS }));
-    }
-    return authenticatedHandler(req);
-  },
+  fetch: withGameDiscoveryCors(authenticatedHandler),
 };

@@ -41,12 +41,16 @@ This is a query-planning optimization, not a reason to weaken row ownership chec
 
 ## 4. Migration history reconciliation
 
-Supabase reports two existing applied migration-history records:
+Supabase reports exactly two applied rows in `supabase_migrations.schema_migrations`:
 
 - `20261202235757` — `nexus_server_paper_trading_foundation`
 - `20261202235909` — `nexus_paper_rpc_invoker_security`
 
-The repository contains related SQL under `supabase/changes/`, but there is no formal `supabase/migrations/` directory in the current main branch. Recover the exact applied SQL, ordering and checksums before creating a versioned baseline. Do not rerun historical SQL or apply a reconstructed baseline automatically.
+Their exact recorded SQL strings have now been recovered to `supabase/migrations/`. File SHA-256 values are pinned in `supabase/migrations/manifest.json` and checked by a read-only CI verifier. Both remote rows had one statement and no rollback array entries.
+
+The first recovered migration is not byte-identical to the similarly named `supabase/changes/20261202_server_paper_trading.sql`; the live migration ledger copy is authoritative for the applied version. The second recovered migration matches its similarly named change file. Keep both working change files untouched.
+
+This recovers the two rows that are actually recorded by the remote migration ledger. It does not reconstruct a complete database schema dump or prove all historical manual DDL is represented. No SQL was executed during recovery. Do not run the recovered files against production as new migrations, and do not use `migration repair`, reset or `db push` to force history alignment without a reviewed release plan and explicit approval.
 
 ## 5. Current safety boundaries
 

@@ -3,7 +3,6 @@ import {
   GAME_NEWS_SOURCES,
   parseGameNewsFeed,
   readBoundedFeed,
-  safeNewsLink,
 } from "./discovery.ts";
 
 const CORS_HEADERS = {
@@ -32,7 +31,8 @@ function feedUrl(query: string): string {
 
 async function fetchSource(source: typeof GAME_NEWS_SOURCES[number], observedAt: string) {
   const url = feedUrl(source.query);
-  if (new URL(url).hostname !== "news.google.com" || safeNewsLink("https://evil.example") !== null) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.hostname !== "news.google.com") {
     throw new Error("Configured discovery source failed the host allowlist check.");
   }
   const response = await fetch(url, {
@@ -50,7 +50,7 @@ async function fetchSource(source: typeof GAME_NEWS_SOURCES[number], observedAt:
   return parseGameNewsFeed(xml, source, observedAt);
 }
 
-async function authenticateUser(req: Request): Promise<{ ok: true; userId: string } | { ok: false; status: number; error: string }> {
+async function authenticateUser(req: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const authorization = req.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) return { ok: false, status: 401, error: "Authentication required." };
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -66,7 +66,7 @@ async function authenticateUser(req: Request): Promise<{ ok: true; userId: strin
     if (!response.ok) return { ok: false, status: 401, error: "Invalid or expired user session." };
     const user = await response.json();
     if (!user || typeof user.id !== "string") return { ok: false, status: 401, error: "User identity could not be verified." };
-    return { ok: true, userId: user.id };
+    return { ok: true };
   } catch {
     return { ok: false, status: 503, error: "Could not verify the user session." };
   }
@@ -127,7 +127,6 @@ Deno.serve(async (req: Request) => {
   return json({
     ok: true,
     service: "NEXUS Web3 Game Discovery",
-    user_id: auth.userId,
     observed_at: startedAt,
     items_count: sorted.length,
     unverified_count: sorted.length,

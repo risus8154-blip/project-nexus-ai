@@ -3,7 +3,7 @@ name: NEXUS Self-Improvement Research
 on:
   schedule:
     # Every 6 hours, offset from the hour to reduce scheduling contention.
-    - cron: "17 */6 * * *"
+    - cron: "47 23,5,11,17 * * *"
   workflow_dispatch:
   pull_request:
     branches:

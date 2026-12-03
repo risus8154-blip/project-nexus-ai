@@ -44,6 +44,7 @@ test("audit recognizes the expected gated foundations when present", () => {
     ".github/workflows/nexus-self-improvement-ci.yml": "permissions:\n  contents: read\n",
     ".github/workflows/nexus-ai-upstream-audit.yml": "on:\n  schedule:\n    - cron: '0 0 * * 1'\n",
     ".github/workflows/nexus-model-discovery.yml": "on:\n  schedule:\njobs:\n  run:\n    steps:\n      - run: call nexus-model-discovery\n",
+    ".github/workflows/nexus-model-discovery.yml": "on:\n  schedule:\n    - cron: '17 0,6,12,18 * * *'\n  jobs:\n    run:\n      steps:\n        - run: call nexus-model-discovery\n",
     ".github/workflows/nexus-self-improvement-agent.yml": "name: gated code proposal\n",
     "scripts/nexus-source-upstream-audit.mjs": "// audit",
     "supabase/functions/nexus-model-discovery/index.ts": "export {};",

@@ -183,7 +183,8 @@ test("proposal patch validator permits a bounded website-only HTML improvement",
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
-\ntest("proposal patch validator rejects an excessive patch", () => {
+
+test("proposal patch validator rejects an excessive patch", () => {
   const manyLines = Array.from({ length: 451 }, (_, i) => `+${i}`).join("\n");
   const patch = `diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n--- a/docs/SELF_IMPROVEMENT_PIPELINE.md\n+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md\n@@ -1,1 +1,452 @@\n-${"old"}\n${manyLines}\n`;
   assert.throws(() => validateAndApplyProposal(patch, process.cwd()), /450-line change limit/);

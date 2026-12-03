@@ -241,7 +241,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": \`Bearer \${apiKey}\`,
+            "Authorization": "Bearer " + apiKey,
             "X-Title": "NEXUS AI V10 Worker",
           },
           body: JSON.stringify({
@@ -269,11 +269,11 @@ async function callOpenRouter(prompt: string, apiKey: string) {
         answer: parsed.answer,
       };
     } catch (error) {
-      failures.push(\`\${model}: \${sanitizeProviderDiagnostic(error, apiKey)}\`);
+      failures.push(model + ": " + sanitizeProviderDiagnostic(error, apiKey));
     }
   }
 
-  throw new Error(\`OpenRouter free models failed: \${failures.join(" | ").slice(0, 900)}\`);
+  throw new Error("OpenRouter free models failed: " + failures.join(" | ").slice(0, 900));
 }
 
 async function generateResearch(prompt: string) {

@@ -98,7 +98,7 @@ test("extractProposal reads the first complete JSON object from wrapped provider
   const wrapped = "provider note: " + JSON.stringify({
     title: "Wrapped response",
     summary: "Still safely parsed.",
-    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\\n",
+    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n",
   }) + " trailing provider text";
   const proposal = extractProposal(wrapped);
   assert.equal(proposal.title, "Wrapped response");
@@ -230,11 +230,11 @@ test("a model patch with stale or hallucinated context is safely skipped", () =>
       "-this exact source line does not exist",
       "+replacement",
       "",
-    ].join("\\n");
+    ].join("\n");
     const result = validateProposalOrSkip(patch, root);
     assert.equal(result.skipped, true);
     assert.match(result.reason, /Git rejected the proposal patch safely/);
-    assert.equal(fs.readFileSync(path.join(root, "index.html"), "utf8"), "<!doctype html>\\n<html><body>safe</body></html>\\n");
+    assert.equal(fs.readFileSync(path.join(root, "index.html"), "utf8"), "<!doctype html>\n<html><body>safe</body></html>\n");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -249,6 +249,6 @@ test("proposal skip wrapper does not swallow disallowed paths", () => {
     "-old",
     "+new",
     "",
-  ].join("\\n");
+  ].join("\n");
   assert.throws(() => validateProposalOrSkip(patch, process.cwd()), /Disallowed proposal file path/);
 });

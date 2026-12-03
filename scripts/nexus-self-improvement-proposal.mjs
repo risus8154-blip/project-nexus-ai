@@ -31,27 +31,43 @@ export function extractProposal(rawContent) {
     throw new Error("The model returned an empty proposal.");
   }
 
-  let text = rawContent.trim();
-  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  if (fenced) text = fenced[1].trim();
+  const text = rawContent.trim();
+  if (/^NEXUS_NO_CHANGE\s*$/m.test(text)) return { no_change: true };
 
-  const first = text.indexOf("{");
-  const last = text.lastIndexOf("}");
-  if (first < 0 || last <= first) {
-    throw new Error("The model response did not contain a JSON object.");
+  // Prefer a delimiter-based format: unified diffs contain many quotes and
+  // backslashes, which JSON string escaping from small free models often breaks.
+  const titleMatch = text.match(/^NEXUS_TITLE:\s*(.+)$/m);
+  const summaryMatch = text.match(/^NEXUS_SUMMARY:\s*\n([\s\S]*?)\nNEXUS_PATCH:\s*\n/m);
+  const patchMatch = text.match(/\nNEXUS_PATCH:\s*\n([\s\S]*?)\nEND_NEXUS_PATCH\s*$/m);
+
+  if (titleMatch && summaryMatch && patchMatch) {
+    const title = titleMatch[1].trim().replace(/[\r\n]+/g, " ").slice(0, 90);
+    const summary = summaryMatch[1].trim().slice(0, 1800);
+    const patch = patchMatch[1].trim() + "\n";
+    if (!title || !summary || !patch.trim()) {
+      throw new Error("Proposal must include title, summary and a unified diff.");
+    }
+    return { no_change: false, title, summary, patch };
   }
 
-  const value = JSON.parse(text.slice(first, last + 1));
-  if (value.no_change === true) return { no_change: true };
+  // Backward-compatible JSON parsing for earlier model/provider responses.
+  let jsonText = text;
+  const fenced = jsonText.match(/^\`\`\`(?:json)?\\s*([\\s\\S]*?)\\s*\`\`\`$/i);
+  if (fenced) jsonText = fenced[1].trim();
+  const first = jsonText.indexOf("{");
+  const last = jsonText.lastIndexOf("}");
+  if (first < 0 || last <= first) {
+    throw new Error("The model response did not contain the required proposal markers or a JSON object.");
+  }
 
+  const value = JSON.parse(jsonText.slice(first, last + 1));
+  if (value.no_change === true) return { no_change: true };
   const title = typeof value.title === "string" ? value.title.trim().replace(/[\r\n]+/g, " ").slice(0, 90) : "";
   const summary = typeof value.summary === "string" ? value.summary.trim().slice(0, 1800) : "";
   const patch = typeof value.patch === "string" ? value.patch : "";
-
   if (!title || !summary || !patch) {
     throw new Error("Proposal must include title, summary and a unified diff.");
   }
-
   return { no_change: false, title, summary, patch };
 }
 
@@ -145,7 +161,15 @@ async function requestModelProposal({ apiKey, root }) {
     "Preserve all read-only behavior and the human approval requirement for merge/deployment.",
     "Your patch must be a valid git unified diff with diff --git headers and apply cleanly against the supplied files.",
     "Keep changes under 450 added plus removed lines.",
-    "Return ONLY a JSON object with keys: title, summary, patch. No markdown fences.",
+    "If no change is justified, return exactly: NEXUS_NO_CHANGE",
+    "Otherwise return exactly these sections, without markdown fences:",
+    "NEXUS_TITLE: one-line title",
+    "NEXUS_SUMMARY:",
+    "one concise paragraph",
+    "NEXUS_PATCH:",
+    "a valid git unified diff",
+    "END_NEXUS_PATCH",
+    "Keep the patch to at most 150 added plus removed lines so the response fits the free-model output budget.",
     "",
     source,
   ].join("\n");
@@ -164,13 +188,12 @@ async function requestModelProposal({ apiKey, root }) {
         { role: "user", content: prompt },
       ],
       temperature: 0.1,
-      max_tokens: 6000,
+      max_tokens: 9000,
       // The router previously selected a reasoning-heavy model that spent the
       // entire completion budget thinking and returned no JSON text. Explicitly
       // disable reasoning where supported; the router can fall back to a
       // compatible free provider/model if a candidate requires reasoning.
       reasoning: { enabled: false },
-      response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(240_000),
   });

@@ -51,7 +51,7 @@ The deployed Edge Function `nexus-model-discovery` is configured to be invoked b
 
 **Verification on 2026-12-03:** a test invocation returned HTTP 200 and persisted 50 records: 25 Hugging Face and 25 GitHub entries. All entries are labelled `discovered` and `security_status=pending`.
 
-This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review. The Cron job is confirmed active, but the first scheduled execution has not yet been observed; the 50-row dataset comes from the one-time HTTP 200 verification call.
+This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review. The Cron job is confirmed active. A read-only query of `cron.job_run_details` observed a successful scheduled execution at 2026-12-03 06:17 UTC (`status=succeeded`, `return_message=1 row`). The earlier 50-row dataset came from the separate one-time HTTP 200 verification call.
 
 The schedule's source SQL is tracked at `supabase/changes/schedule_nexus_model_discovery_every_six_hours.sql`. It references Vault secret names only; it contains no secret values.
 
@@ -78,7 +78,7 @@ A read-only smoke test confirmed the homepage rendered, core dashboard sections 
 - The self-improvement research workflow is a repository audit, not a full live infrastructure/security audit.
 - Model discovery stores candidate metadata only; no candidate model is trusted or installed automatically.
 - The repository contains two recovered, already-applied migration files, but the manifest explicitly records `history_complete: false`. The audit therefore reports migration history as `partial` and raises a HIGH-severity finding. Reconciliation with the current production schema is still needed before schema automation; do not infer or generate missing migrations from this recovered subset.
-- The server-side paper-trading runner is not active. No paper account, enabled bot or `nexus-paper-trading-every-minute` schedule is active. The separate activation SQL remains gated pending a safe cost/quota and operational review.
+- The `nexus-paper-trading-runner` Edge Function is deployed and marked ACTIVE (version 1), but no `nexus-paper-trading-every-minute` Cron job exists, and no bot schedule has been activated. No live trading is involved; the separate activation SQL remains gated pending a safe cost/quota and operational review.
 - Branch-protection and required-review settings have not been independently verified.
 - Email API acceptance is not proof of inbox delivery.
 
@@ -96,6 +96,7 @@ A read-only smoke test confirmed the homepage rendered, core dashboard sections 
 - A separate read-only catalog inventory returned 66 public base tables (all 66 have RLS enabled), 5 public views, 12 public functions and 81 public RLS policies. The two recovered migrations do not reconstruct this broader schema, so the full migration history remains **PARTIAL / HIGH**. No schema dump has been captured and no `migration repair`, reset, `db push`, DDL or SQL write was performed.
 - Supabase security advisors report two exposed `SECURITY DEFINER` functions callable by anon/authenticated (`public.handle_new_user()`, which is attached to a user trigger, and `public.rls_auto_enable()`, an event-trigger function), disabled leaked-password protection, and 36 RLS initialization-plan performance warnings.
 - These findings require a reviewed security change. No function grants, authentication settings, RLS policies or production database objects were changed. Do not blindly revoke privileges or alter policies without verifying trigger/event-trigger behavior and the intended access model.
+- The active `nexus-model-discovery-every-six-hours` Cron job (job ID 18) is scheduled for `17 0,6,12,18 * * *`; the latest observed scheduled run succeeded. The `nexus-paper-trading-every-minute` job is absent. The `nexus-paper-trading-runner` Edge Function is deployed ACTIVE (version 1), but is not scheduled.
 
 ## Required change lifecycle
 

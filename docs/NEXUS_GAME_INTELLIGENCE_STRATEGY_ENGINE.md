@@ -33,7 +33,7 @@ It does not access private server source, private player records, hidden endpoin
 This is a strategy research tool, not a cheat engine. It never recommends exploits, anti-cheat evasion, CAPTCHA/2FA bypass, rate-limit evasion, unauthorized automation, or hidden API access. Third-party gameplay automation remains separately gated by current publisher permission for the exact game mode and action. Read-only analysis and planning do not imply permission to execute a plan.
 
 ## Current implementation status
-The pure analysis library and deterministic unit tests are implemented in this repository branch. This is a code-level foundation only: no universal crawler, proprietary game-code reader, player-history database, or production UI/worker integration is claimed. Those require supported data sources, terms review, privacy controls, and separate integration work.
+The deterministic analysis engine, tests, authenticated cloud endpoint, and Games Center UI are implemented in the feature branch. The cloud database table and Edge Function are now deployed to the linked Supabase project. The website UI is still pending PR merge and production deployment. No universal crawler, proprietary game-code reader, or private player-history source is claimed.
 
 
 ## Data refresh guidance
@@ -46,13 +46,13 @@ The follow-up feature branch adds:
 - User identity is verified with `ctx.supabase.auth.getUser()`; the database row owner is always derived from that verified identity, never accepted from request JSON.
 - Strategy reports are stored in `nexus_game_strategy_reports`, keyed by (user_id, game_slug). The proposed table has RLS enabled, no browser-role policies, and service-role-only grants; the endpoint filters every list by the verified user ID.
 - The Games Center receives a strategy panel to submit traceable evidence and mechanics, analyze them, and load saved reports.
-- The draft schema and privilege test are applied only in a disposable PostgreSQL CI service, not to hosted production Supabase.
+- The schema was also validated in disposable PostgreSQL CI and then applied to hosted Supabase as migration `20261203162723_nexus_game_strategy_reports`.
 
 ## Current limitations
 This is the first cloud-backed analysis workflow, not yet an automatic game-source crawler. Users currently provide structured evidence and mechanics. The next safe step is a source-ingestion adapter for official public documentation and public/licensed datasets, with HTTPS host allowlists, bounded responses, freshness checks, source attribution, and per-game terms/license review. It will not access private server code, private player records, hidden endpoints, or bypass anti-bot controls.
 
 ## Deployment state
-Feature branch only. Edge Function and database schema are not deployed to production. Cloud saving requires the draft table and function to be reviewed and deployed together. The current public website may not show this feature until the PR is merged and Cloudflare deployment is verified.
+Supabase production: Edge Function `nexus-game-strategy` ACTIVE version 1 with platform JWT verification enabled; `nexus_game_strategy_reports` migration applied. The frontend remains on the feature branch until PR #64 is merged and the production Cloudflare build is verified. An authenticated end-to-end save/load using the user's own signed-in browser session remains unverified until the user signs in and submits a strategy report.
 
 
 The cloud report API is intentionally separate from the existing discovery Cron: user-triggered analysis is authenticated and account-scoped, while public news discovery remains a separate read-only feed collector. No automatic crawler is scheduled by this change.

@@ -243,23 +243,50 @@ function readIfPresent(root, file, limit = 18_000) {
   return fs.readFileSync(full, "utf8").slice(0, limit);
 }
 
+function extractEvidenceWindow(source, marker, before, after) {
+  const index = source.indexOf(marker);
+  if (index < 0) return "";
+  return source.slice(Math.max(0, index - before), Math.min(source.length, index + after));
+}
+
+/**
+ * Build a compact, evidence-focused prompt context. The full 117 KB HTML
+ * exceeds the free-model input budget, while taking only its first 12 KB
+ * omits the dashboard markup and renderers.
+ */
+export function buildProposalSource(root) {
+  const html = readIfPresent(root, "index.html", 160_000);
+  const websiteEvidence = [
+    "===== index.html: overview movers markup =====",
+    extractEvidenceWindow(html, 'id="moversTable"', 1_000, 1_300),
+    "===== index.html: market empty-state markup =====",
+    extractEvidenceWindow(html, 'id="marketsTable"', 700, 1_100),
+    "===== index.html: renderMovers implementation =====",
+    extractEvidenceWindow(html, "function renderMovers()", 300, 2_000),
+    "===== index.html: renderMarketTable implementation =====",
+    extractEvidenceWindow(html, "function renderMarketTable()", 300, 2_500),
+    "===== index.html: refreshMarkets implementation =====",
+    extractEvidenceWindow(html, "async function refreshMarkets()", 300, 2_000),
+    "===== index.html: empty-state styles =====",
+    extractEvidenceWindow(html, ".empty{", 250, 700),
+  ].filter(Boolean).join("\n");
+
+  const supportingEvidence = [
+    ["nexus-self-improvement-audit.md", 5_000],
+    ["scripts/nexus-self-improvement-audit.mjs", 9_000],
+    ["scripts/nexus-self-improvement-audit.test.mjs", 7_000],
+    ["docs/SELF_IMPROVEMENT_PIPELINE.md", 5_000],
+    ["docs/AI_SOURCE_EXPANSION.md", 4_000],
+  ].map(([file, limit]) => `\n===== ${file} =====\n${readIfPresent(root, file, limit)}`).join("\n");
+
+  return (websiteEvidence + supportingEvidence).slice(0, 36_000);
+}
+
 async function requestModelProposal({ apiKey, root }) {
   if (!apiKey) throw new Error("NEXUS_CODEGEN_API_KEY is not configured.");
 
-  const evidenceFiles = [
-    "index.html",
-    "nexus-self-improvement-audit.md",
-    "scripts/nexus-self-improvement-audit.mjs",
-    "scripts/nexus-self-improvement-audit.test.mjs",
-    "docs/SELF_IMPROVEMENT_PIPELINE.md",
-    "docs/AI_SOURCE_EXPANSION.md",
-  ];
-
-  // Supply the complete HTML file: the old 12 KB excerpt ended in the stylesheet and hid most UI markup and behavior.
-  const source = evidenceFiles
-    .map(file => `\n===== ${file} =====\n${readIfPresent(root, file, file === "index.html" ? 12_000 : 18_000)}`)
-    .join("\n")
-    .slice(0, 36_000);
+  // Provide exact source windows around relevant UI markup and renderers.
+  const source = buildProposalSource(root);
 
   const prompt = [
     "You are a cautious code-proposal assistant for the NEXUS repository.",

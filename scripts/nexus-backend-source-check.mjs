@@ -52,7 +52,7 @@ for (const slug of ["nexus-paper-trading-runner"]) {
 }
 
 const dirs = fs.readdirSync(root, { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
+  .filter(entry => entry.isDirectory() && entry.name !== "_shared")
   .map(entry => entry.name)
   .sort();
 const sourceOnly = ["nexus-paper-trading-runner"];

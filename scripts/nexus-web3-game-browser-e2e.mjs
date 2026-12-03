@@ -228,7 +228,8 @@ try {
     has: page.getByRole("heading", { name: "Broken Cover Game" })
   });
   await brokenCard.getByText("Cover image unavailable").waitFor();
-  check("Broken cover image displays the safe fallback");
+  check("Broken cover image displays the safe fallback",
+    await brokenCard.getByText("Cover image unavailable").count() === 1);
 
   // A page refresh must preserve local game metadata and its cover URLs.
   await page.reload({ waitUntil: "domcontentloaded" });

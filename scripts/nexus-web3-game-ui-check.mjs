@@ -5,6 +5,9 @@ const html = readFileSync("index.html", "utf8");
 const start = html.indexOf("/* Web3 Game Operations Center");
 assert.notEqual(start, -1, "Web3 Games Center module exists");
 const source = html.slice(start);
+const adapterStart = source.indexOf('<script id="nexusSunflowerReadOnlyAdapter">');
+const adapterEnd = adapterStart >= 0 ? source.indexOf("</script>", adapterStart) : -1;
+const sunflowerAdapter = adapterStart >= 0 && adapterEnd > adapterStart ? source.slice(adapterStart, adapterEnd) : "";
 
 const checks = [
   ["browser-local storage key", /nexus_web3_game_tracker_v1/.test(source)],
@@ -33,7 +36,7 @@ const checks = [
   ["discovery uses authenticated NEXUS fetch", /NEXUS_AUTH\.fetch\(DISCOVERY_ENDPOINT/.test(source)],
   ["Sunflower Land adapter uses the fixed official HTTPS API host", /https:\/\/api\.sunflower-land\.com/.test(source)],
   ["Sunflower Land adapter sends GET only and rejects redirects", /method: 'GET'/.test(source) && /redirect: 'error'/.test(source)],
-  ["Sunflower Land API key is never persisted or sent to NEXUS services", !/localStorage|sessionStorage|indexedDB|NEXUS_AUTH|NEXUS_DB|nexus-ai-engine/i.test(source.slice(source.indexOf('<script id="nexusSunflowerReadOnlyAdapter">')))],
+  ["Sunflower Land API key is never persisted or sent to NEXUS services", !/localStorage|sessionStorage|indexedDB|NEXUS_AUTH|NEXUS_DB|nexus-ai-engine/i.test(sunflowerAdapter)],
   ["Sunflower Land API key field is password-type and key is memory-only", /id="nxSflApiKey" type="password"/.test(html) && /memoryApiKey/.test(source)],
   ["Sunflower Land connector handles 429 with manual backoff", /THROTTLE_BACKOFF_MS = 10000/.test(source) && /No automatic retry was made/.test(source)],
   ["Sunflower Land connector clears key on disconnect and pagehide", /clearConnection/.test(source) && /pagehide/.test(source)],

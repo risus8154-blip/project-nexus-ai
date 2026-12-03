@@ -21,7 +21,7 @@ if (JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles)) {
 }
 
 for (const migration of manifest.migrations) {
-  if (!/^\\d{14}$/.test(migration.version)) {
+  if (migration.version.length !== 14 || ![...migration.version].every(char => char >= "0" && char <= "9")) {
     throw new Error("Invalid migration version: " + migration.version);
   }
   if (migration.file !== migration.version + "_" + migration.name + ".sql") {

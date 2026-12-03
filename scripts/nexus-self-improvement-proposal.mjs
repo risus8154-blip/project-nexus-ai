@@ -14,12 +14,13 @@ const MAX_CHANGED_LINES = 450;
 const MODEL = "openrouter/free";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 
-function runGit(args, input) {
+function runGit(args, input, cwd = process.cwd()) {
   const result = spawnSync("git", args, {
     input,
     encoding: "utf8",
     maxBuffer: 2 * 1024 * 1024,
     timeout: 15_000,
+    cwd,
   });
   if (result.error) throw result.error;
   return result;
@@ -82,17 +83,17 @@ export function validateAndApplyProposal(patch, repoRoot = process.cwd()) {
     throw new Error("Proposal exceeds the 450-line change limit.");
   }
 
-  const check = runGit(["apply", "--check", "--whitespace=error", "-"], patch);
+  const check = runGit(["apply", "--check", "--whitespace=error", "-"], patch, repoRoot);
   if (check.status !== 0) {
     throw new Error("Git rejected the proposal patch. No changes were applied.");
   }
 
-  const apply = runGit(["apply", "--whitespace=error", "-"], patch);
+  const apply = runGit(["apply", "--whitespace=error", "-"], patch, repoRoot);
   if (apply.status !== 0) {
     throw new Error("Could not apply proposal patch.");
   }
 
-  const changed = runGit(["diff", "--name-only"]);
+  const changed = runGit(["diff", "--name-only"], undefined, repoRoot);
   if (changed.status !== 0) throw new Error("Could not inspect changed files.");
   const changedFiles = changed.stdout.split("\n").filter(Boolean);
 

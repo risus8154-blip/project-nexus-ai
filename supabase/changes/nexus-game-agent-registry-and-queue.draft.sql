@@ -158,6 +158,7 @@ begin
      where t.enabled = true
        and t.status = 'queued'
        and t.action = 'read_status'
+       and t.action = any(r.permitted_actions)
        and t.next_run_at <= clock_timestamp()
        and t.attempts < t.max_attempts
        and r.active = true

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal, validateProposalOrSkip } from "./nexus-self-improvement-proposal.mjs";
+import { buildProposalSource, extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal, validateProposalOrSkip } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -21,6 +21,32 @@ function makeRepo() {
   return root;
 }
 
+
+test("proposal context includes exact overview table markup and matching renderers within a bounded source window", () => {
+  const root = makeRepo();
+  try {
+    const html = [
+      "<html><body>",
+      '<table><tbody id="moversTable"><tr><td colspan="4">Loading...</td></tr></tbody></table>',
+      '<table><tbody id="marketsTable"></tbody></table>',
+      "</body></html>",
+      "function renderMovers(){const body=$('moversTable');body.innerHTML='';}",
+      "function renderMarketTable(){const body=$('marketsTable');body.innerHTML='';if(!rows.length)body.innerHTML='No matching markets';}",
+      "async function refreshMarkets(){return true;}",
+      ".empty{color:gray}",
+    ].join("\n");
+    fs.writeFileSync(path.join(root, "index.html"), html);
+    const source = buildProposalSource(root);
+    assert.match(source, /id="moversTable"/);
+    assert.match(source, /function renderMovers\(\)/);
+    assert.match(source, /function renderMarketTable\(\)/);
+    assert.match(source, /No matching markets/);
+    assert.match(source, /async function refreshMarkets\(\)/);
+    assert.ok(source.length < 36_000);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("provider error diagnostics redact bearer and common credential formats", () => {
   const safe = sanitizeProviderErrorMessage(

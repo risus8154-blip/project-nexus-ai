@@ -168,7 +168,7 @@ async function requestModelProposal({ apiKey, root }) {
       // Gemma 4 supports bounded thinking; disabling reasoning is not honored
       // consistently by every provider endpoint. Require providers that accept
       // the parameters and reserve at most 512 tokens for reasoning.
-      reasoning: { effort: "low", max_tokens: 512, exclude: true },
+      reasoning: { max_tokens: 512, exclude: true },
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(240_000),

@@ -371,7 +371,11 @@ async function main() {
   }
 
   if (proposal.no_change) {
-    const reason = proposal.reason ? ` Reason: ${proposal.reason}` : "";\n    console.log("No justified low-risk code proposal was found. No PR will be created." + reason);\n    if (process.env.GITHUB_STEP_SUMMARY) {\n      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### AI code proposal: no change\n\nNo safe, evidence-backed patch was justified." + (reason ? ` ${reason}` : "") + "\\n");\n    }
+    const reason = proposal.reason ? " Reason: " + proposal.reason : "";
+    console.log("No justified low-risk code proposal was found. No PR will be created." + reason);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### AI code proposal: no change\n\nNo safe, evidence-backed patch was justified." + reason + "\n");
+    }
     if (process.env.GITHUB_OUTPUT) {
       fs.appendFileSync(process.env.GITHUB_OUTPUT, "proposal_ready=false\n");
     }

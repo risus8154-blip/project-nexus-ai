@@ -276,6 +276,7 @@ async function requestModelProposal({ apiKey, root }) {
     "Before proposing a patch, mentally run every existing test affected by the changed fixture and ensure the exact expected values match all fixture entries.",
     "Prefer a focused documentation clarification or a small assertion fix over expanding fixture inventory. Do not add fixture files merely to make a readiness check look complete.",
     "Your patch must be a valid git unified diff with diff --git headers and apply cleanly against the supplied files.",
+    "For every changed hunk, copy the old/context lines character-for-character from the supplied source; never reconstruct, paraphrase or invent surrounding HTML. Keep each hunk narrow (one exact nearby element). If you cannot quote exact existing lines confidently, choose a documentation/test-only change or return NEXUS_NO_CHANGE.",
     "Keep changes under 450 added plus removed lines.",
     "If no change is justified, return exactly: NEXUS_NO_CHANGE",
     "Otherwise return exactly these sections, without markdown fences:",

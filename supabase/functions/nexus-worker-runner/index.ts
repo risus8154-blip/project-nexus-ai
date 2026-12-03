@@ -1,6 +1,6 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
-import { OPENROUTER_FREE_MODELS, extractOpenRouterText, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 import { fetchOfficialResearchFeeds } from "./research-feed.ts";
 
 const MAX_BATCH_SIZE = 3;
@@ -234,17 +234,15 @@ async function callOpenRouter(prompt: string, apiKey: string) {
   const failures: string[] = [];
 
   for (const model of OPENROUTER_FREE_MODELS) {
-    let response: Response;
-
     try {
-      response = await fetch(
+      const response = await fetch(
         "https://openrouter.ai/api/v1/chat/completions",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
-            "X-Title": "NEXUS AI V7 Worker",
+            "Authorization": \`Bearer \${apiKey}\`,
+            "X-Title": "NEXUS AI V10 Worker",
           },
           body: JSON.stringify({
             model,
@@ -261,37 +259,21 @@ async function callOpenRouter(prompt: string, apiKey: string) {
           signal: AbortSignal.timeout(model === OPENROUTER_FREE_MODELS[0] ? 13000 : 10000),
         },
       );
+
+      // Body-reading and JSON parsing are inside the same per-model try/catch
+      // as fetch. A body timeout must not abort the whole fallback sequence.
+      const parsed = await parseOpenRouterResponse(response, model, apiKey);
+      return {
+        provider: "OpenRouter",
+        model: parsed.model,
+        answer: parsed.answer,
+      };
     } catch (error) {
-      failures.push(`${model}: ${sanitizeProviderDiagnostic(error, apiKey)}`);
-      continue;
+      failures.push(\`\${model}: \${sanitizeProviderDiagnostic(error, apiKey)}\`);
     }
-
-    if (!response.ok) {
-      const detail = extractOpenRouterError(await response.text(), apiKey);
-      failures.push(`${model}: HTTP ${response.status}: ${detail}`);
-
-      if (![400, 404, 408, 429].includes(response.status) &&
-          response.status < 500) break;
-
-      continue;
-    }
-
-    const data = await response.json();
-    const answer = extractOpenRouterText(data?.choices?.[0]?.message?.content);
-
-    if (!answer) {
-      failures.push(`${model}: empty response`);
-      continue;
-    }
-
-    return {
-      provider: "OpenRouter",
-      model: safeText(data.model || model, 160),
-      answer,
-    };
   }
 
-  throw new Error(`OpenRouter free models failed: ${failures.join(" | ").slice(0, 900)}`);
+  throw new Error(\`OpenRouter free models failed: \${failures.join(" | ").slice(0, 900)}\`);
 }
 
 async function generateResearch(prompt: string) {
@@ -540,7 +522,25 @@ async function executeOne(
       department: access.department.name,
     });
 
+    const evidenceStartedAt = Date.now();
     const evidence = await gatherEvidence(task);
+    const evidenceDurationMs = Date.now() - evidenceStartedAt;
+    const sourceProviders = [...new Set(
+      evidence.results
+        .map((item: any) => safeText(item.provider || "unknown", 100))
+        .filter(Boolean),
+    )].slice(0, 8);
+
+    await writeLog(admin, task, "info", "Research evidence collection finished.", {
+      evidence_duration_ms: evidenceDurationMs,
+      search_queries_count: evidence.queries.length,
+      sources_count: evidence.results.length,
+      official_feeds_configured: evidence.official_feeds_configured,
+      official_feeds_successful: evidence.official_feeds_successful,
+      warning_count: evidence.warnings.length,
+      source_providers: sourceProviders,
+    });
+
     await renewLease(admin, task, runnerId);
 
     const prompt = makeResearchPrompt(

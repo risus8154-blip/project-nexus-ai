@@ -23,6 +23,7 @@ function chromeExecutable() {
 }
 
 let microlinkCalls = 0;
+const microlinkRequests = [];
 const server = createServer((request, response) => {
   if (request.url === "/health") {
     response.writeHead(200, { "content-type": "text/plain" });
@@ -69,6 +70,7 @@ try {
     if (requestUrl.hostname === "api.microlink.io") {
       microlinkCalls += 1;
       const target = requestUrl.searchParams.get("url");
+      microlinkRequests.push({ url: requestUrl.toString(), target });
       if (target !== "https://auto-cover.example/") {
         return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ status: "fail" }) });
       }
@@ -168,14 +170,39 @@ try {
   await page.locator("#nxGameUrl").fill("https://auto-cover.example/");
   await page.locator("#nxGameStage").selectOption("upcoming");
   await page.locator("#nxGameCoverUrl").fill("");
+  const autoRequestPromise = page.waitForRequest(
+    request => request.url().startsWith("https://api.microlink.io/"),
+    { timeout: 5000 }
+  ).catch(() => null);
   await page.locator("#nxGameAddForm button[type=submit]").click();
+  const autoRequest = await autoRequestPromise;
   const autoCard = page.locator("#nxGameList .game-card").filter({
     has: page.getByRole("heading", { name: "Automatic Cover Game" })
   });
-  await autoCard.locator('img[alt="Automatic Cover Game game cover"]').waitFor();
+  await page.waitForFunction(() => {
+    const card = Array.from(document.querySelectorAll("#nxGameList .game-card"))
+      .find(node => node.querySelector("h3")?.textContent === "Automatic Cover Game");
+    const imageUrl = card?.querySelector("img")?.getAttribute("src") || "";
+    const status = document.getElementById("nxGameSaveStatus")?.textContent || "";
+    return imageUrl.includes("auto-cover.png") || status.includes("Could not auto-find");
+  }, { timeout: 9000 }).catch(() => {});
+  const autoDebug = await page.evaluate(() => {
+    const card = Array.from(document.querySelectorAll("#nxGameList .game-card"))
+      .find(node => node.querySelector("h3")?.textContent === "Automatic Cover Game");
+    const row = JSON.parse(localStorage.getItem("nexus_web3_game_tracker_v1") || "[]")
+      .find(game => game.name === "Automatic Cover Game");
+    return {
+      cardText: card?.innerText || "",
+      imageSrc: card?.querySelector("img")?.getAttribute("src") || null,
+      status: document.getElementById("nxGameSaveStatus")?.textContent || "",
+      savedImageUrl: row?.imageUrl || null
+    };
+  });
+  console.log("AUTO_COVER_DEBUG " + JSON.stringify({ autoRequestSeen: Boolean(autoRequest), microlinkCalls, microlinkRequests, ...autoDebug }));
   check("Automatic cover lookup consumes the official-page metadata response",
+    Boolean(autoRequest) &&
     microlinkCalls === 1 &&
-    await autoCard.locator("img").getAttribute("src") === "https://images.example/auto-cover.png");
+    autoDebug.imageSrc === "https://images.example/auto-cover.png");
 
   // Reject non-HTTPS image URLs without creating another game.
   const cardsBeforeInvalid = await page.locator("#nxGameList .game-card").count();

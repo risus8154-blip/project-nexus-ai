@@ -83,3 +83,19 @@ No CAPTCHA/anti-cheat/KYC/region/rate-limit bypass, autonomous game-playing agen
 ## Cost boundary
 
 No paid Supabase branch was created. PostgreSQL schema/RLS checks use the disposable PostgreSQL 17 GitHub Actions service container. The browser test uses the runner's preinstalled Chrome and a temporary `playwright-core` install; no paid hosted browser automation service was used. The repository is private, so GitHub Actions consumes included compute allowance and usage beyond that allowance may be billed; the remaining allowance is not visible to this workflow.
+
+
+## Latest verification addendum — 2026-12-03 (UTC)
+
+The earlier preview verification above refers to older commits and must not be treated as proof for the current PR head.
+
+- Current PR head at this check: `2322b79a80648761d869e07798e87c65f8fe06d4`.
+- Latest Cloudflare preview deployment comment currently available reports commit `e433d440f638848ef4dfe9e8c2fe8a4c9d93dd45` and URL https://61321709-project-nexus-ai.risus8154.workers.dev. This is **not** the current PR head.
+- The current PR head's Cloudflare preview has not been independently verified. The older preview URL must not be presented as containing the latest commit.
+- Current-head CI: frontend validation, backend source validation and self-improvement CI all succeeded.
+- Current-head browser E2E: **19/19 passed**; static Games Center safety checks: **26/26 passed**.
+- Signed-out cloud-sync regression: the UI rejects cloud sync with the expected sign-in error and preserves all three local game entries.
+- Hosted Supabase read-only check: project healthy; production `nexus-game-discovery` remains v1 with platform JWT verification enabled. An unauthenticated request returned HTTP 401.
+- Production catalog check: the three proposed Games Center tables are absent and the six-hour discovery Cron job count is zero. No production schema or Cron change was made.
+- Hosted signed-in Auth/PostgREST cloud-sync behavior remains unverified. The live Microlink provider response also remains unverified because browser tests mock that provider.
+- PR #50 remains open/draft/unmerged. No production deployment or migration was performed.

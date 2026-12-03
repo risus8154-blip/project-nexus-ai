@@ -60,6 +60,9 @@ jobs:
       - name: Run Web3 Games Center UI safety checks
         run: node scripts/nexus-web3-game-ui-check.mjs
 
+      - name: Test Sunflower Land read-only farm connector
+        run: node --test scripts/test-sunflower-land-readonly-adapter.mjs
+
       - name: Install lightweight browser automation client
         run: npm install --prefix "$RUNNER_TEMP/nexus-browser-test" --no-save --package-lock=false playwright-core@1.65.2
 

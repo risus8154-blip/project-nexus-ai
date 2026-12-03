@@ -180,7 +180,7 @@ async function requestModelProposal({ apiKey, root }) {
   const choice = payload?.choices?.[0];
   const messageContent = choice?.message?.content;
   const content = Array.isArray(messageContent)
-    ? messageContent.map(part => typeof part?.text === "string" ? part.text : "").join("\\n")
+    ? messageContent.map(part => typeof part?.text === "string" ? part.text : "").join("\n")
     : messageContent;
   if (typeof content !== "string" || !content.trim()) {
     const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : "unknown";

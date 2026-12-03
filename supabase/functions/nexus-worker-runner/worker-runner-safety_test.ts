@@ -76,7 +76,7 @@ Deno.test("OpenRouter response parser accepts text-block content", async () => {
     ] } }],
   }), { status: 200 });
   const parsed = await parseOpenRouterResponse(response, "fallback");
-  assert(parsed.answer === "Official source one.\\nOfficial source two.", "Text blocks were not joined.");
+  assert(parsed.answer === "Official source one.\nOfficial source two.", "Text blocks were not joined.");
 });
 
 Deno.test("OpenRouter invalid JSON and HTTP errors are bounded and redacted", async () => {

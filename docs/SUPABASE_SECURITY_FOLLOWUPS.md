@@ -16,7 +16,9 @@ Supabase's security linter reports two public-schema functions as executable by 
 
 Both functions have no arguments. The first inserts a profile row from the newly-created Auth user. The second enables RLS on newly created public tables.
 
-The linter sees inherited EXECUTE privileges for `PUBLIC`, `anon` and `authenticated`. Since these routines are trigger/event-trigger routines rather than normal RPC functions, the intended mitigation should preserve trigger invocation while removing unnecessary direct EXECUTE grants. Do not assume that a direct RPC invocation will succeed merely because the linter sees the grant.
+The live ACL inspection confirms `EXECUTE` is granted to `PUBLIC`, `anon`, `authenticated`, `service_role` and the owner `postgres`. Supabase's linter explicitly reports both functions as callable through the exposed `/rest/v1/rpc/<function>` surface. Their trigger/event-trigger attachments do not by themselves prove that direct RPC access is unavailable; treat the linter finding as a real exposure until separately tested.
+
+**Recommended follow-up:** in a staging project, test auth-user creation and the `ensure_rls` DDL event trigger, then test that untrusted roles cannot invoke either function through PostgREST. Review a narrow `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` change while preserving the owning role and any necessary service role. PostgreSQL requires EXECUTE when a trigger is created; verify that existing trigger/event-trigger behavior continues after revoking the exposed role grants. Do not change production grants until staging tests and explicit approval are complete.
 
 **Recommended follow-up:** create a reviewed SQL change that revokes unnecessary direct EXECUTE privileges from `PUBLIC`, `anon` and `authenticated`, while preserving any required owner/service-role privileges. First test Auth user creation and the DDL event trigger in a staging project. Do not apply to production until the tests and explicit authorization are complete.
 
@@ -41,12 +43,16 @@ This is a query-planning optimization, not a reason to weaken row ownership chec
 
 ## 4. Migration history reconciliation
 
-Supabase reports two existing applied migration-history records:
+Supabase reports exactly two applied rows in `supabase_migrations.schema_migrations`:
 
 - `20261202235757` — `nexus_server_paper_trading_foundation`
 - `20261202235909` — `nexus_paper_rpc_invoker_security`
 
-The repository contains related SQL under `supabase/changes/`, but there is no formal `supabase/migrations/` directory in the current main branch. Recover the exact applied SQL, ordering and checksums before creating a versioned baseline. Do not rerun historical SQL or apply a reconstructed baseline automatically.
+Their exact recorded SQL strings have now been recovered to `supabase/migrations/`. File SHA-256 values are pinned in `supabase/migrations/manifest.json` and checked by a read-only CI verifier. Both remote rows had one statement and no rollback array entries.
+
+The first recovered migration is not byte-identical to the similarly named `supabase/changes/20261202_server_paper_trading.sql`; the live migration ledger copy is authoritative for the applied version. The second recovered migration matches its similarly named change file. Keep both working change files untouched.
+
+This recovers the two rows that are actually recorded by the remote migration ledger. It does not reconstruct a complete database schema dump or prove all historical manual DDL is represented. No SQL was executed during recovery. Do not run the recovered files against production as new migrations, and do not use `migration repair`, reset or `db push` to force history alignment without a reviewed release plan and explicit approval.
 
 ## 5. Current safety boundaries
 

@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
+
+const target = process.env.NEXUS_LIVE_URL || "https://project-nexus-ai.risus8154.workers.dev/";
+const playwrightModule = process.env.PLAYWRIGHT_MODULE || "playwright";
+const { chromium } = await import(playwrightModule);
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+const checks = [];
+
+try {
+  for (const viewport of [
+    { name: "desktop", width: 1440, height: 1000 },
+    { name: "mobile", width: 390, height: 844 }
+  ]) {
+    const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+    const page = await context.newPage();
+    page.on("pageerror", error => failures.push(viewport.name + " uncaught page error: " + error.message));
+
+    const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 45000 });
+    assert.ok(response, viewport.name + ": navigation returned an HTTP response");
+    assert.ok(response.status() >= 200 && response.status() < 400, viewport.name + ": HTTP status " + response.status());
+    checks.push(viewport.name + ": HTTP " + response.status());
+
+    await page.locator("body").waitFor({ state: "visible", timeout: 15000 });
+    await page.waitForFunction(() => document.readyState !== "loading", { timeout: 15000 });
+    const title = await page.title();
+    assert.match(title, /NEXUS/i, viewport.name + ": page title identifies NEXUS");
+    const app = page.locator(".app");
+    await app.waitFor({ state: "attached", timeout: 15000 });
+    assert.ok(await page.locator(".brandname").count() > 0, viewport.name + ": brand header exists");
+    assert.ok(await page.locator(".nav button").count() >= 3, viewport.name + ": primary navigation is rendered");
+    const bodyText = await page.locator("body").innerText();
+    assert.match(bodyText, /NEXUS/i, viewport.name + ": page body contains NEXUS");
+    checks.push(viewport.name + ": title, app shell, brand and navigation rendered");
+
+    await page.waitForTimeout(1500);
+    const screenshotDir = resolve("artifacts");
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: resolve(screenshotDir, "nexus-live-" + viewport.name + ".png"), fullPage: true });
+    await context.close();
+  }
+
+  assert.deepEqual(failures, [], "No uncaught JavaScript page errors");
+  checks.push("No uncaught JavaScript page errors");
+  console.log("NEXUS LIVE BROWSER SMOKE TEST PASSED");
+  for (const check of checks) console.log("PASS " + check);
+  console.log("Target: " + new URL(target).origin);
+  console.log("Screenshots saved under artifacts/.");
+} catch (error) {
+  console.error("NEXUS LIVE BROWSER SMOKE TEST FAILED");
+  for (const failure of failures) console.error("PAGE ERROR " + failure);
+  throw error;
+} finally {
+  await browser.close();
+}

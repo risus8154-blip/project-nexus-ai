@@ -2,12 +2,6 @@ name: Supabase schema-only backup
 
 on:
   workflow_dispatch:
-    inputs:
-      schema:
-        description: "PostgreSQL schema to export (public only by default)"
-        required: true
-        default: "public"
-        type: string
 
 permissions:
   contents: read
@@ -18,48 +12,39 @@ concurrency:
 
 jobs:
   schema-only-backup:
-    name: Export schema metadata as SQL (no table rows)
+    name: Export public schema as SQL (no table rows)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Validate required secret and schema input
+      - name: Validate required secret
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SCHEMA_INPUT: ${{ inputs.schema }}
         run: |
           set -euo pipefail
           if [[ -z "${SUPABASE_DB_URL}" ]]; then
             echo "::error::Repository secret SUPABASE_DB_URL is not configured."
             exit 1
           fi
-          if [[ ! "${SCHEMA_INPUT}" =~ ^[a-zA-Z0-9_,]+$ ]]; then
-            echo "::error::Schema input contains unsupported characters."
-            exit 1
-          fi
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Install Supabase CLI v3
         uses: supabase/setup-cli@v1
         with:
           version: 3.0.0
 
-      - name: Export schema-only SQL from the explicit remote database
+      - name: Export public schema-only SQL from the explicit remote database
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SCHEMA_INPUT: ${{ inputs.schema }}
         run: |
           set -euo pipefail
           supabase --version
-          supabase db dump --remote="${SUPABASE_DB_URL}" --schema "${SCHEMA_INPUT}" --file supabase-schema.sql
+          supabase db dump --remote="${SUPABASE_DB_URL}" --schema public --file supabase-schema.sql
           test -s supabase-schema.sql
           sha256sum supabase-schema.sql > supabase-schema.sha256
           {
             echo "Captured at (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            echo "Schema selection: ${SCHEMA_INPUT}"
+            echo "Schema selection: public"
             echo "Project ref: wqhtyceefghgubfagcym"
             echo "Dump type: schema-only; no table row data or custom roles"
             echo "CLI version: $(supabase --version)"
@@ -68,7 +53,7 @@ jobs:
       - name: Upload private workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nexus-supabase-schema-only-${{ github.run_id }}
+          name: nexus-supabase-public-schema-${{ github.run_id }}
           path: |
             supabase-schema.sql
             supabase-schema.sha256

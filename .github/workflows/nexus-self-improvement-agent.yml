@@ -17,7 +17,7 @@ jobs:
   generate:
     name: generate-isolated-low-risk-proposal
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     outputs:
       proposal_ready: ${{ steps.proposal.outputs.proposal_ready }}
     permissions:

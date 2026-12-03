@@ -33,7 +33,7 @@ It does not access private server source, private player records, hidden endpoin
 This is a strategy research tool, not a cheat engine. It never recommends exploits, anti-cheat evasion, CAPTCHA/2FA bypass, rate-limit evasion, unauthorized automation, or hidden API access. Third-party gameplay automation remains separately gated by current publisher permission for the exact game mode and action. Read-only analysis and planning do not imply permission to execute a plan.
 
 ## Current implementation status
-The deterministic analysis engine, tests, authenticated cloud endpoint, and Games Center UI are implemented in the feature branch. The cloud database table and Edge Function are now deployed to the linked Supabase project. The website UI is still pending PR merge and production deployment. No universal crawler, proprietary game-code reader, or private player-history source is claimed.
+The deterministic analysis engine, tests, authenticated cloud endpoint, Games Center UI, and official-source research action are implemented across the current main branch and the follow-up source-research branch. The strategy report table and initial Edge Function version are deployed to the linked Supabase project. The Games Center UI is live and verified by desktop/mobile Chromium smoke tests. The follow-up source-research action is not yet deployed. No universal crawler, proprietary game-code reader, or private player-history source is claimed.
 
 
 ## Data refresh guidance
@@ -56,3 +56,9 @@ Supabase production: Edge Function `nexus-game-strategy` ACTIVE version 1 with p
 
 
 The cloud report API is intentionally separate from the existing discovery Cron: user-triggered analysis is authenticated and account-scoped, while public news discovery remains a separate read-only feed collector. No automatic crawler is scheduled by this change.
+
+
+## Official-source research follow-up
+The follow-up branch adds a signed-in `research` action to the strategy endpoint. It reads only the official terms and API documentation URLs already configured for an active game in `nexus_game_agent_registry`. It validates HTTPS and exact-domain/subdomain scope, rejects redirects, uses an 8-second timeout and a 256 KB response cap, accepts text/HTML/JSON/XML only, strips script/style markup, and returns bounded excerpts plus evidence records. The UI can insert those official evidence records into the strategy form. The user still needs to verify and enter numeric mechanics; the scanner does not guess XP, rewards, or player outcomes.
+
+Current registered game source scope: Splinterlands official terms and public API docs only. This is not a broad web crawler and does not read private client/server code, hidden endpoints, private player history, or bypass bot challenges. Public source-code analysis remains a separate future adapter and will require a verified open-source license before reading or reusing code.

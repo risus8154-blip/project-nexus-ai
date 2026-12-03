@@ -241,13 +241,15 @@ try {
   check("Game and cover metadata persist after browser refresh",
     Boolean(persisted) && persisted.imageUrl === "https://images.example/replaced-cover.png");
 
+  // Force a deterministic signed-out state without touching any hosted account.
+  await page.evaluate(() => window.NEXUS_AUTH.clear());
   // Signed-out cloud sync must fail closed and leave browser-local data untouched.
   await page.locator("#nxGameCloudSync").click();
   await page.waitForFunction(() =>
-    (document.getElementById("nxGameCloudStatus")?.textContent || "").includes("Sign in to your NEXUS account")
+    (document.getElementById("nxGameCloudStatus")?.textContent || "").includes("Please sign in using your NEXUS email OTP.")
   );
   check("Cloud sync refuses to run without a signed-in user",
-    (await page.locator("#nxGameCloudStatus").innerText()).includes("Sign in to your NEXUS account"));
+    (await page.locator("#nxGameCloudStatus").innerText()).includes("Please sign in using your NEXUS email OTP."));
   check("Failed signed-out sync preserves all local game entries",
     await page.locator("#nxGameList .game-card").count() === 3);
 

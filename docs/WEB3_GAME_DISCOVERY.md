@@ -5,12 +5,13 @@
 - Version 1 accepts an authenticated user session and scans three fixed public Google News RSS queries on demand.
 - The website calls discovery when the Games Center opens or the user presses its scan button.
 - There is no production game-discovery Cron job yet and no global persistence table yet.
-- The dashboard's watchlist and reviewed-lead state remain browser-local.
+- The dashboard's watchlist and reviewed-lead state remain browser-local on production until the draft PR and schema are released.
 - No gameplay automation, game-account registration, reward claims, anti-cheat bypass or wallet signing is active.
 
 ## Feature-branch next version
 The current PR branch contains a proposed version 2 of the discovery function:
 - Uses Supabase's `withSupabase({ auth: ["user", "secret"] })` to validate either a signed-in user or the existing Vault-backed server-to-server secret.
+- The proposed deployment must set platform `verify_jwt=false` so the wrapper can validate the scheduled secret-key path; user JWTs are still validated by the wrapper.
 - Preserves user-scoped manual scan rate-limiting (5-minute cooldown).
 - Supports a scheduled service caller without exposing a secret in the website.
 - Stores only public news leads, with source URL, headline, snippet, publisher, publication time, observation time, candidate stage and evidence terms.
@@ -19,13 +20,16 @@ The current PR branch contains a proposed version 2 of the discovery function:
 - Returns cached saved leads to signed-in users after the cooldown.
 
 ## Draft database and Cron SQL
-`supabase/changes/nexus-game-discovery-schema-and-cron.draft.sql` is a draft source artifact, not an applied migration. It proposes:
+`supabase/changes/nexus-game-discovery-schema-and-cron.draft.sql` is a review artifact, not a migration and not applied. It proposes:
 1. `nexus_game_discoveries`: shared public discovery records; authenticated users can read, only service role can write.
 2. `nexus_game_discovery_runs`: server-only run health and source result records.
 3. `nexus_user_game_watchlist`: user-owned game trackers and progression notes with owner-based RLS.
 4. A six-hour Cron invocation using the existing Vault entries `nexus_project_url` and `nexus_ingest_secret`.
 
 The schema SQL has not been applied. It is not part of the recovered migration ledger and has not been tested against an isolated database. The repository's broader historical migration ledger remains partial. Do not apply it to production until the complete schema history is reconciled and the SQL is tested on an isolated branch or equivalent database.
+
+## Frontend cloud sync
+The feature branch adds a **Sync to account** button. It pushes the signed-in user's game tracker rows to `nexus_user_game_watchlist` and reloads the account's RLS-scoped rows. If the draft tables do not exist, it reports that cloud sync is not deployed and keeps the local browser list intact. Cloud sync is not operational until the SQL schema is reviewed and deployed.
 
 ## Scheduler design
 The proposed job runs at UTC 01:17, 07:17, 13:17 and 19:17. It calls the function with the already-existing Vault-managed ingest key in the `apikey` header. Supabase's `withSupabase` wrapper validates the `secret` auth mode, while signed-in browser sessions use the `user` mode. See:
@@ -54,7 +58,8 @@ No anti-cheat, CAPTCHA, identity, region or rate-limit evasion is allowed. Do no
 
 ## Next validations
 1. Run backend Deno tests and type-check the dual-auth function.
-2. Apply the draft schema only in an isolated database after a cost-free test path is available.
+2. Test the schema SQL in an isolated database after a cost-free test path is available.
 3. Test authenticated user reads, service-key scheduled call, RLS ownership, duplicate scan idempotency and last_seen-only updates.
 4. Only then consider production database deployment and activate the six-hour schedule.
-5. Add cloud watchlist sync to the frontend once the new tables exist and RLS checks pass.
+5. Verify frontend cloud sync against the deployed RLS tables.
+6. Add permitted official game API adapters and their own test/permission matrices; no game automation agent is active yet.

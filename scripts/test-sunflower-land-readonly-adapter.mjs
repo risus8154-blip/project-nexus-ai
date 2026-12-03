@@ -151,7 +151,7 @@ test("handles HTTP 429 with a ten-second manual backoff and no retry", async () 
   h.elements.nxSflApiKey.value = "sfl.test-secret-key";
   await h.elements.nxSflFetchFarm.click();
   assert.equal(h.calls.length, 1);
-  assert.match(h.elements.nxSflStatus.textContent, /wait at least 10 seconds/);
+  assert.match(h.elements.nxSflStatus.textContent, /wait at least 10 seconds/i);
   await h.elements.nxSflFetchFarm.click();
   assert.equal(h.calls.length, 1);
   h.advance(10000);

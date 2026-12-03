@@ -82,6 +82,10 @@ $BODY$;
 commit;
 
 set role service_role;
+-- Restore the monitor task after the user-pause test so the worker can claim it.
+update public.nexus_game_agent_tasks
+   set status='queued', enabled=true, next_run_at=now()
+ where idempotency_key='user-a-monitor-0001';
 insert into public.nexus_game_agent_tasks(user_id,game_slug,action,idempotency_key,user_approved,approved_at)
 values
   ('33333333-3333-4333-8333-333333333333','demo-permitted','gameplay','server-created-task-0001',true,now()),

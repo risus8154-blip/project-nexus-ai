@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { buildProposalSource, extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal, validateProposalOrSkip } from "./nexus-self-improvement-proposal.mjs";
+import { buildProposalSource, classifyProviderQuotaResponse, extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal, validateProposalOrSkip } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -46,6 +46,14 @@ test("proposal context includes exact overview table markup and matching rendere
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("free-model daily quota exhaustion is a safe no-change outcome without paid fallback", () => {
+  const result = classifyProviderQuotaResponse(429, "Rate limit exceeded: free-models-per-day");
+  assert.equal(result.no_change, true);
+  assert.match(result.reason, /no paid fallback/);
+  assert.equal(classifyProviderQuotaResponse(503, "upstream unavailable"), null);
+  assert.equal(classifyProviderQuotaResponse(401, "invalid API key"), null);
 });
 
 test("provider error diagnostics redact bearer and common credential formats", () => {

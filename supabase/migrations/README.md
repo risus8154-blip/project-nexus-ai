@@ -6,15 +6,16 @@ These files are source recovery of migrations that are already recorded as appli
 
 ## Recovered applied migrations
 
-| Version | Migration | SQL characters | Rollback statements recorded |
+| Version | Migration | SQL characters | SHA-256 | Rollback statements recorded |
 |---|---|---:|---:|
-| `20261202235757` | `nexus_server_paper_trading_foundation` | 24064 | 0 |
-| `20261202235909` | `nexus_paper_rpc_invoker_security` | 3857 | 0 |
+| `20261202235757` | `nexus_server_paper_trading_foundation` | 24064 | `b2a111425f441840e334963b9149d149378040f13bcddea1df32c7e7f5a08d82` | 0 |
+| `20261202235909` | `nexus_paper_rpc_invoker_security` | 3857 | `fd08c7afc57cfe5792c2cc5ef87d49e874a08fb8906f40772ef0be6a62b29d31` | 0 |
 
 ## Important
 
 - The SQL files reproduce the exact recorded `statements` text from the remote migration-history rows, with only a final newline added.
 - The remote rows have no rollback statements recorded.
+- Run `node scripts/verify-supabase-migration-snapshot.mjs` to verify that the tracked files still match these recovered statement hashes.
 - Do not run these files against the production database as fresh migrations. They are historical files corresponding to already-applied versions.
 - Before any future `supabase db push`, verify local and remote migration lists agree and confirm the CLI treats these version IDs as applied.
 - Never use `migration repair`, reset, db push or schema-changing SQL to make histories agree without a reviewed release plan and explicit approval.

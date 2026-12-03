@@ -27,6 +27,18 @@ The production URL https://project-nexus-ai.risus8154.workers.dev was fetched in
 - Cover image URLs are included in the draft cloud-watchlist schema and account-sync payload; they will sync across devices only after the draft schema is separately reviewed and deployed.
 - The disposable PostgreSQL test now checks that cover URLs persist and that non-HTTPS cover URLs are rejected. Source-level UI checks were expanded to cover automatic lookup, manual override, lazy image loading, failure fallback and cloud payload mapping.
 
+## Latest game-cover validation — 2026-12-03
+
+Latest fully tested PR head: `549fe8c489f70c215db0d52e892939fb902b05ef`. The code implementing the cover UI is in the same tested branch tree.
+
+- Frontend validation and inline-JavaScript validation: **success**.
+- Backend source validation: **success**, including 26 Web3 UI safety assertions, Deno tests/type checks, PostgreSQL 17 draft-schema application, user-owned RLS, grants, HTTPS cover-image constraint, watchlist cover persistence and Cron SQL checks.
+- NEXUS baseline checks: **success**.
+- Cloudflare Workers Build check: **success**; it is not evidence of a production deployment.
+- The known preview URL from the earlier `ddeb8c1` deployment was re-fetched and still showed the older UI without the new cover-image field. The current preview URL for the cover-image revision has not yet been independently verified; therefore the cover UI is not marked as preview-verified.
+- Production remains unchanged. PR #50 is open/draft; no schema, Edge Function or Cron change has been applied to production.
+- The Microlink endpoint call itself has not yet been exercised by an authenticated real-browser E2E test. Missing metadata or provider quota errors fall back to manual HTTPS image URL entry.
+
 ## What this check does not prove
 
 - Interactive browser actions (add/edit/delete game, filters, scan button, strategy-prompt handoff, cover-image lookup and cloud-sync button) have not been exercised end-to-end.

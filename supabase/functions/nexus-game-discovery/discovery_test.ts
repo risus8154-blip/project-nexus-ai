@@ -1,0 +1,98 @@
+import {
+  GAME_NEWS_SOURCES,
+  classifyGameNews,
+  parseGameNewsFeed,
+  readBoundedFeed,
+  safeNewsLink,
+  withGameDiscoveryCors,
+} from "./discovery.ts";
+
+Deno.test("game discovery uses fixed public Google News RSS queries", () => {
+  if (GAME_NEWS_SOURCES.length !== 3) throw new Error("Expected three fixed public news queries.");
+  for (const source of GAME_NEWS_SOURCES) {
+    if (!source.id || !source.label || !source.query) throw new Error("Source metadata is incomplete.");
+  }
+});
+
+Deno.test("pre-registration language is classified as a candidate, not verified status", () => {
+  const result = classifyGameNews("Web3 title opens pre-registration", "Register now for the upcoming playtest.");
+  if (result.candidate_stage !== "prereg_candidate") throw new Error("Pre-registration candidate classification failed.");
+  if (!result.evidence_terms.includes("pre-registration language")) throw new Error("Evidence language missing.");
+});
+
+Deno.test("upcoming, beta and generic news stay distinct", () => {
+  if (classifyGameNews("New blockchain game coming soon", "").candidate_stage !== "upcoming_candidate") throw new Error("Upcoming classification failed.");
+  if (classifyGameNews("Web3 game open beta begins this week", "").candidate_stage !== "live_beta_candidate") throw new Error("Beta classification failed.");
+  if (classifyGameNews("GameFi studio raises funding", "").candidate_stage !== "news") throw new Error("Generic news must not be marked as a game stage.");
+});
+
+Deno.test("only HTTPS Google News source URLs pass", () => {
+  if (!safeNewsLink("https://news.google.com/rss/articles/example")) throw new Error("Google News URL rejected.");
+  for (const value of [
+    "http://news.google.com/rss",
+    "https://evil.example/article",
+    "https://user:pass@news.google.com/rss",
+    "javascript:alert(1)",
+    "not a URL",
+  ]) {
+    if (safeNewsLink(value) !== null) throw new Error("Unsafe source URL accepted: " + value);
+  }
+});
+
+Deno.test("RSS parsing preserves source, publication date, and unverified status", () => {
+  const xml = `<?xml version="1.0"?>
+  <rss><channel><item>
+    <title>GameFi project opens pre-registration</title>
+    <link>https://news.google.com/rss/articles/example-1</link>
+    <description><![CDATA[An upcoming Web3 game opened registration for a beta test.]]></description>
+    <source url="https://publisher.example">Publisher Example</source>
+    <pubDate>Thu, 03 Dec 2026 10:00:00 GMT</pubDate>
+  </item></channel></rss>`;
+  const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[0], "2026-12-03T10:10:00.000Z");
+  if (rows.length !== 1) throw new Error("Expected one parsed feed item.");
+  if (rows[0].candidate_stage !== "prereg_candidate") throw new Error("Candidate stage mismatch.");
+  if (rows[0].verification_status !== "unverified") throw new Error("Discovery lead must remain unverified.");
+  if (rows[0].publisher !== "Publisher Example") throw new Error("Publisher not parsed.");
+  if (rows[0].published_at !== "2026-12-03T10:00:00.000Z") throw new Error("Published date mismatch.");
+  if (rows[0].observed_at !== "2026-12-03T10:10:00.000Z") throw new Error("Observed date mismatch.");
+});
+
+Deno.test("RSS parser drops external article links and malformed dates", () => {
+  const xml = `<rss><channel>
+    <item><title>Unsafe</title><link>https://evil.example/story</link></item>
+    <item><title>Bad date</title><link>https://news.google.com/rss/articles/ok</link><pubDate>not-a-date</pubDate></item>
+  </channel></rss>`;
+  const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[1], "2026-12-03T10:10:00.000Z");
+  if (rows.length !== 1) throw new Error("Unapproved article link was not dropped.");
+  if (rows[0].published_at !== null) throw new Error("Malformed publication date should be null.");
+});
+
+Deno.test("bounded reader rejects responses above the feed limit", async () => {
+  const data = "x".repeat(900_000);
+  const response = new Response(data, { headers: { "Content-Length": String(data.length) } });
+  let failed = false;
+  try { await readBoundedFeed(response); } catch { failed = true; }
+  if (!failed) throw new Error("Oversized feed should be rejected.");
+});
+
+
+Deno.test("browser CORS preflight is answered before user authentication", async () => {
+  let handlerCalled = false;
+  const fetchHandler = withGameDiscoveryCors(async () => {
+    handlerCalled = true;
+    return Response.json({ ok: true });
+  });
+  const preflight = await fetchHandler(new Request("https://example.test", { method: "OPTIONS" }));
+  if (preflight.status !== 200) throw new Error("CORS preflight did not return HTTP 200.");
+  if (preflight.headers.get("Access-Control-Allow-Origin") !== "*") throw new Error("CORS origin header missing.");
+  if (!preflight.headers.get("Access-Control-Allow-Headers")?.includes("authorization")) throw new Error("Authorization header is not allowed by CORS.");
+  if (!preflight.headers.get("Access-Control-Allow-Methods")?.includes("POST")) throw new Error("POST is not allowed by CORS.");
+  if (handlerCalled) throw new Error("Preflight must not reach authenticated discovery handler.");
+});
+
+Deno.test("normal discovery responses also receive CORS headers", async () => {
+  const fetchHandler = withGameDiscoveryCors(async () => Response.json({ ok: true }));
+  const response = await fetchHandler(new Request("https://example.test", { method: "POST" }));
+  if (response.headers.get("Access-Control-Allow-Origin") !== "*") throw new Error("CORS header missing from POST response.");
+  if ((await response.json()).ok !== true) throw new Error("Normal response body was not preserved.");
+});

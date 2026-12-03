@@ -179,6 +179,10 @@ jobs:
           const responseText = await response.text();
 
           if (!response.ok) {
+            if (response.status === 429 && responseText.includes("daily_quota_exceeded")) {
+              console.warn("NEXUS report not sent: Resend daily email quota is exhausted. The full change report remains attached to the GitHub pull request.");
+              process.exit(0);
+            }
             console.error(`Resend API failed with HTTP ${response.status}: ${responseText.slice(0, 1200)}`);
             process.exit(1);
           }

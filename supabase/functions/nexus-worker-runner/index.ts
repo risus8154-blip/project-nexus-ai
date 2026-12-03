@@ -255,6 +255,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
             ],
             temperature: 0.2,
             max_tokens: 1400,
+            reasoning: { enabled: false },
           }),
           signal: AbortSignal.timeout(model === OPENROUTER_FREE_MODELS[0] ? 13000 : 8000),
         },

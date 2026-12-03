@@ -38,6 +38,29 @@ export function sanitizeProviderErrorMessage(rawMessage) {
     .slice(0, 240);
 }
 
+export function normalizeUnifiedDiff(rawPatch) {
+  if (typeof rawPatch !== "string" || !rawPatch.trim()) {
+    throw new Error("The model response did not contain a git unified diff.");
+  }
+
+  const lines = rawPatch.trim().replace(/\r\n/g, "\n").split("\n");
+  const diffStart = lines.findIndex(line => /^diff --git a\/.+ b\/.+$/.test(line));
+  if (diffStart < 0) {
+    throw new Error("The model response did not contain a git unified diff header.");
+  }
+
+  const patchLines = lines.slice(diffStart);
+  if (patchLines.at(-1)?.trim() === String.fromCharCode(96).repeat(3)) {
+    patchLines.pop();
+  }
+
+  const normalized = patchLines.join("\n").trim();
+  if (!/^diff --git a\/.+ b\/.+(?:\n|$)/.test(normalized)) {
+    throw new Error("The model response did not start with a valid git unified diff header.");
+  }
+  return normalized + "\n";
+}
+
 export function extractProposal(rawContent) {
   if (typeof rawContent !== "string" || !rawContent.trim()) {
     throw new Error("The model returned an empty proposal.");
@@ -55,11 +78,9 @@ export function extractProposal(rawContent) {
   if (titleMatch && summaryMatch && patchMatch) {
     const title = titleMatch[1].trim().replace(/[\r\n]+/g, " ").slice(0, 90);
     const summary = summaryMatch[1].trim().slice(0, 1800);
-    let patch = patchMatch[1].trim();
-    patch = patch.replace(/^\`\`\`(?:diff)?\s*\n/i, "").replace(/\n\`\`\`$/i, "");
-    patch += "\n";
-    if (!title || !summary || !patch.trim()) {
-      throw new Error(`Incomplete delimiter proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(patch.trim())}, title_marker=${Boolean(titleMatch)}, summary_marker=${Boolean(summaryMatch)}, patch_marker=${Boolean(patchMatch)}).`);
+    const patch = normalizeUnifiedDiff(patchMatch[1]);
+    if (!title || !summary) {
+      throw new Error(`Incomplete delimiter proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, title_marker=${Boolean(titleMatch)}, summary_marker=${Boolean(summaryMatch)}, patch_marker=${Boolean(patchMatch)}).`);
     }
     return { no_change: false, title, summary, patch };
   }
@@ -102,10 +123,11 @@ export function extractProposal(rawContent) {
   if (parsed.no_change === true) return { no_change: true };
   const title = typeof parsed.title === "string" ? parsed.title.trim().replace(/[\r\n]+/g, " ").slice(0, 90) : "";
   const summary = typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 1800) : "";
-  const patch = typeof parsed.patch === "string" ? parsed.patch : "";
-  if (!title || !summary || !patch) {
-    throw new Error(`Incomplete JSON proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(patch)}, keys=${Object.keys(parsed).slice(0, 8).join(",") || "none"}).`);
+  const rawPatch = typeof parsed.patch === "string" ? parsed.patch : "";
+  if (!title || !summary || !rawPatch) {
+    throw new Error(`Incomplete JSON proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(rawPatch)}, keys=${Object.keys(parsed).slice(0, 8).join(",") || "none"}).`);
   }
+  const patch = normalizeUnifiedDiff(rawPatch);
   return { no_change: false, title, summary, patch };
 }
 

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+import { extractProposal, normalizeUnifiedDiff, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -62,6 +62,32 @@ test("extractProposal accepts delimiter-based unified diffs without JSON escapin
   assert.match(proposal.patch, /\+new/);
 });
 
+
+test("extractProposal strips model preamble and fenced diff before strict validation", () => {
+  const proposal = extractProposal([
+    "NEXUS_TITLE: Normalize provider diff preambles",
+    "NEXUS_SUMMARY:",
+    "Keeps model commentary outside the patch body.",
+    "NEXUS_PATCH:",
+    "Here is the requested patch:",
+    String.fromCharCode(96).repeat(3) + "diff",
+    "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "--- a/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+    String.fromCharCode(96).repeat(3),
+    "END_NEXUS_PATCH",
+  ].join("\n"));
+  assert.ok(proposal.patch.startsWith("diff --git a/"));
+  assert.doesNotMatch(proposal.patch, /Here is the requested patch|```/);
+  assert.ok(proposal.patch.includes("+new"));
+});
+
+test("normalizeUnifiedDiff rejects output without a git diff header", () => {
+  assert.throws(() => normalizeUnifiedDiff("Here is a suggested edit, but no diff."), /unified diff header/);
+});
 test("extractProposal accepts an explicit no-change response", () => {
   assert.deepEqual(extractProposal("NEXUS_NO_CHANGE"), { no_change: true });
 });

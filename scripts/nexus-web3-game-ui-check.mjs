@@ -37,7 +37,15 @@ const checks = [
   ["Sunflower Land API key field is password-type and key is memory-only", /id="nxSflApiKey" type="password"/.test(html) && /memoryApiKey/.test(source)],
   ["Sunflower Land connector handles 429 with manual backoff", /THROTTLE_BACKOFF_MS = 10000/.test(source) && /No automatic retry was made/.test(source)],
   ["Sunflower Land connector clears key on disconnect and pagehide", /clearConnection/.test(source) && /pagehide/.test(source)],
-  ["game automation counter remains explicitly zero", /nxGameAgentCount'\)\.textContent='0'/.test(source)],
+  ["cloud monitor task counter is derived from the user's own active read-only tasks", /agentTasks\.filter\(t=>t\.enabled&&\['queued','leased'\]\.includes\(t\.status\)\)\.length/.test(source)],
+  ["cloud monitor UI explicitly describes read-only behavior", /Cloud game monitor · 24×7 scheduler/.test(html) && /does not create accounts, play battles, farm, harvest, claim rewards/.test(html)],
+  ["monitor creation requires an authenticated NEXUS user", /async function startGameAgentMonitor/.test(source) && /NEXUS_AUTH\.getValidSession\(\)/.test(source) && /user_id:userId/.test(source)],
+  ["monitor creation only inserts the read_status action", /game_slug:'splinterlands-readonly',[\s\S]{0,120}action:'read_status'/.test(source)],
+  ["monitor username is validated before insertion", /\^\[a-z0-9\]\[a-z0-9\.\-\]\{2,15\}\$/.test(source)],
+  ["monitor status reads are scoped to the signed-in user", /NEXUS_DB\.select\('nexus_game_agent_tasks'[\s\S]{0,300}user_id:'eq\.'\+userId/.test(source)],
+  ["monitor pause and resume are limited to read-only tasks", /action:'eq\.read_status'/.test(source) && /status:nextStatus,enabled:nextStatus==='queued'/.test(source)],
+  ["monitor UI does not collect passwords, keys or wallet signing material", !/nxGameAgent.*(password|private.?key|seed phrase)/i.test(html)],
+
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
 ];
 

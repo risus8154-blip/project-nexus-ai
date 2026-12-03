@@ -81,6 +81,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
+    outputs:
+      proposal_stale: ${{ steps.apply_patch.outputs.proposal_stale }}
     steps:
       - name: Checkout default branch without persisted credentials
         uses: actions/checkout@v4
@@ -94,6 +96,7 @@ jobs:
           name: nexus-ai-proposal-${{ github.run_id }}
 
       - name: Check patch file names before applying
+        id: apply_patch
         shell: bash
         run: |
           node --input-type=module <<'NODE'
@@ -103,14 +106,19 @@ jobs:
             "scripts/nexus-self-improvement-audit.mjs",
             "scripts/nexus-self-improvement-audit.test.mjs",
             "docs/SELF_IMPROVEMENT_PIPELINE.md",
-            "docs/AI_SOURCE_EXPANSION.md"
+            "docs/AI_SOURCE_EXPANSION.md",
+            "index.html"
           ]);
           const entries = [...patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)];
           if (!entries.length || entries.some(match => match[1] !== match[2] || !allowed.has(match[2]))) {
             throw new Error("Proposal contains a disallowed or empty file change.");
           }
           NODE
-          git apply --recount --check --whitespace=error nexus-ai-proposal.patch
+          if ! git apply --recount --check --whitespace=error nexus-ai-proposal.patch; then
+            echo "proposal_stale=true" >> "$GITHUB_OUTPUT"
+            echo "Proposal no longer applies cleanly to the latest main branch. It is stale; no branch or PR will be published. The next scheduled cycle can generate a fresh proposal." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           git apply --recount --whitespace=error nexus-ai-proposal.patch
 
       - name: Validate generated code in a network-isolated container
@@ -127,6 +135,7 @@ jobs:
               node --check scripts/nexus-self-improvement-audit.mjs &&
               node --check scripts/nexus-self-improvement-audit.test.mjs &&
               node --check scripts/nexus-self-improvement-proposal.mjs &&
+              node scripts/validate-html.mjs &&
               node --test scripts/nexus-self-improvement-audit.test.mjs &&
               node --test scripts/nexus-self-improvement-audit-invariants.test.mjs &&
               node --test scripts/nexus-self-improvement-proposal.test.mjs &&
@@ -147,7 +156,7 @@ jobs:
   publish_draft_pr:
     name: publish-review-only-draft-pull-request
     needs: validate
-    if: needs.validate.result == 'success'
+    if: needs.validate.result == 'success' && needs.validate.outputs.proposal_stale != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -198,7 +207,7 @@ jobs:
           git config user.name "NEXUS AI Proposal Bot"
           git config user.email "nexus-ai-proposal[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add scripts/nexus-self-improvement-audit.mjs scripts/nexus-self-improvement-audit.test.mjs docs/SELF_IMPROVEMENT_PIPELINE.md docs/AI_SOURCE_EXPANSION.md
+          git add index.html scripts/nexus-self-improvement-audit.mjs scripts/nexus-self-improvement-audit.test.mjs docs/SELF_IMPROVEMENT_PIPELINE.md docs/AI_SOURCE_EXPANSION.md
           git diff --cached --quiet && { echo "No changes to publish."; exit 0; }
           git commit -m "NEXUS AI proposal: isolated low-risk improvement"
           git push origin "$branch"
@@ -227,7 +236,7 @@ jobs:
               {
                 echo "### AI proposal validated; GitHub PR permission is disabled"
                 echo
-                echo "The AI patch was generated, independently validated without secrets/network, and pushed to `$branch`."
+                echo "The AI patch was generated, independently validated without secrets/network, and pushed to branch: $branch."
                 echo "GitHub blocked draft PR creation because the repository setting **Allow GitHub Actions to create and approve pull requests** is disabled."
                 echo "Enable it at Settings → Actions → General → Workflow permissions, then open the prepared draft PR from this branch:"
                 echo "$compare_url"
@@ -236,7 +245,8 @@ jobs:
               } >> "$GITHUB_STEP_SUMMARY"
               echo "::warning::The proposal is validated and pushed, but repository settings block Actions from creating pull requests."
             else
-              echo "Draft PR creation failed for an unexpected reason. The validated proposal branch remains pushed; inspect this job's GitHub CLI error." >&2
+              printf 'Draft PR creation failed: %s\n' "$pr_output" >&2
+              echo "The validated proposal branch remains pushed; inspect the GitHub CLI error above." >&2
               exit 1
             fi
           fi

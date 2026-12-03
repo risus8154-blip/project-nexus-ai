@@ -11,6 +11,15 @@ These files are source recovery of migrations that are already recorded as appli
 | `20261202235757` | `nexus_server_paper_trading_foundation` | 24064 | `b2a111425f441840e334963b9149d149378040f13bcddea1df32c7e7f5a08d82` | 0 |
 | `20261202235909` | `nexus_paper_rpc_invoker_security` | 3857 | `fd08c7afc57cfe5792c2cc5ef87d49e874a08fb8906f40772ef0be6a62b29d31` | 0 |
 
+## Live ledger reconciliation (read-only, 2026-12-03)
+
+The linked production project's migration ledger was checked again using the Supabase read-only migration-list operation. It contains exactly these two custom migration versions, and both versions/names match the recovered files and manifest above:
+
+- `20261202235757` — `nexus_server_paper_trading_foundation`
+- `20261202235909` — `nexus_paper_rpc_invoker_security`
+
+A separate read-only catalog inventory observed 66 public base tables (all 66 have RLS enabled), 5 public views, 12 public functions and 81 public RLS policies. This inventory is evidence that the two recovered migration files are not a complete reconstruction of the broader existing public schema. The origin/history of those other schema objects has not yet been reconciled. No SQL was applied, repaired, reset or pushed during this check.
+
 ## Important
 
 - The SQL files reproduce the exact recorded `statements` text from the remote migration-history rows, with only a final newline added.

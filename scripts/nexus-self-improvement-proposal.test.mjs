@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+import { buildProposalSource, classifyProviderQuotaResponse, extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal, validateProposalOrSkip } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -12,6 +12,7 @@ function makeRepo() {
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "const value = 1;\n");
   fs.writeFileSync(path.join(root, "README.md"), "unchanged\n");
+  fs.writeFileSync(path.join(root, "index.html"), "<!doctype html>\n<html><body>safe</body></html>\n");
   spawnSync("git", ["init", "-q"], { cwd: root });
   spawnSync("git", ["config", "user.email", "test@example.invalid"], { cwd: root });
   spawnSync("git", ["config", "user.name", "NEXUS Tests"], { cwd: root });
@@ -20,6 +21,40 @@ function makeRepo() {
   return root;
 }
 
+
+test("proposal context includes exact overview table markup and matching renderers within a bounded source window", () => {
+  const root = makeRepo();
+  try {
+    const html = [
+      "<html><body>",
+      '<table><tbody id="moversTable"><tr><td colspan="4">Loading...</td></tr></tbody></table>',
+      '<table><tbody id="marketsTable"></tbody></table>',
+      "</body></html>",
+      "function renderMovers(){const body=$('moversTable');body.innerHTML='';}",
+      "function renderMarketTable(){const body=$('marketsTable');body.innerHTML='';if(!rows.length)body.innerHTML='No matching markets';}",
+      "async function refreshMarkets(){return true;}",
+      ".empty{color:gray}",
+    ].join("\n");
+    fs.writeFileSync(path.join(root, "index.html"), html);
+    const source = buildProposalSource(root);
+    assert.match(source, /id="moversTable"/);
+    assert.match(source, /function renderMovers\(\)/);
+    assert.match(source, /function renderMarketTable\(\)/);
+    assert.match(source, /No matching markets/);
+    assert.match(source, /async function refreshMarkets\(\)/);
+    assert.ok(source.length < 36_000);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("free-model daily quota exhaustion is a safe no-change outcome without paid fallback", () => {
+  const result = classifyProviderQuotaResponse(429, "Rate limit exceeded: free-models-per-day");
+  assert.equal(result.no_change, true);
+  assert.match(result.reason, /no paid fallback/);
+  assert.equal(classifyProviderQuotaResponse(503, "upstream unavailable"), null);
+  assert.equal(classifyProviderQuotaResponse(401, "invalid API key"), null);
+});
 
 test("provider error diagnostics redact bearer and common credential formats", () => {
   const safe = sanitizeProviderErrorMessage(
@@ -92,12 +127,18 @@ test("extractProposal accepts an explicit no-change response", () => {
   assert.deepEqual(extractProposal("NEXUS_NO_CHANGE"), { no_change: true });
 });
 
+test("extractProposal preserves a bounded evidence-based no-change reason", () => {
+  const result = extractProposal("NEXUS_NO_CHANGE: The UI source does not show a safe isolated change.");
+  assert.equal(result.no_change, true);
+  assert.equal(result.reason, "The UI source does not show a safe isolated change.");
+});
+
 
 test("extractProposal reads the first complete JSON object from wrapped provider text", () => {
   const wrapped = "provider note: " + JSON.stringify({
     title: "Wrapped response",
     summary: "Still safely parsed.",
-    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\\n",
+    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n",
   }) + " trailing provider text";
   const proposal = extractProposal(wrapped);
   assert.equal(proposal.title, "Wrapped response");
@@ -160,6 +201,29 @@ test("proposal patch validator recalculates inaccurate hunk line counts", () => 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("proposal patch validator permits a bounded website-only HTML improvement", () => {
+  const root = makeRepo();
+  try {
+    const patch = [
+      "diff --git a/index.html b/index.html",
+      "index 1111111..2222222 100644",
+      "--- a/index.html",
+      "+++ b/index.html",
+      "@@ -1,2 +1,2 @@",
+      " <!doctype html>",
+      "-<html><body>safe</body></html>",
+      "+<html><body><main><h1>NEXUS</h1></main></body></html>",
+      "",
+    ].join("\n");
+    const result = validateAndApplyProposal(patch, root);
+    assert.deepEqual(result.changed_files, ["index.html"]);
+    assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /<h1>NEXUS<\/h1>/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("proposal patch validator rejects an excessive patch", () => {
   const manyLines = Array.from({ length: 451 }, (_, i) => `+${i}`).join("\n");
   const patch = `diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n--- a/docs/SELF_IMPROVEMENT_PIPELINE.md\n+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md\n@@ -1,1 +1,452 @@\n-${"old"}\n${manyLines}\n`;
@@ -193,4 +257,38 @@ test("extractProposal treats invalid model patch formatting as a non-deployable 
     ].join("\n")),
     error => error instanceof ProposalFormatError,
   );
+});
+
+test("a model patch with stale or hallucinated context is safely skipped", () => {
+  const root = makeRepo();
+  try {
+    const patch = [
+      "diff --git a/index.html b/index.html",
+      "--- a/index.html",
+      "+++ b/index.html",
+      "@@ -45,1 +45,1 @@",
+      "-this exact source line does not exist",
+      "+replacement",
+      "",
+    ].join("\n");
+    const result = validateProposalOrSkip(patch, root);
+    assert.equal(result.skipped, true);
+    assert.match(result.reason, /Git rejected the proposal patch safely/);
+    assert.equal(fs.readFileSync(path.join(root, "index.html"), "utf8"), "<!doctype html>\n<html><body>safe</body></html>\n");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("proposal skip wrapper does not swallow disallowed paths", () => {
+  const patch = [
+    "diff --git a/README.md b/README.md",
+    "--- a/README.md",
+    "+++ b/README.md",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+    "",
+  ].join("\n");
+  assert.throws(() => validateProposalOrSkip(patch, process.cwd()), /Disallowed proposal file path/);
 });

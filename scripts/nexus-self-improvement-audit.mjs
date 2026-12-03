@@ -31,6 +31,18 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
   const functionFiles = files.filter(file => /^supabase\/functions\/[^/]+\/index\.ts$/.test(file));
   const sqlChangeFiles = files.filter(file => /^supabase\/changes\/.*\.sql$/i.test(file));
   const migrationFiles = files.filter(file => /^supabase\/migrations\/.*\.sql$/i.test(file));
+  const migrationManifestPath = path.join(root, "supabase/migrations/manifest.json");
+  let migrationHistoryComplete = false;
+  if (fs.existsSync(migrationManifestPath)) {
+    try {
+      migrationHistoryComplete = JSON.parse(fs.readFileSync(migrationManifestPath, "utf8")).history_complete === true;
+    } catch {
+      migrationHistoryComplete = false;
+    }
+  }
+  const migrationHistoryStatus = migrationFiles.length === 0
+    ? "missing"
+    : migrationHistoryComplete ? "present" : "partial";
 
   const checks = [
     {
@@ -69,8 +81,8 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
     },
     {
       id: "versioned_database_migrations",
-      status: migrationFiles.length > 0 ? "present" : "missing",
-      detail: "Versioned Supabase migration history in the repository",
+      status: migrationHistoryStatus,
+      detail: "Complete, explicitly attested Supabase migration history (a recovered subset alone is partial)",
     },
     {
       id: "application_build_manifest",
@@ -111,6 +123,7 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
       edge_function_entrypoints: functionFiles.length,
       sql_change_scripts: sqlChangeFiles.length,
       versioned_migrations: migrationFiles.length,
+      migration_history_complete: migrationHistoryComplete,
       github_workflows: workflowFiles.length,
       model_discovery_function_tracked: functionFiles.some(file => file === "supabase/functions/nexus-model-discovery/index.ts"),
     },

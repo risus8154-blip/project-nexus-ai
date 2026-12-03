@@ -1,7 +1,7 @@
 # NEXUS Self-Improvement Pipeline
 
 **Status reviewed:** 2026-12-03  
-**Current implementation:** Scheduled read-only research, gated AI code proposals, scheduled model discovery, and verified Cloudflare production deployment.  
+**Current implementation:** Scheduled read-only research, gated AI code proposals (including tightly scoped `index.html` UI/UX proposals), scheduled model discovery, and verified Cloudflare production deployment. PR #49 remains an unmerged Draft.  
 **Risk boundary:** Model-generated code remains untrusted. No workflow can approve, merge, or deploy its own proposal.
 
 ## Current verified state
@@ -23,9 +23,9 @@ The workflow uses read-only repository permissions and does not access productio
 
 The workflow `.github/workflows/nexus-self-improvement-agent.yml` is enabled on the same six-hour schedule and supports manual dispatch. It checks for the GitHub Actions secret `NEXUS_CODEGEN_API_KEY` at run time and uses the OpenRouter free-model route only when the secret is present.
 
-The proposal agent is restricted to a small allow-list of audit, test and documentation files. It rejects unapproved paths, file creation/deletion/renames, mode changes, patches above 80 KB and changes above 450 lines. A separate validation job checks the patch in an isolated container without provider secrets or network access. Only after validation can the workflow create at most one open draft PR, subject to the repository Actions permission described below.
+The proposal agent is restricted to a small allow-list of audit, test, documentation files and `index.html`. It rejects unapproved paths, file creation/deletion/renames, mode changes, patches above 80 KB and changes above 450 lines. A separate validation job checks any proposed patch in an isolated container without provider secrets or network access. Only after validation can the workflow create at most one open draft PR. The agent may return a justified no-change result; this is preferred to inventing an unsupported change.
 
-The workflow cannot self-approve, merge, change secrets, alter production data, or deploy. A provider response of `NEXUS_NO_CHANGE` is a valid outcome; the model is not required to invent a change every run. The repository currently blocks `GITHUB_TOKEN` from creating pull requests, so the publishing job cannot finish until the owner explicitly authorizes a suitable least-privilege publishing configuration.
+The workflow cannot self-approve, merge, change secrets, alter production data, or deploy. A provider response of `NEXUS_NO_CHANGE` is a valid outcome; the model is not required to invent a change every run. The repository setting **Allow GitHub Actions to create and approve pull requests** was enabled by the owner on 2026-12-03. The publishing path has not yet been exercised after that change because the latest model run returned no proposal; therefore successful automated PR publication is not yet verified.
 
 **Latest evidence (2026-12-03):**
 
@@ -33,8 +33,10 @@ The workflow cannot self-approve, merge, change secrets, alter production data, 
 - Manual run [#21](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47031335893): generation succeeded, but independent validation rejected an inaccurate unified-diff hunk count before the isolated test job. The generator used `git apply --recount`, while independent validation and publishing did not. No candidate was accepted or published from that run.
 - PR #30 aligned the generator, independent validator and publisher on `git apply --recount`, added a regression test for inaccurate hunk counts, and added a protected workflow invariant test. It was merged as `4b6f3be28455e439ddfb3be9263d0aecc42917a9`. Self-Improvement CI, Research audit, Frontend validation and the Cloudflare Preview build all passed.
 - Manual run [#22](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47032263739) completed successfully and the model returned `No justified low-risk code proposal`. Validation and publishing were correctly skipped because no patch was proposed. This is a valid outcome; the agent must not invent changes.
+- PR #49 extends the allow-list to `index.html`, adds HTML validation to the isolated proposal validator, and makes the audit mark recovered-but-unattested migration history as `partial`/HIGH rather than complete.
+- Manual run [#39](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47054027682) on PR #49's exact head `8aea61d8aaf33d07635da0972004c5488223fb42` completed successfully. The model declined to propose a UI change because no safe, evidence-backed improvement was found; isolated validation and PR publishing were skipped. No files or branches were changed by that run.
 
-The PR-publishing permission remains blocked. Do not enable the repository-wide Actions permission automatically; the owner must review a least-privilege solution.
+The repository-wide Actions PR-creation permission is owner-enabled. Keep the workflow's job permissions scoped to `contents: write` and `pull-requests: write`, and verify the publisher only when a safe proposal reaches that stage.
 
 ### 3. Scheduled Supabase model discovery
 
@@ -49,7 +51,7 @@ The deployed Edge Function `nexus-model-discovery` is configured to be invoked b
 
 **Verification on 2026-12-03:** a test invocation returned HTTP 200 and persisted 50 records: 25 Hugging Face and 25 GitHub entries. All entries are labelled `discovered` and `security_status=pending`.
 
-This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review. The Cron job is confirmed active, but the first scheduled execution has not yet been observed; the 50-row dataset comes from the one-time HTTP 200 verification call.
+This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review. The Cron job is confirmed active. A read-only query of `cron.job_run_details` observed a successful scheduled execution at 2026-12-03 06:17 UTC (`status=succeeded`, `return_message=1 row`). The earlier 50-row dataset came from the separate one-time HTTP 200 verification call.
 
 The schedule's source SQL is tracked at `supabase/changes/schedule_nexus_model_discovery_every_six_hours.sql`. It references Vault secret names only; it contains no secret values.
 
@@ -75,10 +77,26 @@ A read-only smoke test confirmed the homepage rendered, core dashboard sections 
 - It has not yet demonstrated a consistent stream of useful, correctly validated proposals. No-change is a valid safe outcome.
 - The self-improvement research workflow is a repository audit, not a full live infrastructure/security audit.
 - Model discovery stores candidate metadata only; no candidate model is trusted or installed automatically.
-- The production database currently records two migrations, while the repository's SQL history is primarily under `supabase/changes` and does not yet provide a complete, reproducible `supabase/migrations` directory. Reconciliation is still needed before schema automation.
-- The server-side paper-trading runner is not active. No paper account, enabled bot or `nexus-paper-trading-every-minute` schedule is active. The separate activation SQL remains gated pending a safe cost/quota and operational review.
+- The repository contains two recovered, already-applied migration files, but the manifest explicitly records `history_complete: false`. The audit therefore reports migration history as `partial` and raises a HIGH-severity finding. Reconciliation with the current production schema is still needed before schema automation; do not infer or generate missing migrations from this recovered subset.
+- The `nexus-paper-trading-runner` Edge Function is deployed and marked ACTIVE (version 1), but no `nexus-paper-trading-every-minute` Cron job exists, and no bot schedule has been activated. No live trading is involved; the separate activation SQL remains gated pending a safe cost/quota and operational review.
 - Branch-protection and required-review settings have not been independently verified.
 - Email API acceptance is not proof of inbox delivery.
+
+## Latest implementation and live checks (2026-12-03)
+
+### Proposal-agent reliability
+- Manual proposal run [#40](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47054840427) returned a justified no-change result because the prompt's short HTML excerpt did not contain the complete overview table body and renderer.
+- The proposal context builder now supplies bounded, exact source windows around the overview table, market table, relevant renderers, refresh function and empty-state CSS instead of taking only the first 12 KB of `index.html`. A regression test verifies that these source fragments are included within the 36 KB context budget.
+- Manual proposal run [#41](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47055189956) reached OpenRouter but failed with HTTP 429 because the free-model daily quota was exhausted. The code now classifies that specific free-model rate-limit response as a safe no-change outcome; it does not switch to a paid model or purchase credits. The updated quota-handling branch is covered by tests. A manual end-to-end retry after this fix has not yet been verified.
+- Manual read-only Research run [#151](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47055143917) passed on the latest proposal-context commit.
+- On commit `0884899907d9092123825939d5a38cc55c9622f6`, Self-Improvement CI, Frontend Validation and Research all passed. The baseline CI includes the new source-context and provider-quota regression tests.
+
+### Live Supabase read-only reconciliation
+- The linked production migration ledger was queried read-only and returned exactly two custom migration versions: `20261202235757` (`nexus_server_paper_trading_foundation`) and `20261202235909` (`nexus_paper_rpc_invoker_security`). Both version/name pairs match the recovered SQL files and manifest.
+- A separate read-only catalog inventory returned 66 public base tables (all 66 have RLS enabled), 5 public views, 12 public functions and 81 public RLS policies. The two recovered migrations do not reconstruct this broader schema, so the full migration history remains **PARTIAL / HIGH**. No schema dump has been captured and no `migration repair`, reset, `db push`, DDL or SQL write was performed.
+- Supabase security advisors report two exposed `SECURITY DEFINER` functions callable by anon/authenticated (`public.handle_new_user()`, which is attached to a user trigger, and `public.rls_auto_enable()`, an event-trigger function), disabled leaked-password protection, and 36 RLS initialization-plan performance warnings.
+- These findings require a reviewed security change. No function grants, authentication settings, RLS policies or production database objects were changed. Do not blindly revoke privileges or alter policies without verifying trigger/event-trigger behavior and the intended access model.
+- The active `nexus-model-discovery-every-six-hours` Cron job (job ID 18) is scheduled for `17 0,6,12,18 * * *`; the latest observed scheduled run succeeded. The `nexus-paper-trading-every-minute` job is absent. The `nexus-paper-trading-runner` Edge Function is deployed ACTIVE (version 1), but is not scheduled.
 
 ## Required change lifecycle
 
@@ -93,7 +111,7 @@ A read-only smoke test confirmed the homepage rendered, core dashboard sections 
 
 ## Publishing permission blocker
 
-The repository-level GitHub Actions setting that permits workflows to create and approve pull requests is currently blocking the `GITHUB_TOKEN` publish step. This permission has **not** been enabled automatically because it changes repository-wide workflow capabilities. Until the owner explicitly reviews and authorizes a least-privilege solution, proposal generation and isolated validation can succeed while draft-PR publishing remains blocked. Do not treat a pushed candidate branch as an opened or reviewed PR.
+The repository-level GitHub Actions setting that permits workflows to create and approve pull requests was enabled by the owner on 2026-12-03. The publisher still needs an end-to-end verification with a safe proposal. The latest manual run #39 returned no proposal, so no publish attempt occurred. Do not treat a generated patch or branch as an opened or reviewed PR.
 
 ## Approval boundaries
 

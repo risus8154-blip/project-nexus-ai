@@ -186,4 +186,67 @@ $fn$;
 revoke all on function nexus_private.nexus_claim_due_game_agent_tasks(integer) from public, anon, authenticated;
 grant execute on function nexus_private.nexus_claim_due_game_agent_tasks(integer) to service_role;
 
+-- Finish a leased task only when the caller still owns its lease token.
+-- A successful monitor can be rescheduled; failures retry with bounded delay.
+create or replace function nexus_private.nexus_finish_game_agent_task(
+  p_task_id uuid,
+  p_lease_token uuid,
+  p_success boolean,
+  p_result jsonb default '{}'::jsonb,
+  p_error text default '',
+  p_next_run_at timestamptz default null,
+  p_retry_delay_seconds integer default 60
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  changed_rows integer;
+  safe_result jsonb := coalesce(p_result, '{}'::jsonb);
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  if p_task_id is null or p_lease_token is null or p_success is null then
+    return false;
+  end if;
+  if jsonb_typeof(safe_result) <> 'object' or octet_length(safe_result::text) > 8192 then
+    raise exception 'task result must be an object no larger than 8 KiB';
+  end if;
+
+  update public.nexus_game_agent_tasks as t
+     set status = case
+           when p_success and p_next_run_at is not null then 'queued'
+           when p_success then 'completed'
+           when t.attempts < t.max_attempts then 'queued'
+           else 'failed'
+         end,
+         enabled = case when p_success and p_next_run_at is null then false else t.enabled end,
+         next_run_at = case
+           when p_success and p_next_run_at is not null then p_next_run_at
+           when not p_success and t.attempts < t.max_attempts then
+             clock_timestamp() + make_interval(secs => least(greatest(coalesce(p_retry_delay_seconds, 60), 30), 3600))
+           else t.next_run_at
+         end,
+         lease_expires_at = null,
+         lease_token = null,
+         last_result = case when p_success then safe_result else t.last_result end,
+         last_error = case when p_success then '' else left(coalesce(nullif(p_error, ''), 'Worker task failed.'), 1000) end,
+         updated_at = clock_timestamp()
+   where t.id = p_task_id
+     and t.status = 'leased'
+     and t.lease_token = p_lease_token;
+
+  get diagnostics changed_rows = row_count;
+  return changed_rows = 1;
+end;
+$fn$;
+
+revoke all on function nexus_private.nexus_finish_game_agent_task(uuid, uuid, boolean, jsonb, text, timestamptz, integer)
+  from public, anon, authenticated;
+grant execute on function nexus_private.nexus_finish_game_agent_task(uuid, uuid, boolean, jsonb, text, timestamptz, integer)
+  to service_role;
+
 commit;

@@ -139,6 +139,27 @@ test("proposal patch validator applies a valid allow-listed patch", () => {
   }
 });
 
+
+test("proposal patch validator recalculates inaccurate hunk line counts", () => {
+  const root = makeRepo();
+  try {
+    const patch = [
+      "diff --git a/scripts/nexus-self-improvement-audit.test.mjs b/scripts/nexus-self-improvement-audit.test.mjs",
+      "index 4e2c9a1..c93f26f 100644",
+      "--- a/scripts/nexus-self-improvement-audit.test.mjs",
+      "+++ b/scripts/nexus-self-improvement-audit.test.mjs",
+      "@@ -1,8 +1,8 @@",
+      "-const value = 1;",
+      "+const value = 2;",
+      "",
+    ].join("\n");
+    const result = validateAndApplyProposal(patch, root);
+    assert.deepEqual(result.changed_files, ["scripts/nexus-self-improvement-audit.test.mjs"]);
+    assert.match(fs.readFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "utf8"), /value = 2/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 test("proposal patch validator rejects an excessive patch", () => {
   const manyLines = Array.from({ length: 451 }, (_, i) => `+${i}`).join("\n");
   const patch = `diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n--- a/docs/SELF_IMPROVEMENT_PIPELINE.md\n+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md\n@@ -1,1 +1,452 @@\n-${"old"}\n${manyLines}\n`;

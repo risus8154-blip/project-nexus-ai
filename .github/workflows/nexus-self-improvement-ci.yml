@@ -186,7 +186,7 @@ jobs:
             ? "MERGED — deployment not implied"
             : closedWithoutMerge
               ? "CLOSED WITHOUT MERGE"
-              : VALIDATION_RESULT === "success"
+              : VALIDATION_RESULT === "success" && GAME_AGENT_RESULT === "success"
                 ? "CI PASSED — awaiting merge/deployment"
                 : "CI FAILED — do not merge";
 

@@ -10,7 +10,7 @@ Deno.test("worker runner uses only OpenRouter free routes", () => {
   assert(!OPENROUTER_FREE_MODELS.some(model => model.startsWith("inclusionai/")), "Retired InclusionAI model must not be used.");
   for (const model of OPENROUTER_FREE_MODELS) {
     assert(
-      model === "openrouter/free" || model.endsWith(":free"),
+      model.endsWith(":free"),
       "Non-free model is not allowed: " + model,
     );
   }

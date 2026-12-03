@@ -80,3 +80,66 @@ export const APPROVED_SDK_SNAPSHOT = Object.freeze({
   license: APPROVED_LICENSE,
   files: Object.freeze([{ path: "src/classes/card_details.js", blobSha: "81b982b4ff4e5cc7f09174103ae28fc9f0dea48c" }]),
 });
+
+
+const APPROVED_BLOBS = Object.freeze({
+  license: "32ca5d31ccbd1fa9152bb26ed1962144a49697fd",
+  package: "b9a57ba66ee9b24fe5c1fe8526eead7dac1a16f5",
+  source: "81b982b4ff4e5cc7f09174103ae28fc9f0dea48c",
+});
+
+async function fetchPinnedBlob(blobSha: string): Promise<string> {
+  if (!/^[a-f0-9]{40}$/.test(blobSha) || !Object.values(APPROVED_BLOBS).includes(blobSha)) {
+    throw new Error("Git blob is not on the immutable NEXUS allowlist.");
+  }
+  const url = "https://api.github.com/repos/steem-monsters/splinterlands-js/git/blobs/" + blobSha;
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { "Accept": "application/vnd.github+json", "User-Agent": "NEXUS-Licensed-SDK-Static-Review/1.0" },
+    redirect: "error",
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error("Approved public SDK blob returned HTTP " + response.status);
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > 96_000) throw new Error("Approved SDK blob response exceeds the 96 KB limit.");
+  const raw = await response.text();
+  if (raw.length > 96_000) throw new Error("Approved SDK blob response exceeds the 96 KB limit.");
+  const payload = JSON.parse(raw);
+  if (payload.sha !== blobSha || payload.encoding !== "base64" || typeof payload.content !== "string") {
+    throw new Error("GitHub blob identity or encoding did not match the pinned snapshot.");
+  }
+  const decoded = Uint8Array.from(atob(payload.content.replace(/\\s/g, "")), char => char.charCodeAt(0));
+  if (decoded.byteLength > 64_000) throw new Error("Approved SDK source exceeds the 64 KB content limit.");
+  return new TextDecoder().decode(decoded);
+}
+
+export async function researchPinnedSplinterlandsSdk() {
+  const [licenseText, packageText, sourceText] = await Promise.all([
+    fetchPinnedBlob(APPROVED_BLOBS.license),
+    fetchPinnedBlob(APPROVED_BLOBS.package),
+    fetchPinnedBlob(APPROVED_BLOBS.source),
+  ]);
+  const packageInfo = JSON.parse(packageText);
+  if (packageInfo.name !== "splinterlands-js" || packageInfo.license !== "MIT" ||
+      !licenseText.startsWith("MIT License") || !licenseText.includes("Permission is hereby granted")) {
+    throw new Error("The pinned repository license metadata could not be verified as MIT.");
+  }
+  const result = analyzeLicensedSdkSnapshot({
+    repository: APPROVED_REPOSITORY,
+    license: "MIT",
+    files: [{
+      path: "src/classes/card_details.js",
+      blobSha: APPROVED_BLOBS.source,
+      content: sourceText,
+    }],
+  });
+  return {
+    ...result,
+    sourceReference: "https://github.com/steem-monsters/splinterlands-js/blob/master/src/classes/card_details.js",
+    licenseReference: "https://github.com/steem-monsters/splinterlands-js/blob/master/LICENSE",
+    licenseBlobSha: APPROVED_BLOBS.license,
+    packageBlobSha: APPROVED_BLOBS.package,
+    reviewedAt: new Date().toISOString(),
+    notice: "Static analysis of one pinned MIT-licensed third-party SDK file. This is not official game source, does not prove current live rules, and does not execute code.",
+  };
+}

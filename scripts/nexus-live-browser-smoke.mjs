@@ -42,6 +42,9 @@ try {
     await page.locator("#nxStrategyResearch").waitFor({ state: "attached", timeout: 15000 });
     assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research official sources/i, viewport.name + ": official source research control is rendered");
     checks.push(viewport.name + ": official source research control rendered");
+    await page.locator("#nxStrategyCodeReview").waitFor({ state: "attached", timeout: 15000 });
+    assert.match(await page.locator("#nxStrategyCodeReview").innerText(), /Review licensed SDK code/i, viewport.name + ": licensed SDK code review control is rendered");
+    checks.push(viewport.name + ": licensed SDK static review control rendered");
 
     await page.waitForTimeout(1500);
     const screenshotDir = resolve("artifacts");

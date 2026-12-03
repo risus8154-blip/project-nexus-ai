@@ -14,7 +14,7 @@ try {
     { name: "desktop", width: 1440, height: 1000 },
     { name: "mobile", width: 390, height: 844 }
   ]) {
-    const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+    const context = await browser.newContext({ locale: "en-US", timezoneId: "UTC", viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
     page.on("pageerror", error => failures.push(viewport.name + " uncaught page error: " + error.message));
 

@@ -42,6 +42,12 @@ jobs:
 
       - name: Run NEXUS baseline safety and syntax checks
         run: node scripts/nexus-ci-check.mjs
+      - name: Validate AI proposal workflow YAML syntax
+        run: ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0)); puts "AI proposal workflow YAML parsed."' .github/workflows/nexus-self-improvement-agent.yml
+      - name: Type-check self-improvement proposal agent
+        run: node --check scripts/nexus-self-improvement-proposal.mjs
+      - name: Test self-improvement proposal safety gates
+        run: node --test scripts/nexus-self-improvement-proposal.test.mjs
       - name: Require a complete PR change report
         if: github.event_name == 'pull_request'
         env:

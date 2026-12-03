@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { extractProposal, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+
+function makeRepo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
+  fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+  fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "const value = 1;\n");
+  fs.writeFileSync(path.join(root, "README.md"), "unchanged\n");
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  spawnSync("git", ["config", "user.email", "test@example.invalid"], { cwd: root });
+  spawnSync("git", ["config", "user.name", "NEXUS Tests"], { cwd: root });
+  spawnSync("git", ["add", "."], { cwd: root });
+  spawnSync("git", ["commit", "-qm", "fixture"], { cwd: root });
+  return root;
+}
+
+test("extractProposal accepts no-change and bounded structured proposals", () => {
+  assert.deepEqual(extractProposal('{"no_change":true}'), { no_change: true });
+  const proposal = extractProposal(JSON.stringify({
+    title: "Improve audit coverage",
+    summary: "Adds a regression test.",
+    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n",
+  }));
+  assert.equal(proposal.title, "Improve audit coverage");
+  assert.equal(proposal.summary, "Adds a regression test.");
+});
+
+test("proposal patch validator rejects paths outside the allow-list", () => {
+  const patch = [
+    "diff --git a/README.md b/README.md",
+    "index 1111111..2222222 100644",
+    "--- a/README.md",
+    "+++ b/README.md",
+    "@@ -1 +1 @@",
+    "-unchanged",
+    "+changed",
+    "",
+  ].join("\n");
+  assert.throws(() => validateAndApplyProposal(patch, process.cwd()), /Disallowed proposal file path/);
+});
+
+test("proposal patch validator applies a valid allow-listed patch", () => {
+  const root = makeRepo();
+  try {
+    const patch = [
+      "diff --git a/scripts/nexus-self-improvement-audit.test.mjs b/scripts/nexus-self-improvement-audit.test.mjs",
+      "index 4e2c9a1..c93f26f 100644",
+      "--- a/scripts/nexus-self-improvement-audit.test.mjs",
+      "+++ b/scripts/nexus-self-improvement-audit.test.mjs",
+      "@@ -1 +1 @@",
+      "-const value = 1;",
+      "+const value = 2;",
+      "",
+    ].join("\n");
+    const result = validateAndApplyProposal(patch, root);
+    assert.deepEqual(result.changed_files, ["scripts/nexus-self-improvement-audit.test.mjs"]);
+    assert.match(fs.readFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "utf8"), /value = 2/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("proposal patch validator rejects an excessive patch", () => {
+  const manyLines = Array.from({ length: 451 }, (_, i) => `+${i}`).join("\n");
+  const patch = `diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n--- a/docs/SELF_IMPROVEMENT_PIPELINE.md\n+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md\n@@ -1,1 +1,452 @@\n-${"old"}\n${manyLines}\n`;
+  assert.throws(() => validateAndApplyProposal(patch, process.cwd()), /450-line change limit/);
+});

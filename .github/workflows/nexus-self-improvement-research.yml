@@ -1,0 +1,83 @@
+name: NEXUS Self-Improvement Research
+
+on:
+  schedule:
+    # Every 6 hours, offset from the hour to reduce scheduling contention.
+    - cron: "47 23,5,11,17 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/nexus-self-improvement-audit.mjs"
+      - "scripts/nexus-self-improvement-audit.test.mjs"
+      - "scripts/nexus-self-improvement-proposal.mjs"
+      - "scripts/nexus-self-improvement-proposal.test.mjs"
+      - "scripts/nexus-source-upstream-audit.mjs"
+      - "config/ai-source-catalog.json"
+      - ".github/workflows/nexus-self-improvement-research.yml"
+  push:
+    branches:
+      - "nexus/*"
+    paths:
+      - "scripts/nexus-self-improvement-audit.mjs"
+      - "scripts/nexus-self-improvement-audit.test.mjs"
+      - "scripts/nexus-self-improvement-proposal.mjs"
+      - "scripts/nexus-self-improvement-proposal.test.mjs"
+      - "scripts/nexus-source-upstream-audit.mjs"
+      - "config/ai-source-catalog.json"
+      - ".github/workflows/nexus-self-improvement-research.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-self-improvement-research
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: read-only-readiness-and-source-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout repository without a persisted token
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run repository safety and syntax checks
+        run: node scripts/nexus-ci-check.mjs
+
+      - name: Validate AI source catalogue
+        run: node scripts/nexus-ai-source-catalog-check.mjs
+
+      - name: Test self-improvement audit logic
+        run: node --test scripts/nexus-self-improvement-audit.test.mjs
+      - name: Test proposal generator safety gates
+        run: node --test scripts/nexus-self-improvement-proposal.test.mjs
+
+      - name: Generate read-only self-improvement readiness report
+        env:
+          NEXUS_AUDIT_OUTPUT: nexus-self-improvement-audit.md
+        run: node scripts/nexus-self-improvement-audit.mjs
+
+      - name: Audit public upstream source metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/nexus-source-upstream-audit.mjs
+
+      - name: Upload research reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-self-improvement-audit-${{ github.run_number }}
+          path: |
+            nexus-self-improvement-audit.md
+          if-no-files-found: error
+          retention-days: 30

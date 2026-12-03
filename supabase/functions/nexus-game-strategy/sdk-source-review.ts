@@ -25,10 +25,11 @@ export function analyzeLicensedSdkSnapshot(input: { repository?: string; license
   if (!expectedBlob || file.blobSha !== expectedBlob) {
     throw new Error("Source path or immutable Git blob snapshot is not approved.");
   }
-  if (typeof file.content !== "string" || !file.content.trim() || file.content.length > 64_000) {
+  const sourceText = sourceText;
+  if (typeof sourceText !== "string" || !sourceText.trim() || sourceText.length > 64_000) {
     throw new Error("Source content is missing or exceeds the 64 KB review limit.");
   }
-  const blocked = BLOCKED_PATTERNS.find(pattern => pattern.test(file.content));
+  const blocked = BLOCKED_PATTERNS.find(pattern => pattern.test(sourceText));
   if (blocked) throw new Error("Source snapshot contains a disallowed runtime, credential, wallet, transaction, or gameplay-action surface.");
 
   const symbols = [...file.content.matchAll(/(?:get\s+([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*\()/g)]
@@ -90,7 +91,7 @@ const APPROVED_BLOBS = Object.freeze({
 });
 
 async function fetchPinnedBlob(blobSha: string): Promise<string> {
-  if (!/^[a-f0-9]{40}$/.test(blobSha) || !Object.values(APPROVED_BLOBS).includes(blobSha)) {
+  if (!/^[a-f0-9]{40}$/.test(blobSha) || !Object.values(APPROVED_BLOBS).some(approvedSha => approvedSha === blobSha)) {
     throw new Error("Git blob is not on the immutable NEXUS allowlist.");
   }
   const url = "https://api.github.com/repos/steem-monsters/splinterlands-js/git/blobs/" + blobSha;

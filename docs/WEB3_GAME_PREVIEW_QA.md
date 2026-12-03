@@ -17,9 +17,19 @@ The Cloudflare PR preview for commit `ddeb8c164fd25e81f6a4a58106e68e497bc07b66` 
 
 The production URL https://project-nexus-ai.risus8154.workers.dev was fetched in the same verification request. Its rendered content did not include the Web3 Game Operations Center section. Therefore the feature is preview-deployed, not production-live.
 
+## Game-specific cover artwork update — 2026-12-03
+
+- Added a cover image slot to every tracked game card.
+- On game creation, NEXUS attempts to fetch the official site's normalized Open Graph image using Microlink's free metadata endpoint (no API key is embedded in the site).
+- Users can paste a direct HTTPS image URL, save/replace it per game, or retry automatic discovery for an existing tracker.
+- Images use lazy loading, no-referrer requests, and an in-card fallback when the image is absent or fails to load.
+- Automatic lookup is limited to eight attempts per browser per UTC day; if the free endpoint is unavailable or its quota is exhausted, the game tracker remains usable and a manual URL can be supplied.
+- Cover image URLs are included in the draft cloud-watchlist schema and account-sync payload; they will sync across devices only after the draft schema is separately reviewed and deployed.
+- The disposable PostgreSQL test now checks that cover URLs persist and that non-HTTPS cover URLs are rejected. Source-level UI checks were expanded to cover automatic lookup, manual override, lazy image loading, failure fallback and cloud payload mapping.
+
 ## What this check does not prove
 
-- Interactive browser actions (add/edit/delete game, filters, scan button, strategy-prompt handoff, cloud-sync button) have not been exercised end-to-end.
+- Interactive browser actions (add/edit/delete game, filters, scan button, strategy-prompt handoff, cover-image lookup and cloud-sync button) have not been exercised end-to-end.
 - Authenticated discovery calls against the hosted Supabase function have not been proven.
 - Supabase cloud sync is unavailable until the proposed schema is reviewed and deployed.
 - The PR preview is a Cloudflare preview deployment, not the production deployment.

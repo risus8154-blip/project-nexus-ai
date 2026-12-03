@@ -66,6 +66,10 @@ export function validateAndApplyProposal(patch, repoRoot = process.cwd()) {
     throw new Error("Proposal must be a git unified diff.");
   }
 
+  if (/^(?:new file mode|deleted file mode|old mode|new mode|rename from|copy from|GIT binary patch)/m.test(patch)) {
+    throw new Error("Proposal may not add, delete, rename or change file modes.");
+  }
+
   const entries = [...patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)];
   if (!entries.length) throw new Error("No file entries found in proposal patch.");
 

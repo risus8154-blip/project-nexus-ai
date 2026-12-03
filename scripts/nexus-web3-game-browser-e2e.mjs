@@ -92,16 +92,18 @@ try {
     return route.abort("blockedbyclient");
   });
 
-  async function prepareUnauthenticatedLocalTestState() {
+  async function prepareUnauthenticatedLocalTestState({ clearStorage = true } = {}) {
     await page.waitForFunction(() =>
       document.getElementById("accountSession")?.textContent === "Signed out"
     );
-    await page.evaluate(() => {
-      localStorage.clear();
-      sessionStorage.clear();
+    await page.evaluate(shouldClear => {
+      if (shouldClear) {
+        localStorage.clear();
+        sessionStorage.clear();
+      }
       // Game-tracker interactions are local-only; do not sign in or use credentials.
       document.getElementById("nexus-login").style.display = "none";
-    });
+    }, clearStorage);
   }
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
@@ -230,7 +232,7 @@ try {
 
   // A page refresh must preserve local game metadata and its cover URLs.
   await page.reload({ waitUntil: "domcontentloaded" });
-  await prepareUnauthenticatedLocalTestState();
+  await prepareUnauthenticatedLocalTestState({ clearStorage: false });
   await page.locator('#nav button[data-page="games"]').click();
   await page.locator("#page-games.active").waitFor();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("nexus_web3_game_tracker_v1") || "[]"));

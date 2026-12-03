@@ -149,13 +149,34 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
       <div class="cardhead"><span class="ctitle">Automation readiness</span><span class="game-tag warn">PARTIAL · DISCOVERY ACTIVE</span></div>
       <div class="game-automation-list">
         <div class="game-automation-row"><span>Public game-news discovery</span><b class="up">3 sources · every 6 hours</b></div>
-        <div class="game-automation-row"><span>Official game APIs / SDK adapters</span><b class="gold">0 connected</b></div>
+        <div class="game-automation-row"><span>Official game API adapters</span><b class="up">1 read-only · Sunflower Land</b></div>
         <div class="game-automation-row"><span>Account creation / login automation</span><b class="gold">Disabled</b></div>
         <div class="game-automation-row"><span>Autonomous gameplay / reward claims</span><b class="gold">Disabled</b></div>
         <div class="game-automation-row"><span>Wallet signing / token transfers</span><b class="gold">Approval required</b></div>
       </div>
       <div class="game-status-line">NEXUS can later monitor approved public APIs and prepare user-reviewed plans. It will not evade anti-bot controls or operate accounts contrary to a game's rules.</div>
     </div>
+  </div>
+  <div class="card" id="nxSflConnectorCard" style="margin:13px 0">
+    <div class="cardhead"><span class="ctitle">Sunflower Land · Official farm data</span><span class="tag">PHASE 2 · READ ONLY</span></div>
+    <div class="notice blue" style="margin:12px 13px">
+      <span>ⓘ</span><div><b>Read-only connection:</b> Uses Sunflower Land's official Community API. It cannot farm, harvest, battle, claim rewards or sign transactions. The API key is held only in this page's memory and sent directly to api.sunflower-land.com — never to NEXUS servers, cloud sync, local storage or AI chat.</div>
+    </div>
+    <div class="game-form" style="padding-top:0">
+      <div class="game-field"><label for="nxSflFarmId">FARM ID / NFT ID / LINKED WALLET</label><input class="input" id="nxSflFarmId" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Enter your farm ID or linked wallet"></div>
+      <div class="game-field"><label for="nxSflApiKey">OFFICIAL COMMUNITY API KEY</label><input class="input" id="nxSflApiKey" type="password" maxlength="512" autocomplete="off" spellcheck="false" placeholder="Paste your sfl. key once"></div>
+      <div class="game-field full"><span class="tiny">Official key access currently requires VIP and a Bumpkin level of 50 or higher. Create/check the key while logged in at <a href="https://sunflower-land.com/community-docs/" target="_blank" rel="noopener noreferrer">Sunflower Land Community API docs ↗</a>. Never paste your key into ChatGPT.</span></div>
+      <div class="game-field full" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="nxSflFetchFarm" type="button">Fetch farm data</button>
+        <button class="btn" id="nxSflClear" type="button">Disconnect &amp; clear</button>
+      </div>
+    </div>
+    <div class="game-status-line" id="nxSflStatus" aria-live="polite">Not connected. Add your Farm ID and official API key, then fetch data manually.</div>
+    <div class="game-status-line" id="nxSflSummary" aria-live="polite"></div>
+    <details style="margin:0 13px 14px">
+      <summary class="tiny" style="cursor:pointer">Show read-only farm response (this browser only)</summary>
+      <pre id="nxSflResponse" style="max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:10px"></pre>
+    </details>
   </div>
   <div class="card" style="margin:13px 0">
     <div class="cardhead"><span class="ctitle">Automatic public game discovery</span><button class="btn primary" id="nxGameDiscoverNow" type="button">↻ Discover latest leads</button></div>
@@ -885,5 +906,150 @@ try{
 })();
 </script>
 
+<script id="nexusSunflowerReadOnlyAdapter">
+(function () {
+  'use strict';
+  const BASE_URL = 'https://api.sunflower-land.com';
+  const MIN_INTERVAL_MS = 5500;
+  const THROTTLE_BACKOFF_MS = 10000;
+  const MAX_RESPONSE_CHARS = 1000000;
+  let memoryApiKey = '';
+  let requestBusy = false;
+  let nextAllowedAt = 0;
+
+  const farmInput = document.getElementById('nxSflFarmId');
+  const keyInput = document.getElementById('nxSflApiKey');
+  const fetchButton = document.getElementById('nxSflFetchFarm');
+  const clearButton = document.getElementById('nxSflClear');
+  const status = document.getElementById('nxSflStatus');
+  const summary = document.getElementById('nxSflSummary');
+  const responseOutput = document.getElementById('nxSflResponse');
+  if (!farmInput || !keyInput || !fetchButton || !clearButton || !status || !summary || !responseOutput) return;
+
+  function setStatus(message) {
+    status.textContent = String(message || '');
+  }
+
+  function clearConnection() {
+    memoryApiKey = '';
+    keyInput.value = '';
+    summary.textContent = '';
+    responseOutput.textContent = '';
+    setStatus('Disconnected. The in-memory API key and displayed farm data have been cleared.');
+  }
+
+  async function fetchFarm() {
+    if (requestBusy) return;
+    const farmId = farmInput.value.trim();
+    if (!/^[A-Za-z0-9:_-]{1,128}$/.test(farmId)) {
+      setStatus('Enter a valid Farm ID, NFT ID or linked wallet address. Do not include a URL.');
+      return;
+    }
+
+    if (!memoryApiKey) {
+      const candidate = keyInput.value.trim();
+      keyInput.value = '';
+      if (!candidate || !candidate.startsWith('sfl.') || candidate.length > 512) {
+        setStatus('Enter a valid-looking official sfl. Community API key. The key field is cleared after capture.');
+        return;
+      }
+      memoryApiKey = candidate;
+    } else {
+      // Do not leave a duplicate copy in the password input.
+      keyInput.value = '';
+    }
+
+    const remaining = nextAllowedAt - Date.now();
+    if (remaining > 0) {
+      setStatus('Rate-limit safety: wait about ' + Math.ceil(remaining / 1000) + ' seconds before the next manual request.');
+      return;
+    }
+
+    const url = new URL('/community/farms/' + encodeURIComponent(farmId), BASE_URL);
+    if (url.origin !== BASE_URL || url.protocol !== 'https:') {
+      setStatus('Blocked: request destination failed the official-host allowlist.');
+      return;
+    }
+
+    requestBusy = true;
+    fetchButton.disabled = true;
+    nextAllowedAt = Date.now() + MIN_INTERVAL_MS;
+    setStatus('Requesting farm data directly from the official read-only API…');
+    summary.textContent = '';
+    responseOutput.textContent = '';
+
+    try {
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'x-api-key': memoryApiKey
+        },
+        credentials: 'omit',
+        redirect: 'error',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer'
+      });
+
+      const raw = await response.text();
+      if (raw.length > MAX_RESPONSE_CHARS) {
+        throw new Error('The farm response is larger than the safe display limit. No data was saved.');
+      }
+
+      if (response.status === 429) {
+        nextAllowedAt = Date.now() + THROTTLE_BACKOFF_MS;
+        setStatus('Official API rate limit reached. Wait at least 10 seconds, then retry manually. No automatic retry was made.');
+        return;
+      }
+      if (response.status === 401 || response.status === 403) {
+        memoryApiKey = '';
+        setStatus('The official API rejected this key (401/403). The in-memory key was cleared. Check VIP eligibility and create/check a fresh key in the official docs.');
+        return;
+      }
+      if (response.status === 404) {
+        setStatus('Farm not found (404). Check the Farm ID, NFT ID or linked wallet address.');
+        return;
+      }
+      if (!response.ok) {
+        setStatus('Official API request failed with HTTP ' + response.status + '. No automatic retry was made.');
+        return;
+      }
+
+      let data;
+      try {
+        data = raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        throw new Error('The official API returned invalid JSON.');
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('The official API response was not a farm object.');
+      }
+
+      const updatedAt = data.updatedAt || (data.farm && data.farm.updatedAt) || 'Not supplied by this response';
+      summary.textContent =
+        'Farm ID: ' + (data.id === undefined ? 'Not supplied' : String(data.id)) +
+        ' · NFT ID: ' + (data.nft_id === undefined ? 'Not linked / not supplied' : String(data.nft_id)) +
+        ' · Last changed: ' + String(updatedAt);
+      const formatted = JSON.stringify(data, null, 2);
+      responseOutput.textContent = formatted.length > 80000
+        ? formatted.slice(0, 80000) + '\n… display truncated in this browser; nothing was uploaded.'
+        : formatted;
+      setStatus('Read-only farm data loaded successfully. Nothing was changed in the game or uploaded to NEXUS.');
+    } catch (error) {
+      const message = String(error && error.message || error).slice(0, 240);
+      setStatus('Could not read farm data: ' + message + ' Check the official API page and try again manually.');
+    } finally {
+      requestBusy = false;
+      fetchButton.disabled = false;
+    }
+  }
+
+  fetchButton.addEventListener('click', fetchFarm);
+  clearButton.addEventListener('click', clearConnection);
+  window.addEventListener('pagehide', function () {
+    memoryApiKey = '';
+  });
+})();
+</script>
 </body>
 </html>

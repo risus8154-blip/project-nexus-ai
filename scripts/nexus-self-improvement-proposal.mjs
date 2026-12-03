@@ -43,7 +43,9 @@ export function extractProposal(rawContent) {
   if (titleMatch && summaryMatch && patchMatch) {
     const title = titleMatch[1].trim().replace(/[\r\n]+/g, " ").slice(0, 90);
     const summary = summaryMatch[1].trim().slice(0, 1800);
-    const patch = patchMatch[1].trim() + "\n";
+    let patch = patchMatch[1].trim();
+    patch = patch.replace(/^\`\`\`(?:diff)?\\s*\\n/i, "").replace(/\\n\`\`\`$/i, "");
+    patch += "\\n";
     if (!title || !summary || !patch.trim()) {
       throw new Error("Proposal must include title, summary and a unified diff.");
     }
@@ -103,14 +105,22 @@ export function validateAndApplyProposal(patch, repoRoot = process.cwd()) {
     throw new Error("Proposal exceeds the 450-line change limit.");
   }
 
-  const check = runGit(["apply", "--check", "--whitespace=error", "-"], patch, repoRoot);
+  const check = runGit(["apply", "--recount", "--check", "--whitespace=error", "-"], patch, repoRoot);
   if (check.status !== 0) {
-    throw new Error("Git rejected the proposal patch. No changes were applied.");
+    const detail = String(check.stderr || "no git diagnostic")
+      .replace(/[\\r\\n\\t]+/g, " ")
+      .replace(/[^\\x20-\\x7E]/g, "")
+      .slice(0, 220);
+    throw new Error(`Git rejected the proposal patch safely: ${detail}`);
   }
 
-  const apply = runGit(["apply", "--whitespace=error", "-"], patch, repoRoot);
+  const apply = runGit(["apply", "--recount", "--whitespace=error", "-"], patch, repoRoot);
   if (apply.status !== 0) {
-    throw new Error("Could not apply proposal patch.");
+    const detail = String(apply.stderr || "no git diagnostic")
+      .replace(/[\\r\\n\\t]+/g, " ")
+      .replace(/[^\\x20-\\x7E]/g, "")
+      .slice(0, 220);
+    throw new Error(`Could not apply proposal patch: ${detail}`);
   }
 
   const changed = runGit(["diff", "--name-only"], undefined, repoRoot);

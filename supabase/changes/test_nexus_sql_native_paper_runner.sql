@@ -6,7 +6,9 @@ do $tests$
 declare
   v_result numeric;
   v_signal jsonb;
-  v_values numeric[];
+  v_closes numeric[];
+  v_highs numeric[];
+  v_lows numeric[];
 begin
   -- EMA implementation matches the Edge Function's SMA seed + recurrence.
   v_result := nexus_paper_internal.ema_sma_seed(
@@ -40,12 +42,15 @@ begin
     raise exception 'ATR regression failed: expected 2, got %', v_result;
   end if;
 
-  v_values := array(
-    select generate_series::numeric
-    from generate_series(1, 34)
-  );
+  select
+    array_agg(n::numeric order by n),
+    array_agg((n + 1)::numeric order by n),
+    array_agg((n - 1)::numeric order by n)
+  into v_closes, v_highs, v_lows
+  from generate_series(1, 34) as valueset(n);
+
   v_signal := nexus_paper_internal.build_paper_signal(
-    v_values, v_values + 1, v_values - 1, now()
+    v_closes, v_highs, v_lows, now()
   );
   if v_signal ->> 'signal' <> 'HOLD'
      or v_signal #>> '{snapshot,reason}'
@@ -53,12 +58,15 @@ begin
     raise exception 'Signal warm-up regression failed: %', v_signal;
   end if;
 
-  v_values := array(
-    select generate_series::numeric
-    from generate_series(1, 35)
-  );
+  select
+    array_agg(n::numeric order by n),
+    array_agg((n + 1)::numeric order by n),
+    array_agg((n - 1)::numeric order by n)
+  into v_closes, v_highs, v_lows
+  from generate_series(1, 35) as valueset(n);
+
   v_signal := nexus_paper_internal.build_paper_signal(
-    v_values, v_values + 1, v_values - 1, now()
+    v_closes, v_highs, v_lows, now()
   );
   if v_signal ->> 'signal' <> 'HOLD'
      or (v_signal #>> '{snapshot,rsi_14}')::numeric <> 100 then

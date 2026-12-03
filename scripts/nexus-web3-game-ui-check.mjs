@@ -57,7 +57,7 @@ const checks = [
   ["unknown, invalid and future publication dates fail to a warning label", /Publication date unknown/.test(source) && /Publication date invalid/.test(source) && /Publication date is in the future/.test(source)],
   ["cached discovery responses are not misreported as zero healthy sources", source.includes('data.cached===true') && /Cached results · /.test(source)],
   ["discovery status reports newly stored leads", /new leads stored/.test(source) && source.includes('data.items_upserted')],
-  ["automatic monitor creation uses a stable per-user and per-username idempotency key", /const idempotencyKey='spl-monitor-'\\+userId\\+'-'\\+username/.test(source)],
+  ["automatic monitor creation uses a stable per-user and per-username idempotency key", source.includes("const idempotencyKey='spl-monitor-'+userId+'-'+username")],
   ["parallel monitor setup retries ignore duplicate task inserts", /resolution=ignore-duplicates,return=representation/.test(source)],
   ["completed, failed and cancelled monitors can be safely re-queued on future sign-in", /\\['completed','failed','cancelled'\\]\\.includes\\(t\\.status\\)/.test(source) && /attempts:0,next_run_at:new Date\\(\\)\\.toISOString\\(\\),last_error:''/.test(source)],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],

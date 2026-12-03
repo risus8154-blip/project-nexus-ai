@@ -171,14 +171,14 @@ test("proposal patch validator permits a bounded website-only HTML improvement",
       "--- a/index.html",
       "+++ b/index.html",
       "@@ -1,2 +1,2 @@",
-      "<!doctype html>",
+      " <!doctype html>",
       "-<html><body>safe</body></html>",
       "+<html><body><main><h1>NEXUS</h1></main></body></html>",
       "",
     ].join("\n");
     const result = validateAndApplyProposal(patch, root);
     assert.deepEqual(result.changed_files, ["index.html"]);
-    assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /<h1>NEXUS<\\/h1>/);
+    assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /<h1>NEXUS<\/h1>/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

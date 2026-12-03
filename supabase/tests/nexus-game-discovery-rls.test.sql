@@ -4,12 +4,30 @@ insert into auth.users(id) values
   ('22222222-2222-4222-8222-222222222222');
 
 insert into public.nexus_user_game_watchlist
-  (user_id,game_name,official_url,stage,tracking_status)
+  (user_id,game_name,official_url,stage,cover_image_url,tracking_status)
 values
-  ('11111111-1111-4111-8111-111111111111','User A Game','https://game-a.example','research','watching'),
-  ('22222222-2222-4222-8222-222222222222','User B Game','https://game-b.example','live','playing');
+  ('11111111-1111-4111-8111-111111111111','User A Game','https://game-a.example','research','https://cdn.example/game-a-cover.webp','watching'),
+  ('22222222-2222-4222-8222-222222222222','User B Game','https://game-b.example','live',null,'playing');
 
-do $$
+do $
+declare saved_cover text;
+begin
+  select cover_image_url into saved_cover
+    from public.nexus_user_game_watchlist
+    where official_url='https://game-a.example';
+  if saved_cover <> 'https://cdn.example/game-a-cover.webp' then
+    raise exception 'game cover image URL was not persisted';
+  end if;
+  begin
+    insert into public.nexus_user_game_watchlist(user_id,game_name,official_url,cover_image_url)
+    values ('11111111-1111-4111-8111-111111111111','Invalid image URL','https://invalid-cover.example','http://not-https.example/cover.png');
+    raise exception 'watchlist accepted a non-HTTPS cover image URL';
+  exception when check_violation then null;
+  end;
+end
+$;
+
+do $
 begin
   if has_table_privilege('anon','public.nexus_user_game_watchlist','select') then
     raise exception 'anon unexpectedly has access to user game watchlist';

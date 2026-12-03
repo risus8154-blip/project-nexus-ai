@@ -12,7 +12,7 @@ Provide a dedicated workspace for Web3 / GameFi discovery, pre-registration and 
 - Explicit automation-readiness panel that reports zero active game automation connectors.
 
 ## Current limitations
-- The game tracker is local to the current browser and is not yet synced to Supabase.
+- The game tracker stores data locally by default. A cloud-sync button is present in the feature branch and becomes usable only after the proposed user-owned database table and RLS policies are deployed.
 - Discovery directories are links only. No complete global game feed, launch-date API, pre-registration feed, or source freshness monitor is wired in this release.
 - There is no game-specific gameplay agent, 24×7 session runner, automatic sign-up/login, autonomous reward claim, or earnings optimizer connected.
 - Manually marking a title as “Playing” is a user-maintained label, not proof that NEXUS is controlling the game.

@@ -69,3 +69,34 @@ test("does not trust stale, future-dated, or unrecognized evidence", () => {
   assert.equal(result.evidenceCount, 0);
   assert.equal(result.mechanics.length, 0);
 });
+
+test("public source code and datasets require explicit license evidence", () => {
+  const now = new Date().toISOString();
+  const knowledge = normalizeGameKnowledge({
+    evidence: [
+      { id: "source-no-license", source: "public_source_code", reference: "https://example.com/source", observedAt: now },
+      { id: "source-open", source: "public_source_code", reference: "https://example.com/open", observedAt: now, licenseStatus: "open" },
+      { id: "dataset-no-license", source: "licensed_dataset", reference: "https://example.com/data", observedAt: now }
+    ],
+    mechanics: []
+  });
+  assert.equal(knowledge.evidenceCount, 1);
+  assert.equal(knowledge.rejectedEvidenceCount, 2);
+});
+
+test("only official documentation or API evidence can mark a strategy permitted", () => {
+  const now = new Date().toISOString();
+  const knowledge = normalizeGameKnowledge({
+    evidence: [
+      { id: "community", source: "community_research", reference: "https://example.com/community", observedAt: now },
+      { id: "official", source: "official_api", reference: "https://example.com/api", observedAt: now }
+    ],
+    mechanics: [
+      { id: "community-claim", name: "Community claim", minutes: 10, xp: 100, permitted: true, evidenceId: "community" },
+      { id: "official-action", name: "Documented action", minutes: 10, xp: 90, permitted: true, evidenceId: "official" }
+    ]
+  });
+  const result = rankGameStrategies(knowledge);
+  assert.equal(result.plans.find(item => item.id === "community-claim").permitted, false);
+  assert.equal(result.plans.find(item => item.id === "official-action").permitted, true);
+});

@@ -27,7 +27,7 @@ The current PR branch contains a proposed version 2 of the discovery function:
 3. `nexus_user_game_watchlist`: user-owned game trackers and progression notes with owner-based RLS.
 4. A six-hour Cron invocation using the existing Vault entries `nexus_project_url` and `nexus_ingest_secret`.
 
-The schema SQL has not been applied. It is not part of the recovered migration ledger and has not been tested against an isolated database. The repository's broader historical migration ledger remains partial. Do not apply it to production until the complete schema history is reconciled and the SQL is tested on an isolated branch or equivalent database.
+The schema SQL has not been applied. It is not part of the recovered migration ledger and has not been tested against an isolated Supabase branch. A disposable PostgreSQL 17 CI harness now applies the draft SQL and tests RLS ownership, anonymous/authenticated/service-role grants, discovery de-duplication and Cron registration. This checks PostgreSQL DDL/RLS behavior, but does not test live Supabase Auth, Data API settings or platform Cron; it does not replace isolated Supabase branch validation. The repository's broader historical migration ledger remains partial. Do not apply it to production until the complete schema history is reconciled and the SQL is tested on an isolated branch or equivalent database.
 
 ## Frontend cloud sync
 The feature branch adds a **Sync to account** button. It pushes the signed-in user's game tracker rows to `nexus_user_game_watchlist` and reloads the account's RLS-scoped rows. If the draft tables do not exist, it reports that cloud sync is not deployed and keeps the local browser list intact. Cloud sync is not operational until the SQL schema is reviewed and deployed.

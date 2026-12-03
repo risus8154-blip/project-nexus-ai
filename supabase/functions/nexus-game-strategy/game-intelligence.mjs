@@ -34,6 +34,8 @@ function validateEvidence(item) {
   const observed = Date.parse(item.observedAt || "");
   if (!Number.isFinite(observed) || observed > Date.now() || Date.now() - observed > 30 * 86400000) return false;
   if (item.licenseStatus && !["open", "licensed", "public", "user_owned", "official"].includes(item.licenseStatus)) return false;
+  if (item.source === "public_source_code" && !["open", "licensed"].includes(item.licenseStatus)) return false;
+  if (item.source === "licensed_dataset" && item.licenseStatus !== "licensed") return false;
   return true;
 }
 

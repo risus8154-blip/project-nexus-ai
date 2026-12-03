@@ -19,6 +19,7 @@ const checks = [
   ["strategy prompt is prepared for user review", /Prepare AI strategy prompt/.test(source) && /Review it and press Send/.test(source)],
   ["strategy prompt does not auto-submit chat", !/chatForm\.requestSubmit\(|chatForm\.submit\(/.test(source)],
   ["cloud sync requires an authenticated user session", /NEXUS_AUTH\.getValidSession\(\)/.test(source) && /session\?\.user\?\.id/.test(source)],
+  ["cloud deletion is explicitly scoped to the authenticated user", /new URLSearchParams\(\{user_id:\x27eq\.\x27\+session\.user\.id,official_url:\x27eq\.\x27\+url\}\)/.test(source)],
   ["discovery uses authenticated NEXUS fetch", /NEXUS_AUTH\.fetch\(DISCOVERY_ENDPOINT/.test(source)],
   ["game automation counter remains explicitly zero", /nxGameAgentCount'\)\.textContent='0'/.test(source)],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],

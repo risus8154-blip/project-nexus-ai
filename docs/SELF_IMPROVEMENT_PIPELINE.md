@@ -27,11 +27,18 @@ The proposal agent is restricted to a small allow-list of audit, test and docume
 
 The workflow cannot self-approve, merge, change secrets, alter production data, or deploy. A provider response of `NEXUS_NO_CHANGE` is a valid outcome; the model is not required to invent a change every run. The repository currently blocks `GITHUB_TOKEN` from creating pull requests, so the publishing job cannot finish until the owner explicitly authorizes a suitable least-privilege publishing configuration.
 
-**Latest evidence (2026-12-03):** the parser/preamble fix is merged in commit `4f943b66`. In manual workflow run [#20](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47029930572), model generation succeeded and the independent network-isolated validation job passed. The publishing job then failed because GitHub rejected `createPullRequest` with `GitHub Actions is not permitted to create or approve pull requests`. The generated candidate branch `nexus/ai-proposal-47029930572-1` proposed changing the missing migration-history finding from HIGH to MEDIUM. That semantic downgrade was rejected during review; no draft PR was created, merged or deployed. The branch remains unmerged and is not an accepted change.
+**Latest evidence (2026-12-03):**
+
+- Manual run [#20](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47029930572): model generation and independent network-isolated validation passed. The publisher was blocked by GitHub's repository setting that prevents `GITHUB_TOKEN` from creating pull requests. The candidate proposed an unjustified HIGH-to-MEDIUM risk downgrade, so it was not accepted.
+- Manual run [#21](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47031335893): generation succeeded, but independent validation rejected an inaccurate unified-diff hunk count before the isolated test job. The generator used `git apply --recount`, while independent validation and publishing did not. No candidate was accepted or published from that run.
+- PR #30 aligned the generator, independent validator and publisher on `git apply --recount`, added a regression test for inaccurate hunk counts, and added a protected workflow invariant test. It was merged as `4b6f3be28455e439ddfb3be9263d0aecc42917a9`. Self-Improvement CI, Research audit, Frontend validation and the Cloudflare Preview build all passed.
+- Manual run [#22](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47032263739) completed successfully and the model returned `No justified low-risk code proposal`. Validation and publishing were correctly skipped because no patch was proposed. This is a valid outcome; the agent must not invent changes.
+
+The PR-publishing permission remains blocked. Do not enable the repository-wide Actions permission automatically; the owner must review a least-privilege solution.
 
 ### 3. Scheduled Supabase model discovery
 
-The deployed Edge Function `nexus-model-discovery` is now invoked by the active Supabase Cron job:
+The deployed Edge Function `nexus-model-discovery` is configured to be invoked by the active Supabase Cron job:
 
 - Job name: `nexus-model-discovery-every-six-hours`
 - Job ID: `18`
@@ -42,7 +49,7 @@ The deployed Edge Function `nexus-model-discovery` is now invoked by the active 
 
 **Verification on 2026-12-03:** a test invocation returned HTTP 200 and persisted 50 records: 25 Hugging Face and 25 GitHub entries. All entries are labelled `discovered` and `security_status=pending`.
 
-This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review.
+This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review. The Cron job is confirmed active, but the first scheduled execution has not yet been observed; the 50-row dataset comes from the one-time HTTP 200 verification call.
 
 The schedule's source SQL is tracked at `supabase/changes/schedule_nexus_model_discovery_every_six_hours.sql`. It references Vault secret names only; it contains no secret values.
 
@@ -50,14 +57,15 @@ The schedule's source SQL is tracked at `supabase/changes/schedule_nexus_model_d
 
 The repository now tracks `wrangler.jsonc` and `.assetsignore`. The Preview configuration includes the required `previews` block and exposes only the application entry page as a static asset.
 
-Production was deployed and verified for merge commit `7a62b2c1d537a5fbde09c28942dc45f7d20b7efc`:
+Production was most recently deployed and verified for merge commit `abe02d37b85f01d5a127bdcd351e0e2a587f9df9`:
 
-- Cloudflare build: `44182be3-9322-4917-9cd2-6b572fceca91`
-- Status: Ready / successful
-- Version hash shown by Cloudflare: `44182be3`
+- Cloudflare build: `42b7b8a4-5139-4040-bd5a-f99cdb7f04dc`
+- Status: Ready / successful; active production Worker
+- Version/build identifier: `42b7b8a4`
+- Build timestamp: 2026-12-03 03:53:34 UTC
 - Production URL: https://project-nexus-ai.risus8154.workers.dev/
 
-The subsequent parser-fix merge commit `4f943b66e935e5e3e37b34cbc2f40a4c06cfa0a1` also passed the Cloudflare Workers Build check. Build `c2d906e0-3f12-4966-9d94-19c339c89050` completed successfully after `npx wrangler deploy` with no errors; the build details page did not separately expose a Worker version hash, so no new hash is claimed.
+PR #30 changes only CI/workflow handling and tests, not the application runtime or static assets, so its successful Cloudflare Preview check did not require a new production Worker deployment. The production Worker remains on the verified `abe02d37` build.
 
 A read-only smoke test confirmed the homepage rendered, core dashboard sections were visible, and `/supabase-client.js`, `/supabase/`, `.github/` and `/wrangler.jsonc` were not publicly accessible.
 

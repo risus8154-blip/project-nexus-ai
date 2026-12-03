@@ -53,8 +53,8 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
     },
     {
       id: "controlled_code_proposal_agent",
-      status: workflowFiles.some(file => /nexus-self-improvement-agent|nexus-code-proposal/.test(file)) ? "present" : "missing",
-      detail: "An isolated AI-assisted code proposal workflow that opens review-only PRs",
+      status: workflowFiles.some(file => /nexus-self-improvement-agent|nexus-code-proposal/.test(file)) ? "gated" : "missing",
+      detail: "Isolated AI draft-proposal workflow exists but requires a separate NEXUS_CODEGEN_API_KEY secret before model use",
     },
     {
       id: "versioned_database_migrations",
@@ -75,10 +75,12 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
 
   const findings = [];
   for (const check of checks) {
-    if (check.status === "missing") {
-      const severity = ["controlled_code_proposal_agent", "versioned_database_migrations", "tracked_cloudflare_deployment_config"].includes(check.id)
-        ? "high"
-        : "medium";
+    if (check.status !== "present") {
+      const severity = check.status === "gated"
+        ? "medium"
+        : ["versioned_database_migrations", "tracked_cloudflare_deployment_config"].includes(check.id)
+          ? "high"
+          : "medium";
       findings.push({ id: check.id, severity, detail: check.detail });
     }
   }
@@ -113,7 +115,7 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
     },
     next_steps: [
       "Bring the current production database schema into a reviewed, versioned migration history before automating schema changes.",
-      "Add an isolated code-proposal agent with narrowly scoped GitHub permissions; keep generated changes in draft pull requests.",
+      "Configure and verify the dedicated free-model credential for the gated draft-proposal workflow; keep generated changes in draft pull requests.",
       "Verify Cloudflare deployment configuration and commit-to-production provenance before automating releases.",
       "Schedule model discovery only after its authentication method, database write scope, cadence and Free-tier usage are reviewed.",
       "Keep merge and production deployment behind explicit owner approval.",

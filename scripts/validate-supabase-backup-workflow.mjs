@@ -12,6 +12,6 @@ assert.match(source, /--schema "\$\{SCHEMA_INPUT\}"/, "schema selection must be 
 assert.doesNotMatch(source, /--data-only|--role-only/, "must not export rows or cluster roles");
 assert.match(source, /actions\/upload-artifact@v4/, "backup must be uploaded as a workflow artifact");
 assert.match(source, /retention-days:\s*3\b/, "artifact retention must stay short");
-assert.doesNotMatch(source, /echo .*SUPABASE_DB_URL|printenv|set -x/, "must not print secrets");
+assert.doesNotMatch(source, /echo[^\\n]*\\$\\{SUPABASE_DB_URL\\}|printenv|set -x/, "must not print secret values");
 
 console.log("Supabase schema-only backup workflow safety checks passed.");

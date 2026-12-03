@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, normalizeUnifiedDiff, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+import { extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -164,4 +164,33 @@ test("proposal patch validator rejects an excessive patch", () => {
   const manyLines = Array.from({ length: 451 }, (_, i) => `+${i}`).join("\n");
   const patch = `diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n--- a/docs/SELF_IMPROVEMENT_PIPELINE.md\n+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md\n@@ -1,1 +1,452 @@\n-${"old"}\n${manyLines}\n`;
   assert.throws(() => validateAndApplyProposal(patch, process.cwd()), /450-line change limit/);
+});
+
+
+test("normalizeUnifiedDiff accepts a standard a/b unified diff from a free model", () => {
+  const normalized = normalizeUnifiedDiff([
+    "Model patch:",
+    "Here is the change:",
+    "--- a/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+  ].join("\n"));
+  assert.match(normalized, /^diff --git a\/docs\/SELF_IMPROVEMENT_PIPELINE\.md b\/docs\/SELF_IMPROVEMENT_PIPELINE\.md/);
+  assert.match(normalized, /\+new/);
+});
+
+test("extractProposal treats invalid model patch formatting as a non-deployable format error", () => {
+  assert.throws(
+    () => extractProposal([
+      "NEXUS_TITLE: Unsafe output",
+      "NEXUS_SUMMARY:",
+      "A summary without a patch header.",
+      "NEXUS_PATCH:",
+      "Here is some code, but it is not a unified diff.",
+      "END_NEXUS_PATCH",
+    ].join("\n")),
+    error => error instanceof ProposalFormatError,
+  );
 });

@@ -1,6 +1,6 @@
 # NEXUS Research Automation — Live Operations
 
-Last verified: 2026-12-03 05:14 UTC  
+Last verified: 2026-12-03 05:23 UTC  
 Project: `wqhtyceefghgubfagcym`
 
 ## Scheduled jobs
@@ -77,6 +77,16 @@ The read-only Supabase linter snapshot at 2026-12-03 05:14 UTC reported:
 - 36 RLS policies have an `auth_rls_initplan` performance warning because auth/current-setting calls may be evaluated per row. The general optimization pattern is `(select auth.uid())` or `(select current_setting(...))`, but each policy must be reviewed for behavior before editing.
 
 No function grants, Auth settings or RLS policies were changed during this work. Permission revocation, leaked-password protection and RLS rewrites require a separate security review, staging validation and explicit approval before production changes.
+
+
+## Supabase migration-history recovery
+
+The two applied rows in `supabase_migrations.schema_migrations` have now been recovered to `supabase/migrations/` using the exact recorded SQL statement strings:
+
+- `20261202235757_nexus_server_paper_trading_foundation.sql`
+- `20261202235909_nexus_paper_rpc_invoker_security.sql`
+
+Their SHA-256 values are pinned in `supabase/migrations/manifest.json` and verified by `node scripts/verify-supabase-migration-snapshot.mjs` in CI. The recovery is source-only; no SQL was run against the live database. The two remote records contain no rollback statements. This is the exact two-row remote migration ledger, not a full schema dump or proof that every historical DDL change is represented.
 
 ## What this does not activate
 

@@ -118,3 +118,16 @@ The earlier preview verification above refers to older commits and must not be t
 - Current PR head at this update: `8eba5345a3a4969285c695a4699511e053ec0a94`; its three CI workflows (Frontend Validation, Backend Source Validation and Self-Improvement CI) all completed successfully.
 - The current preview URL reported for commit `cec4ddc` remains deployed, but the current PR head has no independently verified rendered-page result in this environment. Do not treat deployment status as browser QA.
 - Therefore the old blocker wording “reconcile the incomplete historical migration ledger” is superseded: the two-row ledger is now recovered and checksum-verified. The remaining database prerequisite is a **complete schema-only baseline/reconciliation** for objects not represented by the ledger, followed by isolated hosted Auth/PostgREST tests. No production DDL, Edge Function replacement, Cron activation or PR merge was performed.
+
+
+## Catalog-baseline progress — 2026-12-03 (UTC)
+
+- Captured a fresh read-only production catalog inventory on PostgreSQL 17.12 at 2026-12-03 11:12:06 UTC.
+- Inventory confirms 66 public base tables, 5 public views, 12 public ordinary functions, 81 public RLS policies and 328 public constraints. All 66 public base tables reported RLS enabled; no public table with RLS disabled was returned.
+- The recorded migration ledger still contains exactly the two recovered entries documented above.
+- Added `docs/SUPABASE_PRODUCTION_CATALOG_BASELINE_2026-12-03.md` to this PR. It records public table/view names, function security metadata, advisor findings and the remaining schema-export/reconciliation steps.
+- **Important limitation:** this is a catalog inventory checkpoint, not a complete restorable schema-only dump. It does not yet include every CREATE statement, index, trigger, type, grant, extension or platform-managed object, and it does not prove full schema provenance. Production DDL remains blocked.
+- Supabase security advisor still reports two public SECURITY DEFINER functions callable by anon/authenticated (`handle_new_user()` and `rls_auto_enable()`) and leaked-password protection disabled. These are recorded for a separate dependency-aware remediation review; no settings or grants were changed.
+- Cloudflare reports the previous PR head `857d617` as deployed at https://ae402c35-project-nexus-ai.risus8154.workers.dev, but the preview is not independently fetchable from this verification environment (DNS resolution failure). This is deployment status only, not rendered-page/browser verification.
+- The catalog-baseline documentation commit is `7ac2a967399f99eadb94df320e0f8c3d51037f15`. CI and Cloudflare preview status for this new head must be checked separately.
+- No production schema, Edge Function, Cron schedule, Auth configuration, or PR merge was changed.

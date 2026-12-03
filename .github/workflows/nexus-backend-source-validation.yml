@@ -101,6 +101,8 @@ jobs:
         run: deno test supabase/functions/nexus-game-discovery/discovery_test.ts
       - name: Test cloud game strategy analysis endpoint logic
         run: deno test supabase/functions/nexus-game-strategy/index_test.ts
+      - name: Test official game source research URL and text safeguards
+        run: deno test supabase/functions/nexus-game-strategy/source-research_test.ts
       - name: Test Splinterlands public read-only game adapter
         run: deno test supabase/functions/nexus-game-agent-runner/splinterlands-readonly_test.ts
 

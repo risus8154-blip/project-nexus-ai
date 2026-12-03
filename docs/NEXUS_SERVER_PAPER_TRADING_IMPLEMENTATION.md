@@ -2,6 +2,7 @@
 
 **Current state:** production schema and security hardening are applied; the new Edge Function is deployed; website UI is still on the PR branch; no paper account or scheduler is active.  
 **Mode:** paper-only. No exchange private keys, live orders, withdrawals or wallet signing.
+**Risk tier:** Moderate — additive virtual ledger and server-side execution; no real funds or exchange order placement.
 
 ## What is implemented
 

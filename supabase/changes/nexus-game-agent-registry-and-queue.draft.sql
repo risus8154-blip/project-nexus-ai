@@ -132,7 +132,7 @@ returns setof public.nexus_game_agent_tasks
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $fn$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'service role required' using errcode = '42501';

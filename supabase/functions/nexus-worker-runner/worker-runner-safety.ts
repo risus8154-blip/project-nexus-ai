@@ -21,6 +21,53 @@ export function extractOpenRouterText(content: unknown): string {
     .trim();
 }
 
+
+export async function parseOpenRouterResponse(
+  response: Response,
+  fallbackModel: string,
+  apiKey = "",
+): Promise<{ model: string; answer: string }> {
+  let body: string;
+
+  try {
+    body = await response.text();
+  } catch (error) {
+    throw new Error(
+      "OpenRouter response body could not be read: " +
+        sanitizeProviderDiagnostic(error, apiKey),
+    );
+  }
+
+  if (!response.ok) {
+    let detail = body;
+    try {
+      const parsed = JSON.parse(body);
+      detail = parsed?.error?.message || parsed?.message || body;
+    } catch {
+      // Preserve only a short sanitized provider diagnostic below.
+    }
+    throw new Error(
+      "OpenRouter HTTP " + response.status + ": " + sanitizeProviderDiagnostic(detail, apiKey),
+    );
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(body);
+  } catch (error) {
+    throw new Error(
+      "OpenRouter returned invalid JSON: " +
+        sanitizeProviderDiagnostic(error, apiKey),
+    );
+  }
+
+  const answer = extractOpenRouterText(payload?.choices?.[0]?.message?.content);
+  if (!answer) throw new Error("OpenRouter returned an empty text response.");
+
+  const model = sanitizeProviderDiagnostic(payload?.model || fallbackModel, apiKey);
+  return { model: model.slice(0, 160), answer };
+}
+
 const MAX_PROVIDER_DIAGNOSTIC_LENGTH = 240;
 
 /**

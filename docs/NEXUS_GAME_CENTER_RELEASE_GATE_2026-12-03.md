@@ -21,9 +21,9 @@ Supabase project ref: `wqhtyceefghgubfagcym`
 2. No game-discovery Cron schedule is installed.
 3. The current Edge Function is v1. The proposed v2 changes the auth boundary and must pass hosted signed-in Auth/PostgREST tests before replacing v1.
 4. Signed-in cloud-sync and cross-user isolation have not been verified against hosted Auth/PostgREST.
-5. Latest PR head does not have a recorded CI run in the workflow-run lookup at capture time.
-6. Live browser preview for the latest commit has not been verified.
-7. The schema-only backup workflow requires repository Actions secret `SUPABASE_DB_URL`; secret presence cannot be inspected through the available GitHub integration. No backup workflow run has been dispatched.
+5. The latest code-test revision `4fdd5bc17b95ad04e1d2c2d7a0d813ae424bc24d` passed Frontend Validation, Backend Source Validation, and NEXUS Self-Improvement CI. The subsequent documentation-only head `98b1d3b19806516bcc219c73b3b6c33cd7800de6` has no new code test result recorded.
+6. The latest preview for the current branch head has not been independently verified in a real browser. The previously recorded Cloudflare preview belongs to an older code revision.
+7. The schema-only backup workflow requires repository Actions secret `SUPABASE_DB_URL`; secret presence cannot be inspected through the available GitHub integration. No backup workflow run has been dispatched. The workflow is currently only on the draft feature branch; GitHub manual dispatch requires the workflow file to exist on the default branch.
 
 ## Safe next steps
 
@@ -37,3 +37,14 @@ Supabase project ref: `wqhtyceefghgubfagcym`
 ## Explicit non-actions
 
 This snapshot was captured with read-only production queries. No production DDL, migration-history writes, Edge Function deployment, Cron changes, real-money operations, or wallet actions were performed.
+
+
+## Latest code validation update — 2026-12-03
+
+- Code-test commit: `4fdd5bc17b95ad04e1d2c2d7a0d813ae424bc24d`.
+- Frontend Validation: **success** — https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47095724482
+- Backend Source Validation: **success** — https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47095724499. Includes 19 Chromium browser E2E assertions, UI/source safety checks, Deno feed tests, disposable PostgreSQL 17 draft-schema apply, RLS/grant/idempotency/Cron checks, and Edge Function type-checks.
+- NEXUS Self-Improvement CI: **success** — https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47095724509. Includes the new manual backup workflow safety assertions.
+- The first backup-safety assertion was too broad and failed because it treated a harmless error message containing the secret's variable name as secret output. The assertion was narrowed to detect actual secret-value expansion; the next run passed.
+- Documentation-only follow-up commit: `98b1d3b19806516bcc219c73b3b6c33cd7800de6`; it clarifies that manual dispatch cannot run until the workflow exists on the default branch.
+- No hosted Supabase schema, Auth/PostgREST, Edge Function v2, Cron, or production deployment was changed or tested by these CI runs.

@@ -51,3 +51,8 @@ The user must sign in to NEXUS, explicitly consent to the read-only game monitor
 
 ## Refresh and audit
 Before refreshing any evidence, re-check its publication date, terms, license, and game-mode scope. Preserve prior evidence snapshots so strategy changes remain auditable.
+
+## Pinned third-party SDK static review
+A narrow `code_review` action is being added for the public MIT-licensed `steem-monsters/splinterlands-js` SDK. It fetches only pinned Git blob IDs for the LICENSE, package metadata, and one card metadata file (`src/classes/card_details.js`). It verifies the Git blob IDs and MIT metadata before static analysis. The review rejects network, credential, wallet/signing, transaction, battle, and gameplay-action surfaces; source is never executed or stored.
+
+The SDK is third-party client code, not the complete game client/server source and not an official publisher endorsement. Its current initial findings are limited to card rarity-level ceilings and ability-by-level metadata. These findings must be rechecked against current official documentation and must not be treated as live XP/reward or competitive battle advice.

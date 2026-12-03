@@ -48,8 +48,8 @@ jobs:
         shell: bash
         run: |
           mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          if [ "${#files[@]}" -ne 20 ]; then
-            echo "Expected 20 Edge Function entrypoints; found ${#files[@]}."
+          if [ "${#files[@]}" -ne 21 ]; then
+            echo "Expected 21 Edge Function entrypoints; found ${#files[@]}."
             exit 1
           fi
           deno check --no-lock "${files[@]}" supabase/database.types.ts

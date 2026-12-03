@@ -4,6 +4,7 @@ import {
   parseGameNewsFeed,
   readBoundedFeed,
   safeNewsLink,
+  withGameDiscoveryCors,
 } from "./discovery.ts";
 
 Deno.test("game discovery uses fixed public Google News RSS queries", () => {

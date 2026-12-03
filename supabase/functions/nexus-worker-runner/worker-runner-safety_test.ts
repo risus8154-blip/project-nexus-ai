@@ -1,4 +1,4 @@
-import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "./nexus-worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);

@@ -90,3 +90,21 @@ test("proposal publisher reports the repository PR-creation setting without merg
   assert.match(workflow, /compare_url=/);
   assert.match(workflow, /cannot approve, merge or deploy the proposal/);
 });
+
+
+test("partial recovered migration history remains a HIGH-severity finding", () => {
+  const root = fixture({
+    "supabase/migrations/202612030001_recovered.sql": "select 1;",
+    "supabase/migrations/manifest.json": JSON.stringify({ history_complete: false, history_scope: "recovered-applied-migrations-only" }),
+  });
+  try {
+    const report = buildSelfImprovementAudit(root);
+    const migrationCheck = report.checks.find(item => item.id === "versioned_database_migrations");
+    const migrationFinding = report.findings.find(item => item.id === "versioned_database_migrations");
+    assert.equal(migrationCheck.status, "partial");
+    assert.ok(migrationFinding, "partial migration history must remain visible");
+    assert.equal(migrationFinding.severity, "high");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -143,12 +143,12 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
         <div class="game-field full"><label for="nxGameCoverUrl">GAME COVER / THEME IMAGE URL (OPTIONAL)</label><input class="input" id="nxGameCoverUrl" type="url" placeholder="Paste this game's official cover image URL; otherwise NEXUS will try its official page"></div>
         <div class="game-field full"><button class="btn primary" type="submit">+ Add to my game tracker</button></div>
       </form>
-      <div class="game-status-line" id="nxGameSaveStatus">Entries are stored in this browser only until cloud sync is implemented.</div>
+      <div class="game-status-line" id="nxGameSaveStatus">Entries are saved in this browser first. Use “Sync to account” to save them to your signed-in NEXUS account.</div>
     </div>
     <div class="card">
-      <div class="cardhead"><span class="ctitle">24×7 automation readiness</span><span class="game-tag warn">NOT ACTIVE</span></div>
+      <div class="cardhead"><span class="ctitle">24×7 automation readiness</span><span class="game-tag warn">PARTIAL · DISCOVERY ACTIVE</span></div>
       <div class="game-automation-list">
-        <div class="game-automation-row"><span>Game discovery feed connectors</span><b class="gold">Not configured</b></div>
+        <div class="game-automation-row"><span>Public game-news discovery</span><b class="up">3 sources · every 6 hours</b></div>
         <div class="game-automation-row"><span>Official game APIs / SDK adapters</span><b class="gold">0 connected</b></div>
         <div class="game-automation-row"><span>Account creation / login automation</span><b class="gold">Disabled</b></div>
         <div class="game-automation-row"><span>Autonomous gameplay / reward claims</span><b class="gold">Disabled</b></div>
@@ -176,7 +176,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
       <button class="btn" id="nxGameCloudSync" type="button">Sync to account</button>
       <span class="tiny" id="nxGameListStatus">No games added yet</span>
     </div>
-    <div class="game-status-line" id="nxGameCloudStatus">Watchlist is stored in this browser. Account sync activates after the reviewed database tables are deployed.</div>
+    <div class="game-status-line" id="nxGameCloudStatus">Watchlist is stored in this browser until you choose “Sync to account”. Sign in to sync it with your NEXUS account.</div>
     <div class="game-list" id="nxGameList"><div class="game-empty">Your game tracker is empty. Add an official game URL above, or explore the discovery sources below. NEXUS will not invent launch dates or reward values.</div></div>
   </div>
   <div class="game-center-grid">

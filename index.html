@@ -202,14 +202,15 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
   </div>
   <div class="card" id="nxGameStrategyCard" style="margin:13px 0">
     <div class="cardhead"><span class="ctitle">AI Game Strategy Intelligence</span><span class="tiny">EVIDENCE-BASED · PRE-PLAY</span></div>
-    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>Game mechanics aur public player statistics ke traceable evidence se XP/reward efficiency compare karega. Abhi is first cloud version mein tumhe verified evidence aur mechanics dene honge; automatic public-source research crawler abhi enabled nahi hai. Private game code, private player records aur hidden endpoints access nahi honge.</div></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>Official terms aur API docs ko approved domain se read-only scan karke evidence JSON mein add karega. Abhi registered games ke sources hi scan honge; mechanics aur player statistics ko strategy mein use karne se pehle verify karna hoga. Private code, private player records aur hidden endpoints access nahi honge.</div></div>
     <div class="game-form">
       <div class="game-field"><label for="nxStrategyGameName">GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" placeholder="e.g. Splinterlands" required></div>
-      <div class="game-field"><label for="nxStrategyGameSlug">GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" placeholder="e.g. splinterlands" required></div>
+      <div class="game-field"><label for="nxStrategyGameSlug">GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" placeholder="e.g. splinterlands-readonly" required></div>
       <div class="game-field full"><label for="nxStrategyKnowledge">EVIDENCE + GAME MECHANICS JSON</label><textarea class="input" id="nxStrategyKnowledge" rows="8" spellcheck="false" style="min-height:150px;font-family:ui-monospace,monospace" placeholder='{"evidence":[{"id":"official-1","source":"official_docs","reference":"https://official-game.example/rules","observedAt":"2026-12-03T00:00:00Z","licenseStatus":"official"}],"mechanics":[{"id":"daily-quest","name":"Daily quest","minutes":15,"xp":100,"rewardValue":10,"costValue":0,"risk":0.05,"permitted":true,"evidenceId":"official-1"}],"observations":[]}'></textarea></div>
-      <div class="game-field full"><button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load saved reports</button></div>
+      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research official sources</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load saved reports</button></div>
     </div>
-    <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to save private strategy reports to your NEXUS account.</div>
+    <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to research official sources and save private strategy reports to your NEXUS account.</div>
+    <div class="game-list" id="nxStrategySources" aria-live="polite"></div>
     <div class="game-list" id="nxStrategyResults"><div class="game-empty">No strategy report loaded yet. Use traceable public/official evidence only.</div></div>
   </div>
   <div class="card">
@@ -1255,6 +1256,31 @@ try{
     if(!response.ok||data.ok!==true)throw new Error(data.error||'Strategy request failed.');
     return data;
   }
+  async function research(){
+    const button=$('nxStrategyResearch');button.disabled=true;
+    try{
+      const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
+      if(!gameSlug)throw new Error('Pehle registered game ka lowercase ID dalo. Splinterlands ke liye splinterlands-readonly use karo.');
+      status.textContent='Approved official terms aur API documentation ko read-only scan kar rahe hain…';
+      const data=await request({action:'research',game_slug:gameSlug});
+      let knowledge={};try{knowledge=JSON.parse($('nxStrategyKnowledge').value)}catch(_){}
+      knowledge.evidence=data.evidence||[];
+      if(!Array.isArray(knowledge.mechanics))knowledge.mechanics=[];
+      if(!Array.isArray(knowledge.observations))knowledge.observations=[];
+      $('nxStrategyKnowledge').value=JSON.stringify(knowledge,null,2);
+      const sourceBox=$('nxStrategySources');sourceBox.replaceChildren();
+      (data.sources||[]).forEach(source=>{
+        const card=node('article',undefined,'game-card');
+        card.append(node('strong',source.kind==='official_api'?'Official API documentation':'Official game terms / docs'));
+        card.append(node('p',source.reference,'tiny'));
+        const excerpt=node('pre',source.excerpt||'No readable excerpt','game-source-excerpt');
+        excerpt.style.whiteSpace='pre-wrap';excerpt.style.overflowWrap='anywhere';excerpt.style.maxHeight='220px';excerpt.style.overflow='auto';
+        card.append(excerpt);sourceBox.append(card);
+      });
+      status.textContent='Official source scan complete: '+(data.sources||[]).length+' source(s). Evidence JSON update ho gaya. Mechanics abhi manually verify karke add karo.'+(data.failures?.length?' Some sources failed: '+data.failures.join('; '):'');
+    }catch(error){status.textContent=String(error.message||error).slice(0,300);}
+    finally{button.disabled=false;}
+  }
   async function load(){
     status.textContent='Loading your private saved strategy reports…';
     try{const data=await request({action:'list'});showReports(data.reports||[]);status.textContent='Loaded '+(data.reports||[]).length+' saved report(s) from your NEXUS account.';}
@@ -1273,7 +1299,7 @@ try{
     }catch(error){status.textContent=String(error.message||error).slice(0,260);}
     finally{button.disabled=false;}
   });
-  $('nxStrategyRefresh').addEventListener('click',load);
+  $('nxStrategyResearch').addEventListener('click',research);\n  $('nxStrategyRefresh').addEventListener('click',load);
   window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)load();});
 })();
 </script>

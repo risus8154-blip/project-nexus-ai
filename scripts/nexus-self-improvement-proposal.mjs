@@ -257,9 +257,9 @@ async function requestModelProposal({ apiKey, root }) {
 
   // Supply the complete HTML file: the old 12 KB excerpt ended in the stylesheet and hid most UI markup and behavior.
   const source = evidenceFiles
-    .map(file => `\n===== ${file} =====\n${readIfPresent(root, file, file === "index.html" ? 125_000 : 18_000)}`)
+    .map(file => `\n===== ${file} =====\n${readIfPresent(root, file, file === "index.html" ? 12_000 : 18_000)}`)
     .join("\n")
-    .slice(0, 155_000);
+    .slice(0, 36_000);
 
   const prompt = [
     "You are a cautious code-proposal assistant for the NEXUS repository.",

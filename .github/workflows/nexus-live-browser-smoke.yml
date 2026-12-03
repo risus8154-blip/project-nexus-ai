@@ -1,6 +1,8 @@
 name: NEXUS Free Live Browser Smoke Test
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"

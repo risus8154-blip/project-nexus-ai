@@ -127,6 +127,7 @@ jobs:
               node --check scripts/nexus-self-improvement-audit.test.mjs &&
               node --check scripts/nexus-self-improvement-proposal.mjs &&
               node --test scripts/nexus-self-improvement-audit.test.mjs &&
+              node --test scripts/nexus-self-improvement-audit-invariants.test.mjs &&
               node --test scripts/nexus-self-improvement-proposal.test.mjs &&
               node scripts/nexus-ai-source-catalog-check.mjs &&
               node scripts/nexus-ci-check.mjs

@@ -82,6 +82,21 @@ A read-only smoke test confirmed the homepage rendered, core dashboard sections 
 - Branch-protection and required-review settings have not been independently verified.
 - Email API acceptance is not proof of inbox delivery.
 
+## Latest implementation and live checks (2026-12-03)
+
+### Proposal-agent reliability
+- Manual proposal run [#40](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47054840427) returned a justified no-change result because the prompt's short HTML excerpt did not contain the complete overview table body and renderer.
+- The proposal context builder now supplies bounded, exact source windows around the overview table, market table, relevant renderers, refresh function and empty-state CSS instead of taking only the first 12 KB of `index.html`. A regression test verifies that these source fragments are included within the 36 KB context budget.
+- Manual proposal run [#41](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47055189956) reached OpenRouter but failed with HTTP 429 because the free-model daily quota was exhausted. The code now classifies that specific free-model rate-limit response as a safe no-change outcome; it does not switch to a paid model or purchase credits. The updated quota-handling branch is covered by tests. A manual end-to-end retry after this fix has not yet been verified.
+- Manual read-only Research run [#151](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47055143917) passed on the latest proposal-context commit.
+- On commit `0884899907d9092123825939d5a38cc55c9622f6`, Self-Improvement CI, Frontend Validation and Research all passed. The baseline CI includes the new source-context and provider-quota regression tests.
+
+### Live Supabase read-only reconciliation
+- The linked production migration ledger was queried read-only and returned exactly two custom migration versions: `20261202235757` (`nexus_server_paper_trading_foundation`) and `20261202235909` (`nexus_paper_rpc_invoker_security`). Both version/name pairs match the recovered SQL files and manifest.
+- A separate read-only catalog inventory returned 66 public base tables (all 66 have RLS enabled), 5 public views, 12 public functions and 81 public RLS policies. The two recovered migrations do not reconstruct this broader schema, so the full migration history remains **PARTIAL / HIGH**. No schema dump has been captured and no `migration repair`, reset, `db push`, DDL or SQL write was performed.
+- Supabase security advisors report two exposed `SECURITY DEFINER` functions callable by anon/authenticated (`public.handle_new_user()`, which is attached to a user trigger, and `public.rls_auto_enable()`, an event-trigger function), disabled leaked-password protection, and 36 RLS initialization-plan performance warnings.
+- These findings require a reviewed security change. No function grants, authentication settings, RLS policies or production database objects were changed. Do not blindly revoke privileges or alter policies without verifying trigger/event-trigger behavior and the intended access model.
+
 ## Required change lifecycle
 
 1. Inspect the exact source, deployed version and current checks.

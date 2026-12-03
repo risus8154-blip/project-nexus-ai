@@ -11,6 +11,8 @@ on:
     paths:
       - "scripts/nexus-self-improvement-audit.mjs"
       - "scripts/nexus-self-improvement-audit.test.mjs"
+      - "scripts/nexus-self-improvement-proposal.mjs"
+      - "scripts/nexus-self-improvement-proposal.test.mjs"
       - "scripts/nexus-source-upstream-audit.mjs"
       - "config/ai-source-catalog.json"
       - ".github/workflows/nexus-self-improvement-research.yml"
@@ -56,6 +58,8 @@ jobs:
 
       - name: Test self-improvement audit logic
         run: node --test scripts/nexus-self-improvement-audit.test.mjs
+      - name: Test proposal generator safety gates
+        run: node --test scripts/nexus-self-improvement-proposal.test.mjs
 
       - name: Generate read-only self-improvement readiness report
         env:

@@ -1,7 +1,7 @@
 # Supabase Edge Function Source and Operations Snapshot
 
 Initial source-recovery snapshot: 2026-12-02  
-Live inventory refreshed: 2026-12-03 05:06 UTC  
+Live inventory refreshed: 2026-12-03 05:23 UTC  
 Supabase project ref: `wqhtyceefghgubfagcym`
 
 This repository contains 21 Supabase Edge Function entrypoints under:
@@ -15,7 +15,8 @@ The versions, active state, JWT verification settings and Supabase-reported bund
 - This is a source and operational snapshot, not an instruction to deploy every function.
 - Function secrets are not included. Keep API keys, service-role keys, JWTs and provider credentials in Supabase secrets/Vault only.
 - The generated TypeScript definitions describe the public schema at retrieval time; they are not a SQL schema dump and do not replace migrations.
-- The snapshot does not include database schema migrations, Vault secret values, project Auth settings or Cloudflare deployment configuration.
+- The two rows currently recorded in the remote `supabase_migrations.schema_migrations` ledger have been recovered byte-for-byte into `supabase/migrations/`; SHA-256 checksums are pinned in `supabase/migrations/manifest.json` and verified by CI. This is not a full database schema dump.
+- The snapshot does not include a complete database schema dump, Vault secret values, project Auth settings or Cloudflare deployment configuration. The two migrations currently recorded in the remote Supabase history are separately recovered under `supabase/migrations/`.
 - Compare each source snapshot with the live deployed version before making changes.
 - Imported dependencies are referenced by URL/package specifiers in the source. A pinned Wrangler development dependency is present in `package.json`; a complete dependency lockfile and broader reproducible-build review remain follow-up work.
 
@@ -28,12 +29,12 @@ The versions, active state, JWT verification settings and Supabase-reported bund
 - Three fixed official RSS/Atom feeds are used as a public-source fallback: Ethereum Foundation, U.S. SEC and Federal Reserve Board. Feed/item URLs are restricted to exact allowlisted HTTPS hosts; no CAPTCHA or anti-bot challenge is bypassed.
 - Research automation schedules are documented in `docs/NEXUS_RESEARCH_AUTOMATION.md`. The worker runner checks the task queue every five minutes; a guarded task seeder schedules one rotating public-research task every six hours.
 - Model discovery remains metadata-only. Discovered GitHub/Hugging Face records are not installed, enabled or security-approved. At the snapshot time, 50 candidates (25 GitHub, 25 Hugging Face) retained `security_status='pending'`.
-- No production database migration was applied as part of the 2026-12-03 worker improvements. The Supabase project reports two applied migration-history entries, but the repository has no formal `supabase/migrations/` files; the historical SQL must be reconciled before adding a new migration baseline.
+- No production database migration was applied as part of the 2026-12-03 worker improvements. The exact SQL of the two remote migration-history entries is now source-recovered and checksum-verified in `supabase/migrations/`. Other historical DDL outside those two ledger rows may still require a separate schema-only reconciliation.
 - Server-side paper trading remains inactive: no paper accounts, no enabled server bots and no paper-runner cron job were present at the snapshot time.
 
 ## Follow-up work
 
-1. Recover and reconcile the schema-only database baseline before adding migration history.
+1. Recover a full schema-only database dump and reconcile DDL changes that are not represented by the two remote migration-history rows.
 2. Complete model license, provenance and security review before enabling or installing any model.
 3. Review outstanding Supabase Auth/RLS security and performance advisories before changing policies.
 4. Add deeper unit/integration coverage for agent orchestration and worker task lifecycle.

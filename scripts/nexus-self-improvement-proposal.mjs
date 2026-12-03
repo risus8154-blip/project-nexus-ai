@@ -47,7 +47,7 @@ export function extractProposal(rawContent) {
     patch = patch.replace(/^\`\`\`(?:diff)?\s*\n/i, "").replace(/\n\`\`\`$/i, "");
     patch += "\n";
     if (!title || !summary || !patch.trim()) {
-      throw new Error("Proposal must include title, summary and a unified diff.");
+      throw new Error(`Incomplete delimiter proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(patch.trim())}, title_marker=${Boolean(titleMatch)}, summary_marker=${Boolean(summaryMatch)}, patch_marker=${Boolean(patchMatch)}).`);
     }
     return { no_change: false, title, summary, patch };
   }
@@ -92,7 +92,7 @@ export function extractProposal(rawContent) {
   const summary = typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 1800) : "";
   const patch = typeof parsed.patch === "string" ? parsed.patch : "";
   if (!title || !summary || !patch) {
-    throw new Error("Proposal must include title, summary and a unified diff.");
+    throw new Error(`Incomplete JSON proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(patch)}, keys=${Object.keys(parsed).slice(0, 8).join(",") || "none"}).`);
   }
   return { no_change: false, title, summary, patch };
 }

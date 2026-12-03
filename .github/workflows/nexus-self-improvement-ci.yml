@@ -81,10 +81,30 @@ jobs:
           console.log("PR change report contains all required sections.");
           NODE
 
+  game_agent_checks:
+    name: game-agent-policy-manifest-oauth
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check game agent modules
+        run: npm run check:game-agent
+      - name: Run policy, manifest and OAuth regression tests
+        run: npm run test:game-agent
+
   notify_owner:
     name: email-change-report
     needs:
       - validate
+      - game_agent_checks
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -96,6 +116,7 @@ jobs:
           NEXUS_REPORT_TO: ${{ vars.NEXUS_REPORT_TO }}
           NEXUS_REPORT_FROM: ${{ vars.NEXUS_REPORT_FROM }}
           VALIDATION_RESULT: ${{ needs.validate.result }}
+          GAME_AGENT_RESULT: ${{ needs.game_agent_checks.result }}
           PR_ACTION: ${{ github.event.action }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -151,6 +172,7 @@ jobs:
             `Action: ${PR_ACTION}`,
             `Branch: ${PR_HEAD} -> ${PR_BASE}`,
             `CI result: ${VALIDATION_RESULT || "unknown"}`,
+            `Game agent policy/manifest/OAuth tests: ${GAME_AGENT_RESULT || "unknown"}`,
             `State: ${state}`,
             `Pull request: ${PR_URL}`,
             "",

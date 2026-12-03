@@ -43,3 +43,14 @@ If the application later owns additional non-managed schemas, add only those exa
 ## Important CLI behavior
 
 Supabase CLI v3 database commands default to the local stack unless `--remote` is explicitly supplied. Prefer `db dump --remote=<project-ref>` for a remote export. Avoid `db pull` for this backup-only task: it creates a migration and may update remote migration history when establishing an initial baseline.
+
+## Repository manual workflow
+
+A manual-only GitHub Actions workflow is available at `.github/workflows/supabase-schema-only-backup.yml`. It:
+- runs only when manually dispatched; it is not triggered on every push or pull request;
+- requires a repository Actions secret named `SUPABASE_DB_URL` containing the database connection URI;
+- defaults to the `public` schema and exports schema-only SQL (never table row data);
+- stores the SQL, SHA-256 checksum, and manifest as a workflow artifact for three days;
+- does not commit the dump into the repository.
+
+Before using it, add `SUPABASE_DB_URL` in the repository's Settings → Secrets and variables → Actions. Use a dedicated least-privilege read-only database role if the project supports the required catalog visibility; never paste the URI into chat or a commit. A run may consume GitHub Actions included minutes and could be billable if the allowance is exceeded. The workflow has deliberately not been dispatched because the required secret's presence and remaining Actions allowance are not visible from this environment.

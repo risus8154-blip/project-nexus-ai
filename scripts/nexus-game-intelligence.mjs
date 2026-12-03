@@ -42,7 +42,8 @@ export function normalizeGameKnowledge(input = {}) {
   const observations = Array.isArray(input.observations) ? input.observations.slice(0, MAX_ITEMS) : [];
   const evidence = Array.isArray(input.evidence) ? input.evidence.slice(0, MAX_ITEMS) : [];
   const acceptedEvidence = evidence.filter(validateEvidence);
-  const evidenceIds = new Set(acceptedEvidence.map(item => item.id).filter(Boolean));
+  const evidenceById = new Map(acceptedEvidence.map(item => [item.id, item]));
+  const evidenceIds = new Set(evidenceById.keys());
   const normalizedMechanics = mechanics.flatMap(item => {
     if (!item || typeof item !== "object" || !cleanText(item.id, 100) || !cleanText(item.name, 160)) return [];
     if (!evidenceIds.has(item.evidenceId)) return [];
@@ -62,7 +63,7 @@ export function normalizeGameKnowledge(input = {}) {
       costValue,
       risk: clamp(risk, 0, 1),
       evidenceId: item.evidenceId,
-      permitted: item.permitted === true,
+      permitted: item.permitted === true && ["official_docs", "official_api"].includes(evidenceById.get(item.evidenceId)?.source),
       repeatable: item.repeatable === true,
     }];
   });

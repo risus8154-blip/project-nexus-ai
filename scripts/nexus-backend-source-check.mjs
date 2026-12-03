@@ -55,7 +55,7 @@ const dirs = fs.readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
   .sort();
-const sourceOnly = ["nexus-paper-trading-runner", "nexus-game-discovery"];
+const sourceOnly = ["nexus-paper-trading-runner", "nexus-game-discovery", "nexus-game-agent-runner"];
 const unexpected = dirs.filter(name => name !== "_shared" && !expected.includes(name) && !sourceOnly.includes(name));
 if (unexpected.length) errors.push("Unexpected function directories: " + unexpected.join(", "));
 

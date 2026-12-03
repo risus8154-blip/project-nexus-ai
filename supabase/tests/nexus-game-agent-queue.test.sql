@@ -26,10 +26,10 @@ begin
   if not has_table_privilege('authenticated','public.nexus_game_agent_tasks','select') then
     raise exception 'authenticated role cannot read own game-agent tasks';
   end if;
-  if has_function_privilege('authenticated','private.nexus_claim_due_game_agent_tasks(integer)','execute') then
+  if has_function_privilege('authenticated','nexus_private.nexus_claim_due_game_agent_tasks(integer)','execute') then
     raise exception 'authenticated role can invoke the service-only task lease function';
   end if;
-  if not has_function_privilege('service_role','private.nexus_claim_due_game_agent_tasks(integer)','execute') then
+  if not has_function_privilege('service_role','nexus_private.nexus_claim_due_game_agent_tasks(integer)','execute') then
     raise exception 'service_role cannot invoke the task lease function';
   end if;
 end
@@ -90,7 +90,7 @@ select set_config('request.jwt.claims','{"role":"service_role"}',false);
 do $BODY$
 declare leased_count integer; leased_status text; lease_attempts integer; expired_status text;
 begin
-  select count(*) into leased_count from private.nexus_claim_due_game_agent_tasks(5);
+  select count(*) into leased_count from nexus_private.nexus_claim_due_game_agent_tasks(5);
   if leased_count <> 1 then raise exception 'lease RPC claimed % tasks; expected only one eligible read-only task', leased_count; end if;
 
   select status, attempts into leased_status, lease_attempts
@@ -102,7 +102,7 @@ begin
   update public.nexus_game_agent_tasks
      set lease_expires_at=now()-interval '1 minute'
    where idempotency_key='user-a-monitor-0001';
-  select count(*) into leased_count from private.nexus_claim_due_game_agent_tasks(5);
+  select count(*) into leased_count from nexus_private.nexus_claim_due_game_agent_tasks(5);
   if leased_count <> 1 then raise exception 'expired lease was not recovered and re-leased'; end if;
 
   select attempts into lease_attempts from public.nexus_game_agent_tasks

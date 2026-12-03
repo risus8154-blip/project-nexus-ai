@@ -96,3 +96,16 @@ Deno.test("OpenRouter invalid JSON and HTTP errors are bounded and redacted", as
   assert(!httpError.message.includes("super-secret-value"), "API key leaked from HTTP diagnostics.");
   assert(httpError.message.includes("[redacted]"), "HTTP error redaction marker is missing.");
 });
+
+Deno.test("OpenRouter response body timeout is converted to a safe per-model error", async () => {
+  const response = new Response("ignored", { status: 200 });
+  Object.defineProperty(response, "text", {
+    value: async () => {
+      throw new Error("Signal timed out.");
+    },
+  });
+  const error = await parseOpenRouterResponse(response, "fallback")
+    .catch(value => value);
+  assert(error instanceof Error, "Body timeout should reject as an error.");
+  assert(error.message.includes("response body could not be read"), "Body timeout should be diagnosed.");
+});

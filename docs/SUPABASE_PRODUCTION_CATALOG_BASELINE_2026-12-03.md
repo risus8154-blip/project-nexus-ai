@@ -141,3 +141,53 @@ Not yet established:
 ## Release status
 
 This document is source-only. Production schema, Edge Functions, Cron, and PR merge state remain unchanged.
+
+
+## Column and relationship inventory — second read-only pass
+
+A second read-only catalog pass used the hosted project's verbose table inventory. It returned the following aggregate counts:
+
+- **757 columns** across the 66 public base tables.
+- **191 foreign-key relationships** reported by the table inventory.
+- All 66 tables again reported RLS enabled.
+- The largest tables by column count were: `airdrop_campaigns` (37), `nexus_ai_tasks` (27), `paper_orders` (22), `market_trade_buckets_1s` (22), `airdrop_transaction_approvals` (21), and `airdrop_tasks` (20).
+
+Per-table column counts (catalog order):
+
+| Table | Columns | Table | Columns |
+|---|---:|---|---:|
+| exchanges | 8 | assets | 8 |
+| exchange_markets | 13 | market_candles | 15 |
+| market_tickers | 12 | orderbook_snapshots | 9 |
+| news_articles | 15 | news_asset_links | 5 |
+| pattern_matches | 12 | data_source_status | 9 |
+| strategies | 9 | strategy_versions | 9 |
+| backtest_runs | 15 | ai_research | 12 |
+| model_versions | 9 | ai_experiments | 12 |
+| paper_accounts | 11 | paper_orders | 22 |
+| paper_positions | 16 | paper_fills | 10 |
+| risk_events | 8 | audit_logs | 8 |
+| asset_symbol_aliases | 6 | market_trade_events | 14 |
+| market_trade_cursors | 9 | market_trade_buckets_1s | 22 |
+| nexus_wallet_connections | 7 | nexus_ai_workers | 8 |
+| nexus_worker_permissions | 5 | nexus_security_audit_logs | 6 |
+| nexus_agent_templates | 8 | nexus_agent_creation_requests | 9 |
+| nexus_airdrop_sources | 6 | nexus_airdrop_campaigns | 12 |
+| nexus_airdrop_tasks | 10 | nexus_transaction_approvals | 15 |
+| nexus_user_campaigns | 5 | nexus_user_task_progress | 7 |
+| nexus_airdrop_alerts | 8 | profiles | 6 |
+| nexus_ai_tasks | 27 | nexus_ai_worker_logs | 8 |
+| nexus_ai_models | 15 | nexus_agents | 14 |
+| nexus_tasks | 13 | nexus_task_logs | 8 |
+| nexus_core | 8 | nexus_departments | 8 |
+| nexus_agent_memory | 7 | nexus_approvals | 9 |
+| nexus_agent_worker_map | 6 | airdrop_sources | 14 |
+| airdrop_campaigns | 37 | airdrop_tasks | 20 |
+| user_wallets | 11 | user_platform_accounts | 12 |
+| user_airdrop_campaigns | 14 | user_airdrop_task_progress | 14 |
+| airdrop_task_execution_logs | 13 | airdrop_transaction_approvals | 21 |
+| airdrop_alerts | 11 | airdrop_research_reports | 11 |
+| airdrop_discovery_runs | 9 | paper_runner_status | 8 |
+| paper_bot_settings | 17 | paper_bot_events | 12 |
+
+**Important limitation:** this is still metadata inventory, not a restorable schema dump. The table-list endpoint does not establish full index definitions, every grant, trigger body, view SQL, function source, extension configuration, or platform-managed object definitions. Do not use this inventory as a migration or restore script.

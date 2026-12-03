@@ -52,8 +52,7 @@ export function extractProposal(rawContent) {
     return { no_change: false, title, summary, patch };
   }
 
-  // Backward-compatible JSON parsing for providers that ignore the requested
-  // delimiter format or wrap their JSON with explanatory text.
+  // Backward-compatible JSON parsing for providers that wrap JSON in text.
   const first = text.indexOf("{");
   if (first < 0) {
     throw new Error("The model response did not contain the required proposal markers or a JSON object.");
@@ -67,7 +66,7 @@ export function extractProposal(rawContent) {
     const char = text[i];
     if (inString) {
       if (escaped) escaped = false;
-      else if (char === "\\\\") escaped = true;
+      else if (char === "\\") escaped = true;
       else if (char === '"') inString = false;
       continue;
     }
@@ -89,7 +88,7 @@ export function extractProposal(rawContent) {
     throw new Error("The model response did not contain a complete JSON proposal object.");
   }
   if (parsed.no_change === true) return { no_change: true };
-  const title = typeof parsed.title === "string" ? parsed.title.trim().replace(/[\\r\\n]+/g, " ").slice(0, 90) : "";
+  const title = typeof parsed.title === "string" ? parsed.title.trim().replace(/[\r\n]+/g, " ").slice(0, 90) : "";
   const summary = typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 1800) : "";
   const patch = typeof parsed.patch === "string" ? parsed.patch : "";
   if (!title || !summary || !patch) {

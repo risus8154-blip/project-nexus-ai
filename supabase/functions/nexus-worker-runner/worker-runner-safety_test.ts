@@ -44,7 +44,7 @@ Deno.test("OpenRouter text extraction accepts string and text-block responses", 
     { type: "text", text: "first block" },
     { type: "text", text: "second block" },
   ]);
-  assert(result === "first block\\nsecond block", "Text blocks were not joined safely.");
+  assert(result === "first block\nsecond block", "Text blocks were not joined safely.");
 });
 
 Deno.test("OpenRouter text extraction refuses reasoning-only or unknown content", () => {

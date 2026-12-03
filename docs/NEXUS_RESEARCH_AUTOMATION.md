@@ -31,6 +31,10 @@ It creates one task per six-hour cycle, not an unlimited queue. Tasks are public
 
 ## AI provider safety
 
+- The worker tries OpenRouter's dynamic `openrouter/free` router first, then one explicit `:free` fallback.
+- A provider HTTP 429 stops further model attempts for that task. The runner respects `Retry-After` when available, defaults to a 15-minute backoff, and caps the delay at six hours. This avoids spending additional free-tier requests during a rate-limit window.
+- OpenRouter documents that `openrouter/free` selects an available free model dynamically. Free model variants are rate-limited; failed attempts can count against daily usage. These constraints mean free inference is best-effort, not a production SLA.
+
 - `nexus-worker-runner` is deployed as Edge Function version 7 with JWT verification enabled.
 - It uses `openrouter/free` and explicitly free model IDs only.
 - The Gemini fallback has been removed. If the OpenRouter free-provider key is not configured, the function returns an error before claiming a task.

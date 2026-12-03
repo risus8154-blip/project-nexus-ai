@@ -1,6 +1,6 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
-import { OPENROUTER_FREE_MODELS, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, OpenRouterRateLimitError, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 import { fetchOfficialResearchFeeds } from "./research-feed.ts";
 
 const MAX_BATCH_SIZE = 3;
@@ -271,6 +271,14 @@ async function callOpenRouter(prompt: string, apiKey: string) {
       };
     } catch (error) {
       failures.push(model + ": " + sanitizeProviderDiagnostic(error, apiKey));
+      // A 429 is an account/provider quota signal. Do not burn another free
+      // request against a different model in the same task run.
+      if (error instanceof OpenRouterRateLimitError) {
+        throw new OpenRouterRateLimitError(
+          "OpenRouter free route rate limited: " + failures.join(" | ").slice(0, 700),
+          error.retryAfterSeconds,
+        );
+      }
     }
   }
 
@@ -457,7 +465,10 @@ async function failTask(
   const maxAttempts = Number(task.max_attempts || 3);
   const retry = !permanent && attemptCount < maxAttempts;
 
-  const delay = Math.min(
+  const rateLimitDelay = error instanceof OpenRouterRateLimitError
+    ? error.retryAfterSeconds
+    : 0;
+  const delay = rateLimitDelay || Math.min(
     900,
     15 * (2 ** Math.min(Math.max(attemptCount - 1, 0), 6)),
   );
@@ -496,6 +507,7 @@ async function failTask(
       next_retry_at: nextRetry,
       attempt_count: attemptCount,
       max_attempts: maxAttempts,
+      rate_limit_backoff_seconds: rateLimitDelay || null,
       permanent,
     },
   );

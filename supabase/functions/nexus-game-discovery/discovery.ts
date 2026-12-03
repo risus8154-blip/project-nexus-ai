@@ -193,3 +193,31 @@ export async function readBoundedFeed(response: Response): Promise<string> {
   }
   return new TextDecoder().decode(joined);
 }
+
+
+export const GAME_DISCOVERY_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+export function withGameDiscoveryCors(
+  handler: (req: Request) => Promise<Response>,
+): (req: Request) => Promise<Response> {
+  return async (req: Request): Promise<Response> => {
+    // Browser preflight requests have no bearer token; return before auth middleware.
+    if (req.method === "OPTIONS") {
+      return new Response("ok", { headers: GAME_DISCOVERY_CORS_HEADERS });
+    }
+    const response = await handler(req);
+    const headers = new Headers(response.headers);
+    for (const [name, value] of Object.entries(GAME_DISCOVERY_CORS_HEADERS)) {
+      headers.set(name, value);
+    }
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  };
+}

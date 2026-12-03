@@ -23,10 +23,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout default branch without persisted credentials
+      - name: Checkout selected workflow ref without persisted credentials
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           persist-credentials: false
 
       - name: Set up Node.js

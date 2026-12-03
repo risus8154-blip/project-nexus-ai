@@ -194,6 +194,9 @@ async function requestModelProposal({ apiKey, root }) {
     "Do not modify workflows, CI security checks, authentication, secrets, provider configuration, database, trading, wallet, deployment or runtime application code.",
     "Do not add dependencies, network access, process execution, dynamic imports or external services.",
     "Preserve all read-only behavior and the human approval requirement for merge/deployment.",
+    "When editing a test fixture, update every affected expected count/assertion in the same patch; never add a second migration/config fixture while leaving an assertion that expects only one.",
+    "Before proposing a patch, mentally run every existing test affected by the changed fixture and ensure the exact expected values match all fixture entries.",
+    "Prefer a focused documentation clarification or a small assertion fix over expanding fixture inventory. Do not add fixture files merely to make a readiness check look complete.",
     "Your patch must be a valid git unified diff with diff --git headers and apply cleanly against the supplied files.",
     "Keep changes under 450 added plus removed lines.",
     "If no change is justified, return exactly: NEXUS_NO_CHANGE",
@@ -219,7 +222,7 @@ async function requestModelProposal({ apiKey, root }) {
     body: JSON.stringify({
       model: MODEL,
       messages: [
-        { role: "system", content: "Suggest only minimal, reviewable, testable changes. Return structured JSON." },
+        { role: "system", content: "Suggest only minimal, reviewable, testable changes. Follow the user's exact output format. For test changes, update all affected expected values and mentally verify the test outcome." },
         { role: "user", content: prompt },
       ],
       temperature: 0.1,

@@ -42,7 +42,9 @@ jobs:
 
       - name: Run NEXUS baseline safety and syntax checks
         run: node scripts/nexus-ci-check.mjs
-      - name: Validate website HTML and inline JavaScript\n        run: node scripts/validate-html.mjs\n      - name: Verify recovered applied Supabase migration snapshot
+      - name: Validate website HTML and inline JavaScript
+        run: node scripts/validate-html.mjs
+      - name: Verify recovered applied Supabase migration snapshot
         run: node scripts/verify-supabase-migration-snapshot.mjs
       - name: Validate AI proposal workflow YAML syntax
         run: ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0)); puts "AI proposal workflow YAML parsed."' .github/workflows/nexus-self-improvement-agent.yml

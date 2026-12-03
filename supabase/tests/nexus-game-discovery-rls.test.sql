@@ -9,7 +9,7 @@ values
   ('11111111-1111-4111-8111-111111111111','User A Game','https://game-a.example','research','https://cdn.example/game-a-cover.webp','watching'),
   ('22222222-2222-4222-8222-222222222222','User B Game','https://game-b.example','live',null,'playing');
 
-do $
+do $BODY$
 declare saved_cover text;
 begin
   select cover_image_url into saved_cover
@@ -25,9 +25,9 @@ begin
   exception when check_violation then null;
   end;
 end
-$;
+$BODY$;
 
-do $
+do $BODY$
 begin
   if has_table_privilege('anon','public.nexus_user_game_watchlist','select') then
     raise exception 'anon unexpectedly has access to user game watchlist';
@@ -48,12 +48,12 @@ begin
     raise exception 'authenticated role can read private discovery run logs';
   end if;
 end
-$$;
+$BODY$;
 
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-do $$
+do $BODY$
 declare visible_rows integer; affected_rows integer;
 begin
   select count(*) into visible_rows from public.nexus_user_game_watchlist;
@@ -84,13 +84,13 @@ begin
   get diagnostics affected_rows = row_count;
   if affected_rows <> 0 then raise exception 'user A deleted another user watchlist row'; end if;
 end
-$$;
+$BODY$;
 commit;
 
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
-do $$
+do $BODY$
 declare visible_rows integer;
 begin
   select count(*) into visible_rows from public.nexus_user_game_watchlist;
@@ -98,7 +98,7 @@ begin
     raise exception 'user B can see % watchlist rows, expected exactly 1', visible_rows;
   end if;
 end
-$$;
+$BODY$;
 commit;
 
 set role service_role;
@@ -119,7 +119,7 @@ insert into public.nexus_game_discovery_runs
 values ('cron','healthy',3,3,1,1,1,now(),now(),'[]'::jsonb);
 reset role;
 
-do $$
+do $BODY$
 declare discovered_rows integer; saved_title text; scheduled_jobs integer; cron_schedule text;
 begin
   select count(*), min(title) into discovered_rows, saved_title
@@ -135,6 +135,6 @@ begin
     raise exception 'six-hour discovery schedule was not registered as expected';
   end if;
 end
-$$;
+$BODY$;
 
 delete from auth.users where id='11111111-1111-4111-8111-111111111111';

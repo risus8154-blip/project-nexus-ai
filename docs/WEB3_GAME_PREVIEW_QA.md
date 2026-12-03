@@ -29,15 +29,17 @@ The production URL https://project-nexus-ai.risus8154.workers.dev was fetched in
 
 ## Latest game-cover validation — 2026-12-03
 
-Latest fully tested PR head: `549fe8c489f70c215db0d52e892939fb902b05ef`. The code implementing the cover UI is in the same tested branch tree.
+Latest tested PR head before this documentation-only update: `549fe8c489f70c215db0d52e892939fb902b05ef`. The current branch head includes a later QA documentation update.
 
+- Latest Cloudflare preview deployment reported by the PR integration: `a632f57`, URL https://776f02aa-project-nexus-ai.risus8154.workers.dev
+- The preview URL was fetched successfully and its rendered page contains the Web3 Game Operations Center. The HTML extraction service omits form controls, so this fetch does not independently confirm that cover-image inputs and buttons are visibly rendered.
 - Frontend validation and inline-JavaScript validation: **success**.
 - Backend source validation: **success**, including 26 Web3 UI safety assertions, Deno tests/type checks, PostgreSQL 17 draft-schema application, user-owned RLS, grants, HTTPS cover-image constraint, watchlist cover persistence and Cron SQL checks.
 - NEXUS baseline checks: **success**.
 - Cloudflare Workers Build check: **success**; it is not evidence of a production deployment.
-- The known preview URL from the earlier `ddeb8c1` deployment was re-fetched and still showed the older UI without the new cover-image field. The current preview URL for the cover-image revision has not yet been independently verified; therefore the cover UI is not marked as preview-verified.
+- Interactive add/edit/remove/filter tests and Microlink image lookup from a real browser remain unverified. The available hosted browser automation service is paid, so it was not used for this zero-cost validation path.
 - Production remains unchanged. PR #50 is open/draft; no schema, Edge Function or Cron change has been applied to production.
-- The Microlink endpoint call itself has not yet been exercised by an authenticated real-browser E2E test. Missing metadata or provider quota errors fall back to manual HTTPS image URL entry.
+- Microlink documents its free metadata API as callable directly from a browser, with 25 requests/day and no API key or credit card. NEXUS locally caps automatic attempts at 8 per UTC day. This is documentation-level provider confirmation, not an end-to-end successful cover fetch: https://microlink.io/docs/api/getting-started/overview and https://microlink.io/pricing.
 
 ## What this check does not prove
 

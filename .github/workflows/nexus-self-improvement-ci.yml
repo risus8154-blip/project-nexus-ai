@@ -48,6 +48,8 @@ jobs:
         run: node --check scripts/nexus-self-improvement-proposal.mjs
       - name: Test self-improvement proposal safety gates
         run: node --test scripts/nexus-self-improvement-proposal.test.mjs
+      - name: Test protected audit risk invariants
+        run: node --test scripts/nexus-self-improvement-audit-invariants.test.mjs
       - name: Require a complete PR change report
         if: github.event_name == 'pull_request'
         env:

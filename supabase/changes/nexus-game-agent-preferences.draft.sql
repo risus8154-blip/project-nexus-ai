@@ -32,6 +32,8 @@ create policy "Users can update own game agent preferences"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-grant select, insert, update, delete
+-- Keep client permissions minimal; RLS policies enforce per-user row ownership.
+revoke all privileges on public.nexus_game_agent_preferences from anon, authenticated;
+grant select, insert, update
   on public.nexus_game_agent_preferences to authenticated;
 grant all on public.nexus_game_agent_preferences to service_role;

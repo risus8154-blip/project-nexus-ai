@@ -48,7 +48,7 @@ test("extractProposal accepts delimiter-based unified diffs without JSON escapin
   ].join("\n"));
   assert.equal(proposal.title, "Add a regression check");
   assert.match(proposal.patch, /diff --git/);
-  assert.match(proposal.patch, /\\+new/);
+  assert.match(proposal.patch, /\+new/);
 });
 
 test("extractProposal accepts an explicit no-change response", () => {

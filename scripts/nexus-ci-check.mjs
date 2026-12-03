@@ -204,7 +204,7 @@ if (!exists("supabase/migrations")) {
 }
 
 
- // Server-side paper trading release gates. Static checks only; they do not
+ // Server-side paper trading release gates. Keep these checks in sync with production migrations. Static checks only; they do not
  // prove that a database migration, Edge Function, scheduler or live service
  // has been deployed.
 const paperSqlPath = "supabase/changes/20261202_server_paper_trading.sql";

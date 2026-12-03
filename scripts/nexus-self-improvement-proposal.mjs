@@ -175,8 +175,17 @@ async function requestModelProposal({ apiKey, root }) {
   });
 
   if (!response.ok) {
-    // Never print the response body: upstream error bodies may contain sensitive metadata.
-    throw new Error(`Free-model proposal request failed with HTTP ${response.status}.`);
+    // Extract only a short provider error message; never log raw bodies or credentials.
+    const errorPayload = await response.json().catch(() => null);
+    const rawMessage = typeof errorPayload?.error?.message === "string"
+      ? errorPayload.error.message
+      : "no provider diagnostic supplied";
+    const safeMessage = rawMessage
+      .replace(/sk-or-v1-[A-Za-z0-9_-]+/gi, "[redacted]")
+      .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
+      .replace(/[\\r\\n]+/g, " ")
+      .slice(0, 240);
+    throw new Error(`Free-model proposal request failed with HTTP ${response.status}: ${safeMessage}`);
   }
 
   const payload = await response.json();

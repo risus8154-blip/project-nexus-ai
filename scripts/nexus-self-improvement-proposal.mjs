@@ -52,21 +52,46 @@ export function extractProposal(rawContent) {
     return { no_change: false, title, summary, patch };
   }
 
-  // Backward-compatible JSON parsing for earlier model/provider responses.
-  let jsonText = text;
-  const fenced = jsonText.match(/^\`\`\`(?:json)?\s*([\s\S]*?)\s*\`\`\`$/i);
-  if (fenced) jsonText = fenced[1].trim();
-  const first = jsonText.indexOf("{");
-  const last = jsonText.lastIndexOf("}");
-  if (first < 0 || last <= first) {
+  // Backward-compatible JSON parsing for providers that ignore the requested
+  // delimiter format or wrap their JSON with explanatory text.
+  const first = text.indexOf("{");
+  if (first < 0) {
     throw new Error("The model response did not contain the required proposal markers or a JSON object.");
   }
 
-  const value = JSON.parse(jsonText.slice(first, last + 1));
-  if (value.no_change === true) return { no_change: true };
-  const title = typeof value.title === "string" ? value.title.trim().replace(/[\r\n]+/g, " ").slice(0, 90) : "";
-  const summary = typeof value.summary === "string" ? value.summary.trim().slice(0, 1800) : "";
-  const patch = typeof value.patch === "string" ? value.patch : "";
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let parsed;
+  for (let i = first; i < text.length; i += 1) {
+    const char = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          parsed = JSON.parse(text.slice(first, i + 1));
+        } catch {
+          throw new Error("The model returned a malformed JSON proposal.");
+        }
+        break;
+      }
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("The model response did not contain a complete JSON proposal object.");
+  }
+  if (parsed.no_change === true) return { no_change: true };
+  const title = typeof parsed.title === "string" ? parsed.title.trim().replace(/[\\r\\n]+/g, " ").slice(0, 90) : "";
+  const summary = typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 1800) : "";
+  const patch = typeof parsed.patch === "string" ? parsed.patch : "";
   if (!title || !summary || !patch) {
     throw new Error("Proposal must include title, summary and a unified diff.");
   }

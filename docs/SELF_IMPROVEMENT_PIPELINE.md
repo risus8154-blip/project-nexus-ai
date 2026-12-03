@@ -1,93 +1,93 @@
 # NEXUS Self-Improvement Pipeline
 
-**Status:** Phase 1 proposal — read-only scheduled research and repository-readiness reporting  
-**Risk tier:** Low for this phase; no production writes or deployments
+**Status reviewed:** 2026-12-03  
+**Current implementation:** Scheduled read-only research, gated AI code proposals, scheduled model discovery, and verified Cloudflare production deployment.  
+**Risk boundary:** Model-generated code remains untrusted. No workflow can approve, merge, or deploy its own proposal.
 
-## Goal
+## Current verified state
 
-Give NEXUS a repeatable improvement loop without allowing model-generated code to reach production unchecked:
+### 1. Scheduled repository research
 
-1. Research new models, providers, frameworks and upstream maintenance signals.
-2. Inspect the tracked NEXUS source and identify engineering gaps.
-3. Produce a dated report with evidence, risk and proposed next steps.
-4. In a later phase, let an isolated code agent prepare a draft pull request for review.
-5. Run all applicable checks and security tests.
-6. Require the owner to approve merge and production deployment.
-7. Verify production health and retain a rollback reference.
+The GitHub Actions workflow `.github/workflows/nexus-self-improvement-research.yml` runs every six hours at 05:17, 11:17, 17:17 and 23:17 Asia/Kolkata (UTC cron `47 23,5,11,17 * * *`). It:
 
-## What this change implements
+- runs baseline repository and safety checks;
+- validates the AI source catalogue;
+- runs offline unit tests for audit and proposal-safety code;
+- inventories tracked Edge Functions, SQL change scripts, migrations, workflows and deployment configuration;
+- audits public GitHub upstream repository metadata; and
+- uploads a dated Markdown readiness report as a 30-day workflow artifact.
 
-The `nexus-self-improvement-research.yml` GitHub Actions workflow runs every six hours (cron `47 23,5,11,17 * * *`, UTC) and can also be started manually. It:
+The workflow uses read-only repository permissions and does not access production Supabase, write code, merge changes or deploy.
 
-- runs the existing repository baseline checks;
-- validates the AI-source catalogue;
-- runs offline tests for the readiness-audit script;
-- inventories tracked Edge Function entrypoints, SQL change scripts, migrations, workflow files and deployment manifests;
-- checks whether the repository has a model-discovery schedule and an isolated code-proposal workflow;
-- runs the existing public GitHub upstream metadata audit; and
-- stores the Markdown report as a 30-day workflow artifact.
+### 2. Gated AI code-proposal workflow
 
-The workflow has `contents: read`, checks out without a persisted GitHub credential, and does not use provider credentials, access Supabase production, write repository content, create pull requests, merge code or deploy.
+The workflow `.github/workflows/nexus-self-improvement-agent.yml` is enabled on the same six-hour schedule and supports manual dispatch. It checks for the GitHub Actions secret `NEXUS_CODEGEN_API_KEY` at run time and uses the OpenRouter free-model route only when the secret is present.
 
-## What it does not implement
+The proposal agent is restricted to a small allow-list of audit, test and documentation files. It rejects unapproved paths, file creation/deletion/renames, mode changes, patches above 80 KB and changes above 450 lines. A separate validation job checks the patch in an isolated container without provider secrets or network access. Only after validation can the workflow create at most one open draft PR.
 
-This phase does **not** make NEXUS autonomously edit its own source code. The existing `nexus-worker-runner` researches assigned tasks; it does not have repository write permission, a code-execution sandbox or a verified code-generation-to-PR handoff. The deployed `nexus-model-discovery` function is separate from the weekly upstream audit and must not be described as scheduled until a real scheduler and successful invocation are verified.
+The workflow cannot self-approve, merge, change secrets, alter production data, or deploy. A provider response of `NEXUS_NO_CHANGE` is a valid outcome; the model is not required to invent a change every run.
 
-The readiness report is based on repository files only. It cannot prove live Supabase schema/function parity, runtime secrets, current database health, Cloudflare production commit provenance or deployment success.
+**Latest evidence:** the workflow has executed successfully. Earlier candidate responses included one patch rejected by tests and a later no-change response. The proposal parser, regression tests and credential-redaction diagnostics were subsequently improved and merged in commit `1cff42e0`. This improves reliability but does not guarantee a useful proposal on every six-hour run.
 
-## Phased implementation
+### 3. Scheduled Supabase model discovery
 
-### Phase 1 — read-only research (this proposal)
+The deployed Edge Function `nexus-model-discovery` is now invoked by the active Supabase Cron job:
 
-- Upstream metadata review every six hours.
-- Repository readiness inventory.
-- CI checks and offline unit tests.
-- Downloadable report artifact.
+- Job name: `nexus-model-discovery-every-six-hours`
+- Job ID: `18`
+- UTC schedule: `17 0,6,12,18 * * *`
+- India schedule: 05:47, 11:47, 17:47 and 23:47
+- Authentication: existing Supabase Vault references; no credential is stored in Git.
+- Sources: Hugging Face and GitHub public metadata APIs.
 
-### Phase 2 — isolated code proposal agent (scaffolded; activation gated)
+**Verification on 2026-12-03:** a test invocation returned HTTP 200 and persisted 50 records: 25 Hugging Face and 25 GitHub entries. All entries are labelled `discovered` and `security_status=pending`.
 
-The repository now contains `.github/workflows/nexus-self-improvement-agent.yml` and `scripts/nexus-self-improvement-proposal.mjs`. The workflow runs every six hours at 05:17, 11:17, 17:17 and 23:17 India time on the default branch and can also be started manually. It uses only the `openrouter/free` model route and checks for the separate GitHub Actions secret `NEXUS_CODEGEN_API_KEY` before making a provider request. If the secret is absent, the proposal step pauses cleanly and the read-only research workflow continues unaffected.
+This process only inventories candidates. It does not install, activate, execute or grant privileges to discovered models. Licenses, maintenance, security and runtime suitability still require review.
 
-When configured, the proposal workflow:
+The schedule's source SQL is tracked at `supabase/changes/schedule_nexus_model_discovery_every_six_hours.sql`. It references Vault secret names only; it contains no secret values.
 
-- reads only the self-improvement audit and a small allow-list of audit/test/documentation files;
-- asks for at most one small, low-risk improvement and accepts a no-change response;
-- rejects paths outside the allow-list, file creation/deletion/renames, file-mode changes, patches above 80 KB and changes above 450 lines;
-- applies and independently validates the patch in a separate job with no secrets and no network access during tests;
-- publishes at most one open **draft** pull request at a time using a short-lived repository-scoped Actions token; and
-- cannot approve, merge, modify secrets, access production data, or deploy.
+### 4. Cloudflare deployment and verification
 
-The provider secret is not yet confirmed in GitHub Actions, so autonomous AI code generation must be considered **paused** until `NEXUS_CODEGEN_API_KEY` is configured. Do not paste the key into chat or commit it. Use the repository Settings → Secrets and variables → Actions page. Do not reuse a Supabase service-role key as a GitHub token.
+The repository now tracks `wrangler.jsonc` and `.assetsignore`. The Preview configuration includes the required `previews` block and exposes only the application entry page as a static asset.
 
-### Phase 3 — review and release controls (not implemented)
+Production was deployed and verified for merge commit `1cff42e0bd62d04596dbf3da6149b230755f6404`:
 
-- Add required owner review and branch protection after verifying the repository's current settings.
-- Require green checks and staging evidence before merge.
-- Treat database, authentication, RLS, wallet, payment, secrets, billing and deployment changes as high risk.
-- Merge only after explicit owner approval.
+- Cloudflare build: `fa96beb2-9508-4443-a9e0-8b6336cabe82`
+- Status: Ready / successful
+- Active production Worker: `project-nexus-ai`
+- Production URL: https://project-nexus-ai.risus8154.workers.dev/
 
-### Phase 4 — deployment verification and rollback (not implemented)
+A read-only smoke test confirmed the homepage rendered, core dashboard sections were visible, and `/supabase-client.js`, `/supabase/`, `.github/` and `/wrangler.jsonc` were not publicly accessible.
 
-- Verify Cloudflare deployment SHA against the approved merge commit.
-- Run post-deploy smoke checks and monitor errors.
-- Record deployment and rollback identifiers.
-- Automatically roll back only where the hosting platform's rollback action is verified and the change is safe to reverse; otherwise stop and alert the owner.
+## What is still not autonomous or complete
 
-## Cost and safety
+- The proposal agent only creates reviewable draft PRs after independent validation. It cannot self-merge or self-deploy.
+- It has not yet demonstrated a consistent stream of useful, correctly validated proposals. No-change is a valid safe outcome.
+- The self-improvement research workflow is a repository audit, not a full live infrastructure/security audit.
+- Model discovery stores candidate metadata only; no candidate model is trusted or installed automatically.
+- The production database currently records two migrations, while the repository's SQL history is primarily under `supabase/changes` and does not yet provide a complete, reproducible `supabase/migrations` directory. Reconciliation is still needed before schema automation.
+- The server-side paper-trading runner is not active. No paper account, enabled bot or `nexus-paper-trading-every-minute` schedule is active. The separate activation SQL remains gated pending a safe cost/quota and operational review.
+- Branch-protection and required-review settings have not been independently verified.
+- Email API acceptance is not proof of inbox delivery.
 
-- Phase 1 uses GitHub Actions and public GitHub metadata only. It does not create paid services or model inference usage.
-- No Supabase cron schedule, schema migration, Edge Function deployment or Cloudflare configuration is changed by this proposal.
-- The workflow is intentionally read-only. It may report a gap, but it must never fix a production system by inventing or applying SQL.
-- An audit result or upstream repository metadata is evidence for review, not proof of license suitability, security or production readiness.
+## Required change lifecycle
 
-## Acceptance criteria for Phase 1
+1. Inspect the exact source, deployed version and current checks.
+2. Research current official upstream documentation, licensing, maintenance and security.
+3. Create an isolated branch and make the smallest justified change.
+4. Test the patch independently with no provider secret or network access.
+5. Publish a draft PR containing Before, After, Why, Expected Effect, Risk, Tests, Deployment Status and Rollback.
+6. Require owner approval before merge or high-impact changes.
+7. Deploy only after all required checks pass.
+8. Verify the actual Cloudflare build, active commit, live smoke test and rollback reference.
 
-- The audit script works without credentials or network access.
-- Unit tests cover both missing and present readiness signals.
-- The scheduled workflow runs repository checks, tests, upstream metadata review and stores a report artifact.
-- The workflow has read-only repository permissions and no deployment steps.
-- A successful Phase 1 workflow is not represented as full autonomous self-development.
+## Approval boundaries
+
+Production database migrations, RLS/authentication changes, service-secret changes, provider billing, wallet/signing/transaction changes, paper-trading activation and irreversible operations remain gated. Never run SQL generated by a model directly against production.
 
 ## Rollback
 
-Close the associated pull request without merging. The proposal adds only documentation, an audit script, unit tests and a read-only workflow. It creates no persistent production data or runtime resources.
+- Code: revert the reviewed merge commit.
+- Model discovery schedule: unschedule only `nexus-model-discovery-every-six-hours`; the SQL source file includes the rollback command.
+- Cloudflare: use a verified prior production version only after confirming the affected deployment.
+- Do not roll back or disable unrelated market-ingestion or airdrop schedules.

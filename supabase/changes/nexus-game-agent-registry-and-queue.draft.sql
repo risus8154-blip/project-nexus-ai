@@ -38,6 +38,43 @@ create policy "Authenticated users can read game agent registry"
 grant select on public.nexus_game_agent_registry to authenticated;
 grant all on public.nexus_game_agent_registry to service_role;
 
+
+-- Seed only the verified public read-only Splinterlands balance adapter.
+-- The official API docs expose GET /players/balances; no login, battle,
+-- transaction, reward-claim or account-registration endpoint is called here.
+insert into public.nexus_game_agent_registry (
+  game_slug, game_name, official_domain, official_terms_url,
+  official_api_docs_url, automation_status, permitted_actions, evidence,
+  evidence_checked_at, evidence_expires_at, adapter_version, active
+) values (
+  'splinterlands-readonly', 'Splinterlands (public balance monitor)',
+  'splinterlands.com',
+  'https://support.splinterlands.com/hc/en-us/articles/4412517301140-Terms-of-Service',
+  'https://api.splinterlands.com/doc/',
+  'read_only', array['read_status']::text[],
+  jsonb_build_object(
+    'scope', 'public player balance GET endpoint only; no active-battle data or gameplay actions',
+    'api_reference', 'https://support.splinterlands.com/hc/en-us/articles/10038260640916-Available-APIs',
+    'terms_review', 'https://support.splinterlands.com/hc/en-us/articles/4412517301140-Terms-of-Service',
+    'review_note', 'Official API documentation lists public player endpoints. Terms prohibit automated account creation and automated play in specified formats; this adapter does neither.'
+  ),
+  now(), now() + interval '30 days',
+  'splinterlands-balances-readonly-v1', true
+)
+on conflict (game_slug) do update set
+  game_name = excluded.game_name,
+  official_domain = excluded.official_domain,
+  official_terms_url = excluded.official_terms_url,
+  official_api_docs_url = excluded.official_api_docs_url,
+  automation_status = excluded.automation_status,
+  permitted_actions = excluded.permitted_actions,
+  evidence = excluded.evidence,
+  evidence_checked_at = excluded.evidence_checked_at,
+  evidence_expires_at = excluded.evidence_expires_at,
+  adapter_version = excluded.adapter_version,
+  active = excluded.active,
+  updated_at = now();
+
 create table if not exists public.nexus_game_agent_tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -248,5 +285,30 @@ revoke all on function nexus_private.nexus_finish_game_agent_task(uuid, uuid, bo
   from public, anon, authenticated;
 grant execute on function nexus_private.nexus_finish_game_agent_task(uuid, uuid, boolean, jsonb, text, timestamptz, integer)
   to service_role;
+
+-- Invoke the read-only task runner every five minutes using the existing
+-- Vault-managed project URL and server secret. The function must be deployed
+-- with verify_jwt=false and withSupabase({ auth: ["secret"] }).
+select cron.schedule(
+  'nexus-game-agent-runner-every-five-minutes',
+  '*/5 * * * *',
+  $cron$
+    select net.http_post(
+      url := (
+        select decrypted_secret from vault.decrypted_secrets
+        where name = 'nexus_project_url' limit 1
+      ) || '/functions/v1/nexus-game-agent-runner',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'apikey', (
+          select decrypted_secret from vault.decrypted_secrets
+          where name = 'nexus_ingest_secret' limit 1
+        )
+      ),
+      body := '{"action":"run","trigger":"scheduled"}'::jsonb,
+      timeout_milliseconds := 20000
+    );
+  $cron$
+);
 
 commit;

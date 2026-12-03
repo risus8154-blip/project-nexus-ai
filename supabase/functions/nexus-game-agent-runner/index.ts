@@ -44,8 +44,24 @@ async function runTask(admin: any, task: Record<string, unknown>) {
       throw new Error("No approved read-only adapter is installed for this game.");
     }
     const config = object(task.task_config);
-    if (task.adapter_version && task.adapter_version !== SPLINTERLANDS_ADAPTER_VERSION) {
-      throw new Error("The task adapter version does not match the installed adapter.");
+    const registry = await admin
+      .from("nexus_game_agent_registry")
+      .select("adapter_version,automation_status,permitted_actions,active,evidence_expires_at")
+      .eq("game_slug", "splinterlands-readonly")
+      .maybeSingle();
+    if (registry.error || !registry.data) {
+      throw new Error("The read-only game registry entry is unavailable.");
+    }
+    if (
+      registry.data.active !== true ||
+      registry.data.automation_status !== "read_only" ||
+      !Array.isArray(registry.data.permitted_actions) ||
+      !registry.data.permitted_actions.includes("read_status") ||
+      !registry.data.evidence_expires_at ||
+      Date.parse(registry.data.evidence_expires_at) <= Date.now() ||
+      registry.data.adapter_version !== SPLINTERLANDS_ADAPTER_VERSION
+    ) {
+      throw new Error("Publisher evidence or adapter permission is inactive or expired.");
     }
     const snapshot = await fetchSplinterlandsBalances(config.username);
     result = {

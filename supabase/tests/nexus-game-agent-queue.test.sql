@@ -38,6 +38,20 @@ begin
   if not has_function_privilege('service_role','nexus_private.nexus_finish_game_agent_task(uuid,uuid,boolean,jsonb,text,timestamp with time zone,integer)','execute') then
     raise exception 'service_role cannot invoke the task completion function';
   end if;
+  if has_function_privilege('authenticated','public.nexus_claim_due_game_agent_tasks(integer)','execute')
+     or has_function_privilege('anon','public.nexus_claim_due_game_agent_tasks(integer)','execute') then
+    raise exception 'browser role can invoke the public task claim wrapper';
+  end if;
+  if not has_function_privilege('service_role','public.nexus_claim_due_game_agent_tasks(integer)','execute') then
+    raise exception 'service_role cannot invoke the public task claim wrapper';
+  end if;
+  if has_function_privilege('authenticated','public.nexus_finish_game_agent_task(uuid,uuid,boolean,jsonb,text,timestamp with time zone,integer)','execute')
+     or has_function_privilege('anon','public.nexus_finish_game_agent_task(uuid,uuid,boolean,jsonb,text,timestamp with time zone,integer)','execute') then
+    raise exception 'browser role can invoke the public task completion wrapper';
+  end if;
+  if not has_function_privilege('service_role','public.nexus_finish_game_agent_task(uuid,uuid,boolean,jsonb,text,timestamp with time zone,integer)','execute') then
+    raise exception 'service_role cannot invoke the public task completion wrapper';
+  end if;
 end
 $BODY$;
 

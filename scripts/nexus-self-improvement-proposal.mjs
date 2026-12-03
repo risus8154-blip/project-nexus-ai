@@ -38,32 +38,56 @@ export function sanitizeProviderErrorMessage(rawMessage) {
     .slice(0, 240);
 }
 
+export class ProposalFormatError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ProposalFormatError";
+  }
+}
+
 export function normalizeUnifiedDiff(rawPatch) {
   if (typeof rawPatch !== "string" || !rawPatch.trim()) {
-    throw new Error("The model response did not contain a git unified diff.");
+    throw new ProposalFormatError("The model response did not contain a git unified diff.");
   }
 
   const lines = rawPatch.trim().replace(/\r\n/g, "\n").split("\n");
-  const diffStart = lines.findIndex(line => /^diff --git a\/.+ b\/.+$/.test(line));
+  let diffStart = lines.findIndex(line => /^diff --git a\/.+ b\/.+$/.test(line));
+  let prefix = [];
+
+  // Some free models emit a standard unified diff (---/+++) rather than the
+  // git-prefixed form. Accept only the safe a/<path> to b/<same-path> shape;
+  // the separate allowlist validator still decides whether that path is allowed.
   if (diffStart < 0) {
-    throw new Error("The model response did not contain a git unified diff header.");
+    diffStart = lines.findIndex((line, index) => {
+      const oldHeader = line.match(/^--- a\/(.+)$/);
+      return Boolean(oldHeader && lines[index + 1] === "+++ b/" + oldHeader[1]);
+    });
+    if (diffStart >= 0) {
+      const match = lines[diffStart].match(/^--- a\/(.+)$/);
+      const filePath = match?.[1] || "";
+      prefix = ["diff --git a/" + filePath + " b/" + filePath];
+    }
   }
 
-  const patchLines = lines.slice(diffStart);
+  if (diffStart < 0) {
+    throw new ProposalFormatError("The model response did not contain a supported unified diff header.");
+  }
+
+  const patchLines = [...prefix, ...lines.slice(diffStart)];
   if (patchLines.at(-1)?.trim() === String.fromCharCode(96).repeat(3)) {
     patchLines.pop();
   }
 
   const normalized = patchLines.join("\n").trim();
   if (!/^diff --git a\/.+ b\/.+(?:\n|$)/.test(normalized)) {
-    throw new Error("The model response did not start with a valid git unified diff header.");
+    throw new ProposalFormatError("The model response did not start with a valid git unified diff header.");
   }
   return normalized + "\n";
 }
 
 export function extractProposal(rawContent) {
   if (typeof rawContent !== "string" || !rawContent.trim()) {
-    throw new Error("The model returned an empty proposal.");
+    throw new ProposalFormatError("The model returned an empty proposal.");
   }
 
   const text = rawContent.trim();
@@ -80,7 +104,7 @@ export function extractProposal(rawContent) {
     const summary = summaryMatch[1].trim().slice(0, 1800);
     const patch = normalizeUnifiedDiff(patchMatch[1]);
     if (!title || !summary) {
-      throw new Error(`Incomplete delimiter proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, title_marker=${Boolean(titleMatch)}, summary_marker=${Boolean(summaryMatch)}, patch_marker=${Boolean(patchMatch)}).`);
+      throw new ProposalFormatError(`Incomplete delimiter proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, title_marker=${Boolean(titleMatch)}, summary_marker=${Boolean(summaryMatch)}, patch_marker=${Boolean(patchMatch)}).`);
     }
     return { no_change: false, title, summary, patch };
   }
@@ -88,7 +112,7 @@ export function extractProposal(rawContent) {
   // Backward-compatible JSON parsing for providers that wrap JSON in text.
   const first = text.indexOf("{");
   if (first < 0) {
-    throw new Error("The model response did not contain the required proposal markers or a JSON object.");
+    throw new ProposalFormatError("The model response did not contain the required proposal markers or a JSON object.");
   }
 
   let depth = 0;
@@ -111,21 +135,21 @@ export function extractProposal(rawContent) {
         try {
           parsed = JSON.parse(text.slice(first, i + 1));
         } catch {
-          throw new Error("The model returned a malformed JSON proposal.");
+          throw new ProposalFormatError("The model returned a malformed JSON proposal.");
         }
         break;
       }
     }
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("The model response did not contain a complete JSON proposal object.");
+    throw new ProposalFormatError("The model response did not contain a complete JSON proposal object.");
   }
   if (parsed.no_change === true) return { no_change: true };
   const title = typeof parsed.title === "string" ? parsed.title.trim().replace(/[\r\n]+/g, " ").slice(0, 90) : "";
   const summary = typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 1800) : "";
   const rawPatch = typeof parsed.patch === "string" ? parsed.patch : "";
   if (!title || !summary || !rawPatch) {
-    throw new Error(`Incomplete JSON proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(rawPatch)}, keys=${Object.keys(parsed).slice(0, 8).join(",") || "none"}).`);
+    throw new ProposalFormatError(`Incomplete JSON proposal (title=${Boolean(title)}, summary=${Boolean(summary)}, patch=${Boolean(rawPatch)}, keys=${Object.keys(parsed).slice(0, 8).join(",") || "none"}).`);
   }
   const patch = normalizeUnifiedDiff(rawPatch);
   return { no_change: false, title, summary, patch };
@@ -301,10 +325,29 @@ async function requestModelProposal({ apiKey, root }) {
 
 async function main() {
   const root = process.env.GITHUB_WORKSPACE || process.cwd();
-  const proposal = await requestModelProposal({
-    apiKey: process.env.NEXUS_CODEGEN_API_KEY || "",
-    root,
-  });
+  let proposal;
+
+  try {
+    proposal = await requestModelProposal({
+      apiKey: process.env.NEXUS_CODEGEN_API_KEY || "",
+      root,
+    });
+  } catch (error) {
+    if (!(error instanceof ProposalFormatError)) throw error;
+
+    const message = String(error.message || "invalid proposal format")
+      .replace(/[\r\n\t]+/g, " ")
+      .slice(0, 220);
+    const report = "Proposal skipped safely: the free model did not return an allowed patch format. " + message;
+    console.log(report);
+    if (process.env.GITHUB_OUTPUT) {
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, "proposal_ready=false\n");
+    }
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### AI code proposal: safely skipped\n\n" + report + "\n");
+    }
+    return;
+  }
 
   if (proposal.no_change) {
     console.log("No justified low-risk code proposal was found. No PR will be created.");

@@ -99,3 +99,12 @@ The earlier preview verification above refers to older commits and must not be t
 - Production catalog check: the three proposed Games Center tables are absent and the six-hour discovery Cron job count is zero. No production schema or Cron change was made.
 - Hosted signed-in Auth/PostgREST cloud-sync behavior remains unverified. The live Microlink provider response also remains unverified because browser tests mock that provider.
 - PR #50 remains open/draft/unmerged. No production deployment or migration was performed.
+
+## Latest PR-head deployment and CI check — 2026-12-03 (UTC)
+
+- Current PR head: `cec4ddc331e4d46f0a5109cae4d1375eb414bcc5` (documentation-only follow-up to the previously tested feature code).
+- Cloudflare's latest PR comment reports **Deployed** for this exact commit and provides preview URL https://a9eaecf8-project-nexus-ai.risus8154.workers.dev (deployment ID `a9eaecf8-fa18-4556-83d4-fa08051534de`). This confirms Cloudflare deployment status, not successful page rendering or interactive QA.
+- An independent fetch attempt from the current verification environment could not resolve the preview host (temporary DNS failure); therefore the latest preview's rendered page and interactive controls remain unverified here.
+- All three GitHub Actions workflows for this exact PR head completed successfully: Frontend Validation, Backend Source Validation, and NEXUS Self-Improvement CI. Run IDs: `47091439576`, `47091439590`, and `47091439598` respectively.
+- The 19/19 Chromium E2E and 26/26 static safety results belong to the previously tested feature-code revision `2322b79a80648761d869e07798e87c65f8fe06d4`; the current commit changes this QA document only and did not alter the tested application code.
+- Production status is unchanged: PR remains open/draft/unmerged; no production database migration, Edge Function replacement or Cron activation was performed.

@@ -286,6 +286,48 @@ revoke all on function nexus_private.nexus_finish_game_agent_task(uuid, uuid, bo
 grant execute on function nexus_private.nexus_finish_game_agent_task(uuid, uuid, boolean, jsonb, text, timestamptz, integer)
   to service_role;
 
+
+-- PostgREST exposes public by default, not nexus_private. These invoker
+-- wrappers expose only the RPC names to service_role; they do not grant
+-- schema usage or function execution to browser roles.
+create or replace function public.nexus_claim_due_game_agent_tasks(p_limit integer default 5)
+returns setof public.nexus_game_agent_tasks
+language sql
+security invoker
+set search_path = ''
+as $fn$
+  select * from nexus_private.nexus_claim_due_game_agent_tasks(p_limit);
+$fn$;
+
+revoke all on function public.nexus_claim_due_game_agent_tasks(integer)
+  from public, anon, authenticated;
+grant execute on function public.nexus_claim_due_game_agent_tasks(integer)
+  to service_role;
+
+create or replace function public.nexus_finish_game_agent_task(
+  p_task_id uuid,
+  p_lease_token uuid,
+  p_success boolean,
+  p_result jsonb default '{}'::jsonb,
+  p_error text default '',
+  p_next_run_at timestamptz default null,
+  p_retry_delay_seconds integer default 60
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $fn$
+  select nexus_private.nexus_finish_game_agent_task(
+    p_task_id,p_lease_token,p_success,p_result,p_error,p_next_run_at,p_retry_delay_seconds
+  );
+$fn$;
+
+revoke all on function public.nexus_finish_game_agent_task(uuid, uuid, boolean, jsonb, text, timestamptz, integer)
+  from public, anon, authenticated;
+grant execute on function public.nexus_finish_game_agent_task(uuid, uuid, boolean, jsonb, text, timestamptz, integer)
+  to service_role;
+
 -- Invoke the read-only task runner every five minutes using the existing
 -- Vault-managed project URL and server secret. The function must be deployed
 -- with verify_jwt=false and withSupabase({ auth: ["secret"] }).

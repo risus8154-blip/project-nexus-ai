@@ -17,7 +17,7 @@ Give NEXUS a repeatable improvement loop without allowing model-generated code t
 
 ## What this change implements
 
-The `nexus-self-improvement-research.yml` GitHub Actions workflow runs weekly and can also be started manually. It:
+The `nexus-self-improvement-research.yml` GitHub Actions workflow runs every six hours (cron `17 */6 * * *`, UTC) and can also be started manually. It:
 
 - runs the existing repository baseline checks;
 - validates the AI-source catalogue;
@@ -39,7 +39,7 @@ The readiness report is based on repository files only. It cannot prove live Sup
 
 ### Phase 1 — read-only research (this proposal)
 
-- Weekly upstream metadata review.
+- Upstream metadata review every six hours.
 - Repository readiness inventory.
 - CI checks and offline unit tests.
 - Downloadable report artifact.

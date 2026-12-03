@@ -1,8 +1,26 @@
 export const OPENROUTER_FREE_MODELS = [
-  "openrouter/free",
-  "nvidia/nemotron-3.5-lightning:free",
-  "inclusionai/ling-3.2-flash:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "baidu/ernie-5.5-flash-preview:free",
+  "google/gemma-4-31b-it:free",
 ] as const;
+
+export function extractOpenRouterText(content: unknown): string {
+  if (typeof content === "string") return content.trim();
+
+  if (!Array.isArray(content)) return "";
+
+  return content
+    .map(part => {
+      if (!part || typeof part !== "object") return "";
+      const block = part as Record<string, unknown>;
+      if (typeof block.text === "string") return block.text;
+      if (typeof block.content === "string") return block.content;
+      return "";
+    })
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+}
 
 const MAX_PROVIDER_DIAGNOSTIC_LENGTH = 240;
 

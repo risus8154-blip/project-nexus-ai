@@ -59,7 +59,7 @@ const checks = [
   ["discovery status reports newly stored leads", /new leads stored/.test(source) && source.includes('data.items_upserted')],
   ["automatic monitor creation uses a stable per-user and per-username idempotency key", source.includes("const idempotencyKey='spl-monitor-'+userId+'-'+username")],
   ["parallel monitor setup retries ignore duplicate task inserts", /resolution=ignore-duplicates,return=representation/.test(source)],
-  ["completed, failed and cancelled monitors can be safely re-queued on future sign-in", /\\['completed','failed','cancelled'\\]\\.includes\\(t\\.status\\)/.test(source) && /attempts:0,next_run_at:new Date\\(\\)\\.toISOString\\(\\),last_error:''/.test(source)],
+  ["completed, failed and cancelled monitors can be safely re-queued on future sign-in", source.includes("['completed','failed','cancelled'].includes(t.status)") && source.includes("attempts:0,next_run_at:new Date().toISOString(),last_error:''")],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
 ];
 

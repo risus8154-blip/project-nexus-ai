@@ -1,6 +1,6 @@
 # NEXUS Research Automation — Live Operations
 
-Last verified: 2026-12-03  
+Last verified: 2026-12-03 05:06 UTC  
 Project: `wqhtyceefghgubfagcym`
 
 ## Scheduled jobs
@@ -11,7 +11,7 @@ Project: `wqhtyceefghgubfagcym`
 | 19 | `nexus-worker-runner-every-five-minutes` | `*/5 * * * *` | Every 5 minutes | Process up to 2 approved public-research tasks |
 | 20 | `nexus-ai-task-seeder-every-six-hours` | `27 0,6,12,18 * * *` | 05:57, 11:57, 17:57, 23:57 | Queue one rotating public-research task |
 
-All three jobs were verified active in `cron.job`. Job 19 completed its first scheduled invocation successfully. The runner smoke test returned HTTP 200 with no tasks claimed before the initial test task was enqueued.
+All three jobs were verified active in `cron.job`. Job 19's latest observed run at 05:05:00 UTC succeeded. Jobs 18 and 20 were active but had no run record yet at the 05:06 UTC snapshot because their next scheduled times were later.
 
 ## Task seeder behavior
 
@@ -19,7 +19,7 @@ The task seeder rotates through three already-mapped active research workers:
 
 1. Alpha Report Analyst — public-source Bitcoin/Ethereum catalysts and risk research.
 2. Funding Intelligence — zero-upfront-cost crypto grants and developer bounties.
-3. Project Researcher — official zero-cost testnets and airdrop campaign research.
+3. Project Researcher — official zero-cost testnets and airdrop research.
 
 It creates a task only when:
 - The NEXUS Core and Research Boss mapping are active/available.
@@ -27,34 +27,54 @@ It creates a task only when:
 - No task was created for the user during the previous five hours.
 - No task is currently pending or in progress.
 
-It creates one task per six-hour cycle, not an unlimited queue. Tasks are public web research only. Task prompts explicitly prohibit fees, wallet connections/signatures, KYC bypass, trade instructions and guaranteed-reward claims.
+It creates one task per six-hour cycle, not an unlimited queue. Task prompts prohibit fees, wallet connections/signatures, KYC bypass, trade instructions and guaranteed-reward claims.
 
-## AI provider safety
+## Worker runtime and provider safety
 
-- The worker tries OpenRouter's dynamic `openrouter/free` router first, then one explicit `:free` fallback.
-- A provider HTTP 429 stops further model attempts for that task. The runner respects `Retry-After` when available, defaults to a 15-minute backoff, and caps the delay at six hours. This avoids spending additional free-tier requests during a rate-limit window.
-- OpenRouter documents that `openrouter/free` selects an available free model dynamically. Free model variants are rate-limited; failed attempts can count against daily usage. These constraints mean free inference is best-effort, not a production SLA.
+- `nexus-worker-runner` was active as Supabase Edge Function version 15 with `verify_jwt=true` at 05:06 UTC.
+- It uses OpenRouter's dynamic `openrouter/free` route first and one explicit `:free` fallback (`baidu/ernie-5.5-flash-preview:free`). Both routes are free-tier routes; there is no Gemini or paid-provider fallback.
+- The chat request includes `reasoning: { enabled: false }`. Response parsing accepts text and text-block outputs; reasoning-only/empty completions are reported using metadata only.
+- Provider HTTP 429 becomes a typed rate-limit error. The runner respects `Retry-After`, defaults to 15 minutes if absent, applies a minimum 15-second delay and caps the delay at six hours. It does not try another model after a 429 within the same task attempt.
+- Provider diagnostics redact configured API keys, bearer tokens and common secret/token/password fields; remove control characters and are capped at 240 characters.
+- Evidence collection logs only safe metrics (duration, query count, source count, feed success/warnings and sanitized source-provider labels). Raw research text and credentials are not placed in that diagnostic log.
+- Free inference is best-effort and subject to provider rate limits; it has no production availability guarantee.
 
-- `nexus-worker-runner` is deployed as Edge Function version 7 with JWT verification enabled.
-- It uses `openrouter/free` and explicitly free model IDs only.
-- The Gemini fallback has been removed. If the OpenRouter free-provider key is not configured, the function returns an error before claiming a task.
-- Provider error diagnostics redact configured API keys, bearer tokens and common secret/token/password fields, remove control characters and are capped at 240 characters.
-- The cron job reads only the Vault secret names `nexus_project_url` and `nexus_ingest_secret`. No secret values are stored in this document.
+## Official RSS/Atom source fallback
+
+The worker fetches only three fixed HTTPS sources with bounded timeouts and exact host allowlists:
+- Ethereum Foundation blog: `blog.ethereum.org`
+- U.S. SEC press releases: `www.sec.gov`
+- Federal Reserve Board press releases: `www.federalreserve.gov`
+
+Each feed is independently validated. Item links must use HTTPS and the same exact approved host. Redirects outside the allowlist, credentialed URLs, non-HTTPS links and unapproved external hosts are rejected. The worker does not bypass CAPTCHA or anti-bot challenges.
+
+Live verification completed successfully on 2026-12-03:
+- 3 of 3 official feeds returned parseable items.
+- 18 evidence items were collected (up to 6 per feed).
+- Two recent research tasks completed using the OpenRouter free ERNIE route.
+- Search-provider anti-bot challenges were recorded as warnings; no bypass was attempted.
+- The generated summaries explicitly state that RSS snippets are not full article verification and distinguish source publication dates from task execution dates.
 
 ## Model discovery boundaries
 
-The model discovery function runs every six hours and currently records 50 candidates from GitHub and Hugging Face. Discovery is not vetting, installation, permission to execute model code or an endorsement. All candidates remain `security_status='pending'`; no model is auto-installed or enabled.
+The model discovery function runs every six hours and had 50 candidates at the snapshot time (25 GitHub, 25 Hugging Face). These records are metadata-only. All candidates retain `security_status='pending'`; none is installed, enabled or treated as security-approved.
+
+## Current execution snapshot
+
+At 05:06 UTC:
+- Three workers were active and 22 inactive.
+- Task status counts were 16 completed, 2 failed, 1 pending.
+- The two failed tasks in this development window were model/provider verification attempts that exhausted retries before the later successful free-model run.
+- The completed research checks confirmed 3/3 official feeds and 18 source items.
 
 ## What this does not activate
 
 - No real-money trading, exchange order placement, wallet signing or withdrawals.
-- No server-side paper-trading bots. There are still zero paper accounts and zero enabled paper bots.
-- No database schema migration, Auth/RLS change or model installation.
-- Only the three mapped research workers are eligible. The remaining worker and agent rows are not automatically activated.
+- No server-side paper-trading accounts or enabled bots. There were 0 paper accounts, 0 enabled server bots and 0 paper-runner cron jobs at the snapshot time.
+- No production database migration, Auth/RLS change or model installation.
+- Only the three mapped research workers are eligible; the remaining worker/agent rows are not automatically activated.
 
 ## Verification queries
-
-Use read-only queries such as:
 
 ```sql
 select jobid, jobname, schedule, active

@@ -1,6 +1,7 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
 import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { fetchOfficialResearchFeeds } from "./research-feed.ts";
 
 const MAX_BATCH_SIZE = 3;
 const LEASE_SECONDS = 600;
@@ -142,14 +143,15 @@ function buildSearchQueries(task: Record<string, unknown>): string[] {
 
 async function gatherEvidence(task: Record<string, unknown>) {
   const queries = buildSearchQueries(task);
-  const settled = await Promise.allSettled(
-    queries.map(query => searchPublicWeb(query)),
-  );
+  const [searchSettled, officialFeeds] = await Promise.all([
+    Promise.allSettled(queries.map(query => searchPublicWeb(query))),
+    fetchOfficialResearchFeeds(),
+  ]);
 
-  const results: any[] = [];
-  const warnings: string[] = [];
+  const results: any[] = [...officialFeeds.results];
+  const warnings: string[] = [...officialFeeds.warnings];
 
-  settled.forEach((item, index) => {
+  searchSettled.forEach((item, index) => {
     if (item.status === "fulfilled") {
       results.push(...item.value);
     } else {
@@ -168,8 +170,10 @@ async function gatherEvidence(task: Record<string, unknown>) {
 
   return {
     queries,
-    results: [...unique.values()].slice(0, 12),
+    results: [...unique.values()].slice(0, 18),
     warnings,
+    official_feeds_configured: officialFeeds.feeds_configured,
+    official_feeds_successful: officialFeeds.feeds_successful,
   };
 }
 
@@ -561,7 +565,9 @@ async function executeOne(
       search_queries: evidence.queries,
       sources: evidence.results,
       search_warnings: evidence.warnings,
-      evidence_type: "Public search snippets; official confirmation required.",
+      official_feeds_configured: evidence.official_feeds_configured,
+      official_feeds_successful: evidence.official_feeds_successful,
+      evidence_type: "Public search snippets plus allowlisted official RSS/Atom excerpts; source pages still require official confirmation.",
       finished_at: new Date().toISOString(),
     };
 
@@ -571,6 +577,7 @@ async function executeOne(
       provider: aiResult.provider,
       model: aiResult.model,
       sources_count: evidence.results.length,
+      official_feeds_successful: evidence.official_feeds_successful,
       warnings_count: evidence.warnings.length,
     });
 

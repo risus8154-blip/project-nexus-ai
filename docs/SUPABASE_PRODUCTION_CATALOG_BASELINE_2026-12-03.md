@@ -191,3 +191,31 @@ Per-table column counts (catalog order):
 | paper_bot_settings | 17 | paper_bot_events | 12 |
 
 **Important limitation:** this is still metadata inventory, not a restorable schema dump. The table-list endpoint does not establish full index definitions, every grant, trigger body, view SQL, function source, extension configuration, or platform-managed object definitions. Do not use this inventory as a migration or restore script.
+
+
+## Generated client types — 2026-12-03
+
+Supabase's schema type generator was run against the live `public` schema and its output was committed at:
+
+- `supabase/types/database.types.ts`
+- Generated output size: 124,005 characters.
+- Generator target: project `wqhtyceefghgubfagcym`, schema `public`.
+- This is useful for typed Supabase client development and captures table/view row, insert/update, and relationship typing exposed by the generator.
+
+**This is not a SQL schema backup.** Generated TypeScript types do not include executable DDL, index definitions, trigger bodies, grants, policy expressions, view SQL, function bodies, or full extension setup. Keep the full schema-only export as a separate required task.
+
+## Installed extension snapshot
+
+The Supabase extension inventory endpoint reported these installed extensions and versions:
+
+| Extension | Installed version |
+|---|---:|
+| pg_cron | 1.6.4 |
+| pgcrypto | 1.3 |
+| uuid-ossp | 1.1 |
+| supabase_vault | 0.3.2 |
+| pg_net | 0.20.4 |
+| pg_stat_statements | 1.11 |
+| plpgsql | 1.0 |
+
+The endpoint also listed additional available extensions with no installed version; those are not recorded as installed. Extension availability is not evidence that an extension is enabled.

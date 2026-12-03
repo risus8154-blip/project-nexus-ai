@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import { createServer } from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { once } from "node:events";
 
-const htmlPath = new URL("../index.html", import.meta.url);
-if (!fs.existsSync(htmlPath)) throw new Error("index.html is missing");
+const sourcePath = path.resolve("index.html");
+if (!fs.existsSync(sourcePath)) throw new Error("index.html is missing");
 
 const lookup = spawnSync("bash", ["-lc", "command -v google-chrome || command -v chromium || command -v chromium-browser"], {
   encoding: "utf8",
@@ -16,7 +17,7 @@ if (lookup.status !== 0 || !browser) {
   throw new Error("A Chromium/Chrome browser is required for the headless website smoke test.");
 }
 
-const html = fs.readFileSync(htmlPath, "utf8");
+const source = fs.readFileSync(sourcePath, "utf8");
 const required = [
   "<title>NEXUS AI — Market Intelligence</title>",
   'id="page-cloudflare"',
@@ -29,38 +30,35 @@ const required = [
   'id="serverPaperTradingStatus"',
 ];
 for (const marker of required) {
-  if (!html.includes(marker)) throw new Error("Static website smoke check failed; missing " + marker);
+  if (!source.includes(marker)) throw new Error("Static website smoke check failed; missing " + marker);
 }
 
-const server = createServer((request, response) => {
-  if (request.url !== "/" && request.url !== "/index.html") {
-    response.writeHead(404);
-    response.end("Not found");
-    return;
-  }
-  response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-  response.end(html);
-});
-server.listen(0, "127.0.0.1");
-await once(server, "listening");
-const address = server.address();
-const url = `http://127.0.0.1:${address.port}/`;
+// Keep this test deterministic and offline: render the real HTML/CSS, but remove
+// external script downloads and disable JavaScript. Runtime navigation is tested
+// separately against the Cloudflare preview using a real browser session.
+const offlineHtml = source.replace(/<script\b[^>]*\bsrc\s*=[^>]*>\s*<\/script\s*>/gi, "");
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-browser-smoke-"));
+const tempFile = path.join(tempDir, "index.html");
+fs.writeFileSync(tempFile, offlineHtml, "utf8");
 
 try {
   const result = spawnSync(browser, [
     "--headless=new",
     "--disable-javascript",
-    "--timeout=8000",
+    "--disable-background-networking",
+    "--disable-extensions",
+    "--disable-sync",
     "--no-sandbox",
+    "--no-zygote",
+    "--single-process",
     "--disable-gpu",
     "--disable-dev-shm-usage",
     "--no-first-run",
     "--no-default-browser-check",
-    "--disable-background-timer-throttling",
-    "--virtual-time-budget=2500",
+    "--timeout=5000",
     "--dump-dom",
-    url,
-  ], { encoding: "utf8", timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+    pathToFileURL(tempFile).href,
+  ], { encoding: "utf8", timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
 
   if (result.error) throw result.error;
   if (result.status !== 0) {
@@ -75,9 +73,9 @@ try {
     throw new Error("Browser did not render a complete HTML document.");
   }
 
-  console.log("PASS: Headless Chromium loaded the NEXUS website.");
-  console.log("PASS: Main HTML document and Cloudflare monitoring controls are present in the rendered DOM.");
+  console.log("PASS: Headless Chromium rendered the NEXUS website HTML/CSS offline.");
+  console.log("PASS: Cloudflare monitoring controls are present in the browser-rendered DOM.");
   console.log("PASS: Paper-trading status remains visibly represented in the rendered page.");
 } finally {
-  server.close();
+  fs.rmSync(tempDir, { recursive: true, force: true });
 }

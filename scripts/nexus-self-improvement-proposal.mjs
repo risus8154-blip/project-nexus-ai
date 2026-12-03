@@ -231,12 +231,12 @@ async function requestModelProposal({ apiKey, root }) {
   if (!apiKey) throw new Error("NEXUS_CODEGEN_API_KEY is not configured.");
 
   const evidenceFiles = [
+    "index.html",
     "nexus-self-improvement-audit.md",
     "scripts/nexus-self-improvement-audit.mjs",
     "scripts/nexus-self-improvement-audit.test.mjs",
     "docs/SELF_IMPROVEMENT_PIPELINE.md",
     "docs/AI_SOURCE_EXPANSION.md",
-    "index.html",
   ];
 
   const source = evidenceFiles

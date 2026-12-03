@@ -93,6 +93,12 @@ test("extractProposal accepts an explicit no-change response", () => {
   assert.deepEqual(extractProposal("NEXUS_NO_CHANGE"), { no_change: true });
 });
 
+test("extractProposal preserves a bounded evidence-based no-change reason", () => {
+  const result = extractProposal("NEXUS_NO_CHANGE: The UI source does not show a safe isolated change.");
+  assert.equal(result.no_change, true);
+  assert.equal(result.reason, "The UI source does not show a safe isolated change.");
+});
+
 
 test("extractProposal reads the first complete JSON object from wrapped provider text", () => {
   const wrapped = "provider note: " + JSON.stringify({

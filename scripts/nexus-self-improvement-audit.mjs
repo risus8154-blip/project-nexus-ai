@@ -56,8 +56,16 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
     },
     {
       id: "controlled_code_proposal_agent",
-      status: workflowFiles.some(file => /nexus-self-improvement-agent|nexus-code-proposal/.test(file)) ? "gated" : "missing",
-      detail: "Isolated AI draft-proposal workflow exists but requires a separate NEXUS_CODEGEN_API_KEY secret before model use",
+      status: !workflowFiles.some(file => /nexus-self-improvement-agent|nexus-code-proposal/.test(file))
+        ? "missing"
+        : (metadata.codegenKeyConfigured === true || process.env.NEXUS_CODEGEN_KEY_CONFIGURED === "true")
+          ? "present"
+          : "gated",
+      detail: !workflowFiles.some(file => /nexus-self-improvement-agent|nexus-code-proposal/.test(file))
+        ? "Isolated AI draft-proposal workflow is not tracked"
+        : (metadata.codegenKeyConfigured === true || process.env.NEXUS_CODEGEN_KEY_CONFIGURED === "true")
+          ? "Free-model proposal workflow has a non-empty credential configured; provider validity is checked during model requests"
+          : "Isolated AI draft-proposal workflow exists but this audit run was not given a non-secret credential-presence flag",
     },
     {
       id: "versioned_database_migrations",
@@ -181,7 +189,7 @@ export function renderMarkdown(report) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const root = process.env.GITHUB_WORKSPACE || process.cwd();
-  const report = buildSelfImprovementAudit(root);
+  const report = buildSelfImprovementAudit(root, { codegenKeyConfigured: process.env.NEXUS_CODEGEN_KEY_CONFIGURED === "true" });
   const markdown = renderMarkdown(report);
   const output = process.env.NEXUS_AUDIT_OUTPUT || "";
 

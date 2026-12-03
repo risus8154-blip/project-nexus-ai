@@ -604,7 +604,7 @@ try{
     if(!discoveryItems.length){root.append(make('div','No current public leads returned. Try another scan later; no game availability is assumed.','game-empty'));return;}
     discoveryItems.forEach(item=>{
       const card=make('article',undefined,'game-card'),tags=make('div',undefined,'game-tags');
-      tags.append(make('span',stageLabel(item.candidate_stage),'game-tag'),make('span','UNVERIFIED','game-tag warn'));
+      const verified=String(item.verification_status||'unverified').toLowerCase();tags.append(make('span',stageLabel(item.candidate_stage),'game-tag'),make('span',verified.toUpperCase(),'game-tag '+(verified==='verified'?'good':'warn')));
       if(reviewedLeads.has(item.id))tags.append(make('span','Reviewed by you','game-tag good'));
       card.append(tags,make('h3',item.title||'Untitled gaming news'));
       card.append(make('p','Publisher: '+(item.publisher||'Not supplied')+' · Published: '+(item.published_at?new Date(item.published_at).toLocaleString():'Date not supplied')));

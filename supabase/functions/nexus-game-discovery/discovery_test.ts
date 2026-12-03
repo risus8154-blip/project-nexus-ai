@@ -73,3 +73,25 @@ Deno.test("bounded reader rejects responses above the feed limit", async () => {
   try { await readBoundedFeed(response); } catch { failed = true; }
   if (!failed) throw new Error("Oversized feed should be rejected.");
 });
+
+
+Deno.test("browser CORS preflight is answered before user authentication", async () => {
+  let handlerCalled = false;
+  const fetchHandler = withGameDiscoveryCors(async () => {
+    handlerCalled = true;
+    return Response.json({ ok: true });
+  });
+  const preflight = await fetchHandler(new Request("https://example.test", { method: "OPTIONS" }));
+  if (preflight.status !== 200) throw new Error("CORS preflight did not return HTTP 200.");
+  if (preflight.headers.get("Access-Control-Allow-Origin") !== "*") throw new Error("CORS origin header missing.");
+  if (!preflight.headers.get("Access-Control-Allow-Headers")?.includes("authorization")) throw new Error("Authorization header is not allowed by CORS.");
+  if (!preflight.headers.get("Access-Control-Allow-Methods")?.includes("POST")) throw new Error("POST is not allowed by CORS.");
+  if (handlerCalled) throw new Error("Preflight must not reach authenticated discovery handler.");
+});
+
+Deno.test("normal discovery responses also receive CORS headers", async () => {
+  const fetchHandler = withGameDiscoveryCors(async () => Response.json({ ok: true }));
+  const response = await fetchHandler(new Request("https://example.test", { method: "POST" }));
+  if (response.headers.get("Access-Control-Allow-Origin") !== "*") throw new Error("CORS header missing from POST response.");
+  if ((await response.json()).ok !== true) throw new Error("Normal response body was not preserved.");
+});

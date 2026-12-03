@@ -28,7 +28,7 @@ Every proposed change must have a traceable before/after explanation, reason, ex
 - **Read-only repository research:** GitHub Actions workflow runs every six hours, performs repository readiness checks, unit tests and public upstream metadata review, and stores a report artifact.
 - **AI code proposals:** a separate six-hour workflow checks for `NEXUS_CODEGEN_API_KEY`, uses the OpenRouter free route, restricts candidate diffs to an allow-list, validates in a separate sandbox without secrets or network, and can publish only draft PRs. It cannot self-approve, merge or deploy.
 - **Model discovery:** Supabase Cron invokes `nexus-model-discovery` every six hours using existing Vault references. A verified run returned HTTP 200 and persisted 50 candidate records (25 Hugging Face, 25 GitHub); all remain pending security review. Discovery is not installation or activation.
-- **Cloudflare:** Wrangler preview configuration is tracked. Production commit `1cff42e0` was confirmed Ready, and a read-only live smoke test passed.
+- **Cloudflare:** Wrangler preview configuration is tracked. Production commit `abe02d37` was confirmed Ready as build `42b7b8a4`; the previous read-only live smoke test confirmed the dashboard rendered and repository-only paths returned 404.
 
 See [SELF_IMPROVEMENT_PIPELINE.md](SELF_IMPROVEMENT_PIPELINE.md) for run cadence, identifiers, evidence and remaining gaps.
 
@@ -63,7 +63,7 @@ See [SELF_IMPROVEMENT_PIPELINE.md](SELF_IMPROVEMENT_PIPELINE.md) for run cadence
 - Never modify files outside the verified source of truth or explicitly approved allow-list.
 
 ## Protected audit risk classifications
-The GitHub Actions draft-PR publishing job is currently blocked by the repository-level policy that prevents `GITHUB_TOKEN` from creating pull requests. This permission has not been enabled automatically. An AI-generated candidate that is rejected by semantic review must remain unmerged, regardless of green structural tests.
+The GitHub Actions draft-PR publishing job is currently blocked by the repository-level policy that prevents `GITHUB_TOKEN` from creating pull requests. This permission has not been enabled automatically. An AI-generated candidate that is rejected by semantic review must remain unmerged, regardless of green structural tests. Manual run #21 also exposed and led to a fix for inconsistent `git apply --recount` handling across generator and validator; PR #30 merged the fix with regression coverage. Manual run #22 produced a valid no-change result, so no proposal was validated or published.
 
 
 Readiness-audit severity is a safety invariant, not a score to optimize. Missing versioned production database migration history and missing tracked deployment configuration remain HIGH-severity findings until repository evidence actually resolves them. A proposal must not downgrade, suppress, or relabel these findings merely to make the report appear healthier. A dedicated invariant test outside the AI proposal write allow-list is run in CI and again in the network-isolated proposal validation job.

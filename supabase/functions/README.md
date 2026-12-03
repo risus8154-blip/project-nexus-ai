@@ -4,9 +4,11 @@ Initial source-recovery snapshot: 2026-12-02
 Live inventory refreshed: 2026-12-03 05:23 UTC  
 Supabase project ref: `wqhtyceefghgubfagcym`
 
-This repository contains 21 Supabase Edge Function entrypoints under:
+The repository currently contains 20 recovered Edge Function entrypoints plus two isolated source candidates (`nexus-paper-trading-runner` and `nexus-game-discovery`) under:
 
 `supabase/functions/<function-slug>/index.ts`
+
+The two isolated candidates are source-only until they are reviewed and deliberately deployed. The new game-discovery candidate uses authenticated public Google News RSS searches; it does not create game accounts, play games or submit wallet transactions.
 
 The versions, active state, JWT verification settings and Supabase-reported bundle hashes observed during the 2026-12-03 05:06 UTC inventory are recorded in `SNAPSHOT_MANIFEST.md`.
 

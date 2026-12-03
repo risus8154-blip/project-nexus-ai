@@ -11,6 +11,7 @@ on:
     paths:
       - "scripts/nexus-self-improvement-audit.mjs"
       - "scripts/nexus-self-improvement-audit.test.mjs"
+      - "scripts/nexus-self-improvement-audit-invariants.test.mjs"
       - "scripts/nexus-self-improvement-proposal.mjs"
       - "scripts/nexus-self-improvement-proposal.test.mjs"
       - "scripts/nexus-source-upstream-audit.mjs"
@@ -60,6 +61,8 @@ jobs:
 
       - name: Test self-improvement audit logic
         run: node --test scripts/nexus-self-improvement-audit.test.mjs
+      - name: Test protected audit risk invariants
+        run: node --test scripts/nexus-self-improvement-audit-invariants.test.mjs
       - name: Test proposal generator safety gates
         run: node --test scripts/nexus-self-improvement-proposal.test.mjs
 

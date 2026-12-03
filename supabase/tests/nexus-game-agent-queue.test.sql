@@ -5,12 +5,14 @@ insert into auth.users(id) values
 
 set role service_role;
 insert into public.nexus_game_agent_registry
-  (game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,automation_status,permitted_actions,evidence,evidence_checked_at,evidence_expires_at,active)
+  (game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,automation_status,permitted_actions,evidence,evidence_checked_at,evidence_expires_at,adapter_version,active)
 values
   ('demo-permitted','Demo Permitted','demo.example','https://demo.example/terms','https://demo.example/api',
-   'permitted',array['read_status']::text[],'{"source":"publisher docs"}'::jsonb,now(),now()+interval '30 days',true),
+   'permitted',array['read_status']::text[],'{"source":"publisher docs"}'::jsonb,now(),now()+interval '30 days','demo-readonly-v1',true),
   ('demo-unverified','Demo Unverified','unverified.example','https://unverified.example/terms',null,
-   'unverified','{}'::text[],'{}'::jsonb,null,null,false);
+   'unverified','{}'::text[],'{}'::jsonb,null,null,null,false),
+  ('demo-expired','Demo Expired','expired.example','https://expired.example/terms','https://expired.example/api',
+   'read_only',array['read_status']::text[],'{"source":"expired publisher docs"}'::jsonb,now()-interval '2 days',now()-interval '1 day','demo-readonly-v1',true);
 reset role;
 
 do $BODY$
@@ -23,6 +25,12 @@ begin
   end if;
   if not has_table_privilege('authenticated','public.nexus_game_agent_tasks','select') then
     raise exception 'authenticated role cannot read own game-agent tasks';
+  end if;
+  if has_function_privilege('authenticated','private.nexus_claim_due_game_agent_tasks(integer)','execute') then
+    raise exception 'authenticated role can invoke the service-only task lease function';
+  end if;
+  if not has_function_privilege('service_role','private.nexus_claim_due_game_agent_tasks(integer)','execute') then
+    raise exception 'service_role cannot invoke the task lease function';
   end if;
 end
 $BODY$;
@@ -75,7 +83,42 @@ commit;
 
 set role service_role;
 insert into public.nexus_game_agent_tasks(user_id,game_slug,action,idempotency_key,user_approved,approved_at)
-values ('33333333-3333-4333-8333-333333333333','demo-permitted','gameplay','server-created-task-0001',true,now());
+values
+  ('33333333-3333-4333-8333-333333333333','demo-permitted','gameplay','server-created-task-0001',true,now()),
+  ('33333333-3333-4333-8333-333333333333','demo-expired','read_status','expired-evidence-task-0001',false,null);
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+do $BODY$
+declare leased_count integer; leased_status text; lease_attempts integer; expired_status text;
+begin
+  select count(*) into leased_count from private.nexus_claim_due_game_agent_tasks(5);
+  if leased_count <> 1 then raise exception 'lease RPC claimed % tasks; expected only one eligible read-only task', leased_count; end if;
+
+  select status, attempts into leased_status, lease_attempts
+    from public.nexus_game_agent_tasks where idempotency_key='user-a-monitor-0001';
+  if leased_status <> 'leased' or lease_attempts <> 1 then
+    raise exception 'eligible task was not atomically leased with attempt count 1';
+  end if;
+
+  update public.nexus_game_agent_tasks
+     set lease_expires_at=now()-interval '1 minute'
+   where idempotency_key='user-a-monitor-0001';
+  select count(*) into leased_count from private.nexus_claim_due_game_agent_tasks(5);
+  if leased_count <> 1 then raise exception 'expired lease was not recovered and re-leased'; end if;
+
+  select attempts into lease_attempts from public.nexus_game_agent_tasks
+    where idempotency_key='user-a-monitor-0001';
+  if lease_attempts <> 2 then raise exception 'lease retry count was not incremented'; end if;
+
+  select status into expired_status from public.nexus_game_agent_tasks
+    where idempotency_key='expired-evidence-task-0001';
+  if expired_status <> 'queued' then raise exception 'expired publisher evidence task was leased'; end if;
+
+  if exists (select 1 from public.nexus_game_agent_tasks
+    where idempotency_key='server-created-task-0001' and status='leased') then
+    raise exception 'gameplay action was leased by the read-only task worker';
+  end if;
+end
+$BODY$;
 reset role;
 
 do $BODY$

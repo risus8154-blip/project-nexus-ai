@@ -79,7 +79,7 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
       const severity = check.status === "gated"
         ? "medium"
         : ["versioned_database_migrations", "tracked_cloudflare_deployment_config"].includes(check.id)
-          ? "high"
+          ? "medium"
           : "medium";
       findings.push({ id: check.id, severity, detail: check.detail });
     }

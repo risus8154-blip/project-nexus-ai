@@ -641,6 +641,17 @@ try{
   function stageLabel(stage){
     return ({prereg_candidate:'Pre-registration candidate',upcoming_candidate:'Upcoming launch candidate',live_beta_candidate:'Live / beta / test candidate',news:'Gaming news — stage unknown'})[stage]||'Unclassified gaming news';
   }
+  function leadFreshness(item){
+    if(!item.published_at)return{label:'Publication date unknown · verify official status',tone:'warn'};
+    const published=Date.parse(item.published_at);
+    if(!Number.isFinite(published))return{label:'Publication date invalid · verify official status',tone:'warn'};
+    const ageDays=Math.floor((Date.now()-published)/86400000);
+    if(ageDays<0)return{label:'Publication date is in the future · verify',tone:'warn'};
+    if(ageDays===0)return{label:'Published today',tone:'good'};
+    if(ageDays<=7)return{label:'Published '+ageDays+'d ago',tone:'good'};
+    if(ageDays<=30)return{label:'Published '+ageDays+'d ago',tone:'warn'};
+    return{label:'Older lead · '+ageDays+'d old; re-check official status',tone:'warn'};
+  }
   function renderDiscoveries(){
     $('nxGameLeadCount').textContent=String(discoveryItems.length);
     $('nxGameLeadPrereg').textContent=String(discoveryItems.filter(x=>x.candidate_stage==='prereg_candidate').length);
@@ -649,7 +660,7 @@ try{
     if(!discoveryItems.length){root.append(make('div','No current public leads returned. Try another scan later; no game availability is assumed.','game-empty'));return;}
     discoveryItems.forEach(item=>{
       const card=make('article',undefined,'game-card'),tags=make('div',undefined,'game-tags');
-      const verified=String(item.verification_status||'unverified').toLowerCase();tags.append(make('span',stageLabel(item.candidate_stage),'game-tag'),make('span',verified.toUpperCase(),'game-tag '+(verified==='verified'?'good':'warn')));
+      const verified=String(item.verification_status||'unverified').toLowerCase(),freshness=leadFreshness(item);tags.append(make('span',stageLabel(item.candidate_stage),'game-tag'),make('span',verified.toUpperCase(),'game-tag '+(verified==='verified'?'good':'warn')),make('span',freshness.label,'game-tag '+freshness.tone));
       if(reviewedLeads.has(item.id))tags.append(make('span','Reviewed by you','game-tag good'));
       card.append(tags,make('h3',item.title||'Untitled gaming news'));
       card.append(make('p','Publisher: '+(item.publisher||'Not supplied')+' · Published: '+(item.published_at?new Date(item.published_at).toLocaleString():'Date not supplied')));
@@ -672,7 +683,11 @@ try{
       if(!response.ok||data.ok!==true)throw new Error(data.error||('Discovery service HTTP '+response.status));
       discoveryItems=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.title==='string'&&safeUrl(x.url)): [];
       $('nxGameDiscoveryLastScan').textContent=data.observed_at?new Date(data.observed_at).toLocaleTimeString():'Just now';
-      $('nxGameDiscoveryStatus').textContent=(data.sources_healthy||0)+' / '+(data.sources_total||0)+' sources healthy · '+discoveryItems.length+' leads · '+(data.notice||'').slice(0,220);
+      const scanTime=data.observed_at?new Date(data.observed_at).toLocaleString():'time unavailable';
+      const leadCount=Number.isFinite(Number(data.items_count))?Number(data.items_count):discoveryItems.length;
+      $('nxGameDiscoveryStatus').textContent=data.cached===true
+        ? 'Cached results · '+leadCount+' leads · last completed scan '+scanTime+'. '+(data.notice||'').slice(0,180)
+        : (data.sources_healthy||0)+' / '+(data.sources_total||0)+' sources healthy · '+leadCount+' leads · '+(Number(data.items_upserted)||0)+' new leads stored · '+(data.notice||'').slice(0,180);
       renderDiscoveries();
     }catch(error){
       $('nxGameDiscoveryStatus').textContent=String(error&&error.message||error).slice(0,420);

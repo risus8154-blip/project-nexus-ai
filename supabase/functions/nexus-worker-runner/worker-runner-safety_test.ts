@@ -1,4 +1,4 @@
-import { OPENROUTER_FREE_MODELS, extractOpenRouterText, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, extractOpenRouterText, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -51,4 +51,61 @@ Deno.test("OpenRouter text extraction accepts string and text-block responses", 
 Deno.test("OpenRouter text extraction refuses reasoning-only or unknown content", () => {
   assert(extractOpenRouterText(null) === "", "Null content must be empty.");
   assert(extractOpenRouterText([{ type: "reasoning", reasoning: "private reasoning" }]) === "", "Reasoning-only content must not be used as the user-facing answer.");
+});
+
+
+Deno.test("OpenRouter response parser reads a valid text response", async () => {
+  const response = new Response(JSON.stringify({
+    model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    choices: [{ message: { content: "Evidence-based answer." } }],
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const parsed = await parseOpenRouterResponse(
+    response,
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+  );
+  assert(parsed.answer === "Evidence-based answer.", "Answer was not extracted.");
+  assert(parsed.model.endsWith(":free"), "Free model identity was not preserved.");
+});
+
+Deno.test("OpenRouter response parser accepts text-block content", async () => {
+  const response = new Response(JSON.stringify({
+    model: "google/gemma-4-31b-it:free",
+    choices: [{ message: { content: [
+      { type: "text", text: "Official source one." },
+      { type: "text", text: "Official source two." },
+    ] } }],
+  }), { status: 200 });
+  const parsed = await parseOpenRouterResponse(response, "fallback");
+  assert(parsed.answer === "Official source one.\nOfficial source two.", "Text blocks were not joined.");
+});
+
+Deno.test("OpenRouter invalid JSON and HTTP errors are bounded and redacted", async () => {
+  const invalid = await parseOpenRouterResponse(
+    new Response("not-json", { status: 200 }),
+    "fallback",
+  ).catch(error => error);
+  assert(invalid instanceof Error, "Invalid JSON should reject.");
+  assert(invalid.message.length <= 260, "Invalid JSON diagnostic must be bounded.");
+
+  const httpError = await parseOpenRouterResponse(
+    new Response(JSON.stringify({ error: { message: "api_key=super-secret-value" } }), { status: 429 }),
+    "fallback",
+    "super-secret-value",
+  ).catch(error => error);
+  assert(httpError instanceof Error, "HTTP error should reject.");
+  assert(!httpError.message.includes("super-secret-value"), "API key leaked from HTTP diagnostics.");
+  assert(httpError.message.includes("[redacted]"), "HTTP error redaction marker is missing.");
+});
+
+Deno.test("OpenRouter response body timeout is converted to a safe per-model error", async () => {
+  const response = new Response("ignored", { status: 200 });
+  Object.defineProperty(response, "text", {
+    value: async () => {
+      throw new Error("Signal timed out.");
+    },
+  });
+  const error = await parseOpenRouterResponse(response, "fallback")
+    .catch(value => value);
+  assert(error instanceof Error, "Body timeout should reject as an error.");
+  assert(error.message.includes("response body could not be read"), "Body timeout should be diagnosed.");
 });

@@ -80,3 +80,13 @@ test("proposal workflow uses --recount for validation and publishing", () => {
   assert.equal(count("git apply --check --whitespace=error nexus-ai-proposal.patch"), 0);
   assert.equal(count("git apply --whitespace=error nexus-ai-proposal.patch"), 0);
 });
+
+
+test("proposal publisher reports the repository PR-creation setting without merging or deploying", () => {
+  const workflow = fs.readFileSync(".github/workflows/nexus-self-improvement-agent.yml", "utf8");
+  assert.match(workflow, /GitHub Actions is not permitted to create or approve pull requests/);
+  assert.match(workflow, /Allow GitHub Actions to create and approve pull requests/);
+  assert.match(workflow, /Settings → Actions → General → Workflow permissions/);
+  assert.match(workflow, /compare_url=/);
+  assert.match(workflow, /cannot approve, merge or deploy the proposal/);
+});

@@ -218,8 +218,28 @@ jobs:
             echo "### Human approval"
             echo "Review the complete diff and test results before merge. The workflow cannot approve, merge or deploy this change."
           } > proposal-body.md
-          gh pr create --repo "$GH_REPO" --draft --base main --head "$branch" \
-            --title "[NEXUS AI Proposal] $title" --body-file proposal-body.md
+          if pr_output="$(gh pr create --repo "$GH_REPO" --draft --base main --head "$branch" \
+            --title "[NEXUS AI Proposal] $title" --body-file proposal-body.md 2>&1)"; then
+            echo "$pr_output"
+          else
+            if grep -qi "GitHub Actions is not permitted to create or approve pull requests" <<< "$pr_output"; then
+              compare_url="https://github.com/${GH_REPO}/compare/main...${branch}?expand=1"
+              {
+                echo "### AI proposal validated; GitHub PR permission is disabled"
+                echo
+                echo "The AI patch was generated, independently validated without secrets/network, and pushed to `$branch`."
+                echo "GitHub blocked draft PR creation because the repository setting **Allow GitHub Actions to create and approve pull requests** is disabled."
+                echo "Enable it at Settings → Actions → General → Workflow permissions, then open the prepared draft PR from this branch:"
+                echo "$compare_url"
+                echo
+                echo "This workflow still cannot approve, merge or deploy the proposal."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::The proposal is validated and pushed, but repository settings block Actions from creating pull requests."
+            else
+              echo "Draft PR creation failed for an unexpected reason. The validated proposal branch remains pushed; inspect this job's GitHub CLI error." >&2
+              exit 1
+            fi
+          fi
 
       - name: Record skipped duplicate proposal
         if: steps.duplicate.outputs.blocked == 'true'

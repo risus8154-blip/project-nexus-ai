@@ -81,6 +81,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
+    outputs:
+      proposal_stale: ${{ steps.apply_patch.outputs.proposal_stale }}
     steps:
       - name: Checkout default branch without persisted credentials
         uses: actions/checkout@v4
@@ -94,6 +96,7 @@ jobs:
           name: nexus-ai-proposal-${{ github.run_id }}
 
       - name: Check patch file names before applying
+        id: apply_patch
         shell: bash
         run: |
           node --input-type=module <<'NODE'
@@ -112,7 +115,8 @@ jobs:
           }
           NODE
           if ! git apply --recount --check --whitespace=error nexus-ai-proposal.patch; then
-            echo "Proposal no longer applies cleanly to the latest main branch. It may be stale; no branch or PR was published. The next scheduled cycle can generate a fresh proposal." >> "$GITHUB_STEP_SUMMARY"
+            echo "proposal_stale=true" >> "$GITHUB_OUTPUT"
+            echo "Proposal no longer applies cleanly to the latest main branch. It is stale; no branch or PR will be published. The next scheduled cycle can generate a fresh proposal." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git apply --recount --whitespace=error nexus-ai-proposal.patch
@@ -152,7 +156,7 @@ jobs:
   publish_draft_pr:
     name: publish-review-only-draft-pull-request
     needs: validate
-    if: needs.validate.result == 'success'
+    if: needs.validate.result == 'success' && needs.validate.outputs.proposal_stale != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

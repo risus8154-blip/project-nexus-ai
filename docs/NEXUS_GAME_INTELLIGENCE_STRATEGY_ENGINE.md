@@ -56,3 +56,13 @@ Before refreshing any evidence, re-check its publication date, terms, license, a
 A narrow `code_review` action is being added for the public MIT-licensed `steem-monsters/splinterlands-js` SDK. It fetches only pinned Git blob IDs for the LICENSE, package metadata, and one card metadata file (`src/classes/card_details.js`). It verifies the Git blob IDs and MIT metadata before static analysis. The review rejects network, credential, wallet/signing, transaction, battle, and gameplay-action surfaces; source is never executed or stored.
 
 The SDK is third-party client code, not the complete game client/server source and not an official publisher endorsement. Its current initial findings are limited to card rarity-level ceilings and ability-by-level metadata. These findings must be rechecked against current official documentation and must not be treated as live XP/reward or competitive battle advice.
+
+
+## Pinned third-party SDK static review — deployment update
+The authenticated `code_review` action is now implemented and deployed in Supabase Edge Function `nexus-game-strategy` version 3 (JWT verification enabled). It fetches only the three pinned Git blob snapshots for the MIT LICENSE, package metadata, and `src/classes/card_details.js`; it verifies each returned blob identity and checks both package metadata and license text before static analysis.
+
+PR #69 merged as `78925b3789abbe356bb71e08978d975ce7f65c18`. Deno tests for the source allowlist and blocked code surfaces pass; full Edge Function type-check passes; frontend validation, self-improvement CI, and hosted desktop/mobile browser smoke test pass. The main-branch smoke test verified the new Games Center button is present in the live Cloudflare-hosted site.
+
+The first analysis scope is limited to card metadata, rarity-based level ceilings, and ability-by-level metadata. The SDK is third-party MIT client code, not complete or official game source. It does not inspect account data, active battles, private histories, hidden endpoints, wallet/signing/transaction methods, or execute gameplay. Findings are static evidence only and must be cross-checked with current official game documentation.
+
+A real signed-in invocation of `code_review` and account-specific save/load still requires a user-authenticated browser session; this has not been claimed as tested.

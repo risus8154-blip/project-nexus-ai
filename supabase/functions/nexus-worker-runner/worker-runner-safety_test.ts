@@ -1,22 +1,17 @@
-import { OPENROUTER_FREE_MODELS, extractOpenRouterText, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, OpenRouterRateLimitError, extractOpenRouterText, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
 Deno.test("worker runner uses only OpenRouter free routes", () => {
-  assert(OPENROUTER_FREE_MODELS.length > 0, "Free-model list must not be empty.");
-  assert(OPENROUTER_FREE_MODELS[0] === "baidu/ernie-5.5-flash-preview:free", "Current fast free model must be tried first.");
-  assert(!OPENROUTER_FREE_MODELS.some(model => model.startsWith("inclusionai/")), "Retired InclusionAI model must not be used.");
-  assert(!OPENROUTER_FREE_MODELS.some(model => model.startsWith("google/gemma-4-31b")), "Rate-limited Gemma model must not be attempted.");
-  assert(OPENROUTER_FREE_MODELS[1] === "nvidia/nemotron-3.5-super-vl:free", "Use the current NVIDIA free fallback.");
-  assert(OPENROUTER_FREE_MODELS.length === 2, "Only two fast, known free providers may be attempted per Edge Function run.");
+  assert(OPENROUTER_FREE_MODELS.length === 2, "Use one free router and one explicit free fallback.");
+  assert(OPENROUTER_FREE_MODELS[0] === "openrouter/free", "The dynamic free router must be tried first.");
+  assert(OPENROUTER_FREE_MODELS[1] === "baidu/ernie-5.5-flash-preview:free", "Keep one explicit free fallback.");
   for (const model of OPENROUTER_FREE_MODELS) {
-    assert(
-      model.endsWith(":free"),
-      "Non-free model is not allowed: " + model,
-    );
+    assert(model === "openrouter/free" || model.endsWith(":free"), "Non-free model is not allowed: " + model);
   }
+  assert(!OPENROUTER_FREE_MODELS.some(model => model.startsWith("nvidia/nemotron-3.5-super-vl")), "The timed-out fallback must not be retried.");
 });
 
 Deno.test("provider diagnostics redact exact API keys and common credential formats", () => {
@@ -134,4 +129,33 @@ Deno.test("OpenRouter empty response exposes only safe generation metadata", asy
   assert(error.message.includes("reasoning_only=true"), "Reasoning-only state is missing.");
   assert(error.message.includes("reasoning_tokens=1380"), "Reasoning token count is missing.");
   assert(!error.message.includes("This must never"), "Private reasoning content leaked.");
+});
+
+
+Deno.test("OpenRouter 429 becomes a typed rate-limit error with bounded Retry-After", async () => {
+  const response = new Response(
+    JSON.stringify({ error: { message: "Too many requests api_key=must-not-leak" } }),
+    { status: 429, headers: { "Retry-After": "120" } },
+  );
+  const error = await parseOpenRouterResponse(response, "openrouter/free", "must-not-leak")
+    .catch(value => value);
+  assert(error instanceof OpenRouterRateLimitError, "429 should produce a typed backoff error.");
+  assert(error.retryAfterSeconds === 120, "Retry-After header should be respected.");
+  assert(!error.message.includes("must-not-leak"), "Credential leaked in rate-limit diagnostic.");
+});
+
+Deno.test("OpenRouter 429 backoff defaults safely and caps excessively large headers", async () => {
+  const defaultError = await parseOpenRouterResponse(
+    new Response("{}", { status: 429 }),
+    "openrouter/free",
+  ).catch(value => value);
+  assert(defaultError instanceof OpenRouterRateLimitError, "Missing Retry-After should still be typed.");
+  assert(defaultError.retryAfterSeconds === 900, "Missing Retry-After should default to 15 minutes.");
+
+  const cappedError = await parseOpenRouterResponse(
+    new Response("{}", { status: 429, headers: { "Retry-After": "999999" } }),
+    "openrouter/free",
+  ).catch(value => value);
+  assert(cappedError instanceof OpenRouterRateLimitError, "Large Retry-After should remain typed.");
+  assert(cappedError.retryAfterSeconds === 21600, "Retry-After must be capped at six hours.");
 });

@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
 import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
+import { extractOfficialSourceText, isApprovedOfficialSourceUrl } from "./source-research.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -100,21 +101,6 @@ async function readBoundedResponse(response: Response, limit: number): Promise<s
   return new TextDecoder().decode(joined);
 }
 
-function extractSourceText(raw: string, contentType: string): string {
-  if (/application\/(?:json|[^;]+\+json)/i.test(contentType)) {
-    try { raw = JSON.stringify(JSON.parse(raw), null, 2); } catch { /* keep source text */ }
-  } else if (/html/i.test(contentType) || /<html|<body|<article/i.test(raw)) {
-    raw = raw
-      .replace(/<(script|style|noscript|svg)[^>]*>[\s\S]*?<\/\1>/gi, " ")
-      .replace(/<!--([\s\S]*?)-->/g, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;|&#160;/gi, " ")
-      .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">").replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'");
-  }
-  return raw.replace(/\s+/g, " ").trim().slice(0, 12_000);
-}
 
 async function fetchApprovedSource(
   urlValue: unknown,
@@ -124,12 +110,10 @@ async function fetchApprovedSource(
   gameSlug: string,
 ) {
   if (typeof urlValue !== "string" || !urlValue) return null;
-  const url = new URL(urlValue);
-  const domain = officialDomain.toLowerCase();
-  if (url.protocol !== "https:" || url.username || url.password ||
-      !(url.hostname.toLowerCase() === domain || url.hostname.toLowerCase().endsWith("." + domain))) {
+  if (!isApprovedOfficialSourceUrl(urlValue, officialDomain)) {
     throw new Error("Configured official source failed the HTTPS/domain allowlist check.");
   }
+  const url = new URL(urlValue);
   const response = await fetch(url.toString(), {
     method: "GET",
     headers: {
@@ -145,7 +129,7 @@ async function fetchApprovedSource(
     throw new Error("Official source content type is not a supported text format.");
   }
   const raw = await readBoundedResponse(response, MAX_SOURCE_BYTES);
-  const excerpt = extractSourceText(raw, contentType);
+  const excerpt = extractOfficialSourceText(raw, contentType);
   if (!excerpt) throw new Error("Official source returned no readable text.");
   const id = gameSlug + "-" + kind.replace("_", "-");
   return {

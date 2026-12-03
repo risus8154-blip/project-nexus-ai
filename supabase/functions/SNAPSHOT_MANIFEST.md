@@ -1,6 +1,6 @@
 # Supabase Edge Function Snapshot Manifest
 
-Inventory refreshed: 2026-12-03  
+Inventory refreshed: 2026-12-03 05:06 UTC  
 Project ref: `wqhtyceefghgubfagcym`  
 Live status at refresh: `ACTIVE` for all 21 listed functions
 
@@ -13,7 +13,7 @@ Live status at refresh: `ACTIVE` for all 21 listed functions
 | nexus-bitget-ingest | 8 | true | 0f6e0ba487ae93bedc4d1f35d3707009780230ae945a15a65bc04f8be9afd519 |
 | nexus-bybit-ingest | 8 | true | 7d68946af9477eed80f97516870f067ab9e576324a3ef03c2f4f6f4df4796043 |
 | nexus-cloudflare-readonly | 5 | true | 34912b3f00fd7bb62db7ed3db8c8bebb5bf18bf61efd86360d5788c1b9514233 |
-| nexus-coinbase-ingest | 8 | true | 3d47f22da12b5e98d5982c31bb2a83c9007f7c4b12407f2c787aec4cfffe4fec |
+| nexus-coinbase-ingest | 8 | true | 3d47f22da12b5e98d5982c31bb2a83c9007f7c4b12407f2c4f6f4fdf966 |
 | nexus-cryptocom-ingest | 8 | true | 110e7808c698d6c5b97b41cf65fc59ae093ae3debcfa28f15c40ce74ac50ce98 |
 | nexus-email-reporter | 5 | true | 9131ef402e25779b1fae3f0a93b9a0b1be73355e32dd902fd7ad3d0a80948dfc |
 | nexus-gateio-ingest | 8 | true | 0847657f30f72c71315c954ccf837d37474b21c9988863ead6936d5ab7148468 |
@@ -26,6 +26,6 @@ Live status at refresh: `ACTIVE` for all 21 listed functions
 | nexus-okx-ingest | 8 | true | 3aa33e546e245bb899732017cb94767449fbb2de6116a525647f7357060a3309 |
 | nexus-paper-trading-runner | 1 | false | 2e431e22ddc99068e8243389a616633222ad121466f5e614950842134d20f219 |
 | nexus-upbit-ingest | 8 | true | 0bedbc3642f4d3a935bf217c40daa45c9c25d1e2c49dbc517d87abbb2dcf4861 |
-| nexus-worker-runner | 7 | true | 0a10a3f9fe663f89a6aef12087c80caa5d0d41cc0719943a179f8a17dd9684ea |
+| nexus-worker-runner | 15 | true | 4ffa65ad75c2909d8570797bb5ddcf6f720b11d73dba022716e64239104389b5 |
 
-Hashes are the values reported by Supabase's function inventory on 2026-12-03. They are recorded for provenance and comparison; they are not independently recomputed hashes of the GitHub files.
+Hashes are the values reported by Supabase's function inventory on 2026-12-03 05:06 UTC. They are provenance values for comparison; they are not independently recomputed hashes of the GitHub source files.

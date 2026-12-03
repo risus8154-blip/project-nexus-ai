@@ -1,6 +1,6 @@
 export const OPENROUTER_FREE_MODELS = [
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "google/gemma-4-31b-it:free",
+  "baidu/ernie-5.5-flash-preview:free",
+  "nvidia/nemotron-3.5-super-vl:free",
 ] as const;
 
 export function extractOpenRouterText(content: unknown): string {

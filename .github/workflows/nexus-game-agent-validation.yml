@@ -12,6 +12,8 @@ on:
       - "scripts/nexus-game-agent-manifest.test.mjs"
       - "scripts/nexus-game-agent-oauth.mjs"
       - "scripts/nexus-game-agent-oauth.test.mjs"
+      - "scripts/nexus-game-intelligence.mjs"
+      - "scripts/nexus-game-intelligence.test.mjs"
       - "package.json"
       - ".github/workflows/nexus-game-agent-validation.yml"
   workflow_dispatch:

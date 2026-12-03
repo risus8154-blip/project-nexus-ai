@@ -6,6 +6,8 @@ These files are source recovery of migrations that are already recorded as appli
 
 ## Recovered applied migrations
 
+| `20261203162723` | `nexus_game_strategy_reports` | 1035 | `973227174166f1be3d75bbaac69cc3455c73f9c2614c381b98262079ea5d50e4` | 0 |
+
 | Version | Migration | SQL characters | SHA-256 | Rollback statements recorded |
 |---|---|---:|---:|
 | `20261202235757` | `nexus_server_paper_trading_foundation` | 24064 | `b2a111425f441840e334963b9149d149378040f13bcddea1df32c7e7f5a08d82` | 0 |
@@ -13,12 +15,13 @@ These files are source recovery of migrations that are already recorded as appli
 
 ## Live ledger reconciliation (read-only, 2026-12-03)
 
-The linked production project's migration ledger was checked again using the Supabase read-only migration-list operation. It contains exactly these two custom migration versions, and both versions/names match the recovered files and manifest above:
+The linked production project's migration ledger was checked again using the Supabase read-only migration-list operation. The three migrations tracked here match their corresponding remote versions/names; additional production migration history remains unrecovered:
 
 - `20261202235757` — `nexus_server_paper_trading_foundation`
 - `20261202235909` — `nexus_paper_rpc_invoker_security`
+- `20261203162723` — `nexus_game_strategy_reports`
 
-A separate read-only catalog inventory observed 66 public base tables (all 66 have RLS enabled), 5 public views, 12 public functions and 81 public RLS policies. This inventory is evidence that the two recovered migration files are not a complete reconstruction of the broader existing public schema. The origin/history of those other schema objects has not yet been reconciled. No SQL was applied, repaired, reset or pushed during this check.
+A separate read-only catalog inventory observed 66 public base tables (all 66 have RLS enabled), 5 public views, 12 public functions and 81 public RLS policies. This inventory is evidence that the two recovered migration files are not a complete reconstruction of the broader existing public schema. The origin/history of those other schema objects and additional migrations has not yet been reconciled. No SQL was applied, repaired, reset or pushed during this check.
 
 ## Important
 

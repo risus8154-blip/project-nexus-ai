@@ -200,6 +200,18 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     </div>
     <div class="game-list" id="nxGameDiscoveryList"><div class="game-empty">No discovery scan yet. Open this page and run a scan to collect public news leads. Every lead requires official-source verification.</div></div>
   </div>
+  <div class="card" id="nxGameStrategyCard" style="margin:13px 0">
+    <div class="cardhead"><span class="ctitle">AI Game Strategy Intelligence</span><span class="tiny">EVIDENCE-BASED · PRE-PLAY</span></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>Game mechanics aur public player statistics ke traceable evidence se XP/reward efficiency compare karega. Abhi is first cloud version mein tumhe verified evidence aur mechanics dene honge; automatic public-source research crawler abhi enabled nahi hai. Private game code, private player records aur hidden endpoints access nahi honge.</div></div>
+    <div class="game-form">
+      <div class="game-field"><label for="nxStrategyGameName">GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" placeholder="e.g. Splinterlands" required></div>
+      <div class="game-field"><label for="nxStrategyGameSlug">GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" placeholder="e.g. splinterlands" required></div>
+      <div class="game-field full"><label for="nxStrategyKnowledge">EVIDENCE + GAME MECHANICS JSON</label><textarea class="input" id="nxStrategyKnowledge" rows="8" spellcheck="false" style="min-height:150px;font-family:ui-monospace,monospace" placeholder='{"evidence":[{"id":"official-1","source":"official_docs","reference":"https://official-game.example/rules","observedAt":"2026-12-03T00:00:00Z","licenseStatus":"official"}],"mechanics":[{"id":"daily-quest","name":"Daily quest","minutes":15,"xp":100,"rewardValue":10,"costValue":0,"risk":0.05,"permitted":true,"evidenceId":"official-1"}],"observations":[]}'></textarea></div>
+      <div class="game-field full"><button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load saved reports</button></div>
+    </div>
+    <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to save private strategy reports to your NEXUS account.</div>
+    <div class="game-list" id="nxStrategyResults"><div class="game-empty">No strategy report loaded yet. Use traceable public/official evidence only.</div></div>
+  </div>
   <div class="card">
     <div class="cardhead"><span class="ctitle">My games & progression planner</span><span class="tiny">LOCAL WATCHLIST</span></div>
     <div class="game-toolbar">
@@ -1207,5 +1219,64 @@ try{
   });
 })();
 </script>
+<script>
+/* Cloud-backed, account-scoped game strategy reports. No gameplay execution. */
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const endpoint='/functions/v1/nexus-game-strategy';
+  const status=$('nxStrategyStatus'),results=$('nxStrategyResults');
+  if(!status||!results)return;
+  function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(className)el.className=className;return el;}
+  function showReports(rows){
+    results.replaceChildren();
+    if(!Array.isArray(rows)||!rows.length){results.append(node('div','No saved strategy reports yet.','game-empty'));return;}
+    rows.forEach(row=>{
+      const card=node('article',undefined,'game-card');
+      card.append(node('strong',row.game_name||row.game_slug));
+      const report=row.strategy_report||{};
+      const best=(report.plans||[]).find(x=>x.id===report.recommendedPlanId)||null;
+      card.append(node('p',best?'Recommended: '+best.name+' · estimated '+best.estimatedXpPerHour+' XP/hour and '+best.estimatedRewardPerHour+' reward value/hour.':'No permitted strategy candidate found.','game-status-line'));
+      const list=node('div',undefined,'game-automation-list');
+      (report.plans||[]).slice(0,8).forEach(plan=>{
+        const line=node('div',undefined,'game-automation-row');
+        line.append(node('span',plan.name+' · '+plan.recommendation));
+        line.append(node('b',plan.permitted?'XP/h '+plan.estimatedXpPerHour:'Blocked'));
+        list.append(line);
+      });
+      card.append(list);
+      card.append(node('p','Evidence sources: '+(report.evidenceCount||0)+' · Rejected evidence: '+(report.rejectedEvidenceCount||0)+' · Updated: '+(row.updated_at?new Date(row.updated_at).toLocaleString():'unknown'),'tiny'));
+      results.append(card);
+    });
+  }
+  async function request(payload){
+    const response=await window.NEXUS_AUTH.fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},true);
+    let data={};try{data=await response.json()}catch(_){throw new Error('Strategy service returned an unreadable response.')}
+    if(!response.ok||data.ok!==true)throw new Error(data.error||'Strategy request failed.');
+    return data;
+  }
+  async function load(){
+    status.textContent='Loading your private saved strategy reports…';
+    try{const data=await request({action:'list'});showReports(data.reports||[]);status.textContent='Loaded '+(data.reports||[]).length+' saved report(s) from your NEXUS account.';}
+    catch(error){status.textContent=String(error.message||error).slice(0,260);}
+  }
+  $('nxStrategyAnalyze').addEventListener('click',async()=>{
+    const button=$('nxStrategyAnalyze');button.disabled=true;
+    try{
+      const gameName=$('nxStrategyGameName').value.trim();
+      const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
+      let knowledge;try{knowledge=JSON.parse($('nxStrategyKnowledge').value)}catch(_){throw new Error('Evidence JSON format sahi nahi hai.')}
+      status.textContent='Evidence validate karke strategy calculate aur account mein save kar rahe hain…';
+      const data=await request({action:'analyze',game_name:gameName,game_slug:gameSlug,evidence:knowledge.evidence,mechanics:knowledge.mechanics,observations:knowledge.observations});
+      showReports([data.report]);
+      status.textContent='Strategy analyze aur account mein save ho gayi. Ye estimates hain, guaranteed results nahi.';
+    }catch(error){status.textContent=String(error.message||error).slice(0,260);}
+    finally{button.disabled=false;}
+  });
+  $('nxStrategyRefresh').addEventListener('click',load);
+  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)load();});
+})();
+</script>
+
 </body>
 </html>

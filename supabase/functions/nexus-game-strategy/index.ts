@@ -101,19 +101,19 @@ async function readBoundedResponse(response: Response, limit: number): Promise<s
 }
 
 function extractSourceText(raw: string, contentType: string): string {
-  if (/application\\/(?:json|[^;]+\\+json)/i.test(contentType)) {
+  if (/application\/(?:json|[^;]+\+json)/i.test(contentType)) {
     try { raw = JSON.stringify(JSON.parse(raw), null, 2); } catch { /* keep source text */ }
   } else if (/html/i.test(contentType) || /<html|<body|<article/i.test(raw)) {
     raw = raw
-      .replace(/<(script|style|noscript|svg)[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
-      .replace(/<!--([\\s\\S]*?)-->/g, " ")
+      .replace(/<(script|style|noscript|svg)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<!--([\s\S]*?)-->/g, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;|&#160;/gi, " ")
       .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<")
       .replace(/&gt;/gi, ">").replace(/&quot;/gi, '"')
       .replace(/&#39;|&apos;/gi, "'");
   }
-  return raw.replace(/\\s+/g, " ").trim().slice(0, 12_000);
+  return raw.replace(/\s+/g, " ").trim().slice(0, 12_000);
 }
 
 async function fetchApprovedSource(
@@ -141,7 +141,7 @@ async function fetchApprovedSource(
   });
   if (!response.ok) throw new Error("Official source returned HTTP " + response.status);
   const contentType = response.headers.get("content-type") || "";
-  if (!/^(text\\/|application\\/(?:json|xml|[^;]+\\+json))/i.test(contentType)) {
+  if (!/^(text\/|application\/(?:json|xml|[^;]+\+json))/i.test(contentType)) {
     throw new Error("Official source content type is not a supported text format.");
   }
   const raw = await readBoundedResponse(response, MAX_SOURCE_BYTES);

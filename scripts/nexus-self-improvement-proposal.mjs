@@ -27,6 +27,17 @@ function runGit(args, input, cwd = process.cwd()) {
   return result;
 }
 
+export function classifyProviderQuotaResponse(status, rawMessage) {
+  const message = typeof rawMessage === "string" ? rawMessage : "";
+  if (status === 429 && /free-models-per-day|rate limit|quota exceeded/i.test(message)) {
+    return {
+      no_change: true,
+      reason: "The configured free-model provider quota is exhausted or rate-limited; no proposal was generated and no paid fallback was attempted.",
+    };
+  }
+  return null;
+}
+
 export function sanitizeProviderErrorMessage(rawMessage) {
   const message = typeof rawMessage === "string" ? rawMessage : "";
   return message
@@ -351,6 +362,8 @@ async function requestModelProposal({ apiKey, root }) {
     const rawMessage = typeof errorPayload?.error?.message === "string"
       ? errorPayload.error.message
       : "no provider diagnostic supplied";
+    const quotaResult = classifyProviderQuotaResponse(response.status, rawMessage);
+    if (quotaResult) return quotaResult;
     const safeMessage = sanitizeProviderErrorMessage(rawMessage);
     throw new Error(`Free-model proposal request failed with HTTP ${response.status}: ${safeMessage}`);
   }

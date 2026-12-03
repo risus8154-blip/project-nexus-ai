@@ -23,11 +23,11 @@ The workflow uses read-only repository permissions and does not access productio
 
 The workflow `.github/workflows/nexus-self-improvement-agent.yml` is enabled on the same six-hour schedule and supports manual dispatch. It checks for the GitHub Actions secret `NEXUS_CODEGEN_API_KEY` at run time and uses the OpenRouter free-model route only when the secret is present.
 
-The proposal agent is restricted to a small allow-list of audit, test and documentation files. It rejects unapproved paths, file creation/deletion/renames, mode changes, patches above 80 KB and changes above 450 lines. A separate validation job checks the patch in an isolated container without provider secrets or network access. Only after validation can the workflow create at most one open draft PR.
+The proposal agent is restricted to a small allow-list of audit, test and documentation files. It rejects unapproved paths, file creation/deletion/renames, mode changes, patches above 80 KB and changes above 450 lines. A separate validation job checks the patch in an isolated container without provider secrets or network access. Only after validation can the workflow create at most one open draft PR, subject to the repository Actions permission described below.
 
-The workflow cannot self-approve, merge, change secrets, alter production data, or deploy. A provider response of `NEXUS_NO_CHANGE` is a valid outcome; the model is not required to invent a change every run.
+The workflow cannot self-approve, merge, change secrets, alter production data, or deploy. A provider response of `NEXUS_NO_CHANGE` is a valid outcome; the model is not required to invent a change every run. The repository currently blocks `GITHUB_TOKEN` from creating pull requests, so the publishing job cannot finish until the owner explicitly authorizes a suitable least-privilege publishing configuration.
 
-**Latest evidence:** the workflow has executed successfully. Earlier candidate responses included one patch rejected by tests and a later no-change response. The proposal parser, regression tests and credential-redaction diagnostics were subsequently improved and merged in commit `1cff42e0`. This improves reliability but does not guarantee a useful proposal on every six-hour run.
+**Latest evidence (2026-12-03):** the parser/preamble fix is merged in commit `4f943b66`. In manual workflow run [#20](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47029930572), model generation succeeded and the independent network-isolated validation job passed. The publishing job then failed because GitHub rejected `createPullRequest` with `GitHub Actions is not permitted to create or approve pull requests`. The generated candidate branch `nexus/ai-proposal-47029930572-1` proposed changing the missing migration-history finding from HIGH to MEDIUM. That semantic downgrade was rejected during review; no draft PR was created, merged or deployed. The branch remains unmerged and is not an accepted change.
 
 ### 3. Scheduled Supabase model discovery
 
@@ -80,6 +80,10 @@ A read-only smoke test confirmed the homepage rendered, core dashboard sections 
 6. Require owner approval before merge or high-impact changes.
 7. Deploy only after all required checks pass.
 8. Verify the actual Cloudflare build, active commit, live smoke test and rollback reference.
+
+## Publishing permission blocker
+
+The repository-level GitHub Actions setting that permits workflows to create and approve pull requests is currently blocking the `GITHUB_TOKEN` publish step. This permission has **not** been enabled automatically because it changes repository-wide workflow capabilities. Until the owner explicitly reviews and authorizes a least-privilege solution, proposal generation and isolated validation can succeed while draft-PR publishing remains blocked. Do not treat a pushed candidate branch as an opened or reviewed PR.
 
 ## Approval boundaries
 

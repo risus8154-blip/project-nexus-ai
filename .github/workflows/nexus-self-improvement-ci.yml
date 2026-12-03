@@ -42,6 +42,8 @@ jobs:
 
       - name: Run NEXUS baseline safety and syntax checks
         run: node scripts/nexus-ci-check.mjs
+      - name: Validate website HTML and inline JavaScript
+        run: node scripts/validate-html.mjs
       - name: Verify recovered applied Supabase migration snapshot
         run: node scripts/verify-supabase-migration-snapshot.mjs
       - name: Validate AI proposal workflow YAML syntax

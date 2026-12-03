@@ -2,7 +2,7 @@
   "snapshot_source": "supabase_migrations.schema_migrations",
   "recovered_at": "2026-12-03T05:23:00Z",
   "project_ref": "wqhtyceefghgubfagcym",
-  "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL.",
+  "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history.",
   "migrations": [
     {
       "version": "20261202235757",
@@ -20,5 +20,26 @@
       "statement_count": 1,
       "rollback_statement_count": 0
     }
-  ]
+  ],
+  "history_complete": false,
+  "history_scope": "recovered-applied-migrations-only",
+  "remote_ledger_verification": {
+    "verified_at": "2026-12-03T07:00:00Z",
+    "source": "Supabase MCP list_migrations plus read-only schema inventory query",
+    "applied_versions": [
+      "20261202235757",
+      "20261202235909"
+    ],
+    "applied_versions_match_manifest": true,
+    "public_schema_inventory": {
+      "base_tables": 66,
+      "views": 5,
+      "functions": 12,
+      "rls_policies": 81,
+      "rls_enabled_base_tables": 66
+    },
+    "full_schema_dump_captured": false,
+    "history_complete": false,
+    "conclusion": "The live migration ledger matches the two recovered SQL files, but those two files do not reconstruct the broader existing public schema. Historical origin of the remaining schema objects is unresolved; keep the overall migration history marked partial."
+  }
 }

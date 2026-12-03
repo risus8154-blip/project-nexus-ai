@@ -165,8 +165,11 @@ async function requestModelProposal({ apiKey, root }) {
       ],
       temperature: 0.1,
       max_tokens: 6000,
-      // Let OpenRouter's free router choose an available model that supports
-      // structured output. Avoid forcing a reasoning mode on non-thinking models.
+      // The router previously selected a reasoning-heavy model that spent the
+      // entire completion budget thinking and returned no JSON text. Explicitly
+      // disable reasoning where supported; the router can fall back to a
+      // compatible free provider/model if a candidate requires reasoning.
+      reasoning: { enabled: false },
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(240_000),

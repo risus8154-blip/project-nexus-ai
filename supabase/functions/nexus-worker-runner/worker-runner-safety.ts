@@ -1,6 +1,5 @@
 export const OPENROUTER_FREE_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "baidu/ernie-5.5-flash-preview:free",
   "google/gemma-4-31b-it:free",
 ] as const;
 

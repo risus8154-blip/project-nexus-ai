@@ -152,6 +152,17 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
       <div class="game-status-line">NEXUS can later monitor approved public APIs and prepare user-reviewed plans. It will not evade anti-bot controls or operate accounts contrary to a game's rules.</div>
     </div>
   </div>
+  <div class="card" style="margin:13px 0">
+    <div class="cardhead"><span class="ctitle">Automatic public game discovery</span><button class="btn primary" id="nxGameDiscoverNow" type="button">↻ Discover latest leads</button></div>
+    <div class="game-status-line" id="nxGameDiscoveryStatus">Sign in to scan public Web3 gaming news sources.</div>
+    <div class="grid stats" style="padding:0 13px 12px">
+      <div class="card"><div class="cardhead"><span class="ctitle">Recent leads</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadCount">0</div></div></div>
+      <div class="card"><div class="cardhead"><span class="ctitle">Pre-reg candidates</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadPrereg">0</div></div></div>
+      <div class="card"><div class="cardhead"><span class="ctitle">Upcoming candidates</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadUpcoming">0</div></div></div>
+      <div class="card"><div class="cardhead"><span class="ctitle">Last scan</span></div><div class="statbody"><div class="statvalue" id="nxGameDiscoveryLastScan" style="font-size:12px">—</div></div></div>
+    </div>
+    <div class="game-list" id="nxGameDiscoveryList"><div class="game-empty">No discovery scan yet. Open this page and run a scan to collect public news leads. Every lead requires official-source verification.</div></div>
+  </div>
   <div class="card">
     <div class="cardhead"><span class="ctitle">My games & progression planner</span><span class="tiny">LOCAL WATCHLIST</span></div>
     <div class="game-toolbar">
@@ -557,6 +568,8 @@ try{
 (function(){
   'use strict';
   const STORE='nexus_web3_game_tracker_v1';
+  const REVIEWED_STORE='nexus_web3_game_reviewed_leads_v1';
+  const DISCOVERY_ENDPOINT='https://wqhtyceefghgubfagcym.supabase.co/functions/v1/nexus-game-discovery';
   const $=id=>document.getElementById(id);
   const stages={research:'Researching',prereg:'Pre-registration',upcoming:'Upcoming',early:'Early access / beta',live:'Live',ended:'Ended'};
   const statuses={watching:'Watching',researching:'Researching',playing:'Playing manually',paused:'Paused'};
@@ -570,6 +583,54 @@ try{
   function save(){try{localStorage.setItem(STORE,JSON.stringify(games));$('nxGameSaveStatus').textContent='Saved in this browser · '+new Date().toLocaleString();}catch(e){$('nxGameSaveStatus').textContent='Could not save locally: '+String(e.message||e);}}
   function safeUrl(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch(_){return'';}}
   function make(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(className)e.className=className;return e;}
+  let discoveryItems=[];
+  let discoveryBusy=false;
+  function readReviewed(){
+    try{const rows=JSON.parse(localStorage.getItem(REVIEWED_STORE)||'[]');return new Set(Array.isArray(rows)?rows.filter(x=>typeof x==='string'):[]);}catch(_){return new Set();}
+  }
+  const reviewedLeads=readReviewed();
+  function saveReviewed(){try{localStorage.setItem(REVIEWED_STORE,JSON.stringify([...reviewedLeads].slice(-500)));}catch(_){}}
+  function stageLabel(stage){
+    return ({prereg_candidate:'Pre-registration candidate',upcoming_candidate:'Upcoming launch candidate',live_beta_candidate:'Live / beta / test candidate',news:'Gaming news — stage unknown'})[stage]||'Unclassified gaming news';
+  }
+  function renderDiscoveries(){
+    $('nxGameLeadCount').textContent=String(discoveryItems.length);
+    $('nxGameLeadPrereg').textContent=String(discoveryItems.filter(x=>x.candidate_stage==='prereg_candidate').length);
+    $('nxGameLeadUpcoming').textContent=String(discoveryItems.filter(x=>['upcoming_candidate','live_beta_candidate'].includes(x.candidate_stage)).length);
+    const root=$('nxGameDiscoveryList');root.replaceChildren();
+    if(!discoveryItems.length){root.append(make('div','No current public leads returned. Try another scan later; no game availability is assumed.','game-empty'));return;}
+    discoveryItems.forEach(item=>{
+      const card=make('article',undefined,'game-card'),tags=make('div',undefined,'game-tags');
+      tags.append(make('span',stageLabel(item.candidate_stage),'game-tag'),make('span','UNVERIFIED','game-tag warn'));
+      if(reviewedLeads.has(item.id))tags.append(make('span','Reviewed by you','game-tag good'));
+      card.append(tags,make('h3',item.title||'Untitled gaming news'));
+      card.append(make('p','Publisher: '+(item.publisher||'Not supplied')+' · Published: '+(item.published_at?new Date(item.published_at).toLocaleString():'Date not supplied')));
+      if(item.snippet)card.append(make('p',item.snippet));
+      if(Array.isArray(item.evidence_terms)&&item.evidence_terms.length)card.append(make('p','Classification clues: '+item.evidence_terms.join(', ')));
+      card.append(make('p','Source scan: '+(item.source_name||'Public news feed')+' · observed '+(item.observed_at?new Date(item.observed_at).toLocaleString():'time unknown')));
+      const actions=make('div',undefined,'game-card-actions'),link=safeUrl(item.url);
+      if(link){const a=make('a','Open news source ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';actions.append(a);}
+      const review=make('button',reviewedLeads.has(item.id)?'Undo reviewed':'Mark reviewed');review.type='button';review.dataset.reviewLead=item.id;actions.append(review);card.append(actions);root.append(card);
+    });
+  }
+  async function loadGameDiscoveries(){
+    if(discoveryBusy)return;
+    const button=$('nxGameDiscoverNow');
+    discoveryBusy=true;button.disabled=true;button.textContent='Scanning…';
+    $('nxGameDiscoveryStatus').textContent='Checking three fixed public gaming-news searches…';
+    try{
+      const response=await NEXUS_AUTH.fetch(DISCOVERY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'discover'})},true);
+      const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('Discovery service returned an unreadable response.');}
+      if(!response.ok||data.ok!==true)throw new Error(data.error||('Discovery service HTTP '+response.status));
+      discoveryItems=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.title==='string'&&safeUrl(x.url)): [];
+      $('nxGameDiscoveryLastScan').textContent=data.observed_at?new Date(data.observed_at).toLocaleTimeString():'Just now';
+      $('nxGameDiscoveryStatus').textContent=(data.sources_healthy||0)+' / '+(data.sources_total||0)+' sources healthy · '+discoveryItems.length+' leads · '+(data.notice||'').slice(0,220);
+      renderDiscoveries();
+    }catch(error){
+      $('nxGameDiscoveryStatus').textContent=String(error&&error.message||error).slice(0,420);
+      if(!discoveryItems.length)$('nxGameDiscoveryList').replaceChildren(make('div','Discovery is unavailable. The function must be deployed and your NEXUS session must be valid. No data was fabricated.','game-empty'));
+    }finally{discoveryBusy=false;button.disabled=false;button.textContent='↻ Discover latest leads';}
+  }
   function count(stage){return games.filter(g=>g.stage===stage).length;}
   function render(){
     $('nxGameTrackedCount').textContent=String(games.length);
@@ -614,6 +675,12 @@ try{
     const item=games.find(g=>g.id===id);if(!item)return;
     item.status=event.target.value;save();render();
   });
+  $('nxGameDiscoverNow').addEventListener('click',loadGameDiscoveries);
+  $('nxGameDiscoveryList').addEventListener('click',event=>{
+    const button=event.target.closest('[data-review-lead]');if(!button)return;
+    const id=button.dataset.reviewLead;if(reviewedLeads.has(id))reviewedLeads.delete(id);else reviewedLeads.add(id);
+    saveReviewed();renderDiscoveries();
+  });
   $('nxGameList').addEventListener('click',event=>{
     const remove=event.target.closest('[data-remove-game]'),savePlan=event.target.closest('[data-save-game-plan]');
     if(remove){games=games.filter(g=>g.id!==remove.dataset.removeGame);save();render();return;}
@@ -629,7 +696,7 @@ try{
   function connectWallet(){const b=$('walletConnectBtn');if(b)b.click();else $('nxGameWalletState').textContent='Wallet module unavailable';}
   $('nxGameWalletConnect').addEventListener('click',connectWallet);
   $('nxGameWalletConnectBottom').addEventListener('click',connectWallet);
-  document.querySelector('#nav button[data-page="games"]')?.addEventListener('click',()=>{render();syncWallet();});
+  document.querySelector('#nav button[data-page="games"]')?.addEventListener('click',()=>{render();syncWallet();loadGameDiscoveries();});
   window.addEventListener('focus',syncWallet);
   setInterval(syncWallet,5000);
   render();syncWallet();

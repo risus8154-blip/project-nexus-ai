@@ -1,13 +1,7 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
+import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "../_shared/nexus-worker-runner-safety.ts";
 
-const OPENROUTER_MODELS = [
-  "openrouter/free",
-  "nvidia/nemotron-3.5-lightning:free",
-  "inclusionai/ling-3.2-flash:free",
-] as const;
-
-const GEMINI_MODEL = "gemini-3.8-flash";
 const MAX_BATCH_SIZE = 3;
 const LEASE_SECONDS = 600;
 
@@ -220,19 +214,22 @@ INSTRUCTIONS:
 Risks/Unknowns, Recommended Next Steps and Confidence (0-1).`;
 }
 
-function extractOpenRouterError(raw: string): string {
+function extractOpenRouterError(raw: string, apiKey: string): string {
   try {
     const parsed = JSON.parse(raw);
-    return String(parsed?.error?.message || parsed?.message || raw);
+    return sanitizeProviderDiagnostic(
+      parsed?.error?.message || parsed?.message || raw,
+      apiKey,
+    );
   } catch {
-    return raw;
+    return sanitizeProviderDiagnostic(raw, apiKey);
   }
 }
 
 async function callOpenRouter(prompt: string, apiKey: string) {
   const failures: string[] = [];
 
-  for (const model of OPENROUTER_MODELS) {
+  for (const model of OPENROUTER_FREE_MODELS) {
     let response: Response;
 
     try {
@@ -242,7 +239,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
+            "Authorization": \`Bearer \${apiKey}\`,
             "X-Title": "NEXUS AI V7 Worker",
           },
           body: JSON.stringify({
@@ -261,16 +258,13 @@ async function callOpenRouter(prompt: string, apiKey: string) {
         },
       );
     } catch (error) {
-      failures.push(`${model}: ${String(error)}`);
+      failures.push(\`\${model}: \${sanitizeProviderDiagnostic(error, apiKey)}\`);
       continue;
     }
 
     if (!response.ok) {
-      const detail = extractOpenRouterError(
-        await response.text(),
-      ).slice(0, 400);
-
-      failures.push(`${model}: HTTP ${response.status}: ${detail}`);
+      const detail = extractOpenRouterError(await response.text(), apiKey);
+      failures.push(\`\${model}: HTTP \${response.status}: \${detail}\`);
 
       if (![400, 404, 408, 429].includes(response.status) &&
           response.status < 500) break;
@@ -282,7 +276,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
     const answer = data?.choices?.[0]?.message?.content;
 
     if (typeof answer !== "string" || !answer.trim()) {
-      failures.push(`${model}: empty response`);
+      failures.push(\`\${model}: empty response\`);
       continue;
     }
 
@@ -293,99 +287,21 @@ async function callOpenRouter(prompt: string, apiKey: string) {
     };
   }
 
-  throw new Error(`OpenRouter failed: ${failures.join(" | ").slice(0, 1400)}`);
-}
-
-function extractGeminiText(data: Record<string, unknown>): string {
-  if (typeof data.output_text === "string" && data.output_text.trim()) {
-    return data.output_text.trim();
-  }
-
-  const pieces: string[] = [];
-
-  for (const step of Array.isArray(data.steps) ? data.steps : []) {
-    const item = asObject(step);
-
-    if (item.type !== "model_output" || !Array.isArray(item.content)) {
-      continue;
-    }
-
-    for (const part of item.content) {
-      const chunk = asObject(part);
-      if (chunk.type === "text" && typeof chunk.text === "string") {
-        pieces.push(chunk.text);
-      }
-    }
-  }
-
-  return pieces.join("\n").trim();
-}
-
-async function callGemini(prompt: string, apiKey: string) {
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/interactions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        model: GEMINI_MODEL,
-        store: false,
-        input: [{
-          type: "user_input",
-          content: [{ type: "text", text: prompt }],
-        }],
-      }),
-      signal: AbortSignal.timeout(50000),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(
-      `Gemini HTTP ${response.status}: ${(await response.text()).slice(0, 700)}`,
-    );
-  }
-
-  const data = await response.json();
-  const answer = extractGeminiText(data);
-
-  if (!answer) throw new Error("Gemini returned an empty response.");
-
-  return {
-    provider: "Google Gemini",
-    model: safeText(data.model || GEMINI_MODEL, 160),
-    answer,
-  };
+  throw new Error(\`OpenRouter free models failed: \${failures.join(" | ").slice(0, 900)}\`);
 }
 
 async function generateResearch(prompt: string) {
   const openRouterKey = Deno.env.get("NEXUS_OPENROUTER_API_KEY");
-  const geminiKey = Deno.env.get("NEXUS_GEMINI_API_KEY");
-  const failures: string[] = [];
 
-  if (openRouterKey) {
-    try {
-      return await callOpenRouter(prompt, openRouterKey);
-    } catch (error) {
-      failures.push(`OpenRouter: ${String(error)}`);
-    }
+  if (!openRouterKey) {
+    throw new Error(
+      "NEXUS_OPENROUTER_API_KEY is not configured. Paid-provider fallback is disabled.",
+    );
   }
 
-  if (geminiKey) {
-    try {
-      return await callGemini(prompt, geminiKey);
-    } catch (error) {
-      failures.push(`Gemini: ${String(error)}`);
-    }
-  }
-
-  if (!openRouterKey && !geminiKey) {
-    throw new Error("No AI provider keys configured.");
-  }
-
-  throw new Error(`ALL_AI_PROVIDERS_FAILED: ${failures.join(" | ")}`);
+  // Only OpenRouter's free router and explicitly free model IDs are allowed.
+  // No Gemini or paid-provider fallback is attempted.
+  return await callOpenRouter(prompt, openRouterKey);
 }
 
 async function writeLog(
@@ -548,7 +464,7 @@ async function failTask(
   runnerId: string,
   error: unknown,
 ) {
-  const message = String(error).slice(0, 1800);
+  const message = sanitizeProviderDiagnostic(error, Deno.env.get("NEXUS_OPENROUTER_API_KEY") || "");
   const permanent = error instanceof PermanentTaskError;
   const attemptCount = Number(task.attempt_count || 1);
   const maxAttempts = Number(task.max_attempts || 3);
@@ -669,16 +585,17 @@ async function executeOne(
       answer: aiResult.answer,
     };
   } catch (error) {
-    console.error("Worker task failed:", task.id, error);
+    const safeError = sanitizeProviderDiagnostic(error, Deno.env.get("NEXUS_OPENROUTER_API_KEY") || "");
+    console.error("Worker task failed:", task.id, safeError);
 
     try {
-      return await failTask(admin, task, runnerId, error);
+      return await failTask(admin, task, runnerId, safeError);
     } catch (saveError) {
       return {
         task_id: task.id,
         status: "failure_persistence_error",
-        error: String(error),
-        persistence_error: String(saveError),
+        error: sanitizeProviderDiagnostic(error, Deno.env.get("NEXUS_OPENROUTER_API_KEY") || ""),
+        persistence_error: sanitizeProviderDiagnostic(saveError, Deno.env.get("NEXUS_OPENROUTER_API_KEY") || ""),
       };
     }
   }
@@ -714,13 +631,10 @@ export default {
 
     const runnerId = `nexus-v7-${crypto.randomUUID()}`;
 
-    if (
-      !Deno.env.get("NEXUS_OPENROUTER_API_KEY") &&
-      !Deno.env.get("NEXUS_GEMINI_API_KEY")
-    ) {
+    if (!Deno.env.get("NEXUS_OPENROUTER_API_KEY")) {
       return json({
         success: false,
-        error: "No AI provider key configured. No task was claimed.",
+        error: "Free OpenRouter provider key is not configured. No task was claimed; paid-provider fallback is disabled.",
       }, 503);
     }
 
@@ -775,7 +689,7 @@ export default {
         results,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = sanitizeProviderDiagnostic(error, Deno.env.get("NEXUS_OPENROUTER_API_KEY") || "");
       console.error("NEXUS V7 runner error:", message);
 
       return json({

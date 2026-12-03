@@ -32,6 +32,12 @@ begin
   if not has_function_privilege('service_role','nexus_private.nexus_claim_due_game_agent_tasks(integer)','execute') then
     raise exception 'service_role cannot invoke the task lease function';
   end if;
+  if has_function_privilege('authenticated','nexus_private.nexus_finish_game_agent_task(uuid,uuid,boolean,jsonb,text,timestamp with time zone,integer)','execute') then
+    raise exception 'authenticated role can invoke the service-only task completion function';
+  end if;
+  if not has_function_privilege('service_role','nexus_private.nexus_finish_game_agent_task(uuid,uuid,boolean,jsonb,text,timestamp with time zone,integer)','execute') then
+    raise exception 'service_role cannot invoke the task completion function';
+  end if;
 end
 $BODY$;
 
@@ -92,7 +98,7 @@ values
   ('33333333-3333-4333-8333-333333333333','demo-expired','read_status','expired-evidence-task-0001',false,null);
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 do $BODY$
-declare leased_count integer; leased_status text; lease_attempts integer; expired_status text;
+declare leased_count integer; leased_status text; lease_attempts integer; expired_status text; active_lease uuid; finish_ok boolean;
 begin
   select count(*) into leased_count from nexus_private.nexus_claim_due_game_agent_tasks(5);
   if leased_count <> 1 then raise exception 'lease RPC claimed % tasks; expected only one eligible read-only task', leased_count; end if;
@@ -112,6 +118,27 @@ begin
   select attempts into lease_attempts from public.nexus_game_agent_tasks
     where idempotency_key='user-a-monitor-0001';
   if lease_attempts <> 2 then raise exception 'lease retry count was not incremented'; end if;
+
+  select lease_token into active_lease from public.nexus_game_agent_tasks
+    where idempotency_key='user-a-monitor-0001';
+  select nexus_private.nexus_finish_game_agent_task(
+    (select id from public.nexus_game_agent_tasks where idempotency_key='user-a-monitor-0001'),
+    gen_random_uuid(), true, '{"snapshot":"stale-token"}'::jsonb, '', now()+interval '5 minutes', 60
+  ) into finish_ok;
+  if finish_ok then raise exception 'stale lease token was allowed to finish a task'; end if;
+
+  select nexus_private.nexus_finish_game_agent_task(
+    (select id from public.nexus_game_agent_tasks where idempotency_key='user-a-monitor-0001'),
+    active_lease, true, '{"snapshot":"verified"}'::jsonb, '', now()+interval '5 minutes', 60
+  ) into finish_ok;
+  if not finish_ok then raise exception 'valid lease owner could not finish a task'; end if;
+
+  if not exists (
+    select 1 from public.nexus_game_agent_tasks
+     where idempotency_key='user-a-monitor-0001'
+       and status='queued' and lease_token is null and lease_expires_at is null
+       and last_result->>'snapshot'='verified' and next_run_at > now()
+  ) then raise exception 'successful monitor task was not safely rescheduled'; end if;
 
   select status into expired_status from public.nexus_game_agent_tasks
     where idempotency_key='expired-evidence-task-0001';

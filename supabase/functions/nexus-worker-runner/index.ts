@@ -239,7 +239,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": \`Bearer \${apiKey}\`,
+            "Authorization": `Bearer ${apiKey}`,
             "X-Title": "NEXUS AI V7 Worker",
           },
           body: JSON.stringify({
@@ -258,13 +258,13 @@ async function callOpenRouter(prompt: string, apiKey: string) {
         },
       );
     } catch (error) {
-      failures.push(\`\${model}: \${sanitizeProviderDiagnostic(error, apiKey)}\`);
+      failures.push(`${model}: ${sanitizeProviderDiagnostic(error, apiKey)}`);
       continue;
     }
 
     if (!response.ok) {
       const detail = extractOpenRouterError(await response.text(), apiKey);
-      failures.push(\`\${model}: HTTP \${response.status}: \${detail}\`);
+      failures.push(`${model}: HTTP ${response.status}: ${detail}`);
 
       if (![400, 404, 408, 429].includes(response.status) &&
           response.status < 500) break;
@@ -276,7 +276,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
     const answer = data?.choices?.[0]?.message?.content;
 
     if (typeof answer !== "string" || !answer.trim()) {
-      failures.push(\`\${model}: empty response\`);
+      failures.push(`${model}: empty response`);
       continue;
     }
 
@@ -287,7 +287,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
     };
   }
 
-  throw new Error(\`OpenRouter free models failed: \${failures.join(" | ").slice(0, 900)}\`);
+  throw new Error(`OpenRouter free models failed: ${failures.join(" | ").slice(0, 900)}`);
 }
 
 async function generateResearch(prompt: string) {

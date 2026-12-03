@@ -34,6 +34,10 @@ try {
     const bodyText = await page.locator("body").innerText();
     assert.match(bodyText, /NEXUS/i, viewport.name + ": page body contains NEXUS");
     checks.push(viewport.name + ": title, app shell, brand and navigation rendered");
+    await page.locator("#nxGameStrategyCard").waitFor({ state: "attached", timeout: 15000 });
+    assert.ok(await page.locator("#nxStrategyAnalyze").count() === 1, viewport.name + ": game strategy analyze control exists");
+    assert.match(bodyText, /AI Game Strategy Intelligence/i, viewport.name + ": game strategy panel is rendered");
+    checks.push(viewport.name + ": Game Strategy Intelligence panel and analyze control rendered");
 
     await page.waitForTimeout(1500);
     const screenshotDir = resolve("artifacts");

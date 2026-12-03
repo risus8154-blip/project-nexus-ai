@@ -1,8 +1,8 @@
 # Supabase Edge Function Snapshot Manifest
-
-Inventory refreshed: 2026-12-03  
+Inventory refreshed: 2026-12-03 05:06 UTC  
 Project ref: `wqhtyceefghgubfagcym`  
 Live status at refresh: `ACTIVE` for all 21 listed functions
+| Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 
 | Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 |---|---:|---:|---|
@@ -26,6 +26,6 @@ Live status at refresh: `ACTIVE` for all 21 listed functions
 | nexus-okx-ingest | 8 | true | 3aa33e546e245bb899732017cb94767449fbb2de6116a525647f7357060a3309 |
 | nexus-paper-trading-runner | 1 | false | 2e431e22ddc99068e8243389a616633222ad121466f5e614950842134d20f219 |
 | nexus-upbit-ingest | 8 | true | 0bedbc3642f4d3a935bf217c40daa45c9c25d1e2c49dbc517d87abbb2dcf4861 |
-| nexus-worker-runner | 7 | true | 0a10a3f9fe663f89a6aef12087c80caa5d0d41cc0719943a179f8a17dd9684ea |
+| nexus-worker-runner | 15 | true | 4ffa65ad75c2909d8570797bb5ddcf6f720b11d73dba022716e64239104389b5 |
 
-Hashes are the values reported by Supabase's function inventory on 2026-12-03. They are recorded for provenance and comparison; they are not independently recomputed hashes of the GitHub files.
+Hashes are the values reported by Supabase's function inventory on 2026-12-03 05:06 UTC. They are provenance values for comparison; they are not independently recomputed hashes of the GitHub source files.

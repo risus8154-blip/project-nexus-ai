@@ -115,9 +115,9 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
     },
     next_steps: [
       "Bring the current production database schema into a reviewed, versioned migration history before automating schema changes.",
-      "Configure and verify the dedicated free-model credential for the gated draft-proposal workflow; keep generated changes in draft pull requests.",
-      "Verify Cloudflare deployment configuration and commit-to-production provenance before automating releases.",
-      "Schedule model discovery only after its authentication method, database write scope, cadence and Free-tier usage are reviewed.",
+      "Review every model-generated proposal against protected risk invariants; never downgrade a HIGH-severity finding or weaken a safety gate.",
+      "Verify the tracked Cloudflare manifest and exact commit-to-production provenance for every release.",
+      "Review discovered model candidates for license, maintenance, security and provider quotas before any integration; discovery does not install or activate models.",
       "Keep merge and production deployment behind explicit owner approval.",
     ],
   };

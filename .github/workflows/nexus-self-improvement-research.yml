@@ -2,8 +2,8 @@ name: NEXUS Self-Improvement Research
 
 on:
   schedule:
-    # Weekly Monday at 05:23 UTC (10:53 IST).
-    - cron: "23 5 * * 1"
+    # Every 6 hours, offset from the hour to reduce scheduling contention.
+    - cron: "17 */6 * * *"
   workflow_dispatch:
   pull_request:
     branches:

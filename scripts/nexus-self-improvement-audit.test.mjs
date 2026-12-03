@@ -62,3 +62,30 @@ test("audit recognizes the expected gated foundations when present", () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("audit keeps the code proposal workflow gated when credential presence is not supplied", () => {
+  const root = fixture({
+    ".github/workflows/nexus-self-improvement-agent.yml": "name: gated code proposal\\n",
+  });
+  try {
+    const report = buildSelfImprovementAudit(root);
+    assert.equal(report.checks.find(item => item.id === "controlled_code_proposal_agent").status, "gated");
+    assert.ok(report.findings.some(item => item.id === "controlled_code_proposal_agent"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("audit recognizes a configured free-model credential using only a boolean", () => {
+  const root = fixture({
+    ".github/workflows/nexus-self-improvement-agent.yml": "name: free-model code proposal\\n",
+  });
+  try {
+    const report = buildSelfImprovementAudit(root, { codegenKeyConfigured: true });
+    assert.equal(report.checks.find(item => item.id === "controlled_code_proposal_agent").status, "present");
+    assert.equal(report.findings.some(item => item.id === "controlled_code_proposal_agent"), false);
+    assert.doesNotMatch(JSON.stringify(report), /API_KEY|secret value|Bearer /i);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

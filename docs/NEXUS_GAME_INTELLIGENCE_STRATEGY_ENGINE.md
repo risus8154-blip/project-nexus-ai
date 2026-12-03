@@ -62,3 +62,7 @@ The cloud report API is intentionally separate from the existing discovery Cron:
 The follow-up branch adds a signed-in `research` action to the strategy endpoint. It reads only the official terms and API documentation URLs already configured for an active game in `nexus_game_agent_registry`. It validates HTTPS and exact-domain/subdomain scope, rejects redirects, uses an 8-second timeout and a 256 KB response cap, accepts text/HTML/JSON/XML only, strips script/style markup, and returns bounded excerpts plus evidence records. The UI can insert those official evidence records into the strategy form. The user still needs to verify and enter numeric mechanics; the scanner does not guess XP, rewards, or player outcomes.
 
 Current registered game source scope: Splinterlands official terms and public API docs only. This is not a broad web crawler and does not read private client/server code, hidden endpoints, private player history, or bypass bot challenges. Public source-code analysis remains a separate future adapter and will require a verified open-source license before reading or reusing code.
+
+
+## Verification update — 2026-12-04
+The official-source research follow-up passes backend source validation, including Deno URL-allowlist/text-extraction tests and full recovered Edge Function type-checking. Frontend validation and the existing hosted desktop/mobile smoke test also pass. The feature remains on PR #66 until the remaining self-improvement report check is green.

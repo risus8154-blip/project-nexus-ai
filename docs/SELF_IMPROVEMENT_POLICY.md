@@ -63,6 +63,8 @@ See [SELF_IMPROVEMENT_PIPELINE.md](SELF_IMPROVEMENT_PIPELINE.md) for run cadence
 - Never modify files outside the verified source of truth or explicitly approved allow-list.
 
 ## Protected audit risk classifications
+The GitHub Actions draft-PR publishing job is currently blocked by the repository-level policy that prevents `GITHUB_TOKEN` from creating pull requests. This permission has not been enabled automatically. An AI-generated candidate that is rejected by semantic review must remain unmerged, regardless of green structural tests.
+
 
 Readiness-audit severity is a safety invariant, not a score to optimize. Missing versioned production database migration history and missing tracked deployment configuration remain HIGH-severity findings until repository evidence actually resolves them. A proposal must not downgrade, suppress, or relabel these findings merely to make the report appear healthier. A dedicated invariant test outside the AI proposal write allow-list is run in CI and again in the network-isolated proposal validation job.
 

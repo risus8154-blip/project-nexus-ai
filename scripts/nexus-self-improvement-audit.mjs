@@ -48,8 +48,11 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
       status: workflowFiles.some(file => {
         const content = fs.readFileSync(path.join(root, file), "utf8");
         return /nexus-model-discovery/.test(content) && /^\s*schedule\s*:/m.test(content);
+      }) || sqlChangeFiles.some(file => {
+        const content = fs.readFileSync(path.join(root, file), "utf8");
+        return /cron\.schedule\s*\(/i.test(content) && /nexus-model-discovery/.test(content);
       }) ? "present" : "missing",
-      detail: "A scheduled workflow that invokes the NEXUS model-discovery function",
+      detail: "A tracked GitHub Actions or Supabase Cron schedule source for NEXUS model discovery; live job activity must be verified separately",
     },
     {
       id: "controlled_code_proposal_agent",

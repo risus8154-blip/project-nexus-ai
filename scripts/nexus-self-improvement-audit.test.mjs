@@ -54,6 +54,7 @@ test("audit recognizes the expected gated foundations when present", () => {
   try {
     const report = buildSelfImprovementAudit(root);
     assert.equal(report.inventory.versioned_migrations, 1);
+    assert.equal(report.checks.find(item => item.id === "versioned_database_migrations").status, "partial");
     assert.equal(report.checks.find(item => item.id === "model_discovery_schedule").status, "present");
     assert.equal(report.checks.find(item => item.id === "controlled_code_proposal_agent").status, "gated");
     assert.equal(report.checks.find(item => item.id === "application_build_manifest").status, "present");
@@ -85,6 +86,21 @@ test("audit recognizes a configured free-model credential using only a boolean",
     assert.equal(report.checks.find(item => item.id === "controlled_code_proposal_agent").status, "present");
     assert.equal(report.findings.some(item => item.id === "controlled_code_proposal_agent"), false);
     assert.doesNotMatch(JSON.stringify(report), /API_KEY|secret value|Bearer /i);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("audit only marks migration history complete when the manifest explicitly attests it", () => {
+  const root = fixture({
+    "supabase/migrations/202612030001_baseline.sql": "select 1;",
+    "supabase/migrations/manifest.json": JSON.stringify({ history_complete: true }),
+  });
+  try {
+    const report = buildSelfImprovementAudit(root);
+    assert.equal(report.checks.find(item => item.id === "versioned_database_migrations").status, "present");
+    assert.equal(report.inventory.migration_history_complete, true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

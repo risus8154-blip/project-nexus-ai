@@ -221,6 +221,21 @@ export function validateAndApplyProposal(patch, repoRoot = process.cwd()) {
   };
 }
 
+
+/**
+ * Model patches may contain valid diffs based on stale or hallucinated context.
+ * Skip only Git context mismatches; all other validation failures remain fatal.
+ */
+export function validateProposalOrSkip(patch, repoRoot = process.cwd()) {
+  try {
+    return { skipped: false, applied: validateAndApplyProposal(patch, repoRoot) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (!message.startsWith("Git rejected the proposal patch safely:")) throw error;
+    return { skipped: true, reason: message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 220) };
+  }
+}
+
 function readIfPresent(root, file, limit = 18_000) {
   const full = path.join(root, file);
   if (!fs.existsSync(full)) return "";
@@ -360,7 +375,17 @@ async function main() {
     return;
   }
 
-  const applied = validateAndApplyProposal(proposal.patch, root);
+  const validation = validateProposalOrSkip(proposal.patch, root);
+  if (validation.skipped) {
+    const report = "Proposal skipped safely: the model patch did not match the checked-out source. " + validation.reason;
+    console.log(report);
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "proposal_ready=false\n");
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### AI code proposal: safely skipped (patch context mismatch)\n\n" + report + "\n");
+    }
+    return;
+  }
+  const applied = validation.applied;
   fs.writeFileSync(path.join(root, "nexus-ai-proposal.patch"), proposal.patch, "utf8");
   fs.writeFileSync(
     path.join(root, "nexus-ai-proposal.json"),

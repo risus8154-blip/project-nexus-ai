@@ -51,3 +51,21 @@ test("missing tracked Cloudflare deployment config remains a HIGH-severity findi
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("audit recognizes a tracked Supabase Cron model-discovery schedule source", () => {
+  const root = fixture({
+    ".github/workflows/nexus-self-improvement-ci.yml": "permissions:\n  contents: read\n",
+    ".github/workflows/nexus-ai-upstream-audit.yml": "on:\n  schedule:\n    - cron: '0 0 * * 1'\n",
+    "scripts/nexus-source-upstream-audit.mjs": "// audit",
+    "supabase/functions/nexus-model-discovery/index.ts": "export {};",
+    "supabase/changes/schedule_nexus_model_discovery_every_six_hours.sql":
+      "select cron.schedule('nexus-model-discovery-every-six-hours', '17 0,6,12,18 * * *', '/functions/v1/nexus-model-discovery');",
+  });
+
+  try {
+    const report = buildSelfImprovementAudit(root);
+    assert.equal(report.checks.find(item => item.id === "model_discovery_schedule").status, "present");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

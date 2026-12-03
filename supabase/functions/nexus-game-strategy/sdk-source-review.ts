@@ -136,8 +136,8 @@ export async function researchPinnedSplinterlandsSdk() {
   });
   return {
     ...result,
-    sourceReference: "https://github.com/steem-monsters/splinterlands-js/blob/master/src/classes/card_details.js",
-    licenseReference: "https://github.com/steem-monsters/splinterlands-js/blob/master/LICENSE",
+    sourceReference: "https://api.github.com/repos/steem-monsters/splinterlands-js/git/blobs/" + APPROVED_BLOBS.source,
+    licenseReference: "https://api.github.com/repos/steem-monsters/splinterlands-js/git/blobs/" + APPROVED_BLOBS.license,
     licenseBlobSha: APPROVED_BLOBS.license,
     packageBlobSha: APPROVED_BLOBS.package,
     reviewedAt: new Date().toISOString(),

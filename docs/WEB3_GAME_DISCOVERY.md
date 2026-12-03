@@ -29,6 +29,22 @@ The current PR branch contains a proposed version 2 of the discovery function:
 
 The schema SQL has not been applied. It is not part of the recovered migration ledger and has not been tested against an isolated Supabase branch. A disposable PostgreSQL 17 CI harness now applies the draft SQL and tests RLS ownership, anonymous/authenticated/service-role grants, discovery de-duplication and Cron registration. This checks PostgreSQL DDL/RLS behavior, but does not test live Supabase Auth, Data API settings or platform Cron; it does not replace isolated Supabase branch validation. The repository's broader historical migration ledger remains partial. Do not apply it to production until the complete schema history is reconciled and the SQL is tested on an isolated branch or equivalent database.
 
+## Zero-Supabase-charge validation route
+The default validation path is the existing GitHub Actions workflow using a disposable PostgreSQL 17 service container:
+- Bootstraps only test-local `auth`, `vault` and `cron` support objects with fake credentials.
+- Applies the draft schema and Cron SQL only to that disposable database.
+- Verifies ownership-based watchlist RLS, cross-user insert/update prevention, grants, service-role-only discovery-run access, discovery URL de-duplication and Cron registration.
+- Destroys the temporary container at the end of the job. It does not connect to the hosted Supabase project, create a Supabase branch, read project secrets, or alter production.
+- Latest successful test run: https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47074277475
+
+This is the preferred no-Supabase-branch-cost path and already validates the migration's PostgreSQL and RLS behavior. It does not fully emulate Supabase Auth token validation, PostgREST API exposure, or the managed Cron/Edge Function scheduler.
+
+Optional deeper platform-compatible tests can run against a Supabase CLI local stack; Supabase documents local development as free and not consuming hosted project quota:
+https://supabase.com/docs/guides/local-development
+That option still needs a compute runner. For this private GitHub repository, GitHub Actions minutes draw from the repository owner's plan allowance; usage beyond the included allowance can be billed:
+https://docs.github.com/en/actions/concepts/billing-and-usage
+Do not create a paid Supabase development branch unless a future test genuinely requires the managed platform itself and the cost has been separately approved.
+
 ## Frontend cloud sync
 The feature branch adds a **Sync to account** button. It pushes the signed-in user's game tracker rows to `nexus_user_game_watchlist` and reloads the account's RLS-scoped rows. If the draft tables do not exist, it reports that cloud sync is not deployed and keeps the local browser list intact. Cloud sync is not operational until the SQL schema is reviewed and deployed.
 
@@ -59,7 +75,7 @@ No anti-cheat, CAPTCHA, identity, region or rate-limit evasion is allowed. Do no
 
 ## Next validations
 1. Run backend Deno tests and type-check the dual-auth function.
-2. Test the schema SQL in an isolated database after a cost-free test path is available.
+2. Keep using the disposable PostgreSQL CI path for routine schema/RLS validation; optional Supabase CLI local-stack tests can be added when managed Auth/PostgREST behavior must be exercised.
 3. Test authenticated user reads, service-key scheduled call, RLS ownership, duplicate scan idempotency and last_seen-only updates.
 4. Only then consider production database deployment and activate the six-hour schedule.
 5. Verify frontend cloud sync against the deployed RLS tables.

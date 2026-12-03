@@ -103,7 +103,8 @@ jobs:
             "scripts/nexus-self-improvement-audit.mjs",
             "scripts/nexus-self-improvement-audit.test.mjs",
             "docs/SELF_IMPROVEMENT_PIPELINE.md",
-            "docs/AI_SOURCE_EXPANSION.md"
+            "docs/AI_SOURCE_EXPANSION.md",
+            "index.html"
           ]);
           const entries = [...patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)];
           if (!entries.length || entries.some(match => match[1] !== match[2] || !allowed.has(match[2]))) {
@@ -126,7 +127,7 @@ jobs:
             -w /workspace nexus-validator:local sh -lc '
               node --check scripts/nexus-self-improvement-audit.mjs &&
               node --check scripts/nexus-self-improvement-audit.test.mjs &&
-              node --check scripts/nexus-self-improvement-proposal.mjs &&
+              node --check scripts/nexus-self-improvement-proposal.mjs &&\n              node scripts/validate-html.mjs &&
               node --test scripts/nexus-self-improvement-audit.test.mjs &&
               node --test scripts/nexus-self-improvement-audit-invariants.test.mjs &&
               node --test scripts/nexus-self-improvement-proposal.test.mjs &&
@@ -198,7 +199,7 @@ jobs:
           git config user.name "NEXUS AI Proposal Bot"
           git config user.email "nexus-ai-proposal[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add scripts/nexus-self-improvement-audit.mjs scripts/nexus-self-improvement-audit.test.mjs docs/SELF_IMPROVEMENT_PIPELINE.md docs/AI_SOURCE_EXPANSION.md
+          git add index.html scripts/nexus-self-improvement-audit.mjs scripts/nexus-self-improvement-audit.test.mjs docs/SELF_IMPROVEMENT_PIPELINE.md docs/AI_SOURCE_EXPANSION.md
           git diff --cached --quiet && { echo "No changes to publish."; exit 0; }
           git commit -m "NEXUS AI proposal: isolated low-risk improvement"
           git push origin "$branch"

@@ -38,3 +38,18 @@ The pure analysis library and deterministic unit tests are implemented in this r
 
 ## Data refresh guidance
 Re-check the source's current publication date, terms, license, and game-mode scope before refreshing a knowledge record; preserve the previous evidence snapshot so strategy changes can be audited over time.
+
+
+## Cloud integration (feature branch)
+The follow-up feature branch adds:
+- An authenticated Edge Function endpoint at `nexus-game-strategy` with `analyze` and `list` actions.
+- User identity is verified with `ctx.supabase.auth.getUser()`; the database row owner is always derived from that verified identity, never accepted from request JSON.
+- Strategy reports are stored in `nexus_game_strategy_reports`, keyed by (user_id, game_slug). The proposed table has RLS enabled, no browser-role policies, and service-role-only grants; the endpoint filters every list by the verified user ID.
+- The Games Center receives a strategy panel to submit traceable evidence and mechanics, analyze them, and load saved reports.
+- The draft schema and privilege test are applied only in a disposable PostgreSQL CI service, not to hosted production Supabase.
+
+## Current limitations
+This is the first cloud-backed analysis workflow, not yet an automatic game-source crawler. Users currently provide structured evidence and mechanics. The next safe step is a source-ingestion adapter for official public documentation and public/licensed datasets, with HTTPS host allowlists, bounded responses, freshness checks, source attribution, and per-game terms/license review. It will not access private server code, private player records, hidden endpoints, or bypass anti-bot controls.
+
+## Deployment state
+Feature branch only. Edge Function and database schema are not deployed to production. Cloud saving requires the draft table and function to be reviewed and deployed together. The current public website may not show this feature until the PR is merged and Cloudflare deployment is verified.

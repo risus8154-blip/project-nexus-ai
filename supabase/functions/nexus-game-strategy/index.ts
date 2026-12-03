@@ -44,6 +44,32 @@ function sanitizeEvidence(value: unknown): Array<Record<string, unknown>> {
     licenseStatus: typeof item.licenseStatus === "string" ? item.licenseStatus.slice(0, 40) : undefined,
   }));
 }
+async function readBoundedText(req: Request, limit: number): Promise<string> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel("Request body exceeds limit.");
+        throw new Error("Request exceeds the 64 KB limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const joined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(joined);
+}
+
 function withCors(handler: (req: Request) => Promise<Response>) {
   return async (req: Request) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -64,8 +90,9 @@ const handler = withSupabase(
 
     const declared = Number(req.headers.get("content-length") || 0);
     if (declared > MAX_BODY_BYTES) return json({ ok: false, error: "Request exceeds the 64 KB limit." }, 413);
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ ok: false, error: "Request exceeds the 64 KB limit." }, 413);
+    let raw = "";
+    try { raw = await readBoundedText(req, MAX_BODY_BYTES); }
+    catch { return json({ ok: false, error: "Request exceeds the 64 KB limit." }, 413); }
     let body: Record<string, unknown>;
     try {
       const parsed = JSON.parse(raw);

@@ -166,6 +166,8 @@ try {
   // The auto-cover path is mocked at the metadata boundary; no external API is called.
   await page.locator('#nav button[data-page="games"]').click();
   await page.locator("#page-games.active").waitFor();
+  await page.locator("#nxGameSearch").fill("");
+  await page.locator("#nxGameFilter").selectOption("all");
   await page.locator("#nxGameName").fill("Automatic Cover Game");
   await page.locator("#nxGameUrl").fill("https://auto-cover.example/");
   await page.locator("#nxGameStage").selectOption("upcoming");

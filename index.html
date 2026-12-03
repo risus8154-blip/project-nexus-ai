@@ -721,10 +721,11 @@ try{
     });
   }
   async function createGameAgentTask(userId,username){
-    const idempotencyKey='spl-monitor-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2));
+    // Stable per-user/per-game/per-username key makes retries and parallel tabs idempotent.
+    const idempotencyKey='spl-monitor-'+userId+'-'+username;
     const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks',{
       method:'POST',
-      headers:{'Content-Type':'application/json','Prefer':'return=representation'},
+      headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates,return=representation'},
       body:JSON.stringify({user_id:userId,game_slug:'splinterlands-readonly',action:'read_status',status:'queued',enabled:true,user_approved:false,approved_at:null,idempotency_key:idempotencyKey,task_config:{username}})
     },true);
     const raw=await response.text();
@@ -746,17 +747,23 @@ try{
       const preference=prefs.find(p=>p.game_slug==='splinterlands-readonly');
       if(preference?.enabled===true){
         const username=String(preference.public_username||'').toLowerCase();
-        const current=agentTasks.find(t=>t.enabled&&['queued','leased'].includes(t.status)&&String(t.task_config?.username||'').toLowerCase()===username);
+        const sameUserTasks=agentTasks.filter(t=>String(t.task_config?.username||'').toLowerCase()===username);
+        const current=sameUserTasks.find(t=>t.enabled&&['queued','leased'].includes(t.status));
         if(!current){
-          const paused=agentTasks.find(t=>t.status==='paused'&&String(t.task_config?.username||'').toLowerCase()===username);
-          if(paused){
-            const q=new URLSearchParams({id:'eq.'+paused.id,user_id:'eq.'+userId,action:'eq.read_status'});
-            const resumed=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks?'+q.toString(),{method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({status:'queued',enabled:true})},true);
-            if(!resumed.ok)throw new Error('Saved monitor could not be resumed automatically.');
+          const paused=sameUserTasks.find(t=>t.status==='paused');
+          const terminal=sameUserTasks.find(t=>['completed','failed','cancelled'].includes(t.status));
+          if(paused||terminal){
+            const reusable=paused||terminal;
+            const q=new URLSearchParams({id:'eq.'+reusable.id,user_id:'eq.'+userId,action:'eq.read_status'});
+            const patch=paused
+              ? {status:'queued',enabled:true,next_run_at:new Date().toISOString()}
+              : {status:'queued',enabled:true,attempts:0,next_run_at:new Date().toISOString(),last_error:''};
+            const resumed=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks?'+q.toString(),{method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(patch)},true);
+            if(!resumed.ok)throw new Error('Saved monitor could not be restored automatically.');
           }else{
             await createGameAgentTask(userId,username);
           }
-          const refreshed=await NEXUS_DB.select('nexus_game_agent_tasks',{select:'id,game_slug,action,status,enabled,task_config,next_run_at,last_result,last_error,created_at,updated_at',user_id:'eq.'+userId,order:'created_at.desc',limit:'50'},true);
+          const refreshed=await NEXUS_DB.select('nexus_game_agent_tasks',{select:'id,game_slug,action,status,enabled,task_config,next_run_at,last_result,last_error,created_at,updated_at',user_id:'eq.'+userId,order:'created_at.desc',limit:'100'},true);
           if(Array.isArray(refreshed))agentTasks=refreshed.filter(t=>t.game_slug==='splinterlands-readonly'&&t.action==='read_status');
         }
         $('nxGameAgentUsername').value=preference.public_username;

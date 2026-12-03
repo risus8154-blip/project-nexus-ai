@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
-import { normalizeGameKnowledge, rankGameStrategies } from "../../../scripts/nexus-game-intelligence.mjs";
+import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

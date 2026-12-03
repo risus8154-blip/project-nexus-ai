@@ -25,19 +25,19 @@ export function analyzeLicensedSdkSnapshot(input: { repository?: string; license
   if (!expectedBlob || file.blobSha !== expectedBlob) {
     throw new Error("Source path or immutable Git blob snapshot is not approved.");
   }
-  const sourceText = sourceText;
+  const sourceText = file.content;
   if (typeof sourceText !== "string" || !sourceText.trim() || sourceText.length > 64_000) {
     throw new Error("Source content is missing or exceeds the 64 KB review limit.");
   }
   const blocked = BLOCKED_PATTERNS.find(pattern => pattern.test(sourceText));
   if (blocked) throw new Error("Source snapshot contains a disallowed runtime, credential, wallet, transaction, or gameplay-action surface.");
 
-  const symbols = [...file.content.matchAll(/(?:get\s+([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*\()/g)]
+  const symbols = [...sourceText.matchAll(/(?:get\s+([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*\()/g)]
     .map(match => match[1] || match[2])
     .filter(name => !["if", "for", "while", "switch", "catch"].includes(name));
   const uniqueSymbols = [...new Set(symbols)].slice(0, 80);
   const findings = [];
-  if (/max_level\s*\(\)\s*\{[^}]*10\s*-\s*\(this\.rarity\s*-\s*1\)\s*\*\s*2/s.test(file.content)) {
+  if (/max_level\s*\(\)\s*\{[^}]*10\s*-\s*\(this\.rarity\s*-\s*1\)\s*\*\s*2/s.test(sourceText)) {
     findings.push({
       id: "card-level-cap",
       kind: "documented_formula",
@@ -45,7 +45,7 @@ export function analyzeLicensedSdkSnapshot(input: { repository?: string; license
       confidence: "high",
     });
   }
-  if (/abilities_by_level\(level\)/.test(file.content) && /slice\(0,\s*level\)/.test(file.content)) {
+  if (/abilities_by_level\(level\)/.test(sourceText) && /slice\(0,\s*level\)/.test(sourceText)) {
     findings.push({
       id: "abilities-by-level",
       kind: "progression_rule",
@@ -53,7 +53,7 @@ export function analyzeLicensedSdkSnapshot(input: { repository?: string; license
       confidence: "high",
     });
   }
-  if (/level_limit_by_level_rarity\(level,\s*rarity\)/.test(file.content)) {
+  if (/level_limit_by_level_rarity\(level,\s*rarity\)/.test(sourceText)) {
     findings.push({
       id: "rarity-level-limit",
       kind: "progression_rule",

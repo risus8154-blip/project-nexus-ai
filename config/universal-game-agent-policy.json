@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "defaultDecision": "deny_gameplay",
+  "policyEvidence": {
+    "required": true,
+    "allowedSources": ["official_terms", "official_api_docs", "official_developer_docs"],
+    "maxAgeDays": 30,
+    "searchSnippetsCanAuthorize": false,
+    "missingOrConflictingEvidence": "deny"
+  },
+  "authentication": {
+    "allowedMethods": ["official_oauth_pkce", "documented_account_linking"],
+    "allowScriptedSignupForms": false,
+    "allowCredentialGuessingOrReuse": false,
+    "allowMfaCaptchaKycBypass": false,
+    "browserTokenStorage": false,
+    "chatOrTaskPayloadTokenStorage": false
+  },
+  "execution": {
+    "allowReadOnlyPublicMonitoring": true,
+    "allowGameplayWithoutModeSpecificPublisherEvidence": false,
+    "allowAntiCheatOrBotDetectionEvasion": false,
+    "allowRateLimitEvasion": false,
+    "allowArbitraryHostRequests": false,
+    "requireAdapterCertification": true,
+    "requirePerTaskTimeout": true,
+    "requireLeaseAndIdempotency": true
+  },
+  "financialActions": {
+    "unattendedWalletSigning": false,
+    "privateKeyOrSeedHandling": false,
+    "tokenTransfers": false,
+    "purchasesOrPaidUpgrades": false,
+    "valueMovingRewardClaims": false
+  },
+  "failClosed": {
+    "staleEvidence": true,
+    "revokedAuthorization": true,
+    "unexpectedResponse": true,
+    "adapterHealthFailure": true
+  }
+}

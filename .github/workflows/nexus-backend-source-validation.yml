@@ -49,13 +49,15 @@ jobs:
 
       - name: Test official research feed parsing and URL allowlist
         run: deno test supabase/functions/nexus-worker-runner/research-feed_test.ts
+      - name: Test Web3 game discovery feed parsing and allowlist
+        run: deno test supabase/functions/nexus-game-discovery/discovery_test.ts
 
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |
           mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          if [ "${#files[@]}" -ne 21 ]; then
-            echo "Expected 21 Edge Function entrypoints; found ${#files[@]}."
+          if [ "${#files[@]}" -ne 22 ]; then
+            echo "Expected 22 Edge Function entrypoints (including source-only candidates); found ${#files[@]}."
             exit 1
           fi
           deno check --no-lock "${files[@]}" supabase/database.types.ts

@@ -11,7 +11,7 @@ export const ALLOWED_PROPOSAL_PATHS = new Set([
 
 const MAX_PATCH_BYTES = 80_000;
 const MAX_CHANGED_LINES = 450;
-const MODEL = "openrouter/free";
+const MODEL = "google/gemma-4-31b-it:free";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 
 function runGit(args, input, cwd = process.cwd()) {
@@ -132,7 +132,7 @@ async function requestModelProposal({ apiKey, root }) {
   const source = evidenceFiles
     .map(file => `\n===== ${file} =====\n${readIfPresent(root, file)}`)
     .join("\n")
-    .slice(0, 48_000);
+    .slice(0, 24_000);
 
   const prompt = [
     "You are a cautious code-proposal assistant for the NEXUS repository.",
@@ -164,8 +164,8 @@ async function requestModelProposal({ apiKey, root }) {
         { role: "user", content: prompt },
       ],
       temperature: 0.1,
-      max_tokens: 12000,
-      reasoning: { effort: "low", exclude: true },
+      max_tokens: 8192,
+      reasoning: { enabled: false },
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(240_000),

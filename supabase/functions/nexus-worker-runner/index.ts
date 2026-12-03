@@ -66,7 +66,7 @@ async function searchPublicWeb(query: string) {
       "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
     },
     redirect: "error",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(6000),
   });
 
   if (!response.ok) {
@@ -256,9 +256,9 @@ async function callOpenRouter(prompt: string, apiKey: string) {
               { role: "user", content: prompt },
             ],
             temperature: 0.2,
-            max_tokens: 2400,
+            max_tokens: 1400,
           }),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(model === OPENROUTER_FREE_MODELS[0] ? 13000 : 10000),
         },
       );
     } catch (error) {

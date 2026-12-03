@@ -5,7 +5,10 @@ Provide a dedicated workspace for Web3 / GameFi discovery, pre-registration and 
 
 ## First version included in the website
 - Dedicated **Web3 Games Center** navigation page.
-- Browser-local game tracker with HTTPS URL validation, chain, stage, optional launch/deadline, reward notes, per-game manual status, and strategy notes.
+- Browser-local game tracker with HTTPS URL validation, chain, stage, optional launch/deadline, reward notes, per-game manual status, strategy notes and per-game cover artwork.
+- Game cover artwork is fetched from the official page's Open Graph / normalized metadata when available, with a direct HTTPS cover-image URL override and a designed fallback when no suitable image is published.
+- Automatic cover lookup uses Microlink's free metadata endpoint, with a local daily request cap and graceful fallback when metadata is missing or the provider quota is exhausted. The provider documents a free tier with 25 requests per day and no credit card: https://microlink.io/metadata
+- Cover URLs are stored in the browser tracker and included in the proposed user-owned cloud watchlist schema; cloud persistence remains unavailable until that draft schema is separately approved and deployed.
 - Filters and counters for watchlist, pre-registration and manually marked playing games.
 - Discovery links to GAMES.GG, JRPG, Magic Square Upcoming, and Ethereum.org Gaming.
 - Read-only wallet state display using the existing NEXUS wallet connection flow; no transaction signing or key access.

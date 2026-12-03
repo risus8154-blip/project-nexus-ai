@@ -207,7 +207,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
       <div class="game-field"><label for="nxStrategyGameName">GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" placeholder="e.g. Splinterlands" required></div>
       <div class="game-field"><label for="nxStrategyGameSlug">GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" placeholder="e.g. splinterlands-readonly" required></div>
       <div class="game-field full"><label for="nxStrategyKnowledge">EVIDENCE + GAME MECHANICS JSON</label><textarea class="input" id="nxStrategyKnowledge" rows="8" spellcheck="false" style="min-height:150px;font-family:ui-monospace,monospace" placeholder='{"evidence":[{"id":"official-1","source":"official_docs","reference":"https://official-game.example/rules","observedAt":"2026-12-03T00:00:00Z","licenseStatus":"official"}],"mechanics":[{"id":"daily-quest","name":"Daily quest","minutes":15,"xp":100,"rewardValue":10,"costValue":0,"risk":0.05,"permitted":true,"evidenceId":"official-1"}],"observations":[]}'></textarea></div>
-      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research official sources</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load saved reports</button></div>
+      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research official sources</button> <button class="btn" id="nxStrategyCodeReview" type="button">Review licensed SDK code</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load saved reports</button></div>
     </div>
     <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to research official sources and save private strategy reports to your NEXUS account.</div>
     <div class="game-list" id="nxStrategySources" aria-live="polite"></div>
@@ -1299,7 +1299,28 @@ try{
     }catch(error){status.textContent=String(error.message||error).slice(0,260);}
     finally{button.disabled=false;}
   });
+  async function reviewLicensedSdk(){
+    const button=$('nxStrategyCodeReview');button.disabled=true;
+    try{
+      const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
+      if(gameSlug!=='splinterlands-readonly')throw new Error('Ye pinned MIT SDK review abhi sirf splinterlands-readonly ke liye enabled hai.');
+      status.textContent='Pinned MIT SDK snapshot ka license aur static source review verify kar rahe hain…';
+      const data=await request({action:'code_review'});
+      const review=data.review||{};
+      const sourceBox=$('nxStrategySources');sourceBox.replaceChildren();
+      const card=node('article',undefined,'game-card');
+      card.append(node('strong','Licensed SDK static review · '+(review.license||'license unknown')));
+      card.append(node('p','Repository: '+(review.repository||'unknown')+' · Executed: '+String(review.executed)+' · Mode: '+(review.reviewMode||'unknown'),'tiny'));
+      (review.findings||[]).forEach(finding=>card.append(node('p',finding.summary+' · '+finding.confidence,'game-status-line')));
+      card.append(node('p','Reviewed file: '+((review.filesReviewed||[])[0]?.path||'unknown')+' · Blob: '+((review.filesReviewed||[])[0]?.blobSha||'unknown'),'tiny'));
+      (review.limitations||[]).forEach(note=>card.append(node('p',note,'tiny')));
+      sourceBox.append(card);
+      status.textContent='Static SDK review complete. Ye third-party SDK hai, official game source nahi; koi gameplay ya wallet action execute nahi hua.';
+    }catch(error){status.textContent=String(error.message||error).slice(0,300);}
+    finally{button.disabled=false;}
+  }
   $('nxStrategyResearch').addEventListener('click',research);
+  $('nxStrategyCodeReview').addEventListener('click',reviewLicensedSdk);
   $('nxStrategyRefresh').addEventListener('click',load);
   window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)load();});
 })();

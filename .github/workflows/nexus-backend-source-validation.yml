@@ -10,6 +10,7 @@ on:
     paths:
       - "index.html"
       - "scripts/nexus-web3-game-ui-check.mjs"
+      - "scripts/nexus-web3-game-browser-e2e.mjs"
       - "supabase/functions/**"
       - "supabase/database.types.ts"
       - "supabase/changes/**"
@@ -58,6 +59,24 @@ jobs:
 
       - name: Run Web3 Games Center UI safety checks
         run: node scripts/nexus-web3-game-ui-check.mjs
+
+      - name: Install lightweight browser automation client
+        run: npm install --prefix "$RUNNER_TEMP/nexus-browser-test" --no-save --package-lock=false playwright-core@1.65.2
+
+      - name: Detect preinstalled Chrome
+        shell: bash
+        run: |
+          chrome_path="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$chrome_path" ]; then
+            echo "No preinstalled Chrome/Chromium browser is available on this runner."
+            exit 1
+          fi
+          echo "CHROME_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Run isolated Web3 game tracker browser E2E
+        env:
+          PLAYWRIGHT_CORE_PATH: ${{ runner.temp }}/nexus-browser-test/node_modules/playwright-core
+        run: node scripts/nexus-web3-game-browser-e2e.mjs
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2

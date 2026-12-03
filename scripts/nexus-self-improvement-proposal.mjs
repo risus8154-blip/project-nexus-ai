@@ -44,8 +44,8 @@ export function extractProposal(rawContent) {
     const title = titleMatch[1].trim().replace(/[\r\n]+/g, " ").slice(0, 90);
     const summary = summaryMatch[1].trim().slice(0, 1800);
     let patch = patchMatch[1].trim();
-    patch = patch.replace(/^\`\`\`(?:diff)?\\s*\\n/i, "").replace(/\\n\`\`\`$/i, "");
-    patch += "\\n";
+    patch = patch.replace(/^\`\`\`(?:diff)?\s*\n/i, "").replace(/\n\`\`\`$/i, "");
+    patch += "\n";
     if (!title || !summary || !patch.trim()) {
       throw new Error("Proposal must include title, summary and a unified diff.");
     }

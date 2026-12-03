@@ -1,6 +1,6 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
-import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "../_shared/nexus-worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 
 const MAX_BATCH_SIZE = 3;
 const LEASE_SECONDS = 600;

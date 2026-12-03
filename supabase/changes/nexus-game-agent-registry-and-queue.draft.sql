@@ -123,11 +123,11 @@ grant all on public.nexus_game_agent_tasks to service_role;
 
 -- Internal atomic lease API. Only the server-side service role can call it.
 -- It leases read-only monitor tasks; no third-party gameplay is executed here.
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
+create schema if not exists nexus_private;
+revoke all on schema nexus_private from public, anon, authenticated;
+grant usage on schema nexus_private to service_role;
 
-create or replace function private.nexus_claim_due_game_agent_tasks(p_limit integer default 5)
+create or replace function nexus_private.nexus_claim_due_game_agent_tasks(p_limit integer default 5)
 returns setof public.nexus_game_agent_tasks
 language plpgsql
 security definer
@@ -182,7 +182,7 @@ begin
 end;
 $fn$;
 
-revoke all on function private.nexus_claim_due_game_agent_tasks(integer) from public, anon, authenticated;
-grant execute on function private.nexus_claim_due_game_agent_tasks(integer) to service_role;
+revoke all on function nexus_private.nexus_claim_due_game_agent_tasks(integer) from public, anon, authenticated;
+grant execute on function nexus_private.nexus_claim_due_game_agent_tasks(integer) to service_role;
 
 commit;

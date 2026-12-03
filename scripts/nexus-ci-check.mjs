@@ -212,7 +212,7 @@ const paperRunnerPath = "supabase/functions/nexus-paper-trading-runner/index.ts"
 if (exists(paperSqlPath) && exists(paperRunnerPath)) {
   const paperSql = fs.readFileSync(path.join(root, paperSqlPath), "utf8");
   const runner = fs.readFileSync(path.join(root, paperRunnerPath), "utf8");
-  if (/@supabase\\/supabase-js|from\\s+["']npm:/i.test(runner)) {
+  if (/@supabase\/supabase-js|from\s+["']npm:/i.test(runner)) {
     fail("Paper runner must use the reviewed dependency-free REST client.");
   }
   if (!runner.includes("createDatabaseClient") || !runner.includes('Authorization: "Bearer " + serviceRoleKey')) {

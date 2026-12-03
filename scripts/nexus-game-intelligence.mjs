@@ -32,7 +32,7 @@ function validateEvidence(item) {
   if (!item || typeof item !== "object" || !TRUSTED_SOURCES.has(item.source)) return false;
   if (!cleanText(item.reference, 1000)) return false;
   const observed = Date.parse(item.observedAt || "");
-  if (!Number.isFinite(observed) || observed > Date.now()) return false;
+  if (!Number.isFinite(observed) || observed > Date.now() || Date.now() - observed > 30 * 86400000) return false;
   if (item.licenseStatus && !["open", "licensed", "public", "user_owned", "official"].includes(item.licenseStatus)) return false;
   return true;
 }

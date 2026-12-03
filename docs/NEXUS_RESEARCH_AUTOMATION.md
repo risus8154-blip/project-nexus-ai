@@ -1,6 +1,6 @@
 # NEXUS Research Automation — Live Operations
 
-Last verified: 2026-12-03 05:06 UTC  
+Last verified: 2026-12-03 05:14 UTC  
 Project: `wqhtyceefghgubfagcym`
 
 ## Scheduled jobs
@@ -61,11 +61,22 @@ The model discovery function runs every six hours and had 50 candidates at the s
 
 ## Current execution snapshot
 
-At 05:06 UTC:
+At 05:14 UTC:
 - Three workers were active and 22 inactive.
-- Task status counts were 16 completed, 2 failed, 1 pending.
+- Task status counts were 17 completed, 2 failed, 0 pending or in progress.
 - The two failed tasks in this development window were model/provider verification attempts that exhausted retries before the later successful free-model run.
 - The completed research checks confirmed 3/3 official feeds and 18 source items.
+
+## Supabase security and performance follow-ups
+
+The read-only Supabase linter snapshot at 2026-12-03 05:14 UTC reported:
+
+- Two `SECURITY DEFINER` functions in the public schema have execute privileges inherited by `PUBLIC`, `anon` and `authenticated`: `public.handle_new_user()` and `public.rls_auto_enable()`.
+- The definitions are trigger-only routines with no arguments: `handle_new_user()` is attached to the `auth.users` AFTER INSERT trigger `on_auth_user_created`; `rls_auto_enable()` is attached to the `ensure_rls` DDL event trigger for CREATE TABLE commands in the public schema. They are not ordinary application RPC routines. The linter warning still deserves a permission review.
+- Supabase Auth leaked-password protection is disabled.
+- 36 RLS policies have an `auth_rls_initplan` performance warning because auth/current-setting calls may be evaluated per row. The general optimization pattern is `(select auth.uid())` or `(select current_setting(...))`, but each policy must be reviewed for behavior before editing.
+
+No function grants, Auth settings or RLS policies were changed during this work. Permission revocation, leaked-password protection and RLS rewrites require a separate security review, staging validation and explicit approval before production changes.
 
 ## What this does not activate
 

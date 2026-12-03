@@ -11,7 +11,7 @@ function makeRepo() {
   fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "const value = 1;\n");
-  fs.writeFileSync(path.join(root, "README.md"), "unchanged\n");
+  fs.writeFileSync(path.join(root, "README.md"), "unchanged\n");\n  fs.writeFileSync(path.join(root, "index.html"), "<!doctype html>\\n<html><body>safe</body></html>\\n");
   spawnSync("git", ["init", "-q"], { cwd: root });
   spawnSync("git", ["config", "user.email", "test@example.invalid"], { cwd: root });
   spawnSync("git", ["config", "user.name", "NEXUS Tests"], { cwd: root });
@@ -160,7 +160,29 @@ test("proposal patch validator recalculates inaccurate hunk line counts", () => 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
-test("proposal patch validator rejects an excessive patch", () => {
+
+test("proposal patch validator permits a bounded website-only HTML improvement", () => {
+  const root = makeRepo();
+  try {
+    const patch = [
+      "diff --git a/index.html b/index.html",
+      "index 1111111..2222222 100644",
+      "--- a/index.html",
+      "+++ b/index.html",
+      "@@ -1,2 +1,2 @@",
+      "<!doctype html>",
+      "-<html><body>safe</body></html>",
+      "+<html><body><main><h1>NEXUS</h1></main></body></html>",
+      "",
+    ].join("\n");
+    const result = validateAndApplyProposal(patch, root);
+    assert.deepEqual(result.changed_files, ["index.html"]);
+    assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /<h1>NEXUS<\\/h1>/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+\ntest("proposal patch validator rejects an excessive patch", () => {
   const manyLines = Array.from({ length: 451 }, (_, i) => `+${i}`).join("\n");
   const patch = `diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\n--- a/docs/SELF_IMPROVEMENT_PIPELINE.md\n+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md\n@@ -1,1 +1,452 @@\n-${"old"}\n${manyLines}\n`;
   assert.throws(() => validateAndApplyProposal(patch, process.cwd()), /450-line change limit/);

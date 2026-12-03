@@ -99,6 +99,8 @@ jobs:
         run: deno test supabase/functions/nexus-worker-runner/research-feed_test.ts
       - name: Test Web3 game discovery feed parsing and allowlist
         run: deno test supabase/functions/nexus-game-discovery/discovery_test.ts
+      - name: Test cloud game strategy analysis endpoint logic
+        run: deno test supabase/functions/nexus-game-strategy/index_test.ts
       - name: Test Splinterlands public read-only game adapter
         run: deno test supabase/functions/nexus-game-agent-runner/splinterlands-readonly_test.ts
 
@@ -123,6 +125,14 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-discovery-rls.test.sql
+      - name: Apply private game strategy report schema in disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/changes/nexus-game-strategy-reports.draft.sql
+      - name: Verify private game strategy report grants and RLS posture
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-strategy-reports-privileges.test.sql
 
       - name: Apply draft game-agent registry and queue schema in disposable database
         env:

@@ -11,7 +11,7 @@ const BLOCKED_PATTERNS = [
   /\b(?:localStorage|sessionStorage|indexedDB)\b/i,
 ];
 
-export function analyzeLicensedSdkSnapshot(input = {}) {
+export function analyzeLicensedSdkSnapshot(input: { repository?: string; license?: string; files?: Array<{ path?: string; blobSha?: string; content?: string }> } = {}) {
   const repo = input.repository;
   const license = input.license;
   const files = Array.isArray(input.files) ? input.files : [];
@@ -19,8 +19,9 @@ export function analyzeLicensedSdkSnapshot(input = {}) {
   if (license !== APPROVED_LICENSE) throw new Error("A verified MIT license is required.");
   if (files.length !== 1) throw new Error("Exactly one approved static source file is required.");
 
-  const file = files[0];
-  const expectedBlob = APPROVED_FILES.get(file?.path);
+  const file = files[0]!;
+  const filePath = file.path;
+  const expectedBlob = typeof filePath === "string" ? APPROVED_FILES.get(filePath) : undefined;
   if (!expectedBlob || file.blobSha !== expectedBlob) {
     throw new Error("Source path or immutable Git blob snapshot is not approved.");
   }

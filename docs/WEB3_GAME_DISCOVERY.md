@@ -1,74 +1,60 @@
-# NEXUS Web3 Game Discovery
+# NEXUS Web3 Game Discovery and 24×7 Readiness
 
-## Current discovery implementation
+## Current production state (2026-12-03)
+- Supabase Edge Function `nexus-game-discovery` is deployed as version 1 and ACTIVE with platform JWT verification enabled.
+- Version 1 accepts an authenticated user session and scans three fixed public Google News RSS queries on demand.
+- The website calls discovery when the Games Center opens or the user presses its scan button.
+- There is no production game-discovery Cron job yet and no global persistence table yet.
+- The dashboard's watchlist and reviewed-lead state remain browser-local.
+- No gameplay automation, game-account registration, reward claims, anti-cheat bypass or wallet signing is active.
 
-The Web3 Games Center calls the source-only Supabase Edge Function:
+## Feature-branch next version
+The current PR branch contains a proposed version 2 of the discovery function:
+- Uses Supabase's `withSupabase({ auth: ["user", "secret"] })` to validate either a signed-in user or the existing Vault-backed server-to-server secret.
+- Preserves user-scoped manual scan rate-limiting (5-minute cooldown).
+- Supports a scheduled service caller without exposing a secret in the website.
+- Stores only public news leads, with source URL, headline, snippet, publisher, publication time, observation time, candidate stage and evidence terms.
+- New records start as `unverified`. On repeat scans only `last_seen_at` is refreshed so a news headline cannot overwrite manually enriched/verified fields.
+- Persists scan run metadata for monitoring.
+- Returns cached saved leads to signed-in users after the cooldown.
 
-`nexus-game-discovery`
+## Draft database and Cron SQL
+`supabase/changes/nexus-game-discovery-schema-and-cron.draft.sql` is a draft source artifact, not an applied migration. It proposes:
+1. `nexus_game_discoveries`: shared public discovery records; authenticated users can read, only service role can write.
+2. `nexus_game_discovery_runs`: server-only run health and source result records.
+3. `nexus_user_game_watchlist`: user-owned game trackers and progression notes with owner-based RLS.
+4. A six-hour Cron invocation using the existing Vault entries `nexus_project_url` and `nexus_ingest_secret`.
 
-The endpoint verifies the user's Supabase access token against the Auth user endpoint, then queries three fixed Google News RSS searches:
+The schema SQL has not been applied. It is not part of the recovered migration ledger and has not been tested against an isolated database. The repository's broader historical migration ledger remains partial. Do not apply it to production until the complete schema history is reconciled and the SQL is tested on an isolated branch or equivalent database.
 
-1. Web3 game pre-registration, registration windows and playtests.
-2. Web3 game launches, releases, early access and open beta.
-3. Upcoming Web3 games, roadmaps, testnets, alpha and beta.
+## Scheduler design
+The proposed job runs at UTC 01:17, 07:17, 13:17 and 19:17. It calls the function with the already-existing Vault-managed ingest key in the `apikey` header. Supabase's `withSupabase` wrapper validates the `secret` auth mode, while signed-in browser sessions use the `user` mode. See:
+- https://supabase.com/docs/guides/functions/auth
+- https://supabase.com/docs/guides/functions/schedule-functions
+- https://supabase.com/docs/guides/cron
 
-Only HTTPS Google News RSS links are accepted as item URLs. Feed redirects are rejected, responses are size-bounded, each request has a timeout, and the frontend displays the publisher, publication timestamp, observed timestamp and classification clues.
+The scheduled job is not active until the draft SQL is reviewed, tested and explicitly applied. The current deployed v1 function remains user-authenticated with `verify_jwt=true`; the dual-mode v2 is source-only in PR #50.
 
-## Classification semantics
+## Candidate stage semantics
+- `prereg_candidate`: headline/snippet contains registration language.
+- `upcoming_candidate`: headline/snippet suggests a future launch.
+- `live_beta_candidate`: headline/snippet mentions testnet, alpha, beta or live access.
+- `news`: relevant gaming news without a reliable stage signal.
 
-The endpoint returns candidate labels only:
-- `prereg_candidate`
-- `upcoming_candidate`
-- `live_beta_candidate`
-- `news`
+These are keyword-based candidates only, not confirmed game status. A publication date is not treated as a game launch date. The dashboard must direct users to verify status, dates, eligibility and reward terms on official game websites.
 
-Every result has `verification_status: unverified`. Classification uses headline/snippet keyword evidence, not official publisher confirmation. An article publication date is not treated as a game's launch date. The dashboard does not infer a registration deadline.
+## Safe game agent capability model
+Each future game connector must be classified:
+- Discovery-only: public metadata and announcements.
+- Read-only: publisher-approved progress, balance and profile reads.
+- Official action API: documented publisher-permitted actions.
+- Manual-only: games with no permitted automation interface.
 
-The current dashboard runs discovery when the user opens the Web3 Games Center or clicks **Discover latest leads**. It is not a background 24×7 scanner.
+No anti-cheat, CAPTCHA, identity, region or rate-limit evasion is allowed. Do not mass-create accounts or fabricate engagement. Wallet use must be least-privilege and separate from game login. Seed phrases and private keys are never collected or stored. All on-chain writes, claims, approvals, bridges, transfers and paid actions require a human-reviewed transaction preview and explicit confirmation.
 
-## Public directory links
-
-The dashboard also points to public game directories for broader manual catalog research:
-- JRPG: https://jrpg.com/games/
-- PlayToEarn newest games: https://playtoearn.com/new-blockchaingames?direction=desc&sort=status_id
-- GAMES.GG: https://games.gg/
-- Magic Square upcoming catalogue: https://magicsquare.io/store/upcoming
-- Ethereum gaming ecosystem: https://ethereum.org/gaming/
-
-These directory pages are links only. This release does not scrape pages or assume that undocumented APIs are available.
-
-## Deployment / scheduler status
-
-- The Edge Function source and parser tests are committed in the feature branch.
-- The function is not deployed to Supabase yet.
-- It is not scheduled with Supabase Cron and does not run while the user is offline.
-- The dashboard function call requires the user to be signed in.
-- No database schema or RLS policies were changed.
-- No game account registration, gameplay automation, CAPTCHA/anti-cheat bypass, reward claim or wallet signing is implemented.
-
-Supabase documents that Cron can invoke Edge Functions on a recurring schedule using pg_cron and pg_net, with service authentication stored in Vault. Scheduling must be configured deliberately, tested, monitored and cost/plan checked before enabling it: https://supabase.com/docs/guides/functions/schedule-functions
-
-## Future data model
-
-Before cloud-persisting game catalogues and watchlists, design and test additive tables for:
-- source registry and per-source health/run history;
-- normalized game catalogue and external source identifiers;
-- status change history with observed-at and evidence URLs;
-- per-user watchlist, strategy notes, task progress and notification preferences;
-- per-game integration capability and publisher permission evidence.
-
-User-owned rows must use RLS with explicit ownership predicates. Public discovery records must retain source provenance and never overwrite a human-verified status with a headline-derived guess. Do not apply a production migration until the incomplete historical schema/migration ledger has been reconciled and the new schema is tested in an isolated environment.
-
-## Safe automation capability model
-
-Every game connector must be classified before activation:
-- **Discovery-only:** public metadata and news monitoring.
-- **Read-only:** user-authorized profile, balance or progress reads through official APIs.
-- **Official action API:** an action is documented and allowed by the publisher's terms.
-- **Manual-only:** browser game play or actions with no allowed automation interface.
-
-A connector is not eligible for autonomous operation merely because its page can be automated. Never bypass CAPTCHA, anti-cheat, access controls, rate limits, KYC or account eligibility checks. Do not mass-register accounts. Wallets must use least-privilege access; no seed phrase/private key capture or blind signing. Any on-chain write, approval, claim, bridge, transfer or paid action requires a human-reviewed transaction preview and explicit confirmation.
-
-## Test coverage
-
-`discovery_test.ts` checks fixed sources, candidate classification, exact-host HTTPS link restrictions, publisher/date preservation, unverified status, malformed records and bounded feed reads.
+## Next validations
+1. Run backend Deno tests and type-check the dual-auth function.
+2. Apply the draft schema only in an isolated database after a cost-free test path is available.
+3. Test authenticated user reads, service-key scheduled call, RLS ownership, duplicate scan idempotency and last_seen-only updates.
+4. Only then consider production database deployment and activate the six-hour schedule.
+5. Add cloud watchlist sync to the frontend once the new tables exist and RLS checks pass.

@@ -171,3 +171,28 @@ $BODY$;
 
 delete from auth.users where id='33333333-3333-4333-8333-333333333333';
 delete from auth.users where id='44444444-4444-4444-8444-444444444444';
+
+
+do $BODY$
+declare cron_count integer; cron_schedule text; cron_command text;
+begin
+  select count(*), max(schedule), max(command)
+    into cron_count, cron_schedule, cron_command
+    from cron.job
+   where jobname='nexus-game-agent-runner-every-five-minutes';
+  if cron_count <> 1 then raise exception 'five-minute game-agent scheduler was not installed'; end if;
+  if cron_schedule <> '*/5 * * * *' then raise exception 'game-agent scheduler interval is unexpected'; end if;
+  if position('/functions/v1/nexus-game-agent-runner' in cron_command)=0
+     or position('nexus_project_url' in cron_command)=0
+     or position('nexus_ingest_secret' in cron_command)=0 then
+    raise exception 'game-agent scheduler does not use the approved Vault-backed endpoint';
+  end if;
+  if exists (
+    select 1 from public.nexus_game_agent_registry
+     where game_slug='splinterlands-readonly'
+       and (automation_status <> 'read_only'
+         or permitted_actions <> array['read_status']::text[]
+         or adapter_version <> 'splinterlands-balances-readonly-v1')
+  ) then raise exception 'Splinterlands registry entry exceeds read-only scope'; end if;
+end
+$BODY$;

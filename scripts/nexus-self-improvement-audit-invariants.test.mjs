@@ -69,3 +69,14 @@ test("audit recognizes a tracked Supabase Cron model-discovery schedule source",
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("proposal workflow uses --recount for validation and publishing", () => {
+  const workflow = fs.readFileSync(".github/workflows/nexus-self-improvement-agent.yml", "utf8");
+  const count = (text) => workflow.split(text).length - 1;
+  const checkCommand = "git apply --recount --check --whitespace=error nexus-ai-proposal.patch";
+  const applyCommand = "git apply --recount --whitespace=error nexus-ai-proposal.patch";
+  assert.equal(count(checkCommand), 2, "both validation stages must check with --recount");
+  assert.equal(count(applyCommand), 2, "both stages must apply with --recount");
+  assert.equal(count("git apply --check --whitespace=error nexus-ai-proposal.patch"), 0);
+  assert.equal(count("git apply --whitespace=error nexus-ai-proposal.patch"), 0);
+});

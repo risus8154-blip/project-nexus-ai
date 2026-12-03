@@ -232,7 +232,7 @@ export function validateProposalOrSkip(patch, repoRoot = process.cwd()) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (!message.startsWith("Git rejected the proposal patch safely:")) throw error;
-    return { skipped: true, reason: message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 220) };
+    return { skipped: true, reason: message.replace(/[\r\n\t]+/g, " ").slice(0, 220) };
   }
 }
 

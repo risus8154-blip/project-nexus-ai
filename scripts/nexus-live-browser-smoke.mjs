@@ -39,6 +39,9 @@ try {
     const strategyPanelText = await page.locator("#nxGameStrategyCard").textContent();
     assert.match(strategyPanelText || "", /AI Game Strategy Intelligence/i, viewport.name + ": game strategy panel is rendered");
     checks.push(viewport.name + ": Game Strategy Intelligence panel and analyze control rendered");
+    await page.locator("#nxStrategyResearch").waitFor({ state: "attached", timeout: 15000 });
+    assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research official sources/i, viewport.name + ": official source research control is rendered");
+    checks.push(viewport.name + ": official source research control rendered");
 
     await page.waitForTimeout(1500);
     const screenshotDir = resolve("artifacts");

@@ -61,8 +61,34 @@ export async function parseOpenRouterResponse(
     );
   }
 
-  const answer = extractOpenRouterText(payload?.choices?.[0]?.message?.content);
-  if (!answer) throw new Error("OpenRouter returned an empty text response.");
+  const choice = payload?.choices?.[0] || {};
+  const message = choice?.message || {};
+  const content = message.content;
+  const answer = extractOpenRouterText(content);
+  if (!answer) {
+    const finishReason = typeof choice.finish_reason === "string"
+      ? choice.finish_reason.slice(0, 40)
+      : "unknown";
+    const contentType = Array.isArray(content)
+      ? "blocks"
+      : content === null || content === undefined
+        ? "null"
+        : typeof content;
+    const reasoningOnly = typeof message.reasoning === "string" && message.reasoning.length > 0;
+    const completionTokens = Number.isFinite(payload?.usage?.completion_tokens)
+      ? payload.usage.completion_tokens
+      : "unknown";
+    const reasoningTokens = Number.isFinite(payload?.usage?.completion_tokens_details?.reasoning_tokens)
+      ? payload.usage.completion_tokens_details.reasoning_tokens
+      : "unknown";
+    throw new Error(
+      "OpenRouter empty text (finish_reason=" + finishReason +
+      ", content_type=" + contentType +
+      ", reasoning_only=" + reasoningOnly +
+      ", completion_tokens=" + completionTokens +
+      ", reasoning_tokens=" + reasoningTokens + ").",
+    );
+  }
 
   const model = sanitizeProviderDiagnostic(payload?.model || fallbackModel, apiKey);
   return { model: model.slice(0, 160), answer };

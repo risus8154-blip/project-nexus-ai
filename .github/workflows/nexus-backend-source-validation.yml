@@ -47,6 +47,9 @@ jobs:
       - name: Test worker-runner provider safety
         run: deno test supabase/functions/nexus-worker-runner/worker-runner-safety_test.ts
 
+      - name: Test official research feed parsing and URL allowlist
+        run: deno test supabase/functions/nexus-worker-runner/research-feed_test.ts
+
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |

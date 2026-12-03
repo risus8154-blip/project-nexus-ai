@@ -1,6 +1,6 @@
 # NEXUS Server-Side Paper Trading — Implementation Slice
 
-**Current state:** production schema and security hardening are applied; the new Edge Function is deployed; website UI is still on the PR branch; no paper account or scheduler is active.  
+**Current state:** production schema and security hardening are applied; the new Edge Function is deployed; website UI is merged to main; Cloudflare production rollout is not yet verified; no paper account or scheduler is active.  
 **Mode:** paper-only. No exchange private keys, live orders, withdrawals or wallet signing.
 ## Risk tier
 Moderate — additive virtual ledger and server-side execution; no real funds or exchange order placement.
@@ -24,7 +24,7 @@ Moderate — additive virtual ledger and server-side execution; no real funds or
    - EMA 9/21 + RSI 14 entry/exit signals; ATR 14 risk sizing.
    - Stale-feed handling, per-bot errors and global heartbeat.
 
-3. Website code prepared in this branch
+3. Website code merged to main
    - Server account creation and enable/resume/pause controls.
    - Enable remains disabled until a recent healthy server heartbeat is visible.
    - Separate server-side order/P&L history, distinct from browser-local demo history.
@@ -41,7 +41,7 @@ Moderate — additive virtual ledger and server-side execution; no real funds or
 - Supabase security advisor no longer flags the new account/control RPCs. Remaining advisor warnings are pre-existing functions/settings unrelated to this change.
 - Paper accounts: 0. Active runner cron schedules: 0.
 - Edge Function is deployed but has not yet been exercised with the Vault secret by a scheduler.
-- Website UI has not yet been merged/deployed to Cloudflare.
+- Website UI is merged to main. Cloudflare Worker production rollout has not been verified from the available deployment connection.
 
 ## Free-plan quota and scheduler decision
 
@@ -55,9 +55,9 @@ Therefore the scheduler script supabase/changes/activate_nexus_paper_runner.sql 
 - Backend source inventory/credential scan and Deno type-check passed on the tested PR head.
 - Static JavaScript parse and duplicate HTML ID checks passed.
 - The final invoker-rights SQL hardening migration was applied and verified with live privilege/policy queries and Supabase security advisors.
-- A later SQL-only stop/target fill adjustment and additional CI checks were committed after the last successful backend CI run; the newest branch head needs its final CI rerun before merge.
+- Final frontend validation, backend source/credential scan, Deno type-check and PR change-report baseline checks passed on the merged PR head.
 - Authenticated account creation/control in a real browser session, scheduler invocation, browser-closed continuity and end-to-end trade replay remain pending.
 
 ## Rollback
 
-Before website merge, close/revert the PR. If the runner must be stopped after scheduler activation, disable each bot and unschedule the runner first. The additive database objects and function require a separately reviewed rollback; do not drop ledger tables containing any user data.
+The website change is merged. If the server engine must be stopped after any future scheduler activation, disable each bot and unschedule the runner first. If the runner must be stopped after scheduler activation, disable each bot and unschedule the runner first. The additive database objects and function require a separately reviewed rollback; do not drop ledger tables containing any user data.

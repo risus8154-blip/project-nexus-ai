@@ -1,8 +1,8 @@
 # Supabase Edge Function Snapshot Manifest
-
 Inventory refreshed: 2026-12-03 05:06 UTC  
 Project ref: `wqhtyceefghgubfagcym`  
 Live status at refresh: `ACTIVE` for all 21 listed functions
+| Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 
 | Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 |---|---:|---:|---|
@@ -13,7 +13,7 @@ Live status at refresh: `ACTIVE` for all 21 listed functions
 | nexus-bitget-ingest | 8 | true | 0f6e0ba487ae93bedc4d1f35d3707009780230ae945a15a65bc04f8be9afd519 |
 | nexus-bybit-ingest | 8 | true | 7d68946af9477eed80f97516870f067ab9e576324a3ef03c2f4f6f4df4796043 |
 | nexus-cloudflare-readonly | 5 | true | 34912b3f00fd7bb62db7ed3db8c8bebb5bf18bf61efd86360d5788c1b9514233 |
-| nexus-coinbase-ingest | 8 | true | 3d47f22da12b5e98d5982c31bb2a83c9007f7c4b12407f2c4f6f4fdf966 |
+| nexus-coinbase-ingest | 8 | true | 3d47f22da12b5e98d5982c31bb2a83c9007f7c4b12407f2c787aec4cfffe4fec |
 | nexus-cryptocom-ingest | 8 | true | 110e7808c698d6c5b97b41cf65fc59ae093ae3debcfa28f15c40ce74ac50ce98 |
 | nexus-email-reporter | 5 | true | 9131ef402e25779b1fae3f0a93b9a0b1be73355e32dd902fd7ad3d0a80948dfc |
 | nexus-gateio-ingest | 8 | true | 0847657f30f72c71315c954ccf837d37474b21c9988863ead6936d5ab7148468 |

@@ -53,3 +53,6 @@ This is the first cloud-backed analysis workflow, not yet an automatic game-sour
 
 ## Deployment state
 Feature branch only. Edge Function and database schema are not deployed to production. Cloud saving requires the draft table and function to be reviewed and deployed together. The current public website may not show this feature until the PR is merged and Cloudflare deployment is verified.
+
+
+The cloud report API is intentionally separate from the existing discovery Cron: user-triggered analysis is authenticated and account-scoped, while public news discovery remains a separate read-only feed collector. No automatic crawler is scheduled by this change.

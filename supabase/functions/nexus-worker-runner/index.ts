@@ -1,6 +1,6 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
-import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, extractOpenRouterText, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 import { fetchOfficialResearchFeeds } from "./research-feed.ts";
 
 const MAX_BATCH_SIZE = 3;
@@ -258,7 +258,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
             temperature: 0.2,
             max_tokens: 2400,
           }),
-          signal: AbortSignal.timeout(50000),
+          signal: AbortSignal.timeout(25000),
         },
       );
     } catch (error) {
@@ -277,9 +277,9 @@ async function callOpenRouter(prompt: string, apiKey: string) {
     }
 
     const data = await response.json();
-    const answer = data?.choices?.[0]?.message?.content;
+    const answer = extractOpenRouterText(data?.choices?.[0]?.message?.content);
 
-    if (typeof answer !== "string" || !answer.trim()) {
+    if (!answer) {
       failures.push(`${model}: empty response`);
       continue;
     }
@@ -287,7 +287,7 @@ async function callOpenRouter(prompt: string, apiKey: string) {
     return {
       provider: "OpenRouter",
       model: safeText(data.model || model, 160),
-      answer: answer.trim(),
+      answer,
     };
   }
 

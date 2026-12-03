@@ -164,7 +164,8 @@ async function requestModelProposal({ apiKey, root }) {
         { role: "user", content: prompt },
       ],
       temperature: 0.1,
-      max_tokens: 5200,
+      max_tokens: 12000,
+      reasoning: { effort: "low", exclude: true },
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(75_000),
@@ -176,7 +177,19 @@ async function requestModelProposal({ apiKey, root }) {
   }
 
   const payload = await response.json();
-  const content = payload?.choices?.[0]?.message?.content;
+  const choice = payload?.choices?.[0];
+  const messageContent = choice?.message?.content;
+  const content = Array.isArray(messageContent)
+    ? messageContent.map(part => typeof part?.text === "string" ? part.text : "").join("\\n")
+    : messageContent;
+  if (typeof content !== "string" || !content.trim()) {
+    const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : "unknown";
+    const completionTokens = Number.isFinite(payload?.usage?.completion_tokens) ? payload.usage.completion_tokens : "unknown";
+    const reasoningTokens = Number.isFinite(payload?.usage?.completion_tokens_details?.reasoning_tokens)
+      ? payload.usage.completion_tokens_details.reasoning_tokens
+      : "unknown";
+    throw new Error(`OpenRouter returned no text (finish_reason=${finishReason}, completion_tokens=${completionTokens}, reasoning_tokens=${reasoningTokens}).`);
+  }
   return extractProposal(content);
 }
 

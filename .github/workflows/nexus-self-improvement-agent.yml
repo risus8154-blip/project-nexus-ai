@@ -3,7 +3,7 @@ name: NEXUS Self-Improvement Code Proposals
 on:
   schedule:
     # Matches the six-hour research cycle.
-    - cron: "17 */6 * * *"
+    - cron: "47 23,5,11,17 * * *"
   workflow_dispatch:
 
 permissions:

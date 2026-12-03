@@ -87,6 +87,7 @@ create table if not exists public.nexus_user_game_watchlist (
     check (stage in ('research','prereg','upcoming','early','live','ended')),
   launch_at timestamptz,
   reward_info text not null default '',
+  cover_image_url text check (cover_image_url is null or cover_image_url ~ '^https://'),
   tracking_status text not null default 'watching'
     check (tracking_status in ('watching','researching','playing','paused','completed','abandoned')),
   progression_plan text not null default '',

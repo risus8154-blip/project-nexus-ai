@@ -161,6 +161,7 @@ jobs:
             NEXUS_REPORT_TO,
             NEXUS_REPORT_FROM,
             VALIDATION_RESULT,
+            GAME_AGENT_RESULT,
             PR_ACTION,
             PR_NUMBER,
             PR_TITLE,

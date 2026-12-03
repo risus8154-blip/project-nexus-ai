@@ -48,8 +48,11 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
       status: workflowFiles.some(file => {
         const content = fs.readFileSync(path.join(root, file), "utf8");
         return /nexus-model-discovery/.test(content) && /^\s*schedule\s*:/m.test(content);
+      }) || sqlChangeFiles.some(file => {
+        const content = fs.readFileSync(path.join(root, file), "utf8");
+        return /cron\.schedule\s*\(/i.test(content) && /nexus-model-discovery/.test(content);
       }) ? "present" : "missing",
-      detail: "A scheduled workflow that invokes the NEXUS model-discovery function",
+      detail: "A tracked GitHub Actions or Supabase Cron schedule source for NEXUS model discovery; live job activity must be verified separately",
     },
     {
       id: "controlled_code_proposal_agent",
@@ -115,9 +118,9 @@ export function buildSelfImprovementAudit(root, metadata = {}) {
     },
     next_steps: [
       "Bring the current production database schema into a reviewed, versioned migration history before automating schema changes.",
-      "Configure and verify the dedicated free-model credential for the gated draft-proposal workflow; keep generated changes in draft pull requests.",
-      "Verify Cloudflare deployment configuration and commit-to-production provenance before automating releases.",
-      "Schedule model discovery only after its authentication method, database write scope, cadence and Free-tier usage are reviewed.",
+      "Review every model-generated proposal against protected risk invariants; never downgrade a HIGH-severity finding or weaken a safety gate.",
+      "Verify the tracked Cloudflare manifest and exact commit-to-production provenance for every release.",
+      "Review discovered model candidates for license, maintenance, security and provider quotas before any integration; discovery does not install or activate models.",
       "Keep merge and production deployment behind explicit owner approval.",
     ],
   };

@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { buildSelfImprovementAudit } from "./nexus-self-improvement-audit.mjs";
+
+function fixture(files) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-si-invariants-"));
+  for (const [relative, content] of Object.entries(files)) {
+    const target = path.join(root, relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content, "utf8");
+  }
+  return root;
+}
+
+test("missing versioned database migrations remain a HIGH-severity finding", () => {
+  const root = fixture({
+    ".github/workflows/nexus-self-improvement-ci.yml": "permissions:\n  contents: read\n",
+    ".github/workflows/nexus-ai-upstream-audit.yml": "on:\n  schedule:\n    - cron: '0 0 * * 1'\n",
+    "scripts/nexus-source-upstream-audit.mjs": "// audit",
+    "supabase/functions/nexus-model-discovery/index.ts": "export {};",
+    "supabase/changes/example.sql": "select 1;",
+  });
+
+  try {
+    const report = buildSelfImprovementAudit(root);
+    const migrationFinding = report.findings.find(item => item.id === "versioned_database_migrations");
+    assert.ok(migrationFinding, "missing migration history must remain visible");
+    assert.equal(migrationFinding.severity, "high");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("missing tracked Cloudflare deployment config remains a HIGH-severity finding", () => {
+  const root = fixture({
+    ".github/workflows/nexus-self-improvement-ci.yml": "permissions:\n  contents: read\n",
+    ".github/workflows/nexus-ai-upstream-audit.yml": "on:\n  schedule:\n    - cron: '0 0 * * 1'\n",
+    "scripts/nexus-source-upstream-audit.mjs": "// audit",
+    "supabase/functions/nexus-model-discovery/index.ts": "export {};",
+  });
+
+  try {
+    const report = buildSelfImprovementAudit(root);
+    const deploymentFinding = report.findings.find(item => item.id === "tracked_cloudflare_deployment_config");
+    assert.ok(deploymentFinding, "missing deployment config must remain visible");
+    assert.equal(deploymentFinding.severity, "high");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("audit recognizes a tracked Supabase Cron model-discovery schedule source", () => {
+  const root = fixture({
+    ".github/workflows/nexus-self-improvement-ci.yml": "permissions:\n  contents: read\n",
+    ".github/workflows/nexus-ai-upstream-audit.yml": "on:\n  schedule:\n    - cron: '0 0 * * 1'\n",
+    "scripts/nexus-source-upstream-audit.mjs": "// audit",
+    "supabase/functions/nexus-model-discovery/index.ts": "export {};",
+    "supabase/changes/schedule_nexus_model_discovery_every_six_hours.sql":
+      "select cron.schedule('nexus-model-discovery-every-six-hours', '17 0,6,12,18 * * *', '/functions/v1/nexus-model-discovery');",
+  });
+
+  try {
+    const report = buildSelfImprovementAudit(root);
+    assert.equal(report.checks.find(item => item.id === "model_discovery_schedule").status, "present");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

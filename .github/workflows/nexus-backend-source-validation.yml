@@ -122,6 +122,16 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-discovery-rls.test.sql
 
+      - name: Apply draft game-agent registry and queue schema in disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/changes/nexus-game-agent-registry-and-queue.draft.sql
+
+      - name: Verify game-agent queue RLS and permission evidence constraints
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-agent-queue.test.sql
+
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |

@@ -44,3 +44,9 @@ Discover new games, evaluate whether automation is officially permitted, optiona
 - Live smoke tests use a publisher-approved sandbox or test account.
 - No paid resource is enabled without explicit cost approval.
 - A green build is not proof of production deployment or live gameplay.
+
+## Current implementation checkpoint — 2026-12-03
+- Phase 1 permission policy is merged to main and its CI passed.
+- Phase 2 registry/task-queue schema is available as a draft and is tested only in disposable CI PostgreSQL.
+- Authenticated clients may create read-only monitor tasks only; gameplay, registration and reward-claim tasks remain server-only and must pass a fresh publisher-evidence and approval check.
+- No 24×7 gameplay worker is deployed. Do not present queued monitoring or a scheduler heartbeat as game-playing progress.

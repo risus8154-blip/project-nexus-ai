@@ -50,12 +50,14 @@ The schedule's source SQL is tracked at `supabase/changes/schedule_nexus_model_d
 
 The repository now tracks `wrangler.jsonc` and `.assetsignore`. The Preview configuration includes the required `previews` block and exposes only the application entry page as a static asset.
 
-Production was deployed and verified for merge commit `1cff42e0bd62d04596dbf3da6149b230755f6404`:
+Production was deployed and verified for merge commit `7a62b2c1d537a5fbde09c28942dc45f7d20b7efc`:
 
-- Cloudflare build: `fa96beb2-9508-4443-a9e0-8b6336cabe82`
+- Cloudflare build: `44182be3-9322-4917-9cd2-6b572fceca91`
 - Status: Ready / successful
-- Active production Worker: `project-nexus-ai`
+- Version hash shown by Cloudflare: `44182be3`
 - Production URL: https://project-nexus-ai.risus8154.workers.dev/
+
+The subsequent parser-fix merge commit `4f943b66e935e5e3e37b34cbc2f40a4c06cfa0a1` also passed the Cloudflare Workers Build check. Build `c2d906e0-3f12-4966-9d94-19c339c89050` completed successfully after `npx wrangler deploy` with no errors; the build details page did not separately expose a Worker version hash, so no new hash is claimed.
 
 A read-only smoke test confirmed the homepage rendered, core dashboard sections were visible, and `/supabase-client.js`, `/supabase/`, `.github/` and `/wrangler.jsonc` were not publicly accessible.
 

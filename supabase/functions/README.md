@@ -16,7 +16,7 @@ The versions, active state, JWT verification settings and Supabase-reported bund
 - Function secrets are not included. Keep API keys, service-role keys, JWTs and provider credentials in Supabase secrets/Vault only.
 - The generated TypeScript definitions describe the public schema at retrieval time; they are not a SQL schema dump and do not replace migrations.
 - The two rows currently recorded in the remote `supabase_migrations.schema_migrations` ledger have been recovered byte-for-byte into `supabase/migrations/`; SHA-256 checksums are pinned in `supabase/migrations/manifest.json` and verified by CI. This is not a full database schema dump.
-- The snapshot does not include database schema migrations, Vault secret values, project Auth settings or Cloudflare deployment configuration.
+- The snapshot does not include a complete database schema dump, Vault secret values, project Auth settings or Cloudflare deployment configuration. The two migrations currently recorded in the remote Supabase history are separately recovered under `supabase/migrations/`.
 - Compare each source snapshot with the live deployed version before making changes.
 - Imported dependencies are referenced by URL/package specifiers in the source. A pinned Wrangler development dependency is present in `package.json`; a complete dependency lockfile and broader reproducible-build review remain follow-up work.
 

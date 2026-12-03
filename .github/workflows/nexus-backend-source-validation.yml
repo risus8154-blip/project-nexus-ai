@@ -11,6 +11,9 @@ on:
       - "index.html"
       - "scripts/nexus-web3-game-ui-check.mjs"
       - "scripts/nexus-web3-game-browser-e2e.mjs"
+      - "scripts/nexus-game-agent-policy.mjs"
+      - "scripts/nexus-game-agent-policy.test.mjs"
+      - "package.json"
       - "supabase/functions/**"
       - "supabase/database.types.ts"
       - "supabase/changes/**"
@@ -62,6 +65,9 @@ jobs:
 
       - name: Test Sunflower Land read-only farm connector
         run: node --test scripts/test-sunflower-land-readonly-adapter.mjs
+
+      - name: Test autonomous game agent permission and scheduler policy
+        run: npm run test:game-agent
 
       - name: Install lightweight browser automation client
         run: npm install --prefix "$RUNNER_TEMP/nexus-browser-test" --no-save --package-lock=false playwright-core@1.65.2

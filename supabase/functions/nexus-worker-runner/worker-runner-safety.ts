@@ -1,7 +1,32 @@
 export const OPENROUTER_FREE_MODELS = [
+  "openrouter/free",
   "baidu/ernie-5.5-flash-preview:free",
-  "nvidia/nemotron-3.5-super-vl:free",
 ] as const;
+
+export class OpenRouterRateLimitError extends Error {
+  readonly retryAfterSeconds: number;
+
+  constructor(message: string, retryAfterSeconds: number) {
+    super(message);
+    this.name = "OpenRouterRateLimitError";
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+function readRetryAfterSeconds(response: Response): number {
+  const raw = response.headers.get("retry-after") || "";
+  let seconds = Number(raw);
+
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    const date = Date.parse(raw);
+    seconds = Number.isFinite(date)
+      ? Math.ceil((date - Date.now()) / 1000)
+      : 900;
+  }
+
+  // Respect provider backoff but cap a bad header to six hours.
+  return Math.max(15, Math.min(21_600, Math.ceil(seconds)));
+}
 
 export function extractOpenRouterText(content: unknown): string {
   if (typeof content === "string") return content.trim();
@@ -46,8 +71,15 @@ export async function parseOpenRouterResponse(
     } catch {
       // Preserve only a short sanitized provider diagnostic below.
     }
+    const safeDetail = sanitizeProviderDiagnostic(detail, apiKey);
+    if (response.status === 429) {
+      throw new OpenRouterRateLimitError(
+        "OpenRouter HTTP 429: " + safeDetail,
+        readRetryAfterSeconds(response),
+      );
+    }
     throw new Error(
-      "OpenRouter HTTP " + response.status + ": " + sanitizeProviderDiagnostic(detail, apiKey),
+      "OpenRouter HTTP " + response.status + ": " + safeDetail,
     );
   }
 

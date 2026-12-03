@@ -180,7 +180,7 @@ begin
    where t.id = due.id
   returning t.*;
 end;
-$;
+$fn$;
 
 revoke all on function private.nexus_claim_due_game_agent_tasks(integer) from public, anon, authenticated;
 grant execute on function private.nexus_claim_due_game_agent_tasks(integer) to service_role;

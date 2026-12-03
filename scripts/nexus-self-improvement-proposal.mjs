@@ -168,7 +168,7 @@ async function requestModelProposal({ apiKey, root }) {
       reasoning: { effort: "low", exclude: true },
       response_format: { type: "json_object" },
     }),
-    signal: AbortSignal.timeout(75_000),
+    signal: AbortSignal.timeout(240_000),
   });
 
   if (!response.ok) {

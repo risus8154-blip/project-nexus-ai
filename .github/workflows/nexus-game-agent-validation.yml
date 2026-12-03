@@ -1,0 +1,43 @@
+name: NEXUS Game Agent Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "config/universal-game-agent-policy.json"
+      - "config/game-adapter-manifest.schema.json"
+      - "scripts/nexus-game-agent-policy.mjs"
+      - "scripts/nexus-game-agent-policy.test.mjs"
+      - "scripts/nexus-game-agent-manifest.mjs"
+      - "scripts/nexus-game-agent-manifest.test.mjs"
+      - "scripts/nexus-game-agent-oauth.mjs"
+      - "scripts/nexus-game-agent-oauth.test.mjs"
+      - "package.json"
+      - ".github/workflows/nexus-game-agent-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-game-agent-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate-game-agent-policy-manifest-oauth
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check game agent modules
+        run: npm run check:game-agent
+      - name: Run policy, manifest and OAuth regression tests
+        run: npm run test:game-agent

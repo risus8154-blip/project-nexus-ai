@@ -24,6 +24,8 @@ function chromeExecutable() {
 
 let microlinkCalls = 0;
 const microlinkRequests = [];
+let sunflowerCalls = 0;
+const sunflowerRequests = [];
 const server = createServer((request, response) => {
   if (request.url === "/health") {
     response.writeHead(200, { "content-type": "text/plain" });
@@ -66,6 +68,38 @@ try {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.hostname === "127.0.0.1" || requestUrl.hostname === "localhost") {
       return route.continue();
+    }
+    if (requestUrl.hostname === "api.sunflower-land.com") {
+      const request = route.request();
+      const headers = request.headers();
+      sunflowerRequests.push({
+        method: request.method(),
+        pathname: requestUrl.pathname,
+        apiKey: headers["x-api-key"] || ""
+      });
+      const cors = {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers": "x-api-key"
+      };
+      if (request.method() === "OPTIONS") {
+        return route.fulfill({ status: 204, headers: cors, body: "" });
+      }
+      if (request.method() !== "GET" || requestUrl.pathname !== "/community/farms/55001") {
+        return route.fulfill({ status: 404, headers: cors, body: JSON.stringify({ error: "Unexpected test request" }) });
+      }
+      sunflowerCalls += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: cors,
+        body: JSON.stringify({
+          id: 55001,
+          nft_id: 777,
+          updatedAt: "2026-12-03T12:00:00.000Z",
+          farm: { inventory: { Sunflower: 12 } }
+        })
+      });
     }
     if (requestUrl.hostname === "api.microlink.io") {
       microlinkCalls += 1;
@@ -114,6 +148,37 @@ try {
 
   check("Games Center opens in a real browser", await page.locator("#page-games").isVisible());
   check("Add form includes a per-game cover URL input", await page.locator("#nxGameCoverUrl").count() === 1);
+
+  // Official Sunflower Land connector is tested against a mocked API boundary only.
+  await page.locator("#nxSflFarmId").fill("55001");
+  await page.locator("#nxSflApiKey").fill("sfl.e2e-test-only-key");
+  await page.locator("#nxSflFetchFarm").click();
+  await page.waitForFunction(() =>
+    (document.getElementById("nxSflStatus")?.textContent || "").includes("loaded successfully")
+  );
+  check("Sunflower Land connector reads farm data from the fixed official endpoint",
+    sunflowerCalls === 1 &&
+    sunflowerRequests.some(item => item.method === "GET" &&
+      item.pathname === "/community/farms/55001" &&
+      item.apiKey === "sfl.e2e-test-only-key"));
+  check("Sunflower Land API key field is cleared after capture",
+    await page.locator("#nxSflApiKey").inputValue() === "");
+  const sflStorage = await page.evaluate(() => JSON.stringify([
+    ...Object.entries(localStorage),
+    ...Object.entries(sessionStorage)
+  ]));
+  check("Sunflower Land API key is not persisted in browser storage",
+    !sflStorage.includes("e2e-test-only-key"));
+  await page.locator("#nxSflFetchFarm").click();
+  await page.waitForFunction(() =>
+    (document.getElementById("nxSflStatus")?.textContent || "").includes("wait about")
+  );
+  check("Sunflower Land connector enforces manual request cooldown",
+    sunflowerCalls === 1);
+  await page.locator("#nxSflClear").click();
+  check("Sunflower Land disconnect clears displayed farm data",
+    await page.locator("#nxSflSummary").innerText() === "" &&
+    (await page.locator("#nxSflStatus").innerText()).includes("Disconnected"));
 
   // Manual cover, status, notes, filtering and persistence.
   await page.locator("#nxGameName").fill("Manual Cover Game");

@@ -80,9 +80,9 @@ test("extractProposal strips model preamble and fenced diff before strict valida
     String.fromCharCode(96).repeat(3),
     "END_NEXUS_PATCH",
   ].join("\n"));
-  assert.match(proposal.patch, /^diff --git a\\//);
+  assert.ok(proposal.patch.startsWith("diff --git a/"));
   assert.doesNotMatch(proposal.patch, /Here is the requested patch|```/);
-  assert.match(proposal.patch, /\\+new/);
+  assert.ok(proposal.patch.includes("+new"));
 });
 
 test("normalizeUnifiedDiff rejects output without a git diff header", () => {

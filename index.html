@@ -697,7 +697,7 @@ try{
     try{
       const session=await NEXUS_AUTH.getValidSession();
       if(!session?.user?.id)return;
-      const query=new URLSearchParams({official_url:'eq.'+url});
+      const query=new URLSearchParams({user_id:'eq.'+session.user.id,official_url:'eq.'+url});
       await NEXUS_AUTH.fetch('/rest/v1/nexus_user_game_watchlist?'+query.toString(),{method:'DELETE',headers:{'Prefer':'return=minimal'}},true);
     }catch(error){$('nxGameCloudStatus').textContent='Removed locally; cloud deletion will retry after the account sync is available.';}
   }

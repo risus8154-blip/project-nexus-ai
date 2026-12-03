@@ -3,6 +3,7 @@ import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
 import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
 import { extractOfficialSourceText, isApprovedOfficialSourceUrl } from "./source-research.ts";
+import { researchPinnedSplinterlandsSdk } from "./sdk-source-review.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -174,6 +175,25 @@ const handler = withSupabase(
     } catch { return json({ ok: false, error: "A valid JSON object is required." }, 400); }
 
 
+    if (body.action === "code_review") {
+      try {
+        const review = await researchPinnedSplinterlandsSdk();
+        return json({
+          ok: true,
+          service: "NEXUS Licensed SDK Static Review",
+          game_slug: "splinterlands-readonly",
+          review,
+          notice: "Static, read-only analysis of one pinned MIT-licensed third-party SDK file. This is not official game source and does not inspect active battles or execute gameplay.",
+        });
+      } catch (error) {
+        return json({
+          ok: false,
+          error: "The pinned licensed SDK snapshot could not be verified or reviewed.",
+          detail: String(error instanceof Error ? error.message : "Source review unavailable").slice(0, 180),
+        }, 503);
+      }
+    }
+
     if (body.action === "research") {
       const gameSlug = safeSlug(body.game_slug);
       if (!gameSlug) return json({ ok: false, error: "A valid lowercase game_slug is required." }, 400);
@@ -226,7 +246,7 @@ const handler = withSupabase(
       if (error) return json({ ok: false, error: "Could not load saved strategy reports." }, 503);
       return json({ ok: true, reports: data || [] });
     }
-    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=analyze or action=list is supported." }, 400);
+    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=code_review, action=analyze or action=list is supported." }, 400);
 
     const gameSlug = safeSlug(body.game_slug);
     const gameName = safeGameName(body.game_name);

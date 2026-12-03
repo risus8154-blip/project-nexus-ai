@@ -8,6 +8,7 @@ const { chromium } = await import(playwrightModule);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const checks = [];
+const expectLicensedSdkReview = process.env.NEXUS_EXPECT_LICENSED_SDK_REVIEW === "true";
 
 try {
   for (const viewport of [
@@ -42,6 +43,20 @@ try {
     await page.locator("#nxStrategyResearch").waitFor({ state: "attached", timeout: 15000 });
     assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research official sources/i, viewport.name + ": official source research control is rendered");
     checks.push(viewport.name + ": official source research control rendered");
+    if (expectLicensedSdkReview) {
+      let present = false;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        present = await page.locator("#nxStrategyCodeReview").count() === 1;
+        if (present) break;
+        await page.waitForTimeout(15000);
+        await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 });
+      }
+      assert.ok(present, viewport.name + ": licensed SDK code review control is deployed");
+      assert.match(await page.locator("#nxStrategyCodeReview").innerText(), /Review licensed SDK code/i, viewport.name + ": licensed SDK code review control label is correct");
+      checks.push(viewport.name + ": licensed SDK static review control deployed");
+    } else {
+      checks.push(viewport.name + ": licensed SDK deployment assertion deferred until production deployment");
+    }
 
     await page.waitForTimeout(1500);
     const screenshotDir = resolve("artifacts");

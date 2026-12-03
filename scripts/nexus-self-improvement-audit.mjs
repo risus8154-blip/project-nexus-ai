@@ -155,7 +155,7 @@ export function renderMarkdown(report) {
     `- SQL change scripts: ${report.inventory.sql_change_scripts}`,
     `- Versioned migrations: ${report.inventory.versioned_migrations}`,
     `- GitHub Actions workflows: ${report.inventory.github_workflows}`,
-    `- Model discovery function tracked: ${report.inventory.model_discovery_function_tracked ? "yes" : "no"}`,
+    `- Model discovery function entrypoint tracked: ${report.inventory.model_discovery_function_tracked ? "yes" : "no"}`,
     "",
     "## Readiness checks",
     "",

@@ -11,7 +11,8 @@ function makeRepo() {
   fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
   fs.writeFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "const value = 1;\n");
-  fs.writeFileSync(path.join(root, "README.md"), "unchanged\n");\n  fs.writeFileSync(path.join(root, "index.html"), "<!doctype html>\\n<html><body>safe</body></html>\\n");
+  fs.writeFileSync(path.join(root, "README.md"), "unchanged\n");
+  fs.writeFileSync(path.join(root, "index.html"), "<!doctype html>\n<html><body>safe</body></html>\n");
   spawnSync("git", ["init", "-q"], { cwd: root });
   spawnSync("git", ["config", "user.email", "test@example.invalid"], { cwd: root });
   spawnSync("git", ["config", "user.name", "NEXUS Tests"], { cwd: root });

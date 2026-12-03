@@ -16,7 +16,9 @@ Supabase's security linter reports two public-schema functions as executable by 
 
 Both functions have no arguments. The first inserts a profile row from the newly-created Auth user. The second enables RLS on newly created public tables.
 
-The linter sees inherited EXECUTE privileges for `PUBLIC`, `anon` and `authenticated`. Since these routines are trigger/event-trigger routines rather than normal RPC functions, the intended mitigation should preserve trigger invocation while removing unnecessary direct EXECUTE grants. Do not assume that a direct RPC invocation will succeed merely because the linter sees the grant.
+The live ACL inspection confirms `EXECUTE` is granted to `PUBLIC`, `anon`, `authenticated`, `service_role` and the owner `postgres`. Supabase's linter explicitly reports both functions as callable through the exposed `/rest/v1/rpc/<function>` surface. Their trigger/event-trigger attachments do not by themselves prove that direct RPC access is unavailable; treat the linter finding as a real exposure until separately tested.
+
+**Recommended follow-up:** in a staging project, test auth-user creation and the `ensure_rls` DDL event trigger, then test that untrusted roles cannot invoke either function through PostgREST. Review a narrow `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` change while preserving the owning role and any necessary service role. PostgreSQL requires EXECUTE when a trigger is created; verify that existing trigger/event-trigger behavior continues after revoking the exposed role grants. Do not change production grants until staging tests and explicit approval are complete.
 
 **Recommended follow-up:** create a reviewed SQL change that revokes unnecessary direct EXECUTE privileges from `PUBLIC`, `anon` and `authenticated`, while preserving any required owner/service-role privileges. First test Auth user creation and the DDL event trigger in a staging project. Do not apply to production until the tests and explicit authorization are complete.
 

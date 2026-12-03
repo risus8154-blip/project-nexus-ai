@@ -55,6 +55,18 @@ test("extractProposal accepts an explicit no-change response", () => {
   assert.deepEqual(extractProposal("NEXUS_NO_CHANGE"), { no_change: true });
 });
 
+
+test("extractProposal reads the first complete JSON object from wrapped provider text", () => {
+  const wrapped = "provider note: " + JSON.stringify({
+    title: "Wrapped response",
+    summary: "Still safely parsed.",
+    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\\n",
+  }) + " trailing provider text";
+  const proposal = extractProposal(wrapped);
+  assert.equal(proposal.title, "Wrapped response");
+  assert.match(proposal.patch, /diff --git/);
+});
+
 test("proposal patch validator rejects paths outside the allow-list", () => {
   const patch = [
     "diff --git a/README.md b/README.md",

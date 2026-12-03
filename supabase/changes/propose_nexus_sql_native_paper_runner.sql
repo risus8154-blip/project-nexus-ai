@@ -17,6 +17,7 @@ returns numeric
 language plpgsql
 immutable
 parallel safe
+security invoker
 set search_path = pg_catalog
 as $function$
 declare
@@ -57,6 +58,7 @@ returns numeric
 language plpgsql
 immutable
 parallel safe
+security invoker
 set search_path = pg_catalog
 as $function$
 declare
@@ -104,6 +106,7 @@ returns numeric
 language plpgsql
 immutable
 parallel safe
+security invoker
 set search_path = pg_catalog
 as $function$
 declare
@@ -147,6 +150,7 @@ returns jsonb
 language plpgsql
 immutable
 parallel safe
+security invoker
 set search_path = pg_catalog, nexus_paper_internal
 as $function$
 declare
@@ -213,6 +217,7 @@ $function$;
 create or replace function nexus_paper_internal.run_paper_trading_tick()
 returns jsonb
 language plpgsql
+security invoker
 set search_path = pg_catalog, public, nexus_paper_internal, pg_temp
 as $function$
 declare

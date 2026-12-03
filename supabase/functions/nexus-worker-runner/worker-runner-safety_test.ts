@@ -1,4 +1,4 @@
-import { OPENROUTER_FREE_MODELS, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, extractOpenRouterText, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -6,6 +6,8 @@ function assert(condition: boolean, message: string): void {
 
 Deno.test("worker runner uses only OpenRouter free routes", () => {
   assert(OPENROUTER_FREE_MODELS.length > 0, "Free-model list must not be empty.");
+  assert(OPENROUTER_FREE_MODELS[0] === "nvidia/nemotron-3-ultra-550b-a55b:free", "Previously working free model must be tried first.");
+  assert(!OPENROUTER_FREE_MODELS.some(model => model.startsWith("inclusionai/")), "Retired InclusionAI model must not be used.");
   for (const model of OPENROUTER_FREE_MODELS) {
     assert(
       model === "openrouter/free" || model.endsWith(":free"),
@@ -34,4 +36,18 @@ Deno.test("provider diagnostics remove control characters and limit length", () 
 
 Deno.test("provider diagnostics handle unknown error values", () => {
   assert(sanitizeProviderDiagnostic(null) === "Unknown provider error", "Null error fallback is incorrect.");
+});
+
+Deno.test("OpenRouter text extraction accepts string and text-block responses", () => {
+  assert(extractOpenRouterText("  visible answer  ") === "visible answer", "String content was not normalized.");
+  const result = extractOpenRouterText([
+    { type: "text", text: "first block" },
+    { type: "text", text: "second block" },
+  ]);
+  assert(result === "first block\\nsecond block", "Text blocks were not joined safely.");
+});
+
+Deno.test("OpenRouter text extraction refuses reasoning-only or unknown content", () => {
+  assert(extractOpenRouterText(null) === "", "Null content must be empty.");
+  assert(extractOpenRouterText([{ type: "reasoning", reasoning: "private reasoning" }]) === "", "Reasoning-only content must not be used as the user-facing answer.");
 });

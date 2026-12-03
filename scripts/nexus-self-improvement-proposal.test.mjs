@@ -152,7 +152,7 @@ test("proposal patch validator recalculates inaccurate hunk line counts", () => 
       "-const value = 1;",
       "+const value = 2;",
       "",
-    ].join("\\n"));
+    ].join("\n"));
     const result = validateAndApplyProposal(patch, root);
     assert.deepEqual(result.changed_files, ["scripts/nexus-self-improvement-audit.test.mjs"]);
     assert.match(fs.readFileSync(path.join(root, "scripts/nexus-self-improvement-audit.test.mjs"), "utf8"), /value = 2/);

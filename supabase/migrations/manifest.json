@@ -22,5 +22,24 @@
     }
   ],
   "history_complete": false,
-  "history_scope": "recovered-applied-migrations-only"
+  "history_scope": "recovered-applied-migrations-only",
+  "remote_ledger_verification": {
+    "verified_at": "2026-12-03T07:00:00Z",
+    "source": "Supabase MCP list_migrations plus read-only schema inventory query",
+    "applied_versions": [
+      "20261202235757",
+      "20261202235909"
+    ],
+    "applied_versions_match_manifest": true,
+    "public_schema_inventory": {
+      "base_tables": 66,
+      "views": 5,
+      "functions": 12,
+      "rls_policies": 81,
+      "rls_enabled_base_tables": 66
+    },
+    "full_schema_dump_captured": false,
+    "history_complete": false,
+    "conclusion": "The live migration ledger matches the two recovered SQL files, but those two files do not reconstruct the broader existing public schema. Historical origin of the remaining schema objects is unresolved; keep the overall migration history marked partial."
+  }
 }

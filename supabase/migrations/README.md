@@ -6,7 +6,7 @@ These files are source recovery of migrations that are already recorded as appli
 
 ## Recovered applied migrations
 
-| `20261203162723` | `nexus_game_strategy_reports` | 1034 | `973227174166f1be3d75bbaac69cc3455c73f9c2614c381b98262079ea5d50e4` | 0 |
+| `20261203162723` | `nexus_game_strategy_reports` | 1035 | `973227174166f1be3d75bbaac69cc3455c73f9c2614c381b98262079ea5d50e4` | 0 |
 
 | Version | Migration | SQL characters | SHA-256 | Rollback statements recorded |
 |---|---|---:|---:|

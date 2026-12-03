@@ -5,7 +5,7 @@ const APPROVED_FILES = new Map([
 ]);
 const BLOCKED_PATTERNS = [
   /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\b/i,
-  /\b(?:login|password|private[_ -]?key|wallet|keychain|sign(?:ing|ature)?)\b/i,
+  /\b(?:login|password|private[_ -]?key|wallet|keychain|sign\w*)\b/i,
   /\b(?:transaction|transfer|claim_rewards|submit[_A-Za-z]*|battle[_A-Za-z]*)\b/i,
   /\b(?:eval|Function)\s*\(/,
   /\b(?:localStorage|sessionStorage|indexedDB)\b/i,

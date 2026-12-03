@@ -44,8 +44,22 @@ const checks = [
   ["monitor username is validated before insertion", /\^\[a-z0-9\]\[a-z0-9\.\-\]\{2,15\}\$/.test(source)],
   ["monitor status reads are scoped to the signed-in user", /NEXUS_DB\.select\('nexus_game_agent_tasks'[\s\S]{0,300}user_id:'eq\.'\+userId/.test(source)],
   ["monitor pause and resume are limited to read-only tasks", /action:'eq\.read_status'/.test(source) && /status:nextStatus,enabled:nextStatus==='queued'/.test(source)],
+  ["one-time setup explicitly explains future automatic restoration", /One-time setup:/.test(html) && /future sign-ins/.test(html)],
+  ["monitor preference is saved only after the signed-in user submits setup", /NEXUS_DB\.upsert\('nexus_game_agent_preferences'/.test(source) && /consented_at:new Date\(\)\.toISOString\(\)/.test(source)],
+  ["future sign-ins automatically restore an enabled monitor", /window\.addEventListener\('nexus-auth-change'/.test(source) && /if\(localStorage\.getItem\('nexus_auth_session'\)\)void loadGameAgentTasks\(\)/.test(source) && /if\(preference\?\.enabled===true\)/.test(source)],
+  ["automatic restoration only creates read-only monitoring tasks", /createGameAgentTask\(userId,username\)/.test(source) && /action:'read_status'/.test(source)],
+  ["pause disables the saved auto-monitor preference", /enabled:false,updated_at:new Date\(\)\.toISOString\(\)/.test(source)],
+  ["monitor preferences are queried by the signed-in owner", /nexus_game_agent_preferences'[\s\S]{0,220}user_id:'eq.'\+userId/.test(source)],
   ["monitor UI does not collect passwords, keys or wallet signing material", !/nxGameAgent.*(password|private.?key|seed phrase)/i.test(html)],
 
+  ["discovery leads display publication freshness labels", source.includes('function leadFreshness(item)') && /Published today/.test(source)],
+  ["old discovery leads are clearly marked for official re-verification", /Older lead · /.test(source) && /re-check official status/.test(source)],
+  ["unknown, invalid and future publication dates fail to a warning label", /Publication date unknown/.test(source) && /Publication date invalid/.test(source) && /Publication date is in the future/.test(source)],
+  ["cached discovery responses are not misreported as zero healthy sources", source.includes('data.cached===true') && /Cached results · /.test(source)],
+  ["discovery status reports newly stored leads", /new leads stored/.test(source) && source.includes('data.items_upserted')],
+  ["automatic monitor creation uses a stable per-user and per-username idempotency key", source.includes("const idempotencyKey='spl-monitor-'+userId+'-'+username")],
+  ["parallel monitor setup retries ignore duplicate task inserts", /resolution=ignore-duplicates,return=representation/.test(source)],
+  ["completed, failed and cancelled monitors can be safely re-queued on future sign-in", source.includes("['completed','failed','cancelled'].includes(t.status)") && source.includes("attempts:0,next_run_at:new Date().toISOString(),last_error:''")],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
 ];
 

@@ -111,3 +111,27 @@ Deno.test("OpenRouter response body timeout is converted to a safe per-model err
   assert(error instanceof Error, "Body timeout should reject as an error.");
   assert(error.message.includes("response body could not be read"), "Body timeout should be diagnosed.");
 });
+
+
+Deno.test("OpenRouter empty response exposes only safe generation metadata", async () => {
+  const response = new Response(JSON.stringify({
+    choices: [{
+      finish_reason: "length",
+      message: {
+        content: "",
+        reasoning: "This must never be copied into logs.",
+      },
+    }],
+    usage: {
+      completion_tokens: 1400,
+      completion_tokens_details: { reasoning_tokens: 1380 },
+    },
+  }), { status: 200 });
+  const error = await parseOpenRouterResponse(response, "fallback")
+    .catch(value => value);
+  assert(error instanceof Error, "Empty output must reject.");
+  assert(error.message.includes("finish_reason=length"), "Finish reason is missing.");
+  assert(error.message.includes("reasoning_only=true"), "Reasoning-only state is missing.");
+  assert(error.message.includes("reasoning_tokens=1380"), "Reasoning token count is missing.");
+  assert(!error.message.includes("This must never"), "Private reasoning content leaked.");
+});

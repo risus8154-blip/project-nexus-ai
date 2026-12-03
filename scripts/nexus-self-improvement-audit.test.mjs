@@ -55,7 +55,7 @@ test("audit recognizes the expected gated foundations when present", () => {
     const report = buildSelfImprovementAudit(root);
     assert.equal(report.inventory.versioned_migrations, 1);
     assert.equal(report.checks.find(item => item.id === "model_discovery_schedule").status, "present");
-    assert.equal(report.checks.find(item => item.id === "controlled_code_proposal_agent").status, "present");
+    assert.equal(report.checks.find(item => item.id === "controlled_code_proposal_agent").status, "gated");
     assert.equal(report.checks.find(item => item.id === "application_build_manifest").status, "present");
     assert.equal(report.checks.find(item => item.id === "tracked_cloudflare_deployment_config").status, "present");
   } finally {

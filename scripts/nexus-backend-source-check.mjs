@@ -37,11 +37,26 @@ for (const slug of expected) {
   }
 }
 
+// New isolated source candidate is validated for credentials, but is not
+// counted as a recovered/deployed function in the historical manifest.
+for (const slug of ["nexus-paper-trading-runner"]) {
+  const file = path.join(root, slug, "index.ts");
+  if (!fs.existsSync(file)) {
+    errors.push("Missing new paper runner source: " + file);
+    continue;
+  }
+  const content = fs.readFileSync(file, "utf8");
+  for (const [label, pattern] of patterns) {
+    if (pattern.test(content)) errors.push("Possible " + label + " in " + file);
+  }
+}
+
 const dirs = fs.readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
   .sort();
-const unexpected = dirs.filter(name => !expected.includes(name));
+const sourceOnly = ["nexus-paper-trading-runner"];
+const unexpected = dirs.filter(name => name !== "_shared" && !expected.includes(name) && !sourceOnly.includes(name));
 if (unexpected.length) errors.push("Unexpected function directories: " + unexpected.join(", "));
 
 const databaseTypes = "supabase/database.types.ts";

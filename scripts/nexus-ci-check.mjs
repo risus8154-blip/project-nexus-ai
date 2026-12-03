@@ -203,6 +203,82 @@ if (!exists("supabase/migrations")) {
   warnings.push("supabase/migrations is not tracked in this repository yet; database migrations are outside this CI check.");
 }
 
+
+ // Server-side paper trading release gates. Keep these checks in sync with production migrations. Static checks only; they do not
+ // prove that a database migration, Edge Function, scheduler or live service
+ // has been deployed.
+const paperSqlPath = "supabase/changes/20261202_server_paper_trading.sql";
+const paperRunnerPath = "supabase/functions/nexus-paper-trading-runner/index.ts";
+if (exists(paperSqlPath) && exists(paperRunnerPath)) {
+  const paperSql = fs.readFileSync(path.join(root, paperSqlPath), "utf8");
+  const runner = fs.readFileSync(path.join(root, paperRunnerPath), "utf8");
+  if (/@supabase\/supabase-js|from\s+["']npm:/i.test(runner)) {
+    fail("Paper runner must use the reviewed dependency-free REST client.");
+  }
+  if (!runner.includes("createDatabaseClient") || !runner.includes('Authorization: "Bearer " + serviceRoleKey')) {
+    fail("Paper runner is missing its server-only authenticated REST client.");
+  }
+  const sqlLower = paperSql.toLowerCase();
+  const paperRequired = [
+    ["enabled boolean not null default false", "paper bot must default to disabled"],
+    ["user_paused boolean not null default false", "explicit pause state is stored separately from exit management"],
+    ["unique(setting_id, candle_open_time)", "one decision per bot/candle idempotency"],
+    ["enable row level security", "RLS enabled for paper tables"],
+    ["create table if not exists public.paper_runner_status", "global runner heartbeat table"],
+    ["authenticated users can read paper runner health", "authenticated read-only runner health policy"],
+    ["users can read own paper bot settings", "owner-scoped paper settings policy"],
+    ["users can read own paper bot events", "owner-scoped paper event policy"],
+    ["users can create own paper accounts", "owner-scoped account insert policy"],
+    ["users can update own paper bot settings", "owner-scoped settings update policy"],
+    ["security invoker", "user-facing RPCs run with invoker rights"],
+    ["grant execute on function public.nexus_process_paper_candle", "service-only execution RPC grant"],
+    ["to service_role", "service role is granted execution"],
+    ["vault.create_secret", "dedicated runner secret provisioned in Vault"],
+    ["verify_nexus_paper_runner_secret", "Vault secret verification RPC"],
+    ["execution_mode", "paper execution mode field"],
+    ["daily loss limit reached", "daily loss guard"],
+    ["for update", "row locking for concurrent processing"],
+  ];
+  for (const [needle, label] of paperRequired) {
+    if (!sqlLower.includes(needle)) fail("Paper trading SQL missing " + label + ".");
+  }
+  const runnerChecks = [
+    [/verify_nexus_paper_runner_secret/, "Vault-backed private runner authentication"],
+    [/SUPABASE_SERVICE_ROLE_KEY/, "server-only service role"],
+    [/STALE_AFTER_MS/, "stale market-data guard"],
+    [/paper_runner_status/, "persistent runner heartbeat status"],
+    [/MAX_CANDLES_PER_BOT/, "bounded candle processing"],
+    [/nexus_process_paper_candle/, "atomic database execution RPC"],
+    [/ENTRY_LONG/, "long-entry strategy signal"],
+    [/EXIT_LONG/, "exit strategy signal"],
+    [/user_paused/, "pause state prevents new entries while managing open positions"],
+  ];
+  for (const [pattern, label] of runnerChecks) {
+    if (!pattern.test(runner)) fail("Paper runner missing " + label + ".");
+  }
+} else {
+  warnings.push("Server paper-trading implementation files are not both present; deployment remains unverified.");
+}
+
+if (exists("index.html")) {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  if (!html.includes('id="serverPaperTradingStatus"')) {
+    fail("Paper trading dashboard is missing the server status panel.");
+  }
+  if (!/SERVER STATUS · NOT ACTIVE/.test(html)) {
+    fail("Paper trading dashboard must not imply an inactive server runner is live.");
+  }
+  if (!/browser-local demo/i.test(html)) {
+    fail("Paper trading dashboard must distinguish browser-local demo execution.");
+  }
+  for (const id of ["serverCreateAccount", "serverStartBot", "serverPauseBot", "serverRefreshStatus", "serverPaperTradingDetail", "serverHistoryTrades", "serverHistorySummary", "serverRefreshHistory"]) {
+    if (!html.includes('id="' + id + '"')) fail("Paper trading dashboard is missing control " + id + ".");
+  }
+  if (!html.includes("create_nexus_paper_account") || !html.includes("set_nexus_paper_bot")) {
+    fail("Paper trading dashboard is missing authenticated server RPC controls.");
+  }
+}
+
 console.log("NEXUS baseline repository check");
 console.log(`Files inspected: ${files.length}`);
 

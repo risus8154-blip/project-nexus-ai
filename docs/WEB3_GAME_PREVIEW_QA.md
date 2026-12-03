@@ -36,3 +36,15 @@ The production URL https://project-nexus-ai.risus8154.workers.dev was also fetch
 ## Cost boundary
 
 No Supabase branch was created. Routine PostgreSQL/RLS SQL checks use the disposable PostgreSQL 17 GitHub Actions service container. GitHub Actions usage beyond the repository owner's included allowance may be billed; the remaining allowance is not visible to this workflow.
+
+## Latest CI and account-isolation update
+
+Latest validated branch head: `ddeb8c164fd25e81f6a4a58106e68e497bc07b66`.
+
+- Frontend Validation passed, including the dashboard runtime and failure-handling step.
+- Backend Source Validation passed, including 16 Web3 UI source assertions, Deno tests/type checks, disposable PostgreSQL 17 schema application, grants, RLS isolation, discovery idempotency and Cron SQL checks.
+- NEXUS baseline/self-improvement checks passed.
+- Cloudflare Workers build check passed; this is a build check and is not evidence of a production deployment.
+- Cloud watchlist deletion now scopes the request by both authenticated `user_id` and `official_url`, with a regression assertion.
+- The preview URL was fetched again and still renders the Web3 Games Center section. This is rendered-page verification, not a proof that the preview is running the latest branch commit.
+- Interactive UI E2E and hosted Supabase Auth/PostgREST tests remain unverified; no live schema, function-v2 or Cron deployment was performed.

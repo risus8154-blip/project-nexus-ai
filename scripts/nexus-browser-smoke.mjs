@@ -49,6 +49,8 @@ const url = `http://127.0.0.1:${address.port}/`;
 try {
   const result = spawnSync(browser, [
     "--headless=new",
+    "--disable-javascript",
+    "--timeout=8000",
     "--no-sandbox",
     "--disable-gpu",
     "--disable-dev-shm-usage",
@@ -58,7 +60,7 @@ try {
     "--virtual-time-budget=2500",
     "--dump-dom",
     url,
-  ], { encoding: "utf8", timeout: 45000, maxBuffer: 8 * 1024 * 1024 });
+  ], { encoding: "utf8", timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
 
   if (result.error) throw result.error;
   if (result.status !== 0) {

@@ -100,8 +100,6 @@ create policy "Users can create own read-only game monitor tasks"
     and lease_token is null
     and lease_expires_at is null
     and attempts = 0
-    and user_approved = false
-    and approved_at is null
   );
 
 -- Users may pause or cancel only their own read-only monitor tasks. They
@@ -122,5 +120,69 @@ create policy "Users can manage own read-only monitor tasks"
 
 grant select, insert, update on public.nexus_game_agent_tasks to authenticated;
 grant all on public.nexus_game_agent_tasks to service_role;
+
+-- Internal atomic lease API. Only the server-side service role can call it.
+-- It leases read-only monitor tasks; no third-party gameplay is executed here.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
+
+create or replace function private.nexus_claim_due_game_agent_tasks(p_limit integer default 5)
+returns setof public.nexus_game_agent_tasks
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+
+  -- Recover timed-out leases; attempts remain bounded by max_attempts.
+  update public.nexus_game_agent_tasks as t
+     set status = case when t.attempts >= t.max_attempts then 'failed' else 'queued' end,
+         lease_expires_at = null,
+         lease_token = null,
+         next_run_at = greatest(t.next_run_at, clock_timestamp()),
+         last_error = 'Previous worker lease expired.',
+         updated_at = clock_timestamp()
+   where t.status = 'leased'
+     and t.lease_expires_at <= clock_timestamp();
+
+  return query
+  with due as (
+    select t.id
+      from public.nexus_game_agent_tasks as t
+      join public.nexus_game_agent_registry as r
+        on r.game_slug = t.game_slug
+     where t.enabled = true
+       and t.status = 'queued'
+       and t.action = 'read_status'
+       and t.next_run_at <= clock_timestamp()
+       and t.attempts < t.max_attempts
+       and r.active = true
+       and r.automation_status in ('read_only','permitted')
+       and r.official_api_docs_url is not null
+       and r.evidence_checked_at is not null
+       and r.evidence_expires_at > clock_timestamp()
+       and r.adapter_version is not null
+     order by t.next_run_at, t.created_at
+     for update of t skip locked
+     limit least(greatest(coalesce(p_limit, 5), 1), 10)
+  )
+  update public.nexus_game_agent_tasks as t
+     set status = 'leased',
+         lease_expires_at = clock_timestamp() + interval '2 minutes',
+         lease_token = gen_random_uuid(),
+         attempts = t.attempts + 1,
+         updated_at = clock_timestamp()
+    from due
+   where t.id = due.id
+  returning t.*;
+end;
+$;
+
+revoke all on function private.nexus_claim_due_game_agent_tasks(integer) from public, anon, authenticated;
+grant execute on function private.nexus_claim_due_game_agent_tasks(integer) to service_role;
 
 commit;

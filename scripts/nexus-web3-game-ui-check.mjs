@@ -52,6 +52,11 @@ const checks = [
   ["monitor preferences are queried by the signed-in owner", /nexus_game_agent_preferences'[\s\S]{0,220}user_id:'eq.'\+userId/.test(source)],
   ["monitor UI does not collect passwords, keys or wallet signing material", !/nxGameAgent.*(password|private.?key|seed phrase)/i.test(html)],
 
+  ["discovery leads display publication freshness labels", /function leadFreshness\\(item\\)/.test(source) && /Published today/.test(source)],
+  ["old discovery leads are clearly marked for official re-verification", /Older lead · /.test(source) && /re-check official status/.test(source)],
+  ["unknown, invalid and future publication dates fail to a warning label", /Publication date unknown/.test(source) && /Publication date invalid/.test(source) && /Publication date is in the future/.test(source)],
+  ["cached discovery responses are not misreported as zero healthy sources", /data\\.cached===true/.test(source) && /Cached results · /.test(source)],
+  ["discovery status reports newly stored leads", /new leads stored/.test(source) && /data\\.items_upserted/.test(source)],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
 ];
 

@@ -153,4 +153,4 @@ const handler = withSupabase(
   },
 );
 
-Deno.serve(handler);
+Deno.serve(withCors(handler));

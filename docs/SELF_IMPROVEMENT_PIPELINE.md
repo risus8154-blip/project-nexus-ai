@@ -17,7 +17,7 @@ Give NEXUS a repeatable improvement loop without allowing model-generated code t
 
 ## What this change implements
 
-The `nexus-self-improvement-research.yml` GitHub Actions workflow runs every six hours (cron `17 */6 * * *`, UTC) and can also be started manually. It:
+The `nexus-self-improvement-research.yml` GitHub Actions workflow runs every six hours (cron `47 23,5,11,17 * * *`, UTC) and can also be started manually. It:
 
 - runs the existing repository baseline checks;
 - validates the AI-source catalogue;
@@ -46,7 +46,7 @@ The readiness report is based on repository files only. It cannot prove live Sup
 
 ### Phase 2 — isolated code proposal agent (scaffolded; activation gated)
 
-The repository now contains `.github/workflows/nexus-self-improvement-agent.yml` and `scripts/nexus-self-improvement-proposal.mjs`. The workflow runs every six hours on the default branch and can also be started manually. It uses only the `openrouter/free` model route and checks for the separate GitHub Actions secret `NEXUS_CODEGEN_API_KEY` before making a provider request. If the secret is absent, the proposal step pauses cleanly and the read-only research workflow continues unaffected.
+The repository now contains `.github/workflows/nexus-self-improvement-agent.yml` and `scripts/nexus-self-improvement-proposal.mjs`. The workflow runs every six hours at 05:17, 11:17, 17:17 and 23:17 India time on the default branch and can also be started manually. It uses only the `openrouter/free` model route and checks for the separate GitHub Actions secret `NEXUS_CODEGEN_API_KEY` before making a provider request. If the secret is absent, the proposal step pauses cleanly and the read-only research workflow continues unaffected.
 
 When configured, the proposal workflow:
 

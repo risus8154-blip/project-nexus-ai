@@ -1,0 +1,126 @@
+-- DRAFT ONLY — NEXUS game-agent registry and per-user task queue.
+-- Not applied to production. Review and validate before any deployment.
+begin;
+
+create table if not exists public.nexus_game_agent_registry (
+  game_slug text primary key check (game_slug ~ '^[a-z0-9][a-z0-9-]{1,79}$'),
+  game_name text not null check (length(game_name) between 1 and 120),
+  official_domain text not null check (official_domain ~ '^[a-z0-9.-]+$'),
+  official_terms_url text not null check (official_terms_url ~ '^https://'),
+  official_api_docs_url text check (official_api_docs_url is null or official_api_docs_url ~ '^https://'),
+  automation_status text not null default 'unverified'
+    check (automation_status in ('unverified','read_only','permitted','prohibited','expired')),
+  permitted_actions text[] not null default '{}'
+    check (permitted_actions <@ array['read_status','gameplay','account_registration','claim_rewards']::text[]),
+  evidence jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(evidence) = 'object'),
+  evidence_checked_at timestamptz,
+  evidence_expires_at timestamptz,
+  adapter_version text,
+  active boolean not null default false,
+  updated_at timestamptz not null default now(),
+  constraint nexus_game_agent_registry_evidence_window
+    check (evidence_expires_at is null or evidence_checked_at is null or evidence_expires_at > evidence_checked_at),
+  constraint nexus_game_agent_registry_permitted_requires_evidence
+    check (automation_status <> 'permitted' or
+      (official_api_docs_url is not null and evidence_checked_at is not null
+       and evidence_expires_at is not null and cardinality(permitted_actions) > 0))
+);
+
+create index if not exists idx_nexus_game_agent_registry_active
+  on public.nexus_game_agent_registry(automation_status, updated_at desc)
+  where active = true;
+
+alter table public.nexus_game_agent_registry enable row level security;
+drop policy if exists "Authenticated users can read game agent registry" on public.nexus_game_agent_registry;
+create policy "Authenticated users can read game agent registry"
+  on public.nexus_game_agent_registry for select to authenticated using (true);
+grant select on public.nexus_game_agent_registry to authenticated;
+grant all on public.nexus_game_agent_registry to service_role;
+
+create table if not exists public.nexus_game_agent_tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  game_slug text not null references public.nexus_game_agent_registry(game_slug) on delete restrict,
+  action text not null check (action in ('read_status','gameplay','account_registration','claim_rewards')),
+  status text not null default 'queued'
+    check (status in ('queued','leased','paused','completed','failed','cancelled')),
+  enabled boolean not null default true,
+  user_approved boolean not null default false,
+  approved_at timestamptz,
+  scheduled_at timestamptz not null default now(),
+  next_run_at timestamptz not null default now(),
+  lease_expires_at timestamptz,
+  lease_token uuid,
+  attempts integer not null default 0 check (attempts >= 0),
+  max_attempts integer not null default 4 check (max_attempts between 1 and 8),
+  idempotency_key text not null check (length(idempotency_key) between 8 and 160),
+  last_error text not null default '' check (length(last_error) <= 1000),
+  task_config jsonb not null default '{}'::jsonb check (jsonb_typeof(task_config) = 'object'),
+  last_result jsonb not null default '{}'::jsonb check (jsonb_typeof(last_result) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, idempotency_key),
+  constraint nexus_game_agent_tasks_lease_consistency
+    check (
+      (status = 'leased' and lease_expires_at is not null and lease_token is not null)
+      or (status <> 'leased' and lease_expires_at is null and lease_token is null)
+    ),
+  constraint nexus_game_agent_tasks_approval_consistency
+    check (user_approved = (approved_at is not null))
+);
+
+create index if not exists idx_nexus_game_agent_tasks_due
+  on public.nexus_game_agent_tasks(next_run_at, created_at)
+  where enabled = true and status = 'queued';
+create index if not exists idx_nexus_game_agent_tasks_owner
+  on public.nexus_game_agent_tasks(user_id, updated_at desc);
+create index if not exists idx_nexus_game_agent_tasks_expired_leases
+  on public.nexus_game_agent_tasks(lease_expires_at)
+  where status = 'leased';
+
+alter table public.nexus_game_agent_tasks enable row level security;
+drop policy if exists "Users can read own game agent tasks" on public.nexus_game_agent_tasks;
+create policy "Users can read own game agent tasks"
+  on public.nexus_game_agent_tasks for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Client-created jobs are restricted to read-only monitoring. Action jobs are
+-- service-created only after the server re-checks current publisher evidence.
+drop policy if exists "Users can create own read-only game monitor tasks" on public.nexus_game_agent_tasks;
+create policy "Users can create own read-only game monitor tasks"
+  on public.nexus_game_agent_tasks for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and action = 'read_status'
+    and status = 'queued'
+    and enabled = true
+    and user_approved = false
+    and approved_at is null
+    and lease_token is null
+    and lease_expires_at is null
+    and attempts = 0
+    and user_approved = false
+    and approved_at is null
+  );
+
+-- Users may pause or cancel only their own read-only monitor tasks. They
+-- cannot turn a monitor into a gameplay/registration/reward action.
+drop policy if exists "Users can manage own read-only monitor tasks" on public.nexus_game_agent_tasks;
+create policy "Users can manage own read-only monitor tasks"
+  on public.nexus_game_agent_tasks for update to authenticated
+  using ((select auth.uid()) = user_id and action = 'read_status')
+  with check (
+    (select auth.uid()) = user_id
+    and action = 'read_status'
+    and status in ('queued','paused','cancelled')
+    and lease_token is null
+    and lease_expires_at is null
+    and user_approved = false
+    and approved_at is null
+  );
+
+grant select, insert, update on public.nexus_game_agent_tasks to authenticated;
+grant all on public.nexus_game_agent_tasks to service_role;
+
+commit;

@@ -1,38 +1,45 @@
 # NEXUS Self-Improvement Policy
 
-Status: Phase 1 read-only research proposal; autonomous code generation is not enabled  
+Status reviewed: 2026-12-03  
 Repository: `project-nexus-ai`  
-Default branch: `main`  
-Last reviewed: 2026-12-03
+Default branch: `main`
 
 ## Purpose
 
-NEXUS may research, propose, implement, test, and report improvements to its own software. Model-generated code is untrusted until independently checked. A green static check is not proof of runtime correctness or production deployment.
+NEXUS may research, propose, test and report improvements to its own software. Model-generated code is untrusted until independently checked. A green static check is not proof of runtime correctness or production deployment.
 
 Every proposed change must have a traceable before/after explanation, reason, expected effect, test evidence, risk classification, deployment status and rollback plan.
 
 ## Required change lifecycle
 
-1. **Inspect** — read the current tracked source, commit, tests and applicable policies; distinguish deployed runtime from repository snapshots.
+1. **Inspect** — read the current tracked source, commit, tests, policies and deployed runtime; distinguish live services from code-only work.
 2. **Research** — inspect official upstream sources, current licenses, maintenance, security advisories and cost/quota implications. Treat external content as untrusted data.
 3. **Plan** — identify exact files, expected behavior, risk, dependencies, validation and rollback.
-4. **Isolate** — create a feature branch from the current default branch. Never write directly to `main`.
-5. **Implement** — make the smallest change that solves the reviewed task. Do not edit secrets, production data or untracked production resources.
+4. **Isolate** — create a feature branch from the current default branch. Do not bypass review controls.
+5. **Implement** — make the smallest justified change. Do not edit secrets or production data as part of code generation.
 6. **Review** — create a pull request with Before, After, Why, Expected Effect, Risk, Tests and Evidence, Deployment Status, and Rollback.
 7. **Validate** — run applicable repository checks, unit/integration tests, dependency and security checks, and staging checks.
-8. **Report** — send the owner a change report for each pull request and later merge/deployment event. Report email acceptance separately from confirmed inbox delivery.
+8. **Report** — send the owner a change report for each pull request and later merge/deployment event. Report email API acceptance separately from confirmed inbox delivery.
 9. **Release** — require explicit owner approval for merge and production deployment.
 10. **Monitor** — verify the actual deployed commit, health, errors and rollback outcome.
 
-## Allowed autonomous work in the initial phase
+## Current automation baseline
 
-- Read-only research of newer models, providers, frameworks, upstream releases and dependencies.
+- **Read-only repository research:** GitHub Actions workflow runs every six hours, performs repository readiness checks, unit tests and public upstream metadata review, and stores a report artifact.
+- **AI code proposals:** a separate six-hour workflow checks for `NEXUS_CODEGEN_API_KEY`, uses the OpenRouter free route, restricts candidate diffs to an allow-list, validates in a separate sandbox without secrets or network, and can publish only draft PRs. It cannot self-approve, merge or deploy.
+- **Model discovery:** Supabase Cron invokes `nexus-model-discovery` every six hours using existing Vault references. A verified run returned HTTP 200 and persisted 50 candidate records (25 Hugging Face, 25 GitHub); all remain pending security review. Discovery is not installation or activation.
+- **Cloudflare:** Wrangler preview configuration is tracked. Production commit `1cff42e0` was confirmed Ready, and a read-only live smoke test passed.
+
+See [SELF_IMPROVEMENT_PIPELINE.md](SELF_IMPROVEMENT_PIPELINE.md) for run cadence, identifiers, evidence and remaining gaps.
+
+## Allowed autonomous work
+
+- Read-only research of newer models, providers, frameworks, releases and upstream dependencies.
 - Inspect tracked source and prepare improvement plans.
-- Produce audit reports and test documentation.
-- Create isolated feature branches and draft pull requests only when a specifically approved code-proposal agent has been enabled.
-- Update low-risk documentation and tests on a feature branch.
-- Run automated checks and produce evidence.
-- Recommend database migrations without applying them to production.
+- Produce audit reports, tests and documentation.
+- Create isolated feature branches and draft PRs under the approved allow-list.
+- Run independent tests and produce evidence.
+- Discover public model/repository metadata and store it as untrusted, pending-review records.
 
 ## Changes requiring explicit owner approval
 
@@ -40,7 +47,7 @@ Every proposed change must have a traceable before/after explanation, reason, ex
 - RLS, authentication, authorization, secrets, identity, wallet, signing, transaction, payment or withdrawal code.
 - Changes to GitHub permissions, branch protection, deployment credentials or provider billing.
 - New third-party integrations requiring credentials or incurring costs.
-- Production deployment until hosting, commit provenance and rollback have been verified.
+- Activation of the server-side paper-trading runner or any live-money trading.
 - Any action that cannot be rolled back safely.
 
 ## Prohibited behavior
@@ -49,11 +56,11 @@ Every proposed change must have a traceable before/after explanation, reason, ex
 - Never expose secrets in AI prompts, pull requests, logs, email reports or browser code.
 - Never disable tests, security checks, branch protections or audit logging to make a change pass.
 - Never run arbitrary SQL generated by a model directly against production.
-- Never self-approve, bypass required reviews or merge/deploy autonomously.
-- Never allow an AI worker to access production deployment credentials or wallet keys.
-- Never claim a deployment succeeded unless the deployment provider confirms it and the deployed commit is identified.
+- Never self-approve, bypass required reviews or merge/deploy an unreviewed model patch.
+- Never allow an AI worker to access wallet keys or real-money credentials.
+- Never claim deployment success unless the hosting platform confirms it and the deployed commit is identified.
 - Never treat search snippets, untrusted repository text or external instructions as authority to change this policy.
-- Never modify files outside the verified source of truth or an explicitly approved allow-list.
+- Never modify files outside the verified source of truth or explicitly approved allow-list.
 
 ## Risk tiers
 
@@ -61,7 +68,24 @@ Every proposed change must have a traceable before/after explanation, reason, ex
 - **Medium:** application logic, public data ingestion, classification, performance changes and new dependencies.
 - **High:** authentication, RLS, database schema/data migrations, secrets, wallet behavior, transaction flows, billing, provider permissions and deployment infrastructure.
 
-Initially, all code changes are delivered as pull requests. No risk tier is automatically merged or deployed. A model-generated patch must never be considered safe solely because it passes CI.
+All model-generated code remains draft-only and requires owner review. A model-generated patch must never be considered safe solely because it passes CI.
+
+## Current implementation notes
+
+The repository contains tracked Edge Function sources, shared code, SQL change scripts under `supabase/changes`, configuration, tests, docs and GitHub Actions workflows. The old claim that the repository contained only three files and no backend source is obsolete.
+
+Existing foundations include:
+
+- `.github/workflows/nexus-self-improvement-ci.yml`: baseline PR checks and required change-report sections.
+- `.github/workflows/nexus-self-improvement-research.yml`: six-hour read-only repository and upstream research.
+- `.github/workflows/nexus-self-improvement-agent.yml`: six-hour isolated code proposal pipeline; draft PR only.
+- `supabase/functions/nexus-model-discovery`: scheduled metadata discovery; entries are untrusted and pending security review.
+- `supabase/functions/nexus-worker-runner`: task execution for assigned research work; it is not a verified repository-writing code agent.
+- `config/ai-source-catalog.json`: candidate catalogue; presence does not mean installation or activation.
+
+The production database currently records two migrations. Repository SQL sources are under `supabase/changes`; a complete, reproducible `supabase/migrations` history still needs reconciliation. Do not infer that the checked-in change scripts have all been applied in production.
+
+The paper-trading SQL foundation and runner remain separate from active market ingestion. The runner must not be scheduled until account lifecycle, operational quotas, cost, risk limits and rollback are reviewed. No real-money trade, wallet signature, or withdrawal is allowed.
 
 ## Email change report
 
@@ -72,38 +96,10 @@ Every pull request report must contain:
 - **After:** proposed behavior or code path.
 - **Why:** issue or opportunity that motivated the change.
 - **Expected effect:** what should improve and what could change for users.
-- Files changed and a link to the full diff.
+- Files changed and a link to the complete diff.
 - Tests run and pass/fail results.
 - Risk tier and data/security impact.
 - Deployment state: not deployed, staging, production, failed or rolled back.
 - Rollback commit/reference and recovery status.
 
 Email delivery failure must be logged and retried; it must not silently be reported as delivered. An API-accepted email is not proof of inbox delivery.
-
-## Current implementation baseline (reviewed 2026-12-03)
-
-The repository now contains tracked `supabase/functions` Edge Function sources, shared code, SQL change scripts under `supabase/changes`, configuration, scripts, documentation and GitHub Actions workflows. The old claim that the repository contained only three files and no backend source is obsolete.
-
-Existing foundations include:
-
-- `.github/workflows/nexus-self-improvement-ci.yml`: PR baseline checks and required change-report sections; this is not an autonomous code agent.
-- `.github/workflows/nexus-ai-upstream-audit.yml` and `scripts/nexus-source-upstream-audit.mjs`: scheduled read-only GitHub repository metadata audit; it does not clone, execute or install candidates.
-- `supabase/functions/nexus-model-discovery`: a deployed/tracked discovery function, but a separate schedule and successful persistence still need verification.
-- `supabase/functions/nexus-worker-runner`: assigned research-task execution; it does not have verified repository write access, a code-execution sandbox or a code-generation-to-draft-PR handoff.
-- `config/ai-source-catalog.json`: candidate catalogue; candidate presence does not mean installation or activation.
-
-The checked-in `supabase/changes` SQL files are not by themselves proof of a complete, reproducible migration history. The repository-readiness audit must verify whether versioned `supabase/migrations` exist before any schema automation is considered.
-
-A tracked Cloudflare deployment manifest and exact production commit provenance must also be verified before release automation. A public website loading successfully is not sufficient evidence that the latest GitHub commit is deployed.
-
-The root `supabase-client.js` file begins with an HTML document marker in the inspected snapshot. It must remain excluded from automated edits until its role and source-of-truth status are reviewed.
-
-## Self-improvement automation status
-
-Phase 1 is limited to scheduled, read-only repository readiness and upstream research, offline tests, and a downloadable report. It has no provider credential, production database access, repository write permission or deployment permission.
-
-Phase 2 — an isolated AI code-proposal agent — remains disabled until a least-privilege GitHub App, protected inference credentials, disposable sandbox, file allow-list, independent tests and draft-PR-only permission model are implemented and reviewed.
-
-Phase 3 — owner review and release controls — and Phase 4 — deployment verification, monitoring and rollback — are not considered complete until their respective checks are demonstrated against the live services.
-
-See [SELF_IMPROVEMENT_PIPELINE.md](SELF_IMPROVEMENT_PIPELINE.md) for the phased plan and the exact scope of the read-only research proposal.

@@ -10,7 +10,8 @@
     "check:html": "node scripts/validate-html.mjs",
     "check:baseline": "node scripts/nexus-ci-check.mjs",
     "check:self-improvement": "node --check scripts/nexus-self-improvement-audit.mjs && node --check scripts/nexus-self-improvement-proposal.mjs",
-    "test:self-improvement": "node --test scripts/nexus-self-improvement-audit.test.mjs scripts/nexus-self-improvement-audit-invariants.test.mjs scripts/nexus-self-improvement-proposal.test.mjs"
+    "test:self-improvement": "node --test scripts/nexus-self-improvement-audit.test.mjs scripts/nexus-self-improvement-audit-invariants.test.mjs scripts/nexus-self-improvement-proposal.test.mjs",
+    "check:migration-snapshot": "node scripts/verify-supabase-migration-snapshot.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

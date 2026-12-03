@@ -61,3 +61,41 @@ These are advisor findings, not proof that either function can be exploited. Fun
 ## Current operational boundary
 
 No SQL, migration repair, schema reset, `db push`, function ACL change, RLS policy change or Auth setting change was performed for this plan. The paper-trading runner remains deployed but unscheduled; this plan does not activate it or enable any trading automation.
+
+
+## Follow-up live inspection (read-only, 2026-12-03)
+
+The live definitions and dependencies were inspected using catalog SELECTs; no DDL or privilege changes were made.
+
+### `public.handle_new_user()`
+
+- Return type: `trigger`; owner: `postgres`; `SECURITY DEFINER`.
+- Function-local search path: `public`.
+- It inserts a profile row from the new Auth user record and returns `NEW`.
+- One enabled trigger was found: `auth.users.on_auth_user_created`.
+- ACL includes `EXECUTE` for `PUBLIC`, `anon`, `authenticated`, `service_role` and `postgres`.
+- It reads `raw_user_meta_data->>'name'` only to populate a display name; this is not used as an authorization decision in the inspected function.
+
+### `public.rls_auto_enable()`
+
+- Return type: `event_trigger`; owner: `postgres`; `SECURITY DEFINER`.
+- Function-local search path: `pg_catalog`.
+- One enabled event trigger was found: `ensure_rls`, event `ddl_command_end`, limited to `CREATE TABLE`, `CREATE TABLE AS`, and `SELECT INTO`.
+- It enables RLS on newly created tables in `public`; it does not create policies.
+- ACL includes `EXECUTE` for `PUBLIC`, `anon`, `authenticated`, `service_role` and `postgres`.
+
+### Interpretation and next safe step
+
+Supabase advisors flag both functions because their ACLs include client roles. However, their PostgreSQL return types are special trigger/event-trigger types, and their intended execution paths are the attached Auth trigger and DDL event trigger. The generic advisor text alone does not establish that either function can be successfully invoked through PostgREST RPC, nor does the catalog result establish an exploitable path.
+
+Before any ACL change, validate actual Data API behavior safely (without invoking DDL or creating users), inspect the PostgREST exposure behavior for trigger-returning functions, and test the exact proposed grants in a disposable/isolated database. Preserve both trigger attachments. Do not call either function manually, and do not disable or remove `ensure_rls` or `on_auth_user_created`.
+
+The current ACL includes the implicit `PUBLIC` execute grant (shown as `=X`) as well as explicit client-role grants. Any eventual least-privilege proposal must account for inherited PUBLIC privileges, not merely revoke from `anon` and `authenticated`.
+
+## Official reference notes
+
+- Supabase Advisors explains these checks are deterministic lint findings and may require checking intended schema/access behavior before remediation: https://supabase.com/docs/guides/observability/advisors
+- Supabase password security documents that leaked-password protection is available on Pro plan and above: https://supabase.com/docs/guides/auth/password-security
+- Supabase RLS performance guidance recommends evaluating each policy and using scalar subqueries for stable auth functions where semantically valid: https://supabase.com/kb/troubleshooting/rls-performance-and-best-practices-Z5Jjwv
+
+The live Auth plan/feature entitlement has not been confirmed. Do not claim leaked-password protection can be enabled until plan availability is checked.

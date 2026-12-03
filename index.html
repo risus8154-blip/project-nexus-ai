@@ -779,9 +779,9 @@ try{
       if(!['queued','paused'].includes(nextStatus))throw new Error('Unsupported monitor state.');
       const query=new URLSearchParams({id:'eq.'+id,user_id:'eq.'+userId,action:'eq.read_status'});
       const pref=await NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username',user_id:'eq.'+userId,limit:'1'},true);
-      if(nextStatus==='paused'){
-        await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:String(pref?.[0]?.public_username||''),enabled:false,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
-      }else if(pref?.[0]?.public_username){
+      if(nextStatus==='paused'&&pref?.[0]?.public_username){
+        await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:pref[0].public_username,enabled:false,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
+      }else if(nextStatus==='queued'&&pref?.[0]?.public_username){
         await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:pref[0].public_username,enabled:true,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
       }
       const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks?'+query.toString(),{

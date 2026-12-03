@@ -44,20 +44,20 @@ The readiness report is based on repository files only. It cannot prove live Sup
 - CI checks and offline unit tests.
 - Downloadable report artifact.
 
-### Phase 2 — isolated code proposal agent (not implemented)
+### Phase 2 — isolated code proposal agent (scaffolded; activation gated)
 
-Required before enabling:
+The repository now contains `.github/workflows/nexus-self-improvement-agent.yml` and `scripts/nexus-self-improvement-proposal.mjs`. The workflow runs every six hours on the default branch and can also be started manually. It uses only the `openrouter/free` model route and checks for the separate GitHub Actions secret `NEXUS_CODEGEN_API_KEY` before making a provider request. If the secret is absent, the proposal step pauses cleanly and the read-only research workflow continues unaffected.
 
-- a dedicated, least-privilege GitHub App or token limited to the NEXUS repository, with contents read and pull-request creation permissions only;
-- a provider/inference credential stored only in a protected server-side secret store, with explicit free-tier/quota checks;
-- a disposable sandbox with no production database, deployment credentials, wallet keys or unrestricted network access;
-- a strict allow-list of files the agent may propose changing;
-- patch-size, time, dependency and output limits;
-- mandatory offline tests, static analysis, secret scanning and a human-readable before/after report;
-- creation of a **draft** pull request only; and
-- no ability for the agent to approve, merge, change permissions, alter secrets or deploy.
+When configured, the proposal workflow:
 
-No such scoped credential or code-agent runner is assumed to exist in the current GitHub Actions environment. Do not reuse a Supabase service-role key as a GitHub token.
+- reads only the self-improvement audit and a small allow-list of audit/test/documentation files;
+- asks for at most one small, low-risk improvement and accepts a no-change response;
+- rejects paths outside the allow-list, file creation/deletion/renames, file-mode changes, patches above 80 KB and changes above 450 lines;
+- applies and independently validates the patch in a separate job with no secrets and no network access during tests;
+- publishes at most one open **draft** pull request at a time using a short-lived repository-scoped Actions token; and
+- cannot approve, merge, modify secrets, access production data, or deploy.
+
+The provider secret is not yet confirmed in GitHub Actions, so autonomous AI code generation must be considered **paused** until `NEXUS_CODEGEN_API_KEY` is configured. Do not paste the key into chat or commit it. Use the repository Settings → Secrets and variables → Actions page. Do not reuse a Supabase service-role key as a GitHub token.
 
 ### Phase 3 — review and release controls (not implemented)
 

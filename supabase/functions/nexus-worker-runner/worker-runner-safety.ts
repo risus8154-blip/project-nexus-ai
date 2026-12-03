@@ -47,7 +47,7 @@ export async function parseOpenRouterResponse(
       // Preserve only a short sanitized provider diagnostic below.
     }
     throw new Error(
-      \`OpenRouter HTTP \${response.status}: \${sanitizeProviderDiagnostic(detail, apiKey)}\`,
+      "OpenRouter HTTP " + response.status + ": " + sanitizeProviderDiagnostic(detail, apiKey),
     );
   }
 

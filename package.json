@@ -1,0 +1,18 @@
+{
+  "name": "project-nexus-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:html": "node scripts/validate-html.mjs",
+    "check:baseline": "node scripts/nexus-ci-check.mjs",
+    "check:self-improvement": "node --check scripts/nexus-self-improvement-audit.mjs && node --check scripts/nexus-self-improvement-proposal.mjs",
+    "test:self-improvement": "node --test scripts/nexus-self-improvement-audit.test.mjs scripts/nexus-self-improvement-audit-invariants.test.mjs scripts/nexus-self-improvement-proposal.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

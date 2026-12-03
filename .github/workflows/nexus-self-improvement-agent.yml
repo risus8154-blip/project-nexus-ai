@@ -109,8 +109,8 @@ jobs:
             throw new Error("Proposal contains a disallowed or empty file change.");
           }
           NODE
-          git apply --check --whitespace=error nexus-ai-proposal.patch
-          git apply --whitespace=error nexus-ai-proposal.patch
+          git apply --recount --check --whitespace=error nexus-ai-proposal.patch
+          git apply --recount --whitespace=error nexus-ai-proposal.patch
 
       - name: Validate generated code in a network-isolated container
         shell: bash
@@ -191,8 +191,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git apply --check --whitespace=error nexus-ai-proposal.patch
-          git apply --whitespace=error nexus-ai-proposal.patch
+          git apply --recount --check --whitespace=error nexus-ai-proposal.patch
+          git apply --recount --whitespace=error nexus-ai-proposal.patch
           branch="nexus/ai-proposal-${RUN_ID}-${RUN_ATTEMPT}"
           git config user.name "NEXUS AI Proposal Bot"
           git config user.email "nexus-ai-proposal[bot]@users.noreply.github.com"

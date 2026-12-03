@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NEXUS Game Adapter Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "gameId", "displayName", "publisher", "officialDomains", "evidence", "authentication", "capabilities", "adapter"],
+  "properties": {
+    "manifestVersion": { "const": 1 },
+    "gameId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{2,100}$" },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "publisher": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "officialDomains": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" } },
+    "evidence": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["source", "url", "observedAt", "sha256"], "properties": { "source": { "enum": ["official_terms", "official_api_docs", "official_developer_docs"] }, "url": { "type": "string", "format": "uri" }, "observedAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } } },
+    "authentication": { "type": "object", "additionalProperties": false, "required": ["methods", "officialRegistrationApi"], "properties": { "methods": { "type": "array", "uniqueItems": true, "items": { "enum": ["official_oauth_pkce", "documented_account_linking", "none"] } }, "officialRegistrationApi": { "type": "boolean" }, "issuer": { "type": "string", "format": "uri" }, "scopes": { "type": "array", "items": { "type": "string" } } } },
+    "capabilities": { "type": "object", "additionalProperties": false, "required": ["readOnly", "gameplayModes"], "properties": { "readOnly": { "type": "array", "items": { "enum": ["read_public_profile", "read_account_status"] } }, "gameplayModes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["mode", "permittedActions", "evidenceSha256"], "properties": { "mode": { "type": "string" }, "permittedActions": { "type": "array", "items": { "type": "string" } }, "evidenceSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } } } } },
+    "adapter": { "type": "object", "additionalProperties": false, "required": ["id", "version", "entrypoint", "certified"], "properties": { "id": { "type": "string" }, "version": { "type": "string" }, "entrypoint": { "type": "string" }, "certified": { "type": "boolean" } } }
+  }
+}

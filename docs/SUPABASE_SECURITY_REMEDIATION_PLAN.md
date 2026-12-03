@@ -99,3 +99,27 @@ The current ACL includes the implicit `PUBLIC` execute grant (shown as `=X`) as 
 - Supabase RLS performance guidance recommends evaluating each policy and using scalar subqueries for stable auth functions where semantically valid: https://supabase.com/kb/troubleshooting/rls-performance-and-best-practices-Z5Jjwv
 
 The live Auth plan/feature entitlement has not been confirmed. Do not claim leaked-password protection can be enabled until plan availability is checked.
+
+
+## RLS policy inventory (read-only, 2026-12-03)
+
+A fresh catalog query of `pg_policies` in the exposed `public` schema returned:
+
+- 57 policies whose expressions reference `auth.*` or `current_setting()`.
+- 36 policies use direct per-row auth/session function calls and match the current advisor warning count.
+- 21 policies already use scalar-subquery-wrapped auth calls (for example, `(select auth.uid())`).
+- All 36 direct-call warnings should be handled as individual review items, not by a bulk text replacement.
+
+The review must preserve each policy's target role, command, permissive/restrictive mode, ownership predicate, `USING` expression and `WITH CHECK` expression. Particular care is required for policies containing cross-table `EXISTS` checks (worker logs, wallet-linked paper bot settings and transaction approvals), and for UPDATE policies where both `USING` and `WITH CHECK` enforce ownership. Do not modify these policies based solely on the performance advisor.
+
+## Test environment and RPC exposure status
+
+- Live catalog metadata confirms the two special-return-type functions and their trigger/event-trigger attachments.
+- No disposable Supabase project or isolated Postgres instance is currently connected to this workflow.
+- No function was invoked through PostgREST; no user was created; no DDL/event trigger was fired for testing.
+- Consequently, direct RPC exposure remains **unverified**. Do not infer that the generic advisor finding proves a working RPC call path.
+- The next valid test is an isolated clone/scratch project with representative Auth trigger and DDL event-trigger behavior, followed by anonymous/authenticated HTTP requests that only inspect function metadata/routing and do not trigger production side effects. Do not use production RPC calls as a probe.
+
+## RLS remediation candidate method
+
+For each of the 36 affected policies, prepare a before/after candidate that changes only stable auth/session function evaluation to a scalar subquery, e.g. `auth.uid() = user_id` to `(select auth.uid()) = user_id`. Preserve all other predicates byte-for-byte where possible. For policies with nested subqueries or multiple auth calls, review and test each occurrence separately. Compare policy behavior for anonymous, owner, and non-owner roles in an isolated environment before generating a migration. No candidate SQL has been applied to production.

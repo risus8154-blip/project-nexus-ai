@@ -169,7 +169,6 @@ async function requestModelProposal({ apiKey, root }) {
       // consistently by every provider endpoint. Require providers that accept
       // the parameters and reserve at most 512 tokens for reasoning.
       reasoning: { effort: "low", max_tokens: 512, exclude: true },
-      provider: { require_parameters: true },
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(240_000),

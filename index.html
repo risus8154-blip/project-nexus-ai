@@ -727,7 +727,8 @@ try{
       const actions=make('div',undefined,'game-card-actions'),open=make('a','Open official site ↗');open.href=g.url;open.target='_blank';open.rel='noopener noreferrer';
       const remove=make('button','Remove tracker');remove.type='button';remove.dataset.removeGame=g.id;
       const savePlan=make('button','Save strategy notes');savePlan.type='button';savePlan.dataset.saveGamePlan=g.id;
-      actions.append(open,savePlan,remove);card.append(actions);root.append(card);
+      const aiPlan=make('button','Prepare AI strategy prompt');aiPlan.type='button';aiPlan.dataset.aiGamePlan=g.id;
+      actions.append(open,savePlan,aiPlan,remove);card.append(actions);root.append(card);
     });
   }
   $('nxGameAddForm').addEventListener('submit',event=>{
@@ -753,6 +754,30 @@ try{
     saveReviewed();renderDiscoveries();
   });
   $('nxGameList').addEventListener('click',event=>{
+    const aiButton=event.target.closest('[data-ai-game-plan]');
+    if(aiButton){
+      const item=games.find(g=>g.id===aiButton.dataset.aiGamePlan);if(!item)return;
+      const prompt=[
+        'Research and prepare a rules-compliant progression strategy for this Web3 game.',
+        'Game: '+item.name,
+        'Official site: '+item.url,
+        'Chain: '+(item.chain||'Not specified'),
+        'Known stage: '+(stages[item.stage]||'Not confirmed'),
+        'Launch/deadline: '+(item.launchDate||'Not confirmed'),
+        'Reward information supplied by me: '+(item.reward||'None supplied'),
+        'My notes: '+(item.notes||'None supplied'),
+        'My current strategy notes: '+(item.plan||'None supplied'),
+        '',
+        'Use current web_search and prioritize official publisher documentation, official game announcements and official community channels. Separate verified facts from assumptions. Explain the game loop, onboarding requirements, progression mechanics, repeatable tasks, energy/time limits, seasons and deadlines, reward conditions, fees, withdrawal/claim rules, regional restrictions and risks.',
+        'Create a beginner-to-advanced level-up roadmap with daily/weekly priorities, estimated time, prerequisite dependencies, and a time-versus-reward comparison only where sources provide enough evidence. Identify the highest-value permitted tasks without promising earnings.',
+        'Do not create accounts, log in, play the game, bypass CAPTCHA/anti-cheat/KYC/rate limits, fabricate engagement, claim rewards, sign transactions or spend funds. Only describe actions the game rules permit. Cite URLs and publication/observation dates. If information is missing, say so.',
+        'Return: official game overview; verified rules/mechanics; progression roadmap; repeatable tasks; reward economics and fees; risks/eligibility; unanswered questions; confidence level.'
+      ].join('\n');
+      document.querySelector('#nav button[data-page="chat"]')?.click();
+      const chatInput=document.getElementById('nexusChatInput'),chatForm=document.getElementById('nexusChatForm');
+      if(chatInput&&chatForm){chatInput.value=prompt;chatInput.dispatchEvent(new Event('input',{bubbles:true}));chatInput.focus();$('nxGameCloudStatus').textContent='AI strategy prompt prepared for '+item.name+' in NEXUS AI Chat. Review it and press Send to run research.';}
+      return;
+    }
     const remove=event.target.closest('[data-remove-game]'),savePlan=event.target.closest('[data-save-game-plan]');
     if(remove){const item=games.find(g=>g.id===remove.dataset.removeGame);if(item)void deleteCloudGame(item.url);games=games.filter(g=>g.id!==remove.dataset.removeGame);save();render();return;}
     if(savePlan){const item=games.find(g=>g.id===savePlan.dataset.saveGamePlan);if(!item)return;const input=Array.from($('nxGameList').querySelectorAll('[data-game-plan]')).find(node=>node.dataset.gamePlan===item.id);if(input){item.plan=input.value;save();render();}}

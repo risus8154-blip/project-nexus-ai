@@ -28,7 +28,7 @@ The versions, active state, JWT verification settings and Supabase-reported bund
 - Three fixed official RSS/Atom feeds are used as a public-source fallback: Ethereum Foundation, U.S. SEC and Federal Reserve Board. Feed/item URLs are restricted to exact allowlisted HTTPS hosts; no CAPTCHA or anti-bot challenge is bypassed.
 - Research automation schedules are documented in `docs/NEXUS_RESEARCH_AUTOMATION.md`. The worker runner checks the task queue every five minutes; a guarded task seeder schedules one rotating public-research task every six hours.
 - Model discovery remains metadata-only. Discovered GitHub/Hugging Face records are not installed, enabled or security-approved. At the snapshot time, 50 candidates (25 GitHub, 25 Hugging Face) retained `security_status='pending'`.
-- No production database migration was applied as part of the 2026-12-03 worker improvements. The migration baseline still needs schema-only recovery and a reviewed reconciliation.
+- No production database migration was applied as part of the 2026-12-03 worker improvements. The Supabase project reports two applied migration-history entries, but the repository has no formal `supabase/migrations/` files; the historical SQL must be reconciled before adding a new migration baseline.
 - Server-side paper trading remains inactive: no paper accounts, no enabled server bots and no paper-runner cron job were present at the snapshot time.
 
 ## Follow-up work

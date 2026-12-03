@@ -21,6 +21,8 @@ export async function createPkceAuthorizationRequest({
   clientId,
   redirectUri,
   scopes = [],
+  allowedAuthorizationHosts = [],
+  allowedRedirectUris = [],
   cryptoImpl = globalThis.crypto,
 } = {}) {
   if (!cryptoImpl?.subtle || !cryptoImpl?.getRandomValues) throw new Error("Web Crypto is required.");
@@ -29,6 +31,8 @@ export async function createPkceAuthorizationRequest({
   const redirect = new URL(redirectUri);
   if (endpoint.protocol !== "https:" || redirect.protocol !== "https:") throw new Error("OAuth endpoints and redirect URI must use HTTPS.");
   if (endpoint.username || endpoint.password || redirect.username || redirect.password) throw new Error("Credentials are not allowed in OAuth URLs.");
+  if (!Array.isArray(allowedAuthorizationHosts) || !allowedAuthorizationHosts.includes(endpoint.hostname)) throw new Error("OAuth authorization host is not in the certified provider allowlist.");
+  if (!Array.isArray(allowedRedirectUris) || !allowedRedirectUris.includes(redirect.toString())) throw new Error("OAuth redirect URI is not an exact registered allowlist match.");
   if (!Array.isArray(scopes) || scopes.some(scope => typeof scope !== "string" || !/^[a-zA-Z0-9:._/-]{1,100}$/.test(scope))) throw new Error("Invalid OAuth scopes.");
   const state = randomToken(cryptoImpl);
   const verifier = randomToken(cryptoImpl, 48);

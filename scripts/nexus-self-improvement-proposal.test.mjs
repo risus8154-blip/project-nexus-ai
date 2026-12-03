@@ -31,6 +31,30 @@ test("extractProposal accepts no-change and bounded structured proposals", () =>
   assert.equal(proposal.summary, "Adds a regression test.");
 });
 
+
+test("extractProposal accepts delimiter-based unified diffs without JSON escaping", () => {
+  const proposal = extractProposal([
+    "NEXUS_TITLE: Add a regression check",
+    "NEXUS_SUMMARY:",
+    "Adds a focused regression test.",
+    "NEXUS_PATCH:",
+    "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "--- a/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+    "END_NEXUS_PATCH",
+  ].join("\\n"));
+  assert.equal(proposal.title, "Add a regression check");
+  assert.match(proposal.patch, /diff --git/);
+  assert.match(proposal.patch, /\\+new/);
+});
+
+test("extractProposal accepts an explicit no-change response", () => {
+  assert.deepEqual(extractProposal("NEXUS_NO_CHANGE"), { no_change: true });
+});
+
 test("proposal patch validator rejects paths outside the allow-list", () => {
   const patch = [
     "diff --git a/README.md b/README.md",

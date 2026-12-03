@@ -26,6 +26,18 @@ function runGit(args, input, cwd = process.cwd()) {
   return result;
 }
 
+export function sanitizeProviderErrorMessage(rawMessage) {
+  const message = typeof rawMessage === "string" ? rawMessage : "";
+  return message
+    .replace(/sk-or-v1-[A-Za-z0-9_-]+/gi, "[redacted]")
+    .replace(/\bBearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{16,}\b/gi, "[redacted]")
+    .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|secret|token|password|passwd|authorization)\s*[:=]\s*)["']?[^\s"',;]+/gi, "$1[redacted]")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[^\x20-\x7E]/g, "")
+    .slice(0, 240);
+}
+
 export function extractProposal(rawContent) {
   if (typeof rawContent !== "string" || !rawContent.trim()) {
     throw new Error("The model returned an empty proposal.");
@@ -132,8 +144,8 @@ export function validateAndApplyProposal(patch, repoRoot = process.cwd()) {
   const check = runGit(["apply", "--recount", "--check", "--whitespace=error", "-"], patch, repoRoot);
   if (check.status !== 0) {
     const detail = String(check.stderr || "no git diagnostic")
-      .replace(/[\\r\\n\\t]+/g, " ")
-      .replace(/[^\\x20-\\x7E]/g, "")
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/[^\x20-\x7E]/g, "")
       .slice(0, 220);
     throw new Error(`Git rejected the proposal patch safely: ${detail}`);
   }
@@ -141,8 +153,8 @@ export function validateAndApplyProposal(patch, repoRoot = process.cwd()) {
   const apply = runGit(["apply", "--recount", "--whitespace=error", "-"], patch, repoRoot);
   if (apply.status !== 0) {
     const detail = String(apply.stderr || "no git diagnostic")
-      .replace(/[\\r\\n\\t]+/g, " ")
-      .replace(/[^\\x20-\\x7E]/g, "")
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/[^\x20-\x7E]/g, "")
       .slice(0, 220);
     throw new Error(`Could not apply proposal patch: ${detail}`);
   }
@@ -241,11 +253,7 @@ async function requestModelProposal({ apiKey, root }) {
     const rawMessage = typeof errorPayload?.error?.message === "string"
       ? errorPayload.error.message
       : "no provider diagnostic supplied";
-    const safeMessage = rawMessage
-      .replace(/sk-or-v1-[A-Za-z0-9_-]+/gi, "[redacted]")
-      .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
-      .replace(/[\\r\\n]+/g, " ")
-      .slice(0, 240);
+    const safeMessage = sanitizeProviderErrorMessage(rawMessage);
     throw new Error(`Free-model proposal request failed with HTTP ${response.status}: ${safeMessage}`);
   }
 

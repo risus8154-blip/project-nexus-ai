@@ -1,36 +1,38 @@
-# Recovered Supabase Edge Function Source Snapshot
+# Supabase Edge Function Source and Operations Snapshot
 
-Snapshot date: 2026-12-02
+Initial source-recovery snapshot: 2026-12-02  
+Live inventory refreshed: 2026-12-03  
 Supabase project ref: `wqhtyceefghgubfagcym`
 
-This directory contains source files retrieved read-only from the deployed Supabase Edge Functions API. The repository also includes a generated public database type snapshot at `supabase/database.types.ts`. Each function is stored at the Supabase CLI-compatible path:
+This repository contains 21 Supabase Edge Function entrypoints under:
 
 `supabase/functions/<function-slug>/index.ts`
 
+The function versions, active state, JWT verification settings and Supabase-reported bundle hashes observed on 2026-12-03 are recorded in `SNAPSHOT_MANIFEST.md`.
+
 ## Important safety notes
 
-- This is a source-recovery snapshot, not an instruction to deploy.
-- No production Edge Function was changed by creating these files.
-- Do not run `supabase functions deploy` from this branch without a separate reviewed release plan and explicit owner approval.
-- Function secrets are not included. Keep API keys, service-role keys, JWTs, and provider credentials in Supabase secrets only.
+- This is a source and operational snapshot, not an instruction to deploy every function.
+- Function secrets are not included. Keep API keys, service-role keys, JWTs and provider credentials in Supabase secrets/Vault only.
 - The generated TypeScript definitions describe the public schema at retrieval time; they are not a SQL schema dump and do not replace migrations.
-- The snapshot does not include database schema migrations, Vault secrets, cron schedules, project Auth settings, or Cloudflare deployment configuration.
-- Supabase's migration-history API returned no entries during the audit. Recover a schema-only dump and reconcile it before introducing migration files.
-- Compare each source snapshot with the live deployed version before making changes. Supabase's reported function bundle hash and version are recorded in `SNAPSHOT_MANIFEST.md`.
-- Imported dependencies are referenced by URL/package specifiers in the source. Reproducible dependency locking and per-function tests are follow-up work.
+- The snapshot does not include database schema migrations, Vault secret values, project Auth settings or Cloudflare deployment configuration.
+- Compare each source snapshot with the live deployed version before making changes.
+- Imported dependencies are referenced by URL/package specifiers in the source. Reproducible dependency locking and per-function tests remain follow-up work.
 
-## Validation performed
+## Validation and current operational state
 
-- Retrieved all 20 active Edge Function source entries through the Supabase read-only function inspection API.
-- Stored each returned `index.ts` at its corresponding function path.
-- A source scan across all 20 retrieved functions found no matches for PEM private-key blocks, GitHub PATs, AWS access-key IDs, Resend keys, Google API keys, OpenAI/OpenRouter key patterns, JWT literals, or Slack token patterns.
-- This pattern scan is not a complete secret scanner and does not prove that every possible credential format is absent. CI must run an independent secret scanner before merge.
-- No function was invoked, redeployed, or modified during source recovery.
+- The repository contains 21 Edge Function `index.ts` entrypoints. Backend CI runs Deno tests and type-checks all 21 source entrypoints.
+- The initial 2026-12-02 source-recovery pattern scan found no matches for several high-confidence credential formats. This scan is not a complete secret scanner and does not prove every possible credential format is absent.
+- On 2026-12-03, `nexus-worker-runner` was deployed as version 7. It uses OpenRouter free routes only; the Gemini/paid-provider fallback was removed. If the free-provider key is missing, it fails before claiming a task.
+- Research automation schedules are documented in `docs/NEXUS_RESEARCH_AUTOMATION.md`. The worker runner is scheduled every five minutes; a guarded task seeder schedules one public-research task every six hours across the three mapped research workers.
+- Model discovery remains metadata-only. Discovered GitHub/Hugging Face records are not installed, enabled or considered security-approved. The current discovered models retain `security_status='pending'`.
+- No production database migration was applied as part of this source/operations update. The migration baseline still needs schema-only recovery and a reviewed reconciliation.
+- Server-side paper trading remains inactive: no paper accounts or enabled server bots were created, and no paper-runner cron job is active.
 
-## Next steps
+## Follow-up work
 
-1. Run a comprehensive secret scan and Deno syntax/type checks in CI.
-2. Add the missing schema-only database snapshot and reviewed migration baseline.
-3. Add function-level tests and document required environment variable *names* (never values).
-4. Verify each deployed function's JWT setting, auth mode, cron invocation, and runtime logs.
-5. Keep production deployment approval-gated.
+1. Recover and reconcile the schema-only database baseline before adding migration history.
+2. Complete model license, provenance and security review before enabling or installing any model.
+3. Review outstanding Supabase Auth/RLS security and performance advisories before changing policies.
+4. Add deeper unit/integration coverage for agent orchestration and worker task lifecycle.
+5. Keep production deployment approval-gated; never enable wallet signing, withdrawals or real-money trading through the research pipeline.

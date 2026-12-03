@@ -76,7 +76,6 @@ async function runTask(admin: any, task: Record<string, unknown>) {
   }
 
   const { data: finished, error: finishError } = await admin
-    .schema("nexus_private")
     .rpc("nexus_finish_game_agent_task", {
       p_task_id: id,
       p_lease_token: leaseToken,
@@ -111,7 +110,6 @@ const handler = withSupabase(
     if (body.action !== "run") return json({ ok: false, error: "Only action=run is supported." }, 400);
 
     const { data: tasks, error } = await admin
-      .schema("nexus_private")
       .rpc("nexus_claim_due_game_agent_tasks", { p_limit: MAX_BATCH });
     if (error) return json({ ok: false, error: "Could not claim monitor tasks: " + error.message.slice(0, 250) }, 503);
 

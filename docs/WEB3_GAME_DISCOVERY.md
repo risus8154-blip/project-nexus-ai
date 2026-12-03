@@ -14,6 +14,7 @@ The current PR branch contains a proposed version 2 of the discovery function:
 - The proposed deployment must set platform `verify_jwt=false` so the wrapper can validate the scheduled secret-key path; user JWTs are still validated by the wrapper.
 - Preserves user-scoped manual scan rate-limiting (5-minute cooldown).
 - Supports a scheduled service caller without exposing a secret in the website.
+- Handles browser CORS preflight before auth middleware and attaches CORS headers to JSON responses, matching the current Supabase browser-invocation guidance.
 - Stores only public news leads, with source URL, headline, snippet, publisher, publication time, observation time, candidate stage and evidence terms.
 - New records start as `unverified`. On repeat scans only `last_seen_at` is refreshed so a news headline cannot overwrite manually enriched/verified fields.
 - Persists scan run metadata for monitoring.

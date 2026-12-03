@@ -9,6 +9,8 @@ test("creates HTTPS PKCE S256 request with unpredictable state and verifier", as
     clientId: "registered-public-client",
     redirectUri: "https://nexus.example/oauth/callback",
     scopes: ["profile:read", "game:status"],
+    allowedAuthorizationHosts: ["auth.publisher.example"],
+    allowedRedirectUris: ["https://nexus.example/oauth/callback"],
     cryptoImpl: webcrypto
   });
   const url = new URL(result.authorizationUrl);
@@ -21,10 +23,12 @@ test("creates HTTPS PKCE S256 request with unpredictable state and verifier", as
   assert.equal(result.expiresInSeconds, 300);
 });
 test("rejects insecure endpoints, credentials in URLs and invalid scopes", async () => {
-  const base = { clientId: "client", redirectUri: "https://nexus.example/callback", cryptoImpl: webcrypto };
+  const base = { clientId: "client", redirectUri: "https://nexus.example/callback", allowedAuthorizationHosts: ["auth.example"], allowedRedirectUris: ["https://nexus.example/callback"], cryptoImpl: webcrypto };
   await assert.rejects(createPkceAuthorizationRequest({ ...base, authorizationEndpoint: "http://auth.example/authorize" }));
   await assert.rejects(createPkceAuthorizationRequest({ ...base, authorizationEndpoint: "https://user:pass@auth.example/authorize" }));
   await assert.rejects(createPkceAuthorizationRequest({ ...base, authorizationEndpoint: "https://auth.example/authorize", scopes: ["bad scope"] }));
+  await assert.rejects(createPkceAuthorizationRequest({ ...base, authorizationEndpoint: "https://evil.example/authorize" }));
+  await assert.rejects(createPkceAuthorizationRequest({ ...base, authorizationEndpoint: "https://auth.example/authorize", redirectUri: "https://attacker.example/callback" }));
 });
 test("callback requires matching state and a bounded authorization code", () => {
   const state = "x".repeat(43);

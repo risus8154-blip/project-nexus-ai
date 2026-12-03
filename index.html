@@ -23,6 +23,34 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 @media(max-width:1100px){.app{grid-template-columns:205px minmax(0,1fr)}.mainGrid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.markettiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sectiongrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:20;padding:8px 9px;border:0;border-bottom:1px solid var(--line);gap:7px}.brand{padding:0 4px}.navlabel,.sidebox{display:none}.nav{display:flex;overflow:auto;gap:3px;max-height:none}.nav button{white-space:nowrap;padding:8px 9px;font-size:10px}.nav .ico{display:none}.topbar{height:51px;padding:0 11px}.content{padding:13px 10px 28px}.pagehead{display:block}.headright{margin-top:10px}.stats{gap:8px}.statvalue{font-size:18px}.markettiles{gap:8px}.tile{padding:10px}.tileprice{font-size:13px}.charthead{align-items:flex-start;flex-direction:column}.chartarea{height:290px}.lowergrid,.twocol,.sectiongrid,.airdrop-list{grid-template-columns:1fr}.connection{display:none}.chat-shell{height:calc(100vh - 210px);min-height:420px;padding:10px}.chat-composer{gap:6px}.chat-message{max-width:94%}.chat-input{font-size:12px}.theme-select{max-width:120px}}
 @media(max-width:390px){.markettiles{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.top-actions{gap:6px}}
+
+/* Web3 Game Operations Center */
+.game-center-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:13px;margin:13px 0}
+.game-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:14px}
+.game-field{display:grid;gap:5px;min-width:0}.game-field label{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.5px}.game-field.full{grid-column:1/-1}
+.game-status-line{font-size:10px;color:var(--muted);padding:0 14px 13px}
+.game-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:13px 14px}
+.game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 13px 14px}
+.game-card{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}
+.game-card h3{font-size:12px;margin:8px 0;overflow-wrap:anywhere}
+.game-card p{font-size:10px;line-height:1.5;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}
+.game-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.game-tag{font-size:8px;padding:4px 7px;border-radius:6px;border:1px solid var(--line);background:color-mix(in srgb,var(--blue) 10%,var(--panel));color:var(--blue)}
+.game-tag.warn{background:color-mix(in srgb,var(--gold) 12%,var(--panel));color:var(--gold)}
+.game-tag.good{background:color-mix(in srgb,var(--green) 10%,var(--panel));color:var(--green)}
+.game-card-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.game-card-actions a,.game-card-actions button{font:750 9px system-ui;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:8px 10px}
+.game-card textarea{width:100%;min-height:64px;resize:vertical;margin-top:9px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px;font:10px/1.5 system-ui}
+.game-source-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:13px}
+.game-source{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.game-source strong{font-size:10px;display:block}.game-source p{font-size:9px;color:var(--muted);line-height:1.5;min-height:39px}
+.game-source a{font-size:9px;font-weight:800}
+.game-automation-list{display:grid;gap:9px;padding:14px}
+.game-automation-row{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;font-size:10px}
+.game-automation-row:last-child{border-bottom:0;padding-bottom:0}
+.game-empty{grid-column:1/-1;padding:26px 12px;text-align:center;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:900px){.game-center-grid{grid-template-columns:1fr}.game-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.game-list{grid-template-columns:1fr}.game-form{grid-template-columns:1fr}.game-field.full{grid-column:auto}.game-source-grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -37,6 +65,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <button data-page="news"><span class="ico">▤</span>News Intelligence</button>
     <button data-page="chat"><span class="ico">✦</span>AI Chat</button>
     <button data-page="airdrops"><span class="ico">◇</span>Airdrop Tasks</button>
+    <button data-page="games"><span class="ico">🎮</span>Web3 Games Center</button>
     <button data-page="research"><span class="ico">◎</span>Technical Research</button>
     <button data-page="backtest"><span class="ico">◫</span>Backtesting</button>
     <button data-page="trading"><span class="ico">⇄</span>Paper Trading</button>
@@ -84,6 +113,76 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 <section class="page" id="page-news"><div class="pagehead"><div><div class="eyebrow">Publisher RSS intelligence</div><h1>Global Crypto News</h1><p>Headlines from Cointelegraph, CoinDesk, The Block and Google News RSS search.</p></div><div class="headright"><button class="btn" id="refreshNews">↻ Refresh news</button></div></div><div class="notice blue">News is aggregated from public RSS sources through a third-party CORS relay. Headlines and keyword sentiment are not independently verified by NEXUS.</div><div class="sourcechips" style="margin-bottom:13px"><span>COINTELEGRAPH</span><span>COINDESK</span><span>THE BLOCK</span><span>GOOGLE NEWS</span></div><div class="card"><div class="tableSearch"><input class="input" id="newsSearch" placeholder="Search headlines or coin name…" style="flex:1;min-width:180px"><select class="select" id="newsFilter"><option value="all">All news</option><option value="bitcoin">Bitcoin</option><option value="ethereum">Ethereum</option><option value="regulation">Regulation</option><option value="markets">Markets</option><option value="security">Security / Hacks</option><option value="positive">Positive language</option><option value="negative">Negative language</option></select><span class="tiny" id="newsStatus">Loading RSS feeds…</span></div><div class="newslist" id="newsFeed"><div class="empty">Fetching publisher RSS feeds…</div></div></div></section>
 <section class="page" id="page-chat"><div class="pagehead"><div><div class="eyebrow">NEXUS AI ASSISTANT</div><h1>AI Chat</h1><p>Chat with the deployed NEXUS AI Edge Function.</p></div><div class="headright"><span class="tag">AUTHENTICATED EDGE FUNCTION</span></div></div><div class="notice blue"><span>ⓘ</span><div>Chat requests use your Supabase login session. Token refresh is handled automatically. The model can only use server-side tools that have actually been implemented in the Edge Function. Never send passwords, seed phrases, private keys or API secrets.</div></div><div class="card chat-shell"><div class="chat-toolbar"><div class="chat-brand"><div class="chat-mark">N</div><div class="chat-meta"><strong>NEXUS AI</strong><small id="nexusChatModel">Ready to assist</small></div></div><button class="btn" id="nexusChatClear" type="button">Clear chat</button></div><div class="chat-messages" id="nexusChatMessages" aria-live="polite"><div class="chat-message assistant"><div class="chat-message-label">NEXUS AI</div><div class="chat-message-text">Hello! I am NEXUS AI. Send a message to start.</div></div></div><form class="chat-composer" id="nexusChatForm"><textarea class="chat-input" id="nexusChatInput" maxlength="9000" rows="2" placeholder="Message NEXUS AI…"></textarea><button class="btn primary" id="nexusChatSend" type="submit" style="min-width:78px;height:42px">Send</button></form><div class="chat-status"><span id="nexusChatStatus">Ready · Sign in to send a message.</span><span id="nexusChatCounter">0 / 9000</span></div><p class="chat-hint">Conversation context is kept in this tab only. No browser-side service-role key is used.</p></div></section>
 <section class="page" id="page-airdrops"><div class="pagehead"><div><div class="eyebrow">Public discovery catalogue</div><h1>Airdrop & Crypto Tasks</h1><p>Track public airdrop, testnet, points, quest, bounty and exchange-reward leads.</p></div><div class="headright"><button class="btn" id="nxAirdropReload">↻ Refresh</button></div></div><div class="notice blue">These are unverified discovery leads, not guaranteed rewards. Confirm eligibility, deadlines, fees and official links yourself. NEXUS will not sign transactions or perform automated engagement.</div><div class="grid stats"><div class="card"><div class="cardhead"><span class="ctitle">Published Leads</span></div><div class="statbody"><div class="statvalue" id="nxAirdropTotal">—</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Unverified</span></div><div class="statbody"><div class="statvalue" id="nxAirdropUnverified">—</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">My Watchlist</span></div><div class="statbody"><div class="statvalue" id="nxAirdropTracked">—</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Latest Scan</span></div><div class="statbody"><div class="statvalue" style="font-size:14px" id="nxAirdropLastScan">—</div></div></div></div><div class="card"><div class="airdrop-tools"><input class="input" id="nxAirdropSearch" placeholder="Search project or task…" style="flex:1;min-width:180px"><select class="select" id="nxAirdropCategory"><option value="all">All categories</option><option value="Airdrop / Claim">Airdrop / Claim</option><option value="Testnet / Points">Testnet / Points</option><option value="Quest / Learn-to-Earn">Quest / Learn-to-Earn</option><option value="Bounty / Bug Bounty">Bounty / Bug Bounty</option><option value="DePIN / Node / Ambassador">DePIN / Node / Ambassador</option><option value="Launchpool / Exchange Reward">Launchpool / Exchange Reward</option><option value="Other Crypto Reward">Other Crypto Reward</option></select><select class="select" id="nxAirdropWatchFilter"><option value="all">All opportunities</option><option value="tracked">My watchlist</option><option value="untracked">Not tracked</option></select><span class="tiny" id="nxAirdropStatus">Waiting to load…</span></div><div class="airdrop-list" id="nxAirdropList"><div class="airdrop-empty">Sign in and refresh to load published opportunities.</div></div></div></section>
+<section class="page" id="page-games">
+  <div class="pagehead">
+    <div><div class="eyebrow">Web3 gaming intelligence</div><h1>Web3 Game Operations Center</h1><p>Discover games, track launches and pre-registration, plan progression and monitor approved integrations.</p></div>
+    <div class="headright"><button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
+  </div>
+  <div class="notice"><span>ⓘ</span><div><b>Safe operations mode:</b> This first version is a discovery and planning workspace. It does not create accounts, bypass CAPTCHAs or anti-cheat, run game bots, claim rewards, sign transactions or promise earnings. Only official, game-permitted integrations can be considered for future automation, with your approval.</div></div>
+  <div class="grid stats">
+    <div class="card"><div class="cardhead"><span class="ctitle">Games tracked</span><span class="tiny">THIS BROWSER</span></div><div class="statbody"><div class="statvalue" id="nxGameTrackedCount">0</div><div class="statfoot">Your local watchlist</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Pre-registration</span><span class="tiny">MANUALLY VERIFIED</span></div><div class="statbody"><div class="statvalue" id="nxGamePreRegCount">0</div><div class="statfoot">Tracked as pre-registration</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Playing</span><span class="tiny">USER UPDATED</span></div><div class="statbody"><div class="statvalue" id="nxGamePlayingCount">0</div><div class="statfoot">Games you mark as playing</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Auto-play agents</span><span class="tiny">PERMITTED CONNECTORS</span></div><div class="statbody"><div class="statvalue" id="nxGameAgentCount">0</div><div class="statfoot">No game automation connector active</div></div></div>
+  </div>
+  <div class="game-center-grid">
+    <div class="card">
+      <div class="cardhead"><span class="ctitle">Add a game to your tracker</span><span class="tiny">LOCAL WATCHLIST</span></div>
+      <form class="game-form" id="nxGameAddForm">
+        <div class="game-field"><label for="nxGameName">GAME / PROJECT NAME</label><input class="input" id="nxGameName" required maxlength="90" placeholder="Example: Game title"></div>
+        <div class="game-field"><label for="nxGameUrl">OFFICIAL HTTPS URL</label><input class="input" id="nxGameUrl" type="url" required placeholder="https://official-game-site.example"></div>
+        <div class="game-field"><label for="nxGameChain">CHAIN / ECOSYSTEM</label><input class="input" id="nxGameChain" maxlength="50" placeholder="Ronin, Immutable, Base…"></div>
+        <div class="game-field"><label for="nxGameStage">GAME STAGE</label><select class="select" id="nxGameStage"><option value="research">Researching</option><option value="prereg">Pre-registration</option><option value="upcoming">Upcoming</option><option value="early">Early access / beta</option><option value="live">Live</option><option value="ended">Ended</option></select></div>
+        <div class="game-field"><label for="nxGameLaunchDate">LAUNCH / DEADLINE (OPTIONAL)</label><input class="input" id="nxGameLaunchDate" type="date"></div>
+        <div class="game-field"><label for="nxGameReward">REWARD / POINTS INFO (OPTIONAL)</label><input class="input" id="nxGameReward" maxlength="140" placeholder="Only write what the official source confirms"></div>
+        <div class="game-field full"><label for="nxGameNotes">RESEARCH NOTES (OPTIONAL)</label><input class="input" id="nxGameNotes" maxlength="300" placeholder="Eligibility, region limits, fees, official launch notices…"></div>
+        <div class="game-field full"><button class="btn primary" type="submit">+ Add to my game tracker</button></div>
+      </form>
+      <div class="game-status-line" id="nxGameSaveStatus">Entries are stored in this browser only until cloud sync is implemented.</div>
+    </div>
+    <div class="card">
+      <div class="cardhead"><span class="ctitle">24×7 automation readiness</span><span class="game-tag warn">NOT ACTIVE</span></div>
+      <div class="game-automation-list">
+        <div class="game-automation-row"><span>Game discovery feed connectors</span><b class="gold">Not configured</b></div>
+        <div class="game-automation-row"><span>Official game APIs / SDK adapters</span><b class="gold">0 connected</b></div>
+        <div class="game-automation-row"><span>Account creation / login automation</span><b class="gold">Disabled</b></div>
+        <div class="game-automation-row"><span>Autonomous gameplay / reward claims</span><b class="gold">Disabled</b></div>
+        <div class="game-automation-row"><span>Wallet signing / token transfers</span><b class="gold">Approval required</b></div>
+      </div>
+      <div class="game-status-line">NEXUS can later monitor approved public APIs and prepare user-reviewed plans. It will not evade anti-bot controls or operate accounts contrary to a game's rules.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><span class="ctitle">My games & progression planner</span><span class="tiny">LOCAL WATCHLIST</span></div>
+    <div class="game-toolbar">
+      <input class="input" id="nxGameSearch" placeholder="Search game, chain or notes…" style="flex:1;min-width:170px">
+      <select class="select" id="nxGameFilter"><option value="all">All stages</option><option value="prereg">Pre-registration</option><option value="upcoming">Upcoming</option><option value="early">Early access / beta</option><option value="live">Live</option><option value="research">Researching</option><option value="ended">Ended</option></select>
+      <span class="tiny" id="nxGameListStatus">No games added yet</span>
+    </div>
+    <div class="game-list" id="nxGameList"><div class="game-empty">Your game tracker is empty. Add an official game URL above, or explore the discovery sources below. NEXUS will not invent launch dates or reward values.</div></div>
+  </div>
+  <div class="game-center-grid">
+    <div class="card">
+      <div class="cardhead"><span class="ctitle">GameFi discovery sources</span><span class="tiny">EXTERNAL DIRECTORIES</span></div>
+      <div class="game-source-grid">
+        <div class="game-source"><strong>GAMES.GG</strong><p>Game catalogue, guides, news, quests and browser-playable titles.</p><a href="https://games.gg/" target="_blank" rel="noopener noreferrer">Open discovery ↗</a></div>
+        <div class="game-source"><strong>JRPG Games</strong><p>Blockchain game directory with live, early-access and shutdown status categories.</p><a href="https://jrpg.com/games/" target="_blank" rel="noopener noreferrer">Open game directory ↗</a></div>
+        <div class="game-source"><strong>Magic Square</strong><p>Upcoming app and game listings, including beta and development projects.</p><a href="https://magicsquare.io/store/upcoming" target="_blank" rel="noopener noreferrer">Open upcoming list ↗</a></div>
+        <div class="game-source"><strong>Ethereum Gaming</strong><p>Gaming ecosystems, networks and infrastructure overview for research.</p><a href="https://ethereum.org/gaming/" target="_blank" rel="noopener noreferrer">Explore ecosystem ↗</a></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="cardhead"><span class="ctitle">Connected wallet (read-only)</span><span class="tiny">NO SIGNATURES</span></div>
+      <div class="game-automation-list">
+        <div class="game-automation-row"><span>Connection</span><b id="nxGameWalletState" class="gold">Not connected</b></div>
+        <div class="game-automation-row"><span>Public address</span><b id="nxGameWalletAddress">Not connected</b></div>
+      </div>
+      <div class="game-status-line">Wallet connection only displays the public account address. NEXUS does not request seed phrases, private keys or transaction signatures in this module.</div>
+      <div style="padding:0 14px 14px"><button class="btn" id="nxGameWalletConnectBottom" type="button">Connect wallet</button></div>
+    </div>
+  </div>
+  <div class="notice blue"><span>ⓘ</span><div><b>Reward reality check:</b> A game may offer points, tokens or NFTs, but rewards can be restricted, delayed, non-transferable or worth nothing. Evaluate time, fees, eligibility, region rules and withdrawal conditions before playing for rewards.</div></div>
+</section>
 <section class="page" id="page-research"><div class="pagehead"><div><div class="eyebrow">Deterministic technical analysis</div><h1>Technical Research</h1><p id="researchTitle">Indicators for BTC / USDT on 1h timeframe.</p></div><div class="headright"><button class="btn" data-goto="overview">Open chart</button></div></div><div class="notice blue">Indicators are descriptive calculations from loaded candles. They do not predict future prices or constitute a trade recommendation.</div><div class="grid sectiongrid" id="indicatorGrid"><div class="card metriccard"><div class="label">RSI 14</div><div class="value">—</div><div class="hint">Waiting for data</div></div></div><div class="grid twocol" style="margin-top:13px"><div class="card" style="padding:14px"><div class="ctitle">Trend Readout</div><div id="trendReadout" class="feedrow">Waiting for market candles.</div></div><div class="card" style="padding:14px"><div class="ctitle">Calculation Notes</div><div class="feedrow">EMA 20 / EMA 50: trend context</div><div class="feedrow">RSI 14: momentum oscillator</div><div class="feedrow">MACD 12/26/9: momentum context</div><div class="feedrow">ATR 14: recent volatility estimate</div></div></div></section>
 <section class="page" id="page-backtest"><div class="pagehead"><div><div class="eyebrow">Quantitative validation</div><h1>Backtesting Lab</h1><p>A reliable historical backtesting engine is not enabled in this build.</p></div></div><div class="notice">NEXUS will not display invented backtest results. A reliable engine needs timestamp-aligned historical data, fees, spread, slippage, chronological train/test splits and walk-forward validation.</div><div class="grid sectiongrid"><div class="card metriccard"><div class="label">Data requirement</div><div class="value">Historical DB</div><div class="hint">Persist candles by exchange, symbol, interval and open time.</div></div><div class="card metriccard"><div class="label">Validation</div><div class="value">Walk-forward</div><div class="hint">Separate training, validation and out-of-sample periods.</div></div><div class="card metriccard"><div class="label">Execution model</div><div class="value">Realistic costs</div><div class="hint">Fees, spread, slippage and funding assumptions must be explicit.</div></div></div></section>
 <section class="page" id="page-trading">
@@ -448,6 +547,92 @@ try{
   }
   button.addEventListener('click', loadWorkers);
   document.querySelector('[data-page="cloudflare"]')?.addEventListener('click', loadWorkers);
+})();
+</script>
+
+
+
+<script>
+/* Web3 Game Operations Center — browser-local tracker; no game bot or transaction execution. */
+(function(){
+  'use strict';
+  const STORE='nexus_web3_game_tracker_v1';
+  const $=id=>document.getElementById(id);
+  const stages={research:'Researching',prereg:'Pre-registration',upcoming:'Upcoming',early:'Early access / beta',live:'Live',ended:'Ended'};
+  const statuses={watching:'Watching',researching:'Researching',playing:'Playing manually',paused:'Paused'};
+  function readGames(){
+    try{
+      const raw=JSON.parse(localStorage.getItem(STORE)||'[]');
+      return Array.isArray(raw)?raw.filter(g=>g&&typeof g==='object'&&typeof g.id==='string'&&typeof g.name==='string'&&typeof g.url==='string').slice(0,200):[];
+    }catch(_){return[];}
+  }
+  let games=readGames();
+  function save(){try{localStorage.setItem(STORE,JSON.stringify(games));$('nxGameSaveStatus').textContent='Saved in this browser · '+new Date().toLocaleString();}catch(e){$('nxGameSaveStatus').textContent='Could not save locally: '+String(e.message||e);}}
+  function safeUrl(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch(_){return'';}}
+  function make(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(className)e.className=className;return e;}
+  function count(stage){return games.filter(g=>g.stage===stage).length;}
+  function render(){
+    $('nxGameTrackedCount').textContent=String(games.length);
+    $('nxGamePreRegCount').textContent=String(games.filter(g=>g.stage==='prereg'||g.status==='preregistered').length);
+    $('nxGamePlayingCount').textContent=String(games.filter(g=>g.status==='playing').length);
+    $('nxGameAgentCount').textContent='0';
+    const q=$('nxGameSearch').value.trim().toLowerCase(),filter=$('nxGameFilter').value;
+    const rows=games.filter(g=>(filter==='all'||g.stage===filter)&&(!q||[g.name,g.chain,g.url,g.reward,g.notes,g.plan].join(' ').toLowerCase().includes(q)));
+    $('nxGameListStatus').textContent=rows.length+' shown · '+games.length+' tracked';
+    const root=$('nxGameList');root.replaceChildren();
+    if(!rows.length){root.append(make('div',games.length?'No games match this filter.':'Your game tracker is empty. Add an official game URL above, or explore the discovery sources below. NEXUS will not invent launch dates or reward values.','game-empty'));return;}
+    rows.forEach(g=>{
+      const card=make('article',undefined,'game-card'),tags=make('div',undefined,'game-tags');
+      tags.append(make('span',stages[g.stage]||'Stage not set','game-tag'),make('span',statuses[g.status]||'Watching',g.status==='playing'?'game-tag good':'game-tag warn'));
+      card.append(tags,make('h3',g.name));
+      card.append(make('p','Chain: '+(g.chain||'Not specified')+' · Launch/deadline: '+(g.launchDate||'Not confirmed')));
+      if(g.reward)card.append(make('p','Reward info: '+g.reward));
+      if(g.notes)card.append(make('p','Research: '+g.notes));
+      const status=make('div',undefined,'game-field');status.append(make('label','MY TRACKING STATUS'));
+      const select=make('select',undefined,'select');select.dataset.gameStatus=g.id;
+      Object.entries(statuses).forEach(([value,label])=>{const option=make('option',label);option.value=value;select.append(option);});
+      select.value=statuses[g.status]?g.status:'watching';status.append(select);card.append(status);
+      const plan=make('textarea');plan.maxLength=2000;plan.placeholder='Your progression plan, verified task checklist, time budget and notes…';plan.value=g.plan||'';plan.dataset.gamePlan=g.id;card.append(plan);
+      const actions=make('div',undefined,'game-card-actions'),open=make('a','Open official site ↗');open.href=g.url;open.target='_blank';open.rel='noopener noreferrer';
+      const remove=make('button','Remove tracker');remove.type='button';remove.dataset.removeGame=g.id;
+      const savePlan=make('button','Save strategy notes');savePlan.type='button';savePlan.dataset.saveGamePlan=g.id;
+      actions.append(open,savePlan,remove);card.append(actions);root.append(card);
+    });
+  }
+  $('nxGameAddForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const name=$('nxGameName').value.trim(),url=safeUrl($('nxGameUrl').value.trim());
+    if(!name||!url){$('nxGameSaveStatus').textContent='Enter a game name and a valid HTTPS official URL.';return;}
+    if(games.some(g=>g.url===url)){ $('nxGameSaveStatus').textContent='This game URL is already tracked.';return;}
+    games.unshift({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)),name,url,chain:$('nxGameChain').value.trim(),stage:$('nxGameStage').value,status:'watching',launchDate:$('nxGameLaunchDate').value,reward:$('nxGameReward').value.trim(),notes:$('nxGameNotes').value.trim(),plan:'',createdAt:new Date().toISOString()});
+    games=games.slice(0,200);save();event.target.reset();render();
+  });
+  $('nxGameSearch').addEventListener('input',render);
+  $('nxGameFilter').addEventListener('change',render);
+  $('nxGameList').addEventListener('change',event=>{
+    const id=event.target.dataset.gameStatus;if(!id)return;
+    const item=games.find(g=>g.id===id);if(!item)return;
+    item.status=event.target.value;save();render();
+  });
+  $('nxGameList').addEventListener('click',event=>{
+    const remove=event.target.closest('[data-remove-game]'),savePlan=event.target.closest('[data-save-game-plan]');
+    if(remove){games=games.filter(g=>g.id!==remove.dataset.removeGame);save();render();return;}
+    if(savePlan){const item=games.find(g=>g.id===savePlan.dataset.saveGamePlan);const input=$('nxGameList').querySelector('[data-game-plan="'+CSS.escape(item.id)+'"]');if(item&&input){item.plan=input.value;save();render();}}
+  });
+  function syncWallet(){
+    const status=$('walletStatus')?.textContent?.trim()||'Not connected',address=$('walletAddress')?.textContent?.trim()||'Not connected';
+    const connected=status.toLowerCase().includes('connected')&&!status.toLowerCase().includes('not connected');
+    $('nxGameWalletState').textContent=connected?'Connected':'Not connected';
+    $('nxGameWalletState').className=connected?'up':'gold';
+    $('nxGameWalletAddress').textContent=connected?address:'Not connected';
+  }
+  function connectWallet(){const b=$('walletConnectBtn');if(b)b.click();else $('nxGameWalletState').textContent='Wallet module unavailable';}
+  $('nxGameWalletConnect').addEventListener('click',connectWallet);
+  $('nxGameWalletConnectBottom').addEventListener('click',connectWallet);
+  document.querySelector('#nav button[data-page="games"]')?.addEventListener('click',()=>{render();syncWallet();});
+  window.addEventListener('focus',syncWallet);
+  setInterval(syncWallet,5000);
+  render();syncWallet();
 })();
 </script>
 

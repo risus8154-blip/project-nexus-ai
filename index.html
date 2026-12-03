@@ -1299,7 +1299,8 @@ try{
     }catch(error){status.textContent=String(error.message||error).slice(0,260);}
     finally{button.disabled=false;}
   });
-  $('nxStrategyResearch').addEventListener('click',research);\n  $('nxStrategyRefresh').addEventListener('click',load);
+  $('nxStrategyResearch').addEventListener('click',research);
+  $('nxStrategyRefresh').addEventListener('click',load);
   window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)load();});
 })();
 </script>

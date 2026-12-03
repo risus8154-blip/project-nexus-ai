@@ -12,6 +12,12 @@ as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid; $
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 
+create function auth.jwt()
+returns jsonb language sql stable
+as $ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb); $;
+grant execute on function auth.jwt() to authenticated, service_role;
+
+
 create schema vault;
 create table vault.decrypted_secrets (name text primary key, decrypted_secret text not null);
 insert into vault.decrypted_secrets(name,decrypted_secret) values

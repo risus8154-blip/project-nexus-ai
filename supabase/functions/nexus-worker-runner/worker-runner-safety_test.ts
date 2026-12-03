@@ -8,6 +8,7 @@ Deno.test("worker runner uses only OpenRouter free routes", () => {
   assert(OPENROUTER_FREE_MODELS.length > 0, "Free-model list must not be empty.");
   assert(OPENROUTER_FREE_MODELS[0] === "nvidia/nemotron-3-ultra-550b-a55b:free", "Previously working free model must be tried first.");
   assert(!OPENROUTER_FREE_MODELS.some(model => model.startsWith("inclusionai/")), "Retired InclusionAI model must not be used.");
+  assert(OPENROUTER_FREE_MODELS.length === 2, "Only two fast, known free providers may be attempted per Edge Function run.");
   for (const model of OPENROUTER_FREE_MODELS) {
     assert(
       model.endsWith(":free"),

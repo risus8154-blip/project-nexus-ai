@@ -70,6 +70,95 @@ async function readBoundedText(req: Request, limit: number): Promise<string> {
   return new TextDecoder().decode(joined);
 }
 
+
+const MAX_SOURCE_BYTES = 256 * 1024;
+const SOURCE_TIMEOUT_MS = 8_000;
+
+async function readBoundedResponse(response: Response, limit: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel("Official source exceeds response limit.");
+        throw new Error("Official source exceeded the 256 KB response limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const joined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(joined);
+}
+
+function extractSourceText(raw: string, contentType: string): string {
+  if (/application\\/(?:json|[^;]+\\+json)/i.test(contentType)) {
+    try { raw = JSON.stringify(JSON.parse(raw), null, 2); } catch { /* keep source text */ }
+  } else if (/html/i.test(contentType) || /<html|<body|<article/i.test(raw)) {
+    raw = raw
+      .replace(/<(script|style|noscript|svg)[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
+      .replace(/<!--([\\s\\S]*?)-->/g, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;|&#160;/gi, " ")
+      .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">").replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'");
+  }
+  return raw.replace(/\\s+/g, " ").trim().slice(0, 12_000);
+}
+
+async function fetchApprovedSource(
+  urlValue: unknown,
+  officialDomain: string,
+  kind: "official_docs" | "official_api",
+  observedAt: string,
+  gameSlug: string,
+) {
+  if (typeof urlValue !== "string" || !urlValue) return null;
+  const url = new URL(urlValue);
+  const domain = officialDomain.toLowerCase();
+  if (url.protocol !== "https:" || url.username || url.password ||
+      !(url.hostname.toLowerCase() === domain || url.hostname.toLowerCase().endsWith("." + domain))) {
+    throw new Error("Configured official source failed the HTTPS/domain allowlist check.");
+  }
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      "User-Agent": "NEXUS-Official-Game-Research/1.0",
+      "Accept": "text/html, text/plain, application/json, application/xml, text/xml",
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error("Official source returned HTTP " + response.status);
+  const contentType = response.headers.get("content-type") || "";
+  if (!/^(text\\/|application\\/(?:json|xml|[^;]+\\+json))/i.test(contentType)) {
+    throw new Error("Official source content type is not a supported text format.");
+  }
+  const raw = await readBoundedResponse(response, MAX_SOURCE_BYTES);
+  const excerpt = extractSourceText(raw, contentType);
+  if (!excerpt) throw new Error("Official source returned no readable text.");
+  const id = gameSlug + "-" + kind.replace("_", "-");
+  return {
+    evidence: {
+      id, source: kind, reference: url.toString(), observedAt, licenseStatus: "official",
+    },
+    source: {
+      id, kind, reference: url.toString(), contentType: contentType.slice(0, 100),
+      bytesRead: new TextEncoder().encode(raw).byteLength, excerpt,
+    },
+  };
+}
+
 function withCors(handler: (req: Request) => Promise<Response>) {
   return async (req: Request) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -100,6 +189,52 @@ const handler = withSupabase(
       body = parsed;
     } catch { return json({ ok: false, error: "A valid JSON object is required." }, 400); }
 
+
+    if (body.action === "research") {
+      const gameSlug = safeSlug(body.game_slug);
+      if (!gameSlug) return json({ ok: false, error: "A valid lowercase game_slug is required." }, 400);
+      const { data: registry, error: registryError } = await admin
+        .from("nexus_game_agent_registry")
+        .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,active")
+        .eq("game_slug", gameSlug).eq("active", true).maybeSingle();
+      if (registryError) return json({ ok: false, error: "Could not load approved game source configuration." }, 503);
+      if (!registry || typeof registry.official_domain !== "string") {
+        return json({ ok: false, error: "No active, reviewed official-source configuration exists for this game yet." }, 404);
+      }
+      const observedAt = new Date().toISOString();
+      const configured = [
+        { url: registry.official_terms_url, kind: "official_docs" as const },
+        { url: registry.official_api_docs_url, kind: "official_api" as const },
+      ].filter(item => typeof item.url === "string" && item.url);
+      if (!configured.length) return json({ ok: false, error: "No official terms or API documentation URL is configured for this game." }, 404);
+      const results = await Promise.allSettled(configured.map(item =>
+        fetchApprovedSource(item.url, registry.official_domain, item.kind, observedAt, gameSlug)
+      ));
+      const sources: Array<Record<string, unknown>> = [];
+      const evidence: Array<Record<string, unknown>> = [];
+      const failures: string[] = [];
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value) {
+          sources.push(result.value.source);
+          evidence.push(result.value.evidence);
+        } else if (result.status === "rejected") {
+          failures.push(String(result.reason instanceof Error ? result.reason.message : "Source unavailable").slice(0, 180));
+        }
+      }
+      if (!sources.length) return json({ ok: false, error: "No configured official sources could be read.", failures }, 503);
+      return json({
+        ok: true,
+        service: "NEXUS Official Game Source Research",
+        game_slug: gameSlug,
+        game_name: registry.game_name,
+        observed_at: observedAt,
+        evidence,
+        sources,
+        failures,
+        notice: "Read-only official-source excerpts. This does not inspect private game code or player records. Mechanics and permission scope still require explicit review before being marked permitted.",
+      });
+    }
+
     if (body.action === "list") {
       const { data, error } = await admin.from("nexus_game_strategy_reports")
         .select("id,game_slug,game_name,strategy_report,created_at,updated_at")
@@ -107,7 +242,7 @@ const handler = withSupabase(
       if (error) return json({ ok: false, error: "Could not load saved strategy reports." }, 503);
       return json({ ok: true, reports: data || [] });
     }
-    if (body.action !== "analyze") return json({ ok: false, error: "Only action=analyze or action=list is supported." }, 400);
+    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=analyze or action=list is supported." }, 400);
 
     const gameSlug = safeSlug(body.game_slug);
     const gameName = safeGameName(body.game_name);

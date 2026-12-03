@@ -93,7 +93,7 @@ export function extractProposal(rawContent) {
 
   const text = rawContent.trim();
   const noChange = text.match(/^NEXUS_NO_CHANGE(?::\s*(.{1,300}))?\s*$/m);
-  if (noChange) return { no_change: true, reason: (noChange[1] || "").trim() };
+  if (noChange) return noChange[1] ? { no_change: true, reason: noChange[1].trim() } : { no_change: true };
 
   // Prefer a delimiter-based format: unified diffs contain many quotes and
   // backslashes, which JSON string escaping from small free models often breaks.

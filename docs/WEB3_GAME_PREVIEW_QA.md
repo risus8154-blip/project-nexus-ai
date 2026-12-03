@@ -2,12 +2,12 @@
 
 Verified: 2026-12-03 (UTC)
 Pull request: https://github.com/risus8154-blip/project-nexus-ai/pull/50
-Preview URL: https://82556ad6-project-nexus-ai.risus8154.workers.dev
-Preview deployment commit: e3deb79d72680d04af3248be00191623c9d3e00b
+Latest preview URL: https://9ba0272b-project-nexus-ai.risus8154.workers.dev
+Latest preview deployment commit: ddeb8c164fd25e81f6a4a58106e68e497bc07b66
 
 ## Browser-rendered page verification
 
-The Cloudflare PR preview was fetched successfully (HTTP/browser fetch completed without a page error) and its rendered page content included:
+The Cloudflare PR preview for commit `ddeb8c164fd25e81f6a4a58106e68e497bc07b66` was confirmed as deployed by the Cloudflare GitHub PR bot and fetched successfully. Its rendered content includes:
 - Web3 Game Operations Center heading and safe-operations explanation.
 - Local game tracker and stage filters.
 - Public game discovery panel and recent-leads area.
@@ -15,7 +15,7 @@ The Cloudflare PR preview was fetched successfully (HTTP/browser fetch completed
 - Read-only wallet status panel.
 - Explicit status that no game automation connector is active.
 
-The production URL https://project-nexus-ai.risus8154.workers.dev was also fetched successfully. Its rendered content did not include the Web3 Game Operations Center section. Therefore the feature is preview-deployed, not production-live.
+The production URL https://project-nexus-ai.risus8154.workers.dev was fetched in the same verification request. Its rendered content did not include the Web3 Game Operations Center section. Therefore the feature is preview-deployed, not production-live.
 
 ## What this check does not prove
 
@@ -39,12 +39,12 @@ No Supabase branch was created. Routine PostgreSQL/RLS SQL checks use the dispos
 
 ## Latest CI and account-isolation update
 
-Latest validated branch head: `ddeb8c164fd25e81f6a4a58106e68e497bc07b66`.
+Latest fully tested code revision: `ddeb8c164fd25e81f6a4a58106e68e497bc07b66`. The branch head currently includes a later documentation-only commit.
 
 - Frontend Validation passed, including the dashboard runtime and failure-handling step.
 - Backend Source Validation passed, including 16 Web3 UI source assertions, Deno tests/type checks, disposable PostgreSQL 17 schema application, grants, RLS isolation, discovery idempotency and Cron SQL checks.
 - NEXUS baseline/self-improvement checks passed.
 - Cloudflare Workers build check passed; this is a build check and is not evidence of a production deployment.
 - Cloud watchlist deletion now scopes the request by both authenticated `user_id` and `official_url`, with a regression assertion.
-- The preview URL was fetched again and still renders the Web3 Games Center section. This is rendered-page verification, not a proof that the preview is running the latest branch commit.
+- Latest preview is now confirmed deployed for the tested code revision; the preview URL above is the current deployment URL.
 - Interactive UI E2E and hosted Supabase Auth/PostgREST tests remain unverified; no live schema, function-v2 or Cron deployment was performed.

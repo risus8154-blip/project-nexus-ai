@@ -34,3 +34,7 @@ This is a strategy research tool, not a cheat engine. It never recommends exploi
 
 ## Current implementation status
 The pure analysis library and deterministic unit tests are implemented in this repository branch. This is a code-level foundation only: no universal crawler, proprietary game-code reader, player-history database, or production UI/worker integration is claimed. Those require supported data sources, terms review, privacy controls, and separate integration work.
+
+
+## Data refresh guidance
+Re-check the source's current publication date, terms, license, and game-mode scope before refreshing a knowledge record; preserve the previous evidence snapshot so strategy changes can be audited over time.

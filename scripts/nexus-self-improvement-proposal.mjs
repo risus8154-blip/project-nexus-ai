@@ -11,7 +11,7 @@ export const ALLOWED_PROPOSAL_PATHS = new Set([
 
 const MAX_PATCH_BYTES = 80_000;
 const MAX_CHANGED_LINES = 450;
-const MODEL = "google/gemma-4-31b-it:free";
+const MODEL = "openrouter/free";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 
 function runGit(args, input, cwd = process.cwd()) {
@@ -164,11 +164,9 @@ async function requestModelProposal({ apiKey, root }) {
         { role: "user", content: prompt },
       ],
       temperature: 0.1,
-      max_tokens: 8192,
-      // Gemma 4 supports bounded thinking; disabling reasoning is not honored
-      // consistently by every provider endpoint. Require providers that accept
-      // the parameters and reserve at most 512 tokens for reasoning.
-      reasoning: { max_tokens: 512, exclude: true },
+      max_tokens: 6000,
+      // Let OpenRouter's free router choose an available model that supports
+      // structured output. Avoid forcing a reasoning mode on non-thinking models.
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(240_000),

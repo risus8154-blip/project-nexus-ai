@@ -62,7 +62,10 @@ create table if not exists public.nexus_game_agent_tasks (
   updated_at timestamptz not null default now(),
   unique (user_id, idempotency_key),
   constraint nexus_game_agent_tasks_lease_consistency
-    check ((status = 'leased') = (lease_expires_at is not null and lease_token is not null)),
+    check (
+      (status = 'leased' and lease_expires_at is not null and lease_token is not null)
+      or (status <> 'leased' and lease_expires_at is null and lease_token is null)
+    ),
   constraint nexus_game_agent_tasks_approval_consistency
     check (user_approved = (approved_at is not null))
 );
@@ -97,6 +100,8 @@ create policy "Users can create own read-only game monitor tasks"
     and lease_token is null
     and lease_expires_at is null
     and attempts = 0
+    and user_approved = false
+    and approved_at is null
   );
 
 -- Users may pause or cancel only their own read-only monitor tasks. They
@@ -111,6 +116,8 @@ create policy "Users can manage own read-only monitor tasks"
     and status in ('queued','paused','cancelled')
     and lease_token is null
     and lease_expires_at is null
+    and user_approved = false
+    and approved_at is null
   );
 
 grant select, insert, update on public.nexus_game_agent_tasks to authenticated;

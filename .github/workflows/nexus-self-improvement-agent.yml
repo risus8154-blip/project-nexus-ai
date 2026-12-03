@@ -50,6 +50,8 @@ jobs:
           fi
 
       - name: Generate current read-only readiness report
+        env:
+          NEXUS_AUDIT_OUTPUT: nexus-self-improvement-audit.md
         run: node scripts/nexus-self-improvement-audit.mjs
 
       - name: Generate one low-risk proposal with the free OpenRouter route

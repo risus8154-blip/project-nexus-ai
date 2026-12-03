@@ -563,7 +563,7 @@ try{
   function readGames(){
     try{
       const raw=JSON.parse(localStorage.getItem(STORE)||'[]');
-      return Array.isArray(raw)?raw.filter(g=>g&&typeof g==='object'&&typeof g.id==='string'&&typeof g.name==='string'&&typeof g.url==='string').slice(0,200):[];
+      return Array.isArray(raw)?raw.filter(g=>g&&typeof g==='object'&&typeof g.id==='string'&&typeof g.name==='string'&&typeof g.url==='string').map(g=>({...g,url:safeUrl(g.url)})).filter(g=>g.url).slice(0,200):[];
     }catch(_){return[];}
   }
   let games=readGames();
@@ -617,7 +617,7 @@ try{
   $('nxGameList').addEventListener('click',event=>{
     const remove=event.target.closest('[data-remove-game]'),savePlan=event.target.closest('[data-save-game-plan]');
     if(remove){games=games.filter(g=>g.id!==remove.dataset.removeGame);save();render();return;}
-    if(savePlan){const item=games.find(g=>g.id===savePlan.dataset.saveGamePlan);const input=$('nxGameList').querySelector('[data-game-plan="'+CSS.escape(item.id)+'"]');if(item&&input){item.plan=input.value;save();render();}}
+    if(savePlan){const item=games.find(g=>g.id===savePlan.dataset.saveGamePlan);if(!item)return;const input=Array.from($('nxGameList').querySelectorAll('[data-game-plan]')).find(node=>node.dataset.gamePlan===item.id);if(input){item.plan=input.value;save();render();}}
   });
   function syncWallet(){
     const status=$('walletStatus')?.textContent?.trim()||'Not connected',address=$('walletAddress')?.textContent?.trim()||'Not connected';

@@ -2,103 +2,84 @@
 
 Verified: 2026-12-03 (UTC)
 Pull request: https://github.com/risus8154-blip/project-nexus-ai/pull/50
-Latest preview URL: https://9ba0272b-project-nexus-ai.risus8154.workers.dev
-Latest preview deployment commit: ddeb8c164fd25e81f6a4a58106e68e497bc07b66
+Last independently fetched preview: https://776f02aa-project-nexus-ai.risus8154.workers.dev
+Cloudflare preview deployment commit reported: `a632f57`
+Production URL: https://project-nexus-ai.risus8154.workers.dev
 
-## Browser-rendered page verification
+## Preview and production page verification
 
-The Cloudflare PR preview for commit `ddeb8c164fd25e81f6a4a58106e68e497bc07b66` was confirmed as deployed by the Cloudflare GitHub PR bot and fetched successfully. Its rendered content includes:
-- Web3 Game Operations Center heading and safe-operations explanation.
-- Local game tracker and stage filters.
-- Public game discovery panel and recent-leads area.
-- GameFi directory links.
-- Read-only wallet status panel.
-- Explicit status that no game automation connector is active.
+The Cloudflare PR preview was fetched successfully. Its rendered page includes the Web3 Game Operations Center, local game tracker, discovery panel, directory links, read-only wallet panel and explicit zero-active-game-agent status.
 
-The production URL https://project-nexus-ai.risus8154.workers.dev was fetched in the same verification request. Its rendered content did not include the Web3 Game Operations Center section. Therefore the feature is preview-deployed, not production-live.
+The production URL was fetched separately. Its rendered content did not include the Web3 Game Operations Center. The feature remains preview-only; no production page or Supabase resource was changed.
 
-## Game-specific cover artwork update — 2026-12-03
+The HTML extraction service omits form controls, so the preview fetch is not claimed as a direct visual/interactive proof of every form field. Browser behavior is tested separately below against the exact branch HTML snapshot.
 
-- Added a cover image slot to every tracked game card.
-- On game creation, NEXUS attempts to fetch the official site's normalized Open Graph image using Microlink's free metadata endpoint (no API key is embedded in the site).
-- Users can paste a direct HTTPS image URL, save/replace it per game, or retry automatic discovery for an existing tracker.
-- Images use lazy loading, no-referrer requests, and an in-card fallback when the image is absent or fails to load.
-- Automatic lookup is limited to eight attempts per browser per UTC day; if the free endpoint is unavailable or its quota is exhausted, the game tracker remains usable and a manual URL can be supplied.
-- Cover image URLs are included in the draft cloud-watchlist schema and account-sync payload; they will sync across devices only after the draft schema is separately reviewed and deployed.
-- The disposable PostgreSQL test now checks that cover URLs persist and that non-HTTPS cover URLs are rejected. Source-level UI checks were expanded to cover automatic lookup, manual override, lazy image loading, failure fallback and cloud payload mapping.
+## Game-specific cover artwork
 
-## Latest game-cover validation — 2026-12-03
+- Each tracked game card has its own 16:9 image slot and a designed fallback.
+- When no manual cover is supplied, NEXUS requests normalized image metadata for the game's HTTPS official-site URL through Microlink.
+- Users can paste, save, replace, or clear a direct HTTPS cover URL per game.
+- Images use lazy loading and `referrerPolicy=no-referrer`; broken images switch to the fallback.
+- Automatic metadata lookup has an eight-attempt per-browser / UTC-day cap and a 15-second request timeout. The tracker remains usable if the provider fails or returns no image.
+- Cover URLs are saved in browser-local storage and included in the proposed user-owned cloud-sync table/payload. Cross-device cloud sync remains disabled until the draft schema is separately reviewed and deployed.
+- The PostgreSQL draft-schema test verifies HTTPS-only cover-image persistence.
 
-Latest tested PR head before this documentation-only update: `549fe8c489f70c215db0d52e892939fb902b05ef`. The current branch head includes a later QA documentation update.
+Microlink documents its browser-callable metadata API, normalized `data.image.url` field, and a free 25-request/day tier with no API key or card:
+- https://microlink.io/docs/api/getting-started/overview
+- https://microlink.io/pricing
 
-- Latest Cloudflare preview deployment reported by the PR integration: `a632f57`, URL https://776f02aa-project-nexus-ai.risus8154.workers.dev
-- The preview URL was fetched successfully and its rendered page contains the Web3 Game Operations Center. The HTML extraction service omits form controls, so this fetch does not independently confirm that cover-image inputs and buttons are visibly rendered.
-- Frontend validation and inline-JavaScript validation: **success**.
-- Backend source validation: **success**, including 26 Web3 UI safety assertions, Deno tests/type checks, PostgreSQL 17 draft-schema application, user-owned RLS, grants, HTTPS cover-image constraint, watchlist cover persistence and Cron SQL checks.
-- NEXUS baseline checks: **success**.
-- Cloudflare Workers Build check: **success**; it is not evidence of a production deployment.
-- Interactive add/edit/remove/filter tests and Microlink image lookup from a real browser remain unverified. The available hosted browser automation service is paid, so it was not used for this zero-cost validation path.
-- Production remains unchanged. PR #50 is open/draft; no schema, Edge Function or Cron change has been applied to production.
-- Microlink documents its free metadata API as callable directly from a browser, with 25 requests/day and no API key or credit card. NEXUS locally caps automatic attempts at 8 per UTC day. This is documentation-level provider confirmation, not an end-to-end successful cover fetch: https://microlink.io/docs/api/getting-started/overview and https://microlink.io/pricing.
+The automated browser test mocks the Microlink response. It verifies NEXUS's handling of the metadata response, but does not consume the real Microlink quota or prove the provider's live response for every game site.
 
-## Real-browser interaction validation — 2026-12-03
+## Real-browser interaction validation
 
 Latest fully passing code/test revision: `5c68777497bf5dc594e26604bef4e3dba475da21`.
+Browser E2E CI run: https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47086847551
 
-A Chromium browser E2E suite now runs in GitHub Actions against the branch's actual `index.html`, served from an isolated local HTTP server. The test uses a fresh browser context, hides only the login overlay in its unauthenticated test fixture, clears test storage at start, mocks Microlink and image responses, and blocks other external requests. It does not use real login credentials, external wallets, game accounts, production Supabase, or Microlink quota.
+A Chromium browser suite runs in GitHub Actions against the branch's actual `index.html`, served through an isolated local HTTP server. It uses a fresh browser context, an unauthenticated test fixture, mocked Microlink/image responses, and blocks other external requests. It uses no credentials, live wallets, game accounts, production Supabase or real Microlink quota.
 
 **17 browser E2E assertions passed:**
-- Open the Web3 Games Center and confirm its cover URL field exists.
-- Add a game with a manual HTTPS cover and render the matching cover.
-- Replace/save the cover, update per-game status, and save strategy notes.
-- Verify search and stage filters.
-- Prepare the game's AI strategy prompt in Chat without auto-submitting it.
-- Mock the official-page metadata response and verify automatic cover lookup saves the returned image to that game's tracker card.
-- Reject non-HTTPS cover URLs and do not create an invalid tracker entry.
-- Verify broken images render the designed fallback.
-- Reload the browser and verify game + cover metadata remain in local storage.
-- Remove one game without removing the other entries.
+1. Open the Games Center and confirm the cover URL input.
+2. Add a game with a manual HTTPS cover and render the corresponding image on its card.
+3. Replace and save a game's cover.
+4. Change the per-game tracking status.
+5. Save and retain progression/strategy notes.
+6. Verify search and stage filters.
+7. Prepare the correct game's AI strategy prompt in Chat without auto-sending it.
+8. Mock official-site metadata and verify automatic cover lookup saves the returned image to the matching game.
+9. Reject non-HTTPS cover URLs without creating an invalid entry.
+10. Show the safe fallback when a cover image returns an error.
+11. Refresh the browser and verify game + cover metadata persist in local storage.
+12. Remove one tracker entry without deleting other games.
 
-CI evidence for this revision:
+## CI and database test evidence
+
+For revision `5c68777497bf5dc594e26604bef4e3dba475da21`:
 - Frontend HTML/inline-JavaScript validation: **success**.
 - NEXUS baseline checks: **success**.
-- 26 static Web3 UI safety assertions: **success**.
-- 17 real-Chromium browser E2E assertions: **success**.
-- Deno worker-runner safety, research-feed and game-discovery tests: **success**.
-- PostgreSQL 17 draft schema, HTTPS cover-image persistence, RLS owner isolation, grants, discovery idempotency and Cron SQL: **success**.
-- Deno type-check across recovered Edge Functions: **success**.
-- Cloudflare Workers build check: **success**.
+- Static Web3 Games Center safety checks: **26/26 passed**.
+- Chromium browser E2E: **17/17 passed**.
+- Deno worker-runner safety, research-feed and Web3 game-discovery tests: **success**.
+- Disposable PostgreSQL 17 draft-schema application: **success**.
+- Cover-image HTTPS constraint and persistence, watchlist RLS owner isolation, role grants, discovery idempotency and Cron SQL checks: **success**.
+- Deno type-check of the recovered Edge Function set: **success**.
+- Cloudflare Workers build check: **success** (a build check is not itself a production deployment).
 
-This browser E2E uses a local snapshot of the branch's HTML, not a real logged-in user session against the hosted preview. Authenticated Supabase discovery and cloud sync/account isolation remain unverified. The last independently fetched PR preview is `https://776f02aa-project-nexus-ai.risus8154.workers.dev` (Cloudflare reported deployment commit `a632f57`); form controls are omitted by the page-extraction service, so it is not claimed as a full live-preview interaction test. Production remains unchanged and PR #50 is still open/draft.
+## What remains unverified
 
-## What this check does not prove
+- Authenticated discovery against the hosted Supabase Edge Function using a real signed-in account.
+- Account sync and cross-account isolation through live Supabase Auth/PostgREST. The disposable PostgreSQL harness tests PostgreSQL/RLS rules but is not a full hosted Auth/PostgREST emulator.
+- A live Microlink request from an actual user's browser to an actual game website.
+- A full signed-in interaction run against the hosted Cloudflare preview.
 
-- Interactive browser actions (add/edit/delete game, filters, scan button, strategy-prompt handoff, cover-image lookup and cloud-sync button) have not been exercised end-to-end.
-- Authenticated discovery calls against the hosted Supabase function have not been proven.
-- Supabase cloud sync is unavailable until the proposed schema is reviewed and deployed.
-- The PR preview is a Cloudflare preview deployment, not the production deployment.
-- No 24×7 game-playing agent, automatic signup/login, reward claim or wallet transaction automation is active.
+## Release blockers and safety boundary
 
-## Release blockers
+1. Reconcile the incomplete historical Supabase migration ledger before any production DDL.
+2. Validate dual-auth function behavior and cloud-sync API behavior in an isolated Supabase Auth/PostgREST environment.
+3. Obtain separate explicit release approval before merging, applying production schema/grants, replacing the active Edge Function or enabling Cron.
+4. After approval, deploy each layer separately and verify production URL, function version, RLS behavior and scheduled job.
 
-1. Complete interactive preview QA with a signed-in test account and confirm no cross-user data leakage.
-2. Reconcile the incomplete historical Supabase migration ledger before any production DDL.
-3. Validate the dual-auth function and schema against a local Supabase stack or an isolated equivalent; the disposable PostgreSQL CI harness is not a full Auth/PostgREST emulator.
-4. Obtain explicit release approval before merging, applying production schema/grants, replacing the active Edge Function or enabling Cron.
-5. After release approval, deploy each layer separately and verify the actual production URL, function version, RLS behavior and scheduled job.
+No CAPTCHA/anti-cheat/KYC/region/rate-limit bypass, autonomous game-playing agent, automatic signup/login, reward claim, wallet signature or transfer is implemented. No live database schema, Edge Function v2 or Cron schedule has been deployed. PR #50 remains open/draft and production remains unchanged.
 
 ## Cost boundary
 
-No Supabase branch was created. Routine PostgreSQL/RLS SQL checks use the disposable PostgreSQL 17 GitHub Actions service container. GitHub Actions usage beyond the repository owner's included allowance may be billed; the remaining allowance is not visible to this workflow.
-
-## Latest CI and account-isolation update
-
-Latest fully tested code revision: `ddeb8c164fd25e81f6a4a58106e68e497bc07b66`. The branch head currently includes a later documentation-only commit.
-
-- Frontend Validation passed, including the dashboard runtime and failure-handling step.
-- Backend Source Validation passed, including 16 Web3 UI source assertions, Deno tests/type checks, disposable PostgreSQL 17 schema application, grants, RLS isolation, discovery idempotency and Cron SQL checks.
-- NEXUS baseline/self-improvement checks passed.
-- Cloudflare Workers build check passed; this is a build check and is not evidence of a production deployment.
-- Cloud watchlist deletion now scopes the request by both authenticated `user_id` and `official_url`, with a regression assertion.
-- Latest preview is now confirmed deployed for the tested code revision; the preview URL above is the current deployment URL.
-- Interactive UI E2E and hosted Supabase Auth/PostgREST tests remain unverified; no live schema, function-v2 or Cron deployment was performed.
+No paid Supabase branch was created. PostgreSQL schema/RLS checks use the disposable PostgreSQL 17 GitHub Actions service container. The browser test uses the runner's preinstalled Chrome and a temporary `playwright-core` install; no paid hosted browser automation service was used. The repository is private, so GitHub Actions consumes included compute allowance and usage beyond that allowance may be billed; the remaining allowance is not visible to this workflow.

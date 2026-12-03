@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+import { extractProposal, normalizeUnifiedDiff, ProposalFormatError, sanitizeProviderErrorMessage, validateAndApplyProposal, validateProposalOrSkip } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -217,4 +217,38 @@ test("extractProposal treats invalid model patch formatting as a non-deployable 
     ].join("\n")),
     error => error instanceof ProposalFormatError,
   );
+});
+
+test("a model patch with stale or hallucinated context is safely skipped", () => {
+  const root = makeRepo();
+  try {
+    const patch = [
+      "diff --git a/index.html b/index.html",
+      "--- a/index.html",
+      "+++ b/index.html",
+      "@@ -45,1 +45,1 @@",
+      "-this exact source line does not exist",
+      "+replacement",
+      "",
+    ].join("\\n");
+    const result = validateProposalOrSkip(patch, root);
+    assert.equal(result.skipped, true);
+    assert.match(result.reason, /Git rejected the proposal patch safely/);
+    assert.equal(fs.readFileSync(path.join(root, "index.html"), "utf8"), "<!doctype html>\\n<html><body>safe</body></html>\\n");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("proposal skip wrapper does not swallow disallowed paths", () => {
+  const patch = [
+    "diff --git a/README.md b/README.md",
+    "--- a/README.md",
+    "+++ b/README.md",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+    "",
+  ].join("\\n");
+  assert.throws(() => validateProposalOrSkip(patch, process.cwd()), /Disallowed proposal file path/);
 });

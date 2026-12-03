@@ -46,6 +46,8 @@ jobs:
         run: node scripts/validate-html.mjs
       - name: Verify recovered applied Supabase migration snapshot
         run: node scripts/verify-supabase-migration-snapshot.mjs
+      - name: Validate manual Supabase schema-backup safety gates
+        run: node scripts/validate-supabase-backup-workflow.mjs
       - name: Validate AI proposal workflow YAML syntax
         run: ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0)); puts "AI proposal workflow YAML parsed."' .github/workflows/nexus-self-improvement-agent.yml
       - name: Type-check self-improvement proposal agent
@@ -179,6 +181,10 @@ jobs:
           const responseText = await response.text();
 
           if (!response.ok) {
+            if (response.status === 429 && responseText.includes("daily_quota_exceeded")) {
+              console.warn("NEXUS report not sent: Resend daily email quota is exhausted. The full change report remains attached to the GitHub pull request.");
+              process.exit(0);
+            }
             console.error(`Resend API failed with HTTP ${response.status}: ${responseText.slice(0, 1200)}`);
             process.exit(1);
           }

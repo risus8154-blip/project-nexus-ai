@@ -8,8 +8,13 @@ on:
     branches:
       - main
     paths:
+      - "index.html"
+      - "scripts/nexus-web3-game-ui-check.mjs"
+      - "scripts/nexus-web3-game-browser-e2e.mjs"
       - "supabase/functions/**"
       - "supabase/database.types.ts"
+      - "supabase/changes/**"
+      - "supabase/tests/**"
       - "scripts/nexus-backend-source-check.mjs"
       - ".github/workflows/nexus-backend-source-validation.yml"
 
@@ -25,6 +30,19 @@ jobs:
     name: validate-recovered-edge-functions
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout source snapshot
         uses: actions/checkout@v4
@@ -39,6 +57,27 @@ jobs:
       - name: Run source inventory and credential-pattern checks
         run: node scripts/nexus-backend-source-check.mjs
 
+      - name: Run Web3 Games Center UI safety checks
+        run: node scripts/nexus-web3-game-ui-check.mjs
+
+      - name: Install lightweight browser automation client
+        run: npm install --prefix "$RUNNER_TEMP/nexus-browser-test" --no-save --package-lock=false playwright-core@1.65.2
+
+      - name: Detect preinstalled Chrome
+        shell: bash
+        run: |
+          chrome_path="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$chrome_path" ]; then
+            echo "No preinstalled Chrome/Chromium browser is available on this runner."
+            exit 1
+          fi
+          echo "CHROME_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Run isolated Web3 game tracker browser E2E
+        env:
+          PLAYWRIGHT_CORE_PATH: ${{ runner.temp }}/nexus-browser-test/node_modules/playwright-core
+        run: node scripts/nexus-web3-game-browser-e2e.mjs
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -49,13 +88,37 @@ jobs:
 
       - name: Test official research feed parsing and URL allowlist
         run: deno test supabase/functions/nexus-worker-runner/research-feed_test.ts
+      - name: Test Web3 game discovery feed parsing and allowlist
+        run: deno test supabase/functions/nexus-game-discovery/discovery_test.ts
+
+      - name: Install PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+
+      - name: Bootstrap disposable PostgreSQL test database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-discovery-rls-bootstrap.sql
+
+      - name: Apply draft game-discovery schema in disposable test database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/changes/nexus-game-discovery-schema-and-cron.draft.sql
+
+      - name: Verify watchlist RLS, grants, discovery idempotency and Cron SQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-discovery-rls.test.sql
 
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |
           mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          if [ "${#files[@]}" -ne 21 ]; then
-            echo "Expected 21 Edge Function entrypoints; found ${#files[@]}."
+          if [ "${#files[@]}" -ne 22 ]; then
+            echo "Expected 22 Edge Function entrypoints (including source-only candidates); found ${#files[@]}."
             exit 1
           fi
           deno check --no-lock "${files[@]}" supabase/database.types.ts
@@ -125,6 +188,10 @@ jobs:
 
           const body = await response.text();
           if (!response.ok) {
+            if (response.status === 429 && body.includes("daily_quota_exceeded")) {
+              console.warn("NEXUS source report not sent: Resend daily email quota is exhausted. The full validation report remains attached to the GitHub pull request.");
+              process.exit(0);
+            }
             console.error(`Resend failed with HTTP ${response.status}: ${body.slice(0, 1000)}`);
             process.exit(1);
           }

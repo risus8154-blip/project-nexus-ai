@@ -17,16 +17,16 @@ jobs:
   generate:
     name: generate-isolated-low-risk-proposal
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     outputs:
       proposal_ready: ${{ steps.proposal.outputs.proposal_ready }}
     permissions:
       contents: read
     steps:
-      - name: Checkout default branch without persisted credentials
+      - name: Checkout selected workflow ref without persisted credentials
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           persist-credentials: false
 
       - name: Set up Node.js

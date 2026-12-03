@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+import { extractProposal, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -20,6 +20,17 @@ function makeRepo() {
   return root;
 }
 
+
+test("provider error diagnostics redact bearer and common credential formats", () => {
+  const safe = sanitizeProviderErrorMessage(
+    "Request failed: Bearer bearer-secret-value api_key=api-secret-value sk-or-v1-openrouter-secret\nextra"
+  );
+  assert.match(safe, /Bearer \[redacted\]/);
+  assert.match(safe, /api_key=\[redacted\]/);
+  assert.doesNotMatch(safe, /bearer-secret-value|api-secret-value|sk-or-v1-openrouter-secret/);
+  assert.doesNotMatch(safe, /[\r\n\t]/);
+});
+
 test("extractProposal accepts no-change and bounded structured proposals", () => {
   assert.deepEqual(extractProposal('{"no_change":true}'), { no_change: true });
   const proposal = extractProposal(JSON.stringify({
@@ -29,6 +40,42 @@ test("extractProposal accepts no-change and bounded structured proposals", () =>
   }));
   assert.equal(proposal.title, "Improve audit coverage");
   assert.equal(proposal.summary, "Adds a regression test.");
+});
+
+
+test("extractProposal accepts delimiter-based unified diffs without JSON escaping", () => {
+  const proposal = extractProposal([
+    "NEXUS_TITLE: Add a regression check",
+    "NEXUS_SUMMARY:",
+    "Adds a focused regression test.",
+    "NEXUS_PATCH:",
+    "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "--- a/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "+++ b/docs/SELF_IMPROVEMENT_PIPELINE.md",
+    "@@ -1 +1 @@",
+    "-old",
+    "+new",
+    "END_NEXUS_PATCH",
+  ].join("\n"));
+  assert.equal(proposal.title, "Add a regression check");
+  assert.match(proposal.patch, /diff --git/);
+  assert.match(proposal.patch, /\+new/);
+});
+
+test("extractProposal accepts an explicit no-change response", () => {
+  assert.deepEqual(extractProposal("NEXUS_NO_CHANGE"), { no_change: true });
+});
+
+
+test("extractProposal reads the first complete JSON object from wrapped provider text", () => {
+  const wrapped = "provider note: " + JSON.stringify({
+    title: "Wrapped response",
+    summary: "Still safely parsed.",
+    patch: "diff --git a/docs/SELF_IMPROVEMENT_PIPELINE.md b/docs/SELF_IMPROVEMENT_PIPELINE.md\\n",
+  }) + " trailing provider text";
+  const proposal = extractProposal(wrapped);
+  assert.equal(proposal.title, "Wrapped response");
+  assert.match(proposal.patch, /diff --git/);
 });
 
 test("proposal patch validator rejects paths outside the allow-list", () => {

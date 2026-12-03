@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { normalizeGameKnowledge, rankGameStrategies } from "../../../scripts/nexus-game-intelligence.mjs";
+import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
 
 Deno.test("strategy engine ranks only evidence-backed permitted activities", () => {
   const now = new Date().toISOString();

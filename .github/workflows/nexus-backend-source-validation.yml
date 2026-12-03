@@ -8,6 +8,8 @@ on:
     branches:
       - main
     paths:
+      - "index.html"
+      - "scripts/nexus-web3-game-ui-check.mjs"
       - "supabase/functions/**"
       - "supabase/database.types.ts"
       - "supabase/changes/**"
@@ -53,6 +55,9 @@ jobs:
 
       - name: Run source inventory and credential-pattern checks
         run: node scripts/nexus-backend-source-check.mjs
+
+      - name: Run Web3 Games Center UI safety checks
+        run: node scripts/nexus-web3-game-ui-check.mjs
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2

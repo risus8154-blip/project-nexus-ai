@@ -31,6 +31,12 @@ const checks = [
   ["official game covers are saved into the existing local tracker", /current\.imageUrl=imageUrl/.test(source) && /save\(\);render\(\)/.test(source)],
   ["cover image lookup sends no account credentials", /credentials:'omit'/.test(source)],
   ["discovery uses authenticated NEXUS fetch", /NEXUS_AUTH\.fetch\(DISCOVERY_ENDPOINT/.test(source)],
+  ["Sunflower Land adapter uses the fixed official HTTPS API host", /https:\/\/api\.sunflower-land\.com/.test(source)],
+  ["Sunflower Land adapter sends GET only and rejects redirects", /method: 'GET'/.test(source) && /redirect: 'error'/.test(source)],
+  ["Sunflower Land API key is never persisted or sent to NEXUS services", !/localStorage|sessionStorage|indexedDB|NEXUS_AUTH|NEXUS_DB|nexus-ai-engine/i.test(source.slice(source.indexOf('<script id="nexusSunflowerReadOnlyAdapter">')))],
+  ["Sunflower Land API key field is password-type and key is memory-only", /id="nxSflApiKey" type="password"/.test(html) && /memoryApiKey/.test(source)],
+  ["Sunflower Land connector handles 429 with manual backoff", /THROTTLE_BACKOFF_MS = 10000/.test(source) && /No automatic retry was made/.test(source)],
+  ["Sunflower Land connector clears key on disconnect and pagehide", /clearConnection/.test(source) && /pagehide/.test(source)],
   ["game automation counter remains explicitly zero", /nxGameAgentCount'\)\.textContent='0'/.test(source)],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
 ];

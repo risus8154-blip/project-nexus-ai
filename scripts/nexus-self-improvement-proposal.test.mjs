@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { extractProposal, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
+import { extractProposal, sanitizeProviderErrorMessage, validateAndApplyProposal } from "./nexus-self-improvement-proposal.mjs";
 
 function makeRepo() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nexus-proposal-test-"));
@@ -19,6 +19,17 @@ function makeRepo() {
   spawnSync("git", ["commit", "-qm", "fixture"], { cwd: root });
   return root;
 }
+
+
+test("provider error diagnostics redact bearer and common credential formats", () => {
+  const safe = sanitizeProviderErrorMessage(
+    "Request failed: Bearer bearer-secret-value api_key=api-secret-value sk-or-v1-openrouter-secret\nextra"
+  );
+  assert.match(safe, /Bearer \[redacted\]/);
+  assert.match(safe, /api_key=\[redacted\]/);
+  assert.doesNotMatch(safe, /bearer-secret-value|api-secret-value|sk-or-v1-openrouter-secret/);
+  assert.doesNotMatch(safe, /[\r\n\t]/);
+});
 
 test("extractProposal accepts no-change and bounded structured proposals", () => {
   assert.deepEqual(extractProposal('{"no_change":true}'), { no_change: true });

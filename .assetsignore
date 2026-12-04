@@ -3,3 +3,4 @@
 !/scripts/
 scripts/*
 !scripts/nexus-integrations-hub.mjs
+!scripts/nexus-agent-control.mjs

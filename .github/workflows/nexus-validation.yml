@@ -41,6 +41,8 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Check Agent Control Center task history filters and security
+        run: npm run check:agent-control
       - name: Check and test the fail-closed Paperclip read-only bridge
         run: npm run check:paperclip-bridge && npm run test:paperclip-bridge
       - name: Type-check Paperclip bridge Edge Function

@@ -543,7 +543,8 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
      </div>
    </div>
    <div class="card" style="margin-top:13px">
-     <div class="cardhead"><span class="ctitle">Task queue & execution history</span><span class="tiny">LATEST 30 TASKS</span></div>
+     <div class="cardhead"><span class="ctitle">Task queue & execution history</span><span class="tiny" id="nxAgentTaskSummary">LATEST 30 TASKS</span></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 13px;border-bottom:1px solid var(--line)"><label class="tiny" for="nxAgentTaskFilter" style="align-self:center">STATUS</label><select class="select" id="nxAgentTaskFilter" aria-label="Filter tasks by status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="failed">Failed</option></select><input class="input" id="nxAgentTaskSearch" type="search" maxlength="100" placeholder="Search task title or worker…" aria-label="Search tasks" style="flex:1;min-width:180px"></div>
      <div class="tablewrap" id="nxAgentTaskList"><div class="empty">No tasks loaded.</div></div>
    </div>
    <div class="card" style="margin-top:13px">

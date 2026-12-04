@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="binance">
+<html lang="en" data-theme="midnight">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -84,49 +84,200 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 
 /* Retired high-load crypto trading modules: kept inert in this compatibility pass. */
 #page-markets,#page-orderflow,#page-patterns,#page-trading,#page-history{display:none!important}
+
+/* NEXUS premium dashboard system — shadcn-inspired tokens, Lucide-style inline icons, accessible native controls. */
+:root{--nx-accent:#8b9cff;--nx-glow:rgba(113,133,255,.16);--nx-surface:rgba(255,255,255,.035);--nx-border:rgba(164,178,207,.13)}
+html[data-theme="midnight"]{--accent:#8b9cff;--accentText:#080d18;--nx-accent:#9aa8ff;--nx-glow:rgba(113,133,255,.18)}
+html[data-theme="ocean"]{--nx-accent:#51d5d0;--nx-glow:rgba(41,197,201,.15)}
+html[data-theme="violet"]{--nx-accent:#c0a4ff;--nx-glow:rgba(167,139,250,.16)}
+html[data-theme="forest"]{--nx-accent:#a8d878;--nx-glow:rgba(154,203,85,.14)}
+html[data-theme="binance"]{--nx-accent:#f0b90b;--nx-glow:rgba(240,185,11,.14)}
+html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.01em}
+.app{grid-template-columns:252px minmax(0,1fr);background:var(--bg)}
+.sidebar{position:sticky;top:0;height:100vh;overflow:hidden;padding:23px 14px 16px;gap:21px;background:color-mix(in srgb,var(--panel) 96%,transparent);border-right:1px solid var(--nx-border)}
+.brand{padding:0 10px 9px;gap:12px}.brandmark{width:39px;height:39px;border-radius:13px;background:linear-gradient(145deg,var(--nx-accent),var(--accent));box-shadow:0 8px 28px var(--nx-glow)}
+.brandname{font-size:17px;letter-spacing:1.2px}.subbrand{font-size:8px;letter-spacing:2px}
+.nav{gap:4px;max-height:calc(100vh - 230px);padding:0 1px 8px}
+.navlabel{font-size:8px;letter-spacing:1.5px;padding:0 12px;margin:8px 0 4px}
+.nav button{min-height:40px;padding:9px 11px;border-radius:10px;font-size:11px;gap:12px;transition:background .18s ease,color .18s ease,transform .18s ease}
+.nav button:hover{transform:translateX(2px)}.nav button.active{background:linear-gradient(90deg,var(--nx-glow),color-mix(in srgb,var(--accent) 7%,transparent));box-shadow:inset 2px 0 var(--nx-accent);color:var(--text)}
+.nav .ico{width:19px;height:19px;display:grid;place-items:center;color:var(--muted);font-size:0}
+.nav .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.nav button.active .ico,.nav button:hover .ico{color:var(--nx-accent)}
+.sidebox{border-color:var(--nx-border);background:linear-gradient(145deg,var(--nx-surface),transparent);padding:14px;border-radius:13px}
+.sidebox strong{font-size:9px;letter-spacing:1.1px}.sidebox p{font-size:9px;line-height:1.65}
+.topbar{height:68px;padding:0 30px;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(18px);border-color:var(--nx-border)}
+.crumb{font-size:11px}.top-actions{gap:15px}.connection{font-size:9px}.theme-select{border-color:var(--nx-border);border-radius:9px;padding:8px 10px}
+.content{max-width:1740px;padding:28px 30px 48px}
+.pagehead h1{font-size:25px;letter-spacing:-.8px}
+.nx-dashboard{display:grid;gap:20px;animation:nxFadeUp .5s ease both}
+.nx-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.8fr);min-height:292px;border:1px solid var(--nx-border);border-radius:23px;padding:32px 36px;background:radial-gradient(ellipse at 78% 48%,var(--nx-glow),transparent 38%),linear-gradient(120deg,color-mix(in srgb,var(--panel) 98%,transparent),color-mix(in srgb,var(--panel2) 90%,transparent));box-shadow:0 18px 50px rgba(0,0,0,.12)}
+.nx-hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;background-image:linear-gradient(var(--nx-border) 1px,transparent 1px),linear-gradient(90deg,var(--nx-border) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(90deg,transparent 15%,#000 100%)}
+.nx-hero-copy{align-self:center;max-width:620px;z-index:2}
+.nx-kicker,.nx-section-eyebrow{display:flex;align-items:center;gap:8px;color:var(--nx-accent);font-size:8px;font-weight:900;letter-spacing:1.7px}
+.nx-live-dot,.nx-session-pill i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 13%,transparent)}
+.nx-greeting{margin:19px 0 7px;color:var(--muted);font-size:11px;font-weight:600}
+.nx-hero h1{font-size:clamp(32px,4.2vw,51px);line-height:1.05;letter-spacing:-2.4px;margin:0;font-weight:820}
+.nx-hero h1 span{color:var(--nx-accent)}
+.nx-hero-description{max-width:520px;color:var(--muted);font-size:12px;line-height:1.75;margin:13px 0 19px}
+.nx-hero-actions{display:flex;gap:9px;flex-wrap:wrap}
+.nx-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 15px;border-radius:10px;border:1px solid var(--nx-border);font-size:10px;font-weight:800;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.nx-button:hover{transform:translateY(-2px)}.nx-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nx-button-primary{background:var(--nx-accent);border-color:var(--nx-accent);color:#0b1020;box-shadow:0 8px 24px var(--nx-glow)}
+.nx-button-primary:hover{box-shadow:0 12px 30px var(--nx-glow)}
+.nx-button-quiet{background:var(--nx-surface);color:var(--text)}
+.nx-hero-foot{display:flex;gap:17px;flex-wrap:wrap;margin-top:22px;color:var(--muted);font-size:8px}
+.nx-hero-foot span{display:flex;align-items:center;gap:7px}.nx-hero-foot i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+.nx-hero-visual{position:relative;min-height:220px;display:grid;place-items:center}
+.nx-orbit{position:absolute;border:1px solid color-mix(in srgb,var(--nx-accent) 26%,transparent);border-radius:50%;transform:rotate(-23deg)}
+.nx-orbit-one{width:215px;height:150px}.nx-orbit-two{width:275px;height:190px;transform:rotate(34deg);border-style:dashed;opacity:.6}
+.nx-core{position:relative;width:116px;height:116px;border-radius:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(145deg,color-mix(in srgb,var(--nx-accent) 24%,var(--panel)),var(--panel2));border:1px solid color-mix(in srgb,var(--nx-accent) 45%,var(--nx-border));box-shadow:0 0 55px var(--nx-glow),inset 0 1px rgba(255,255,255,.1);transform:rotate(-7deg)}
+.nx-core span{font-size:44px;line-height:1;font-weight:900;color:var(--nx-accent);transform:rotate(7deg)}.nx-core small{font-size:7px;letter-spacing:2px;color:var(--muted);transform:rotate(7deg)}
+.nx-float{position:absolute;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--nx-border);border-radius:12px;background:color-mix(in srgb,var(--panel) 92%,transparent);box-shadow:0 12px 28px rgba(0,0,0,.18);backdrop-filter:blur(12px);animation:nxFloat 5s ease-in-out infinite}
+.nx-float b{display:block;font-size:9px}.nx-float small{display:block;color:var(--muted);font-size:8px;margin-top:3px}.nx-float-top{top:22px;right:0}.nx-float-bottom{bottom:18px;left:0;animation-delay:-2.2s}
+.nx-float-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;font-size:15px}.nx-icon-purple{background:rgba(167,139,250,.14);color:#b9a2ff}.nx-icon-green{background:rgba(41,211,160,.13);color:#46d6a6}.nx-float-check{color:var(--green);font-size:12px;margin-left:4px}
+.nx-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.nx-metric-card{min-width:0;padding:15px 16px;border:1px solid var(--nx-border);border-radius:15px;background:linear-gradient(145deg,var(--nx-surface),transparent),var(--panel);box-shadow:0 5px 18px rgba(0,0,0,.07);transition:transform .2s ease,border-color .2s ease}
+.nx-metric-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--nx-accent) 38%,var(--nx-border))}
+.nx-metric-top{display:flex;align-items:center;gap:9px}.nx-metric-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:10px}
+.nx-metric-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nx-icon-blue{background:rgba(105,166,255,.13);color:#79b6ff}.nx-icon-green{background:rgba(41,211,160,.13);color:#45d6a5}.nx-icon-violet{background:rgba(167,139,250,.14);color:#b69cff}.nx-icon-gold{background:rgba(240,185,11,.13);color:#e7bf58}
+.nx-metric-label{font-size:8px;font-weight:850;letter-spacing:1px;color:var(--muted)}
+.nx-metric-card>strong{display:block;font:750 27px var(--mono);letter-spacing:-1.3px;margin:13px 0 3px}
+.nx-metric-card>small{font-size:8px;color:var(--muted)}
+.nx-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:4px}
+.nx-section-heading h2,.nx-panel-heading h2{font-size:16px;letter-spacing:-.4px;margin:5px 0 3px}
+.nx-section-heading p,.nx-panel-heading p{font-size:9px;color:var(--muted);margin:0;line-height:1.5}
+.nx-section-note{font-size:8px;letter-spacing:1.1px;color:var(--muted);padding-bottom:3px}
+.nx-launch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.nx-launch-card{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;padding:14px 13px;border:1px solid var(--nx-border);border-radius:14px;background:var(--panel);color:var(--text);cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.nx-launch-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--nx-accent) 48%,var(--nx-border));background:color-mix(in srgb,var(--nx-accent) 5%,var(--panel))}
+.nx-launch-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:var(--nx-glow);color:var(--nx-accent)}
+.nx-launch-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nx-launch-card b{display:block;font-size:10px}.nx-launch-card small{display:block;color:var(--muted);font-size:8px;line-height:1.4;margin-top:4px}
+.nx-launch-arrow{margin-left:auto;color:var(--muted);font-size:13px}
+.nx-content-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:13px}
+.nx-panel{min-width:0;overflow:hidden;border:1px solid var(--nx-border);border-radius:16px;background:var(--panel);box-shadow:0 5px 18px rgba(0,0,0,.07)}
+.nx-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 17px 12px}
+.nx-text-link{border:0;background:transparent;color:var(--nx-accent);font-size:9px;font-weight:800;cursor:pointer;white-space:nowrap}
+.nx-text-link span{margin-left:4px}.nx-news-list,.nx-activity-list{padding:0 16px 12px}
+.nx-news-list .newsitem,.nx-activity-list .newsitem{padding:11px 2px;border-bottom:1px solid var(--nx-border)}
+.nx-news-list .newsitem:last-child,.nx-activity-list .newsitem:last-child{border-bottom:0}
+.nx-news-list .newsitem a{font-size:10px;line-height:1.5;font-weight:750;color:var(--text)}
+.nx-news-list .newsitem p,.nx-activity-list .newsitem p{font-size:9px;line-height:1.5;color:var(--muted);margin:5px 0}
+.nx-news-list .newsitem small,.nx-activity-list .newsitem small{font-size:8px;color:var(--muted)}
+.nx-news-list .newstag,.nx-activity-list .newstag{font-size:7px;letter-spacing:.6px;color:var(--nx-accent);font-weight:850}
+.nx-session-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--nx-border);border-radius:30px;font-size:7px;letter-spacing:1px;color:var(--muted)}
+.nx-session-pill i{width:5px;height:5px;box-shadow:none}
+.nx-activity-foot{display:flex;align-items:center;gap:9px;padding:10px 16px;border-top:1px solid var(--nx-border);font-size:8px;color:var(--muted);line-height:1.5}
+.nx-activity-mark{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:var(--nx-glow);color:var(--nx-accent);font-weight:900}
+.nx-bottom-banner{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid color-mix(in srgb,var(--nx-accent) 28%,var(--nx-border));border-radius:15px;background:linear-gradient(100deg,var(--nx-glow),transparent 75%),var(--panel)}
+.nx-bottom-symbol{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--nx-glow);color:var(--nx-accent);font-size:19px}
+.nx-bottom-banner b{font-size:11px}.nx-bottom-banner p{margin:4px 0 0;color:var(--muted);font-size:9px}
+.nx-bottom-banner .nx-button{margin-left:auto;white-space:nowrap}
+.nx-footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:8px;padding:2px 3px}.nx-footer span:first-child{font-weight:900;letter-spacing:1.3px;color:var(--nx-accent)}
+:focus-visible{outline:2px solid var(--nx-accent)!important;outline-offset:3px}
+@keyframes nxFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes nxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:1180px){.nx-hero{grid-template-columns:minmax(0,1fr) 280px;padding:27px}.nx-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-metric-grid{gap:9px}}
+@media(max-width:900px){.app{grid-template-columns:215px minmax(0,1fr)}.nx-hero{grid-template-columns:1fr}.nx-hero-visual{display:none}.nx-content-grid{grid-template-columns:1fr}.nx-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;height:auto;overflow:visible;padding:9px 10px 8px;gap:6px}.brand{padding:0 4px 4px}.nav{display:flex;overflow-x:auto;max-height:none;gap:4px;padding:0 0 3px}.navlabel{display:none}.nav button{flex:0 0 auto;min-height:35px;padding:7px 9px;font-size:9px;white-space:nowrap}.nav .ico{display:none}.sidebox{display:none}.topbar{height:55px;padding:0 12px}.top-actions{gap:8px}.connection{display:none}.content{padding:16px 12px 30px}.nx-hero{padding:23px 20px;border-radius:17px;min-height:0}.nx-hero h1{font-size:37px}.nx-hero-description{font-size:11px}.nx-hero-foot{gap:9px}.nx-metric-grid{gap:8px}.nx-metric-card{padding:12px}.nx-metric-card>strong{font-size:23px}.nx-launch-grid{grid-template-columns:1fr 1fr;gap:8px}.nx-launch-card{padding:11px 9px;gap:8px}.nx-launch-icon{width:31px;height:31px;flex-basis:31px}.nx-launch-card b{font-size:9px}.nx-launch-card small{font-size:7px}.nx-panel-heading{padding:14px 13px 9px}.nx-news-list,.nx-activity-list{padding:0 12px 10px}.nx-bottom-banner{align-items:flex-start;flex-wrap:wrap}.nx-bottom-banner .nx-button{margin-left:0}.nx-footer{flex-direction:column}.theme-select{max-width:92px;font-size:8px}}
+@media(max-width:390px){.nx-hero h1{font-size:32px}.nx-metric-label{font-size:7px}.nx-launch-card small{display:none}.nx-section-note{display:none}}
+@media(prefers-reduced-motion:reduce){.nx-dashboard,.nx-float,.nx-metric-card,.nx-launch-card,.nx-button{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar">
-  <div class="brand"><div class="brandmark">N</div><div><div class="brandname">NEXUS <span>AI</span></div><div class="subbrand">MARKET INTELLIGENCE</div></div></div>
+  <div class="brand"><div class="brandmark">N</div><div><div class="brandname">NEXUS <span>AI</span></div><div class="subbrand">AI WORKSPACE</div></div></div>
   <div><div class="navlabel">WORKSPACE</div><nav class="nav" id="nav">
-    <button class="active" data-page="overview"><span class="ico">▦</span>Overview</button>
-    <button data-page="news"><span class="ico">▤</span>News Intelligence</button>
-    <button data-page="chat"><span class="ico">✦</span>AI Chat</button>
-    <button data-page="airdrops"><span class="ico">◇</span>Airdrop Tasks</button>
-    <button data-page="games"><span class="ico">🎮</span>Web3 Games Center</button>
-    <button data-page="integrations"><span class="ico">🧩</span>Integrations Hub</button>
-    <button data-page="research"><span class="ico">◎</span>Technical Research</button>
-    <button data-page="backtest"><span class="ico">◫</span>Backtesting</button>
+    <button class="active" data-page="overview"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Overview</button>
+    <div class="navlabel">INTELLIGENCE</div><button data-page="news"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>News Intelligence</button>
+    <button data-page="chat"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg></span>AI Chat</button>
+    <button data-page="airdrops"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 9-8 9-8-9 8-9Z"/><path d="M12 8v8m-4-4h8"/></svg></span>Airdrop Tasks</button>
+    <button data-page="games"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 3.8 5.2l-.7 2.3a2 2 0 0 1-3.2 1l-2.4-1.8h-7l-2.4 1.8a2 2 0 0 1-3.2-1l-.7-2.3A4 4 0 0 1 6 9Z"/><path d="M8 12v4m-2-2h4m6-1h.01M18 15h.01"/></svg></span>Web3 Games Center</button>
+    <button data-page="integrations"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V4h6v3h3v10h-3v3H9v-3H6V7h3Z"/><path d="M12 7v10"/></svg></span>Integrations Hub</button>
+    <div class="navlabel">TOOLS</div><button data-page="research"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5m9 4h-5"/></svg></span>Technical Research</button>
+    <button data-page="backtest"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 16V9m4 7V6m4 10v-4"/></svg></span>Backtesting</button>
     
     
-    <button data-page="system"><span class="ico">⚙</span>System Health</button>
-    <button data-page="cloudflare"><span class="ico">☁</span>Cloudflare</button>
-    <button data-page="account"><span class="ico">👤</span>My Account</button>
+    <div class="navlabel">PLATFORM</div><button data-page="system"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/></svg></span>System Health</button>
+    <button data-page="cloudflare"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7Z"/></svg></span>Cloudflare</button>
+    <button data-page="account"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>My Account</button>
   </nav></div>
-  <div class="sidebox"><strong>V4 · INTELLIGENCE WORKSPACE</strong><p>Live public market data, publisher news, technical research, authenticated AI requests and simulated trading. Server-side paper execution is being added separately; the browser demo is not a 24×7 service.</p></div>
+  <div class="sidebox"><strong>V4 · INTELLIGENCE WORKSPACE</strong><p>A focused workspace for AI assistance, publisher news, Web3 game research and connected tools. Sensitive actions stay under your control.</p></div>
 </aside>
 <main class="main">
 <header class="topbar">
   <div class="crumb">Workspace&nbsp; / &nbsp;<b id="crumb">Overview</b></div>
   <div class="top-actions">
-    <div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Connecting to market data…</span></div>
+    <div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Workspace ready</span></div>
     <div class="connection"><span class="dot" id="supabaseDot"></span><span id="supabaseText">Checking database…</span></div>
     <select class="theme-select" id="themeSelect" aria-label="Choose theme">
-      <option value="binance">Binance Light</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="violet">Violet</option><option value="forest">Forest</option>
+      <option value="binance">Light</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="violet">Violet</option><option value="forest">Forest</option>
     </select>
     <div class="avatar">NX</div>
   </div>
 </header>
 <div class="content">
 <section class="page active" id="page-overview">
-  <div class="pagehead"><div><div class="eyebrow">NEXUS AI Workspace</div><h1>AI Research & Productivity</h1><p>News intelligence, AI assistance, game research and connected workspace tools.</p></div></div>
-  <div class="grid lowergrid">
-    <div class="card"><div class="cardhead"><span class="ctitle">Latest Crypto News</span><button class="btn" data-goto="news">View feed</button></div><div class="newslist" id="overviewNews"><div class="newsitem"><p>Loading publisher feeds…</p></div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">System & Research Activity</span><span class="tag">LOCAL EVENT LOG</span></div><div class="newslist" id="activityFeed"><div class="newsitem"><div class="newstag">SYSTEM</div><p>NEXUS AI initialized.</p><small>Just now</small></div></div></div>
+  <div class="nx-dashboard">
+    <section class="nx-hero" aria-labelledby="nxHeroTitle">
+      <div class="nx-hero-copy">
+        <div class="nx-kicker"><span class="nx-live-dot"></span> YOUR INTELLIGENCE WORKSPACE</div>
+        <p class="nx-greeting" id="nxGreeting">Welcome back</p>
+        <h1 id="nxHeroTitle">Think clearly.<br><span>Research faster.</span></h1>
+        <p class="nx-hero-description">One calm, connected place for AI assistance, trusted research, Web3 discovery and the work that matters.</p>
+        <div class="nx-hero-actions">
+          <button class="nx-button nx-button-primary" data-goto="chat" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"/><path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2L12 8Z"/></svg>
+            Open AI workspace
+          </button>
+          <button class="nx-button nx-button-quiet" data-goto="news" type="button">Explore intelligence <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="nx-hero-foot"><span><i></i> Cloud-connected workspace</span><span>Private by account · Built for focus</span></div>
+      </div>
+      <div class="nx-hero-visual" aria-label="NEXUS workspace layers">
+        <div class="nx-orbit nx-orbit-one"></div><div class="nx-orbit nx-orbit-two"></div>
+        <div class="nx-core"><span>N</span><small>NEXUS AI</small></div>
+        <div class="nx-float nx-float-top"><span class="nx-float-icon nx-icon-purple">✦</span><span><b>AI assistant</b><small>Ideas into action</small></span><span class="nx-float-check">✓</span></div>
+        <div class="nx-float nx-float-bottom"><span class="nx-float-icon nx-icon-green">⌁</span><span><b>Research signals</b><small>News · Knowledge · Games</small></span><span class="nx-float-check">✓</span></div>
+      </div>
+    </section>
+
+    <section class="nx-metric-grid" aria-label="Workspace overview metrics">
+      <article class="nx-metric-card"><div class="nx-metric-top"><span class="nx-metric-icon nx-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span class="nx-metric-label">NEWS INTELLIGENCE</span></div><strong id="nxDashNewsCount">—</strong><small>Publisher headlines loaded</small></article>
+      <article class="nx-metric-card"><div class="nx-metric-top"><span class="nx-metric-icon nx-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><span class="nx-metric-label">CONNECTED SYSTEMS</span></div><strong id="nxDashIntegrationCount">5</strong><small>Verified connected integrations</small></article>
+      <article class="nx-metric-card"><div class="nx-metric-top"><span class="nx-metric-icon nx-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V5m12 3V5M4 10h16v9H4zM8 14h.01M12 14h.01M16 14h.01"/></svg></span><span class="nx-metric-label">GAME WATCHLIST</span></div><strong id="nxDashGameCount">0</strong><small>Games tracked in your workspace</small></article>
+      <article class="nx-metric-card"><div class="nx-metric-top"><span class="nx-metric-icon nx-icon-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0M12 12v4m-2-2h4"/></svg></span><span class="nx-metric-label">OPPORTUNITY RADAR</span></div><strong id="nxDashAirdropCount">—</strong><small>Published discovery leads</small></article>
+    </section>
+
+    <section class="nx-section-heading"><div><span class="nx-section-eyebrow">YOUR WORKSPACE</span><h2>Pick up where you left off</h2><p>Jump straight into the tools you use most.</p></div><span class="nx-section-note">QUICK ACCESS</span></section>
+    <section class="nx-launch-grid" aria-label="Quick access">
+      <button class="nx-launch-card nx-launch-ai" data-goto="chat" type="button"><span class="nx-launch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2m0-12.6-2.2 2.2m-8.4 8.4-2.2 2.2"/><path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2L12 8Z"/></svg></span><span><b>AI Assistant</b><small>Ask, plan and research with NEXUS</small></span><span class="nx-launch-arrow">↗</span></button>
+      <button class="nx-launch-card" data-goto="news" type="button"><span class="nx-launch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><span><b>News Intelligence</b><small>Scan publisher headlines and topics</small></span><span class="nx-launch-arrow">↗</span></button>
+      <button class="nx-launch-card" data-goto="games" type="button"><span class="nx-launch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 3.8 5.2l-.7 2.3a2 2 0 0 1-3.2 1l-2.4-1.8h-7l-2.4 1.8a2 2 0 0 1-3.2-1l-.7-2.3A4 4 0 0 1 6 9Z"/><path d="M8 12v4m-2-2h4m6-1h.01M18 15h.01"/></svg></span><span><b>Web3 Games Center</b><small>Track games, leads and strategy</small></span><span class="nx-launch-arrow">↗</span></button>
+      <button class="nx-launch-card" data-goto="integrations" type="button"><span class="nx-launch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V4m6 3V4M7 9h10v10H7z"/><path d="M4 12H2m20 0h-2M9 15h6"/></svg></span><span><b>Integrations Hub</b><small>Review connected tools and services</small></span><span class="nx-launch-arrow">↗</span></button>
+    </section>
+
+    <section class="nx-content-grid">
+      <article class="nx-panel nx-news-panel">
+        <div class="nx-panel-heading"><div><span class="nx-section-eyebrow">STAY INFORMED</span><h2>Latest intelligence</h2><p>Fresh headlines from your selected public sources.</p></div><button class="nx-text-link" data-goto="news" type="button">View all <span>↗</span></button></div>
+        <div class="newslist nx-news-list" id="overviewNews"><div class="newsitem"><p>Loading publisher feeds…</p></div></div>
+      </article>
+      <article class="nx-panel nx-activity-panel">
+        <div class="nx-panel-heading"><div><span class="nx-section-eyebrow">WORKSPACE PULSE</span><h2>Recent activity</h2><p>Important events from this session.</p></div><span class="nx-session-pill"><i></i> SESSION</span></div>
+        <div class="newslist nx-activity-list" id="activityFeed"><div class="newsitem"><div class="newstag">SYSTEM</div><p>NEXUS AI initialized.</p><small>Just now</small></div></div>
+        <div class="nx-activity-foot"><span class="nx-activity-mark">N</span><span>Events are shown as services report them. No background work is implied.</span></div>
+      </article>
+    </section>
+
+    <section class="nx-bottom-banner">
+      <div class="nx-bottom-symbol">✦</div><div><b>Have a goal? Start with NEXUS.</b><p>Turn a question into a research plan, a structured report or your next project step.</p></div>
+      <button class="nx-button nx-button-primary" data-goto="chat" type="button">Start a conversation <span>↗</span></button>
+    </section>
+    <div class="nx-footer"><span>NEXUS AI</span><span>Built for clarity, research and responsible execution.</span></div>
   </div>
-  <div class="footnote">NEXUS AI · AI research, knowledge and productivity workspace.</div>
 </section>
 
 
@@ -338,7 +489,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 <div id="nexus-retired-compat" hidden aria-hidden="true" style="display:none!important"><span id="botEquity"></span><div id="botStatusText"></div><button id="botSwitch"></button><div id="breadthHint"></div><div id="breadthValue"></div><span id="candleTime"></span><div id="chart"></div><div id="chartIcon"></div><h2 id="chartPair"></h2><div id="chartPlaceholder"></div><div id="chartPrice"></div><span id="chartSource"></span><button id="exportTrades"></button><tbody id="historyTrades"></tbody><span id="marketRows"></span><input id="marketSearch"></input><select id="marketSort"></select><div id="marketTiles"></div><tbody id="marketsTable"></tbody><div id="matchCount"></div><tbody id="moversTable"></tbody><div id="newsCount"></div><div id="newsHint"></div><div id="ofBuy"></div><div id="ofCount"></div><div id="ofDelta"></div><select id="ofPairFilter"></select><button id="ofRefresh"></button><div id="ofSell"></div><span id="ofStatus"></span><tbody id="ofTable"></tbody><span id="ofUpdatedAt"></span><div id="openPosition"></div><div id="page-history"></div><div id="page-markets"></div><div id="page-orderflow"></div><div id="page-patterns"></div><div id="page-trading"></div><div id="patternDesc"></div><div id="patternName"></div><div id="patternPair"></div><tbody id="patternTable"></tbody><button id="pauseBot"></button><button id="pauseBot2"></button><div id="positiveRate"></div><button id="refreshAll"></button><button id="refreshMarkets"></button><button id="runPattern"></button><button id="serverCreateAccount"></button><div id="serverHistorySummary"></div><tbody id="serverHistoryTrades"></tbody><div id="serverPaperTradingDetail"></div><div id="serverPaperTradingStatus"></div><button id="serverPauseBot"></button><button id="serverRefreshHistory"></button><button id="serverRefreshStatus"></button><button id="serverStartBot"></button><button id="startBot"></button><button id="startBot2"></button><div id="trackedCount"></div><div id="tradingCount"></div><div id="tradingEquity"></div><div id="tradingPnl"></div><div id="tradingWinRate"></div><span id="updatedAt"></span><div id="volumeValue"></div></div>
 <script>
 /* NEXUS theme presets */
-(function(){const html=document.documentElement,select=document.getElementById('themeSelect');const saved=localStorage.getItem('nexus_theme')||'binance';const allowed=['binance','midnight','ocean','violet','forest'];function setTheme(v){if(!allowed.includes(v))v='binance';html.dataset.theme=v;localStorage.setItem('nexus_theme',v);if(select)select.value=v;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=v==='binance'?'#f0b90b':'#101827';window.dispatchEvent(new CustomEvent('nexus-theme-change',{detail:{theme:v}}));}setTheme(saved);select?.addEventListener('change',()=>setTheme(select.value));})();
+(function(){const html=document.documentElement,select=document.getElementById('themeSelect');const saved=localStorage.getItem('nexus_theme')||'midnight';const allowed=['binance','midnight','ocean','violet','forest'];function setTheme(v){if(!allowed.includes(v))v='midnight';html.dataset.theme=v;localStorage.setItem('nexus_theme',v);if(select)select.value=v;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=v==='binance'?'#f0b90b':'#101827';window.dispatchEvent(new CustomEvent('nexus-theme-change',{detail:{theme:v}}));}setTheme(saved);select?.addEventListener('change',()=>setTheme(select.value));})();
 
 /* NEXUS Supabase Auth — email OTP + refresh-token rotation + retry */
 (function(){'use strict';
@@ -1394,5 +1545,16 @@ try{
 
 <script type="module" src="/scripts/nexus-integrations-hub.mjs"></script>
 
+<script>
+/* Dashboard counters are mirrors of existing feature state; no extra network polling. */
+(function(){
+  const pairs=[['nxDashNewsCount','newsCount'],['nxDashIntegrationCount','nxIntegrationConnected'],['nxDashGameCount','nxGameTrackedCount'],['nxDashAirdropCount','nxAirdropTotal']];
+  const sync=()=>pairs.forEach(([target,source])=>{const a=document.getElementById(target),b=document.getElementById(source);if(a&&b&&b.textContent.trim())a.textContent=b.textContent.trim();});
+  pairs.forEach(([,source])=>{const el=document.getElementById(source);if(el)new MutationObserver(sync).observe(el,{childList:true,subtree:true,characterData:true});});
+  const greeting=document.getElementById('nxGreeting');
+  if(greeting){const hour=new Date().getHours();greeting.textContent=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';}
+  sync();window.addEventListener('nexus-auth-change',sync);window.addEventListener('focus',sync);
+})();
+</script>
 </body>
 </html>

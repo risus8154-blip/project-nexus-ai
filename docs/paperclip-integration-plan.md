@@ -66,7 +66,7 @@ NEXUS's current preference is ₹0/free and cloud-first. Do not provision a paid
 - sufficient CPU/RAM for the server and at least one agent runtime,
 - backups, logs, and a recovery path.
 
-If no suitable free host exists, pause live deployment. A local developer-only test is not equivalent to a cloud deployment or 24×7 service.
+An OCI Always Free A1 VM is now documented as a conditional candidate in `docs/paperclip-oci-free-tier-runbook.md`. It is not yet approved: OCI may reclaim idle Always Free compute, home-region capacity is not guaranteed, account signup requires card verification, and the NEXUS Worker-to-Paperclip private network path remains unproven. Do not provision or deploy until the user-owned tenancy, Always Free labels, cost guardrails, persistent storage, and secure network path are verified. If any gate fails, pause live deployment.
 
 ## Integration phases and acceptance gates
 
@@ -99,6 +99,8 @@ If no suitable free host exists, pause live deployment. A local developer-only t
 - Upstream quickstart documents Node.js 24.11+ and pnpm 9.15+; Docker is also supported.
 - Paperclip supports local-trusted and authenticated deployment modes. Remote access must use authenticated mode; local-trusted is loopback-only.
 - NEXUS has no Paperclip endpoint, credentials, or persistent Paperclip host configured.
+- Render Free, Koyeb Free, and the Cloudflare Worker are rejected as Paperclip hosts for the reasons documented above.
+- OCI Always Free A1 is a conditional candidate only; see `docs/paperclip-oci-free-tier-runbook.md` for account, capacity, idle-reclamation, cost, and connectivity gates.
 - No Paperclip deployment, live connection, agent execution, or 24×7 operation is claimed by this plan.
 
 

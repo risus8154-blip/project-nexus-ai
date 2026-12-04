@@ -19,7 +19,7 @@ try {
   ]) {
     const context = await browser.newContext({ locale: "en-US", timezoneId: "UTC", viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
-    page.on("pageerror", error => failures.push(viewport.name + " uncaught page error: " + error.message));
+    page.on("pageerror", error => failures.push(viewport.name + " uncaught page error: " + (error.stack || error.message)));
 
     const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.ok(response, viewport.name + ": navigation returned an HTTP response");
@@ -51,13 +51,14 @@ try {
     assert.equal(launchColumns, viewport.name === "mobile" ? 2 : 4, viewport.name + ": quick-launch grid adapts to viewport");
     assert.equal(await page.locator("#overviewNews").count(), 1, viewport.name + ": latest news panel exists");
     assert.equal(await page.locator("#activityFeed").count(), 1, viewport.name + ": recent activity panel exists");
-    if (!expectIntegrationsHub) {
-      await page.waitForFunction(() => document.getElementById("accountSession")?.textContent === "Signed out", { timeout: 15000 });
-      await page.evaluate(() => {
-        const overlay = document.getElementById("nexus-login");
-        if (overlay && !window.NEXUS_AUTH?.getSession?.()) overlay.style.display = "none";
-      });
-    }
+    // A clean browser context has no account session. Hide only the sign-in
+    // overlay in this test context so public UI routes can be exercised. This
+    // does not change the production authentication behavior.
+    await page.waitForFunction(() => document.getElementById("accountSession")?.textContent === "Signed out", { timeout: 15000 });
+    await page.evaluate(() => {
+      const overlay = document.getElementById("nexus-login");
+      if (overlay && !window.NEXUS_AUTH?.getSession?.()) overlay.style.display = "none";
+    });
     await page.locator('.nx-launch-card[data-goto="chat"]').click();
     await page.locator("#page-chat.active").waitFor({ timeout: 10000 });
     await page.locator('#nav button[data-page="overview"]').click();

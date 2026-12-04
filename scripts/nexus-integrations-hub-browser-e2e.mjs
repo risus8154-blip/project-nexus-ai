@@ -70,7 +70,7 @@ try{
   await page.locator("#nxIntegrationState").selectOption("connected");
   assert.equal(await page.locator("#nxIntegrationResults .integration-card").count(),5);
   const activeNames=await page.locator("#nxIntegrationResults h3").allTextContents();
-  assert.deepEqual(activeNames.sort(),["MCP","PostgreSQL","Supabase","ethers.js","viem"]);
+  assert.deepEqual(activeNames.sort(),["Model Context Protocol (MCP)","PostgreSQL","Supabase","ethers.js","viem"]);
   console.log("PASS status filter displays only verified connected integrations");
 
   await page.locator("#nxIntegrationState").selectOption("all");

@@ -53,9 +53,9 @@ try {
       await page.locator('#nav button[data-page="integrations"]').click();
       await page.locator("#page-integrations.active").waitFor();
       await page.waitForFunction(() => document.querySelectorAll("#nxIntegrationResults .integration-card").length === 40, { timeout: 15000 });
-      assert.equal(await page.locator("#nxIntegrationConnected").innerText(), "2", viewport.name + ": connected integration count");
+      assert.equal(await page.locator("#nxIntegrationConnected").innerText(), "5", viewport.name + ": connected integration count");
       assert.equal(await page.locator("#nxIntegrationCi").innerText(), "1", viewport.name + ": CI-only integration count");
-      assert.equal(await page.locator("#nxIntegrationPending").innerText(), "37", viewport.name + ": not-connected count");
+      assert.equal(await page.locator("#nxIntegrationPending").innerText(), "34", viewport.name + ": not-connected count");
       await page.locator("#nxIntegrationCategory").selectOption({ label: "Blockchain and Web3" });
       assert.equal(await page.locator("#nxIntegrationResults .integration-card").count(), 5, viewport.name + ": Web3 filter count");
       await page.locator("#nxIntegrationCategory").selectOption("all");

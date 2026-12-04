@@ -110,6 +110,26 @@ try {
     } else {
       checks.push(viewport.name + ": auth-origin guard live assertion deferred until Cloudflare deployment");
     }
+    if (process.env.NEXUS_EXPECT_UI_ECOSYSTEM === "true") {
+      await page.locator('#nav button[data-page="design"]').click();
+      await page.locator("#page-design.active").waitFor({ timeout: 10000 });
+      assert.equal(await page.locator("#nxUiSourceGrid .nx-ui-source").count(), 15, viewport.name + ": all 15 UI source projects are listed");
+      await page.locator('[data-ui-filter="accessibility"]').click();
+      assert.equal(await page.locator("#nxUiSourceGrid .nx-ui-source:visible").count(), 3, viewport.name + ": accessibility filter returns three projects");
+      await page.locator('[data-ui-filter="all"]').click();
+      await page.locator("#nxUiSearch").fill("recharts");
+      assert.equal(await page.locator("#nxUiSourceGrid .nx-ui-source:visible").count(), 1, viewport.name + ": UI source search filters results");
+      await page.locator("#nxUiSearch").fill("");
+      await page.locator('[data-ui-tab="Details"]').click();
+      assert.match(await page.locator("#nxUiTabPanel").innerText(), /native cards/i, viewport.name + ": accessible tabs update panel content");
+      await page.locator("#nxUiAccordionButton").click();
+      assert.equal(await page.locator("#nxUiAccordionButton").getAttribute("aria-expanded"), "true", viewport.name + ": accessible accordion expands");
+      checks.push(viewport.name + ": all 15 UI source projects, filters, tabs and accordion verified");
+      await page.locator('#nav button[data-page="overview"]').click();
+      await page.locator("#page-overview.active").waitFor({ timeout: 10000 });
+    } else {
+      checks.push(viewport.name + ": UI ecosystem assertion deferred until production deployment");
+    }
     await page.locator("#nxGameStrategyCard").waitFor({ state: "attached", timeout: 15000 });
     assert.ok(await page.locator("#nxStrategyAnalyze").count() === 1, viewport.name + ": game strategy analyze control exists");
     const strategyPanelText = await page.locator("#nxGameStrategyCard").textContent();

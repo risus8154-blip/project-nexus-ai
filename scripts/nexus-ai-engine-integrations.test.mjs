@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../supabase/functions/nexus-ai-engine/source/index.ts", import.meta.url), "utf8");
+const rootSource = await readFile(new URL("../supabase/functions/nexus-ai-engine/index.ts", import.meta.url), "utf8");
+test("root and deployed nested entrypoints stay synchronized", () => {
+  assert.equal(rootSource.replaceAll('from "./_shared/', 'from "../_shared/'), source);
+});
 test("NEXUS AI retrieves integration skills before integration-related work", () => {
   assert.match(source, /call get_integration_skills first/);
   assert.match(source, /get_nexus_runtime_status before claiming what is currently running/);

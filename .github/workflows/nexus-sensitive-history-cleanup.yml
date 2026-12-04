@@ -36,9 +36,9 @@ jobs:
           git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" nexus-history.git
           echo "branches=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/heads | wc -l)" >> "$GITHUB_STEP_SUMMARY"
           echo "tags=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/tags | wc -l)" >> "$GITHUB_STEP_SUMMARY"
-          echo "pull_refs=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/pull | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          echo "read_only_pull_refs=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/pull | wc -l)" >> "$GITHUB_STEP_SUMMARY"
           matches="$(git --git-dir=nexus-history.git rev-list --objects --all | awk '$2 == "supabase-client.js" {print $1}' | sort -u)"
-          if ! printf '%s\n' "$matches" | grep -Fxq '3a4d1629474d4f4b9a833808a195fc352f7259a3'; then
+          if ! printf '%s\\n' "$matches" | grep -Fxq '3a4d1629474d4f4b9a833808a195fc352f7259a3'; then
             echo "Expected captured-page blob was not found. Refusing to rewrite repository history."
             exit 1
           fi
@@ -59,7 +59,7 @@ jobs:
           fi
           git --git-dir=nexus-history.git show refs/heads/main:.gitleaks.toml > nexus-history.git/.gitleaks.toml
 
-      - name: Force-update all rewritten branch and tag refs
+      - name: Force-update rewritten branches and tags only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -70,17 +70,32 @@ jobs:
           else
             git -C nexus-history.git remote add origin "$remote_url"
           fi
-          git -C nexus-history.git push --force origin --all
-          git -C nexus-history.git push --force origin --tags
 
-      - name: Verify rewritten refs with Gitleaks
+          # A mirror clone sets remote.origin.mirror=true. Disable it and push
+          # explicit writable namespaces so GitHub's read-only refs/pull/* are
+          # never included in the force-push.
+          git -C nexus-history.git config remote.origin.mirror false
+          git -C nexus-history.git push --force origin 'refs/heads/*:refs/heads/*'
+
+          if git -C nexus-history.git for-each-ref --format='%(refname)' refs/tags | grep -q .; then
+            git -C nexus-history.git push --force origin 'refs/tags/*:refs/tags/*'
+          else
+            echo "No tags found; tag push not required."
+          fi
+
+      - name: Verify GitHub branches and tags with a fresh clone and Gitleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          docker run --rm \
-            --volume "$GITHUB_WORKSPACE/nexus-history.git:/repo:ro" \
-            --workdir /repo \
-            --env GIT_DIR=/repo \
-            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+          verify_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone --bare "$verify_url" nexus-verify.git
+          cp nexus-history.git/.gitleaks.toml nexus-verify.git/.gitleaks.toml
+          docker run --rm \\
+            --volume "$GITHUB_WORKSPACE/nexus-verify.git:/repo:ro" \\
+            --workdir /repo \\
+            --env GIT_DIR=/repo \\
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \\
             git --config /repo/.gitleaks.toml --redact --verbose --log-opts="--all"
 
       - name: Record cleanup summary
@@ -88,9 +103,9 @@ jobs:
         run: |
           {
             echo "## NEXUS sensitive history cleanup"
-            echo "- Target file: `supabase-client.js`"
-            echo "- Rewrites all available remote branches and tags."
-            echo "- This does not purge GitHub cached commit pages, read-only pull refs, forks, or other local clones."
-            echo "- Contact GitHub Support for cached sensitive content removal if the provider confirms this was a credential."
+            echo "- Target file: supabase-client.js"
+            echo "- Rewrites writable repository branches and tags."
+            echo "- GitHub refs/pull/* are read-only and are not force-pushed; GitHub Support may be needed for cached or pull-request references."
+            echo "- This does not purge forks or other local clones."
             echo "- Every open PR affected by a branch rewrite must be reviewed again."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// Inventory includes the deployed read-only MCP catalogue and Web3 gateway functions.
 const root = "supabase/functions";
 const errors = [];
 const expected = [

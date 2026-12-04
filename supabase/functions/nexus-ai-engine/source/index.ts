@@ -620,7 +620,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         .from("nexus_agent_memory")
         .select("id,agent_id,memory_type,content,created_at,updated_at")
         .eq("user_id", user.id)
-        .order("updated_at", { ascending: false, nullsLast: true })
+        .order("updated_at", { ascending: false, nullsFirst: false })
         .limit(120);
       if (error) throw error;
       const terms = [...new Set(query.split(/[^a-z0-9]+/i).filter((term) => term.length > 2))].slice(0, 12);

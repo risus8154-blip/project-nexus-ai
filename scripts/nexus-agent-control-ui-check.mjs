@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const html = fs.readFileSync("index.html", "utf8");
+const moduleSource = fs.readFileSync("scripts/nexus-agent-control.mjs", "utf8");
+
+for (const id of ["nxAgentTaskFilter", "nxAgentTaskSearch", "nxAgentTaskSummary"]) {
+  assert.match(html, new RegExp('id="' + id + '"'), "Missing task history control: " + id);
+  assert.match(moduleSource, new RegExp(id), "Task history control is not wired: " + id);
+}
+for (const status of ["pending", "in_progress", "completed", "failed"]) {
+  assert.match(html, new RegExp('value="' + status + '"'), "Missing status filter option: " + status);
+}
+assert.match(moduleSource, /function renderTasks\(\)[\s\S]*matchesStatus[\s\S]*matchesSearch/, "Task history must filter status and search text");
+assert.match(moduleSource, /textContent/, "Task output must be rendered as text, not injected HTML");
+assert.match(moduleSource, /nexus-paperclip-bridge/, "Paperclip bridge status integration must remain present");
+assert.doesNotMatch(moduleSource, /PAPERCLIP_BOARD_API_KEY|service_role/i, "Browser module must not contain privileged credentials");
+console.log("Agent Control Center task filters, safe rendering and credential boundaries verified.");

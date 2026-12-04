@@ -12,7 +12,7 @@ test("NEXUS AI has an authenticated, read-only Web3 balance tool", () => {
   assert.match(source, /case "get_web3_readonly_balance"/);
   assert.match(source, /ctx\.requestAuthorization = req\.headers\.get\("Authorization"\)/);
   assert.match(source, /nexus-web3-readonly/);
-  assert.match(source, /No private keys, wallet signers, token approvals, transfers/);
+  assert.match(source, /not a private key or seed phrase/);
   assert.doesNotMatch(source, /eth_sendRawTransaction|personal_sign|sendTransaction|privateKey/);
 });
 test("runtime status reflects deployed native vector and queue layers", () => {

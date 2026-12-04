@@ -704,7 +704,31 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         .select("id,memory_type,content,created_at")
         .single();
       if (error) throw error;
-      return { success: true, saved: true, record: data };
+
+      // Semantic indexing is opt-in and user-scoped. If the Gemini embedding
+      // key is not configured or the provider is unavailable, preserve the
+      // successful memory save and report keyword-only retrieval honestly.
+      let semanticIndex: any = { indexed: false, reason: "embedding_provider_unavailable" };
+      try {
+        const baseUrl = Deno.env.get("SUPABASE_URL");
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+        const bearer = (ctx as any).requestAuthorization || "";
+        if (baseUrl && anonKey && bearer) {
+          const indexResponse = await fetch(baseUrl.replace(/\\/$/, "") + "/functions/v1/nexus-memory-semantic", {
+            method: "POST",
+            headers: { "content-type": "application/json", "apikey": anonKey, "authorization": bearer },
+            body: JSON.stringify({ action: "index_my_memories", memory_id: data.id }),
+            signal: AbortSignal.timeout(20000),
+          });
+          const indexData = await indexResponse.json().catch(() => ({}));
+          semanticIndex = indexResponse.ok
+            ? { indexed: Number(indexData.indexed || 0) > 0, ...indexData }
+            : { indexed: false, reason: indexData.code || "embedding_index_failed" };
+        }
+      } catch {
+        semanticIndex = { indexed: false, reason: "embedding_index_unavailable" };
+      }
+      return { success: true, saved: true, record: data, semantic_index: semanticIndex };
     }
 
     case "get_integration_skills": {

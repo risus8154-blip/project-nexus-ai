@@ -903,7 +903,8 @@ try{
       if(automatic&&hasAuthSession()){
         const retryDelay=Math.min(cloudSyncRetryMs,5*60*1000);
         cloudSyncRetryMs=Math.min(cloudSyncRetryMs*2,5*60*1000);
-        scheduleCloudWatchlistSync(retryDelay);
+        if(cloudSyncTimer)clearTimeout(cloudSyncTimer);
+        cloudSyncTimer=setTimeout(()=>{cloudSyncTimer=null;void syncCloudWatchlist({automatic:true});},retryDelay);
       }
     }finally{
       cloudSyncBusy=false;

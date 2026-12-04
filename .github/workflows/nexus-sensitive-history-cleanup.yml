@@ -1,0 +1,94 @@
+name: NEXUS Sensitive Git History Cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_revocation:
+        description: "Confirm the potentially exposed session/credential has been revoked or invalidated with its issuer."
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+      confirm_all_refs_rewrite:
+        description: "Confirm rewriting all 77 repository branches and all tags; open pull request commit hashes will change."
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexus-sensitive-history-cleanup
+  cancel-in-progress: false
+
+jobs:
+  rewrite:
+    if: inputs.confirm_revocation == 'YES' && inputs.confirm_all_refs_rewrite == 'YES'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Mirror all repository branches and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" nexus-history.git
+          echo "branches=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/heads | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          echo "tags=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/tags | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          echo "pull_refs=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/pull | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          matches="$(git --git-dir=nexus-history.git rev-list --objects --all | awk '$2 == "supabase-client.js" {print $1}' | sort -u)"
+          if ! printf '%s\n' "$matches" | grep -Fxq '3a4d1629474d4f4b9a833808a195fc352f7259a3'; then
+            echo "Expected captured-page blob was not found. Refusing to rewrite repository history."
+            exit 1
+          fi
+          if ! git --git-dir=nexus-history.git rev-list --all | grep -Fxq '3952f573db29d5ed36b0e13f407c1dc9a5d613cf'; then
+            echo "Expected introducing commit is not reachable from fetched refs. Refusing to rewrite."
+            exit 1
+          fi
+          echo "Verified target path and exact captured-page blob before rewriting."
+
+      - name: Rewrite every branch and tag to remove the obsolete captured page
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check git-filter-repo==2.47.0
+          git -C nexus-history.git filter-repo --sensitive-data-removal --invert-paths --path supabase-client.js --force
+          if git --git-dir=nexus-history.git rev-list --objects --all | grep -F ' supabase-client.js'; then
+            echo "Sensitive path still exists in reachable refs; refusing to push."
+            exit 1
+          fi
+          git --git-dir=nexus-history.git show refs/heads/main:.gitleaks.toml > nexus-history.git/.gitleaks.toml
+
+      - name: Force-update all rewritten branch and tag refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C nexus-history.git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C nexus-history.git push --force origin --all
+          git -C nexus-history.git push --force origin --tags
+
+      - name: Verify rewritten refs with Gitleaks
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE/nexus-history.git:/repo:ro" \
+            --workdir /repo \
+            --env GIT_DIR=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --config /repo/.gitleaks.toml --redact --verbose --log-opts="--all"
+
+      - name: Record cleanup summary
+        if: always()
+        run: |
+          {
+            echo "## NEXUS sensitive history cleanup"
+            echo "- Target file: `supabase-client.js`"
+            echo "- Rewrites all available remote branches and tags."
+            echo "- This does not purge GitHub cached commit pages, read-only pull refs, forks, or other local clones."
+            echo "- Contact GitHub Support for cached sensitive content removal if the provider confirms this was a credential."
+            echo "- Every open PR affected by a branch rewrite must be reviewed again."
+          } >> "$GITHUB_STEP_SUMMARY"

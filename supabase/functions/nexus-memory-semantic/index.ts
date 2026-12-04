@@ -4,7 +4,7 @@ import { withSupabase } from "jsr:@supabase/server@^1";
 const MODEL = "gemini-embedding-001";
 const DIMENSIONS = 768;
 const SAFE_MEMORY_TYPES = new Set([
-  "preference", "project_decision", "workflow_constraint",
+  "project_decision", "workflow_constraint",
   "technical_setup", "project_status", "tool_preference",
 ]);
 const SENSITIVE = /\b(health|medical|diagnos(?:is|ed)|medication|religion|politic(?:al|s)?|sexual|race|ethnic|union|criminal|password|secret|api[_ -]?key|private key|seed phrase|recovery phrase|access token|bearer)\b/i;

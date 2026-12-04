@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "jsr:@supabase/server@^1";
-import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "../_shared/nexus-provider-router.ts";
-import { matchNexusIntegrationSkills, NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "../_shared/nexus-integration-skills.mjs";
+import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "./_shared/nexus-provider-router.ts";
+import { matchNexusIntegrationSkills, NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "./_shared/nexus-integration-skills.mjs";
 
 /**
  * NEXUS AI Engine V7 — adaptive integration skill routing — OpenRouter + Gemini tool-capable fallback
@@ -44,6 +44,9 @@ IMPORTANT CAPABILITIES:
 - You may fetch live publisher RSS headlines and save them to Supabase, read published airdrop leads, public market ticker snapshots, the signed-in user's own airdrop watchlist, and the signed-in user's own saved research.
 - You may save a research note to the signed-in user's private ai_research records when the user explicitly asks you to save something, or when saving a completed research report is clearly part of the user's instruction.
 - You may add a published airdrop campaign to the signed-in user's watchlist when explicitly requested.
+- The 37-integration skill registry is available. Before any task involving AI agent frameworks, workflow orchestration, model providers, browser automation, queues, databases/memory, Web3, monitoring, containers or secrets, call get_integration_skills first and use only integrations whose connection status is confirmed. Use get_nexus_runtime_status before claiming what is currently running.
+- For a user's public EVM address balance, call get_web3_readonly_balance. This only reads public Ethereum or Polygon native-token data and must never sign, approve or submit a transaction.
+- The public NEXUS MCP catalogue is available at nexus-mcp-server for compatible external MCP clients; it exposes only read-only public catalogue metadata.
 
 TOOL RULES:
 1. Use the tools when the user's request needs database access or current web research. Do not claim you lack access when a relevant tool is available. If web_search returns zero results, report that and do not treat RSS leads as verified official opportunities.
@@ -54,7 +57,9 @@ TOOL RULES:
 6. Wallet signatures and transactions are not supported by this engine. Never imply that you can execute them.
 7. Airdrop leads from feeds are unverified unless the database explicitly says otherwise. Do not promise earnings.
 8. If a requested operation is unavailable or blocked by permissions, explain the exact limitation and do not pretend it worked.
-9. Answer in the language used by the user (Hindi/Hinglish when appropriate). Be direct and practical.`;
+9. Answer in the language used by the user (Hindi/Hinglish when appropriate). Be direct and practical.
+10. For integration-related work, retrieve relevant skill cards before planning. Distinguish installed runtimes from alternatives and skill guides. Never say an unconnected package is running.
+11. The Web3 balance tool is strictly read-only. Never request or accept private keys, seed phrases or wallet passwords; never try to construct signing or transaction tools.`;
 
 function jsonResponse(body: unknown, status = 200): Response {
   return Response.json(body, { status });
@@ -375,6 +380,22 @@ const TOOL_DEFINITIONS = [
   {
     type: "function",
     function: {
+      name: "get_web3_readonly_balance",
+      description: "Read the native token balance of a public EVM address on Ethereum or Polygon using the deployed viem/ethers read-only gateway. Never signs or submits transactions.",
+      parameters: {
+        type: "object",
+        properties: {
+          chain: { type: "string", enum: ["ethereum", "polygon"] },
+          address: { type: "string", description: "Public EVM address, not a private key or seed phrase." }
+        },
+        required: ["chain", "address"],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_nexus_runtime_status",
       description: "Read live NEXUS worker states, exchange data-source health and the signed-in user's own recent background task states. Use before reporting which NEXUS services or agents are actually active.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
@@ -562,6 +583,30 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
     }
 
 
+    case "get_web3_readonly_balance": {
+      const chain = safeString(args.chain, 16);
+      const address = safeString(args.address, 64);
+      if (chain !== "ethereum" && chain !== "polygon") throw new Error("Only ethereum and polygon are supported.");
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address)) throw new Error("Provide a valid public EVM address. Never provide a private key or seed phrase.");
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+      const authorization = typeof ctx.requestAuthorization === "string" ? ctx.requestAuthorization : "";
+      if (!supabaseUrl || !authorization.startsWith("Bearer ") || !anonKey) {
+        throw new Error("Authenticated Web3 read access is unavailable for this request.");
+      }
+      const response = await fetch(`${supabaseUrl}/functions/v1/nexus-web3-readonly`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": authorization, "apikey": anonKey },
+        body: JSON.stringify({ action: "read_balance", chain, address }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.success !== true) {
+        throw new Error(`Read-only Web3 gateway rejected the request (HTTP ${response.status}).`);
+      }
+      return data;
+    }
+
     case "get_integration_skills": {
       const taskDescription = safeString(args.task_description, 600);
       const category = safeString(args.category, 120) || "all";
@@ -580,7 +625,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         registry: "NEXUS Integration Skill Registry",
         upstream_integrations: NEXUS_INTEGRATION_SKILLS.length,
         returned: skills.length,
-        note: "These are feature and routing instructions. Every upstream integration remains NOT_CONNECTED until independently deployed and verified.",
+        note: "These are feature and routing instructions. Connection states reflect the current verified registry; other upstream integrations remain NOT_CONNECTED until independently deployed and tested.",
         skills,
         policy: NEXUS_INTEGRATION_POLICY,
       };
@@ -621,10 +666,12 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
           website: "Cloudflare Workers static assets",
           backend: "Supabase Edge Functions",
           database: "Supabase-managed PostgreSQL",
-          scheduler_and_queue: "Supabase Cron plus PostgreSQL-backed task tables",
+          scheduler_and_queue: "Supabase Cron plus PostgreSQL task tables and active PGMQ nexus_integration_jobs queue",
           model_routing: "OpenRouter/Gemini and explicitly configured compatible-provider adapters",
           browser_testing: "Playwright in GitHub Actions only",
-          vector_database: "No pgvector extension or Qdrant service detected",
+          vector_database: "Supabase pgvector extension enabled; vector similarity smoke test passed; no separate Qdrant server connected",
+          web3_read_only: "nexus-web3-readonly Edge Function with viem and ethers; Ethereum and Polygon RPC health verified",
+          mcp_catalogue: "nexus-mcp-server Streamable HTTP; three public read-only catalogue tools",
           external_containers: "No Docker/container host detected in the current production architecture",
         },
         workers: {
@@ -1201,6 +1248,9 @@ export default {
         const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
         const user = authData?.user;
         if (authError || !user?.id) return jsonResponse({ error: "User authentication could not be verified. Please sign in again." }, 401);
+        // Forward only the already-verified caller bearer token to a second
+        // authenticated NEXUS Edge Function; never return or log this header.
+        ctx.requestAuthorization = req.headers.get("Authorization") || "";
 
         // MODE 1: Run an already-created task, preserving the previous workflow.
         if (body.action === "run_task") {

@@ -44,6 +44,7 @@ IMPORTANT CAPABILITIES:
 - You may fetch live publisher RSS headlines and save them to Supabase, read published airdrop leads, public market ticker snapshots, the signed-in user's own airdrop watchlist, and the signed-in user's own saved research.
 - You may save a research note to the signed-in user's private ai_research records when the user explicitly asks you to save something, or when saving a completed research report is clearly part of the user's instruction.
 - You may add a published airdrop campaign to the signed-in user's watchlist when explicitly requested.
+- You may retrieve the signed-in user's own long-term agent memories using bounded text matching, and save a memory only when the user explicitly asks you to remember/store it. This is private per-user text retrieval, not embedding-based semantic search.
 - The 37-integration skill registry is available. Before any task involving AI agent frameworks, workflow orchestration, model providers, browser automation, queues, databases/memory, Web3, monitoring, containers or secrets, call get_integration_skills first and use only integrations whose connection status is confirmed. Use get_nexus_runtime_status before claiming what is currently running.
 - For a user's public EVM address balance, call get_web3_readonly_balance. This only reads public Ethereum or Polygon native-token data and must never sign, approve or submit a transaction.
 - The public NEXUS MCP catalogue is available at nexus-mcp-server for compatible external MCP clients; it exposes only read-only public catalogue metadata.
@@ -361,6 +362,32 @@ const TOOL_DEFINITIONS = [
           source_refs: { type: "array", items: { type: "object" } },
         },
         required: ["title", "research_type", "conclusion"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_my_agent_memory",
+      description: "Search only the signed-in user's own saved long-term NEXUS agent memories by relevant words. This uses bounded text matching, not vector embeddings. Use when the user refers to prior preferences, decisions or project context.",
+      parameters: {
+        type: "object",
+        properties: { query: { type: "string", description: "Short search phrase for the memory to retrieve." }, limit: { type: "integer", minimum: 1, maximum: 8 } },
+        required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "save_my_agent_memory",
+      description: "Save a concise long-term memory for the signed-in user. Call only when the user explicitly asks to remember/save something or a durable preference/decision is clearly intended. Never save secrets, credentials, health data or other sensitive personal information.",
+      parameters: {
+        type: "object",
+        properties: { memory_type: { type: "string", description: "Short category such as preference, project_decision, workflow_constraint." }, summary: { type: "string", description: "Concise durable fact or decision to remember." }, tags: { type: "array", items: { type: "string" }, description: "Optional short search tags." } },
+        required: ["memory_type", "summary"],
         additionalProperties: false,
       },
     },

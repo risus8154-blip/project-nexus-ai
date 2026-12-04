@@ -64,8 +64,10 @@ select cron.schedule(
 );
 
 -- Wake the queue for one already-pending task so pre-existing work is not stranded.
-insert into pgmq.q_nexus_integration_jobs(message)
-select jsonb_build_object('type','worker_wakeup','task_id',t.id,'user_id',t.user_id,'created_at',now())
+select pgmq.send(
+  'nexus_integration_jobs',
+  jsonb_build_object('type','worker_wakeup','task_id',t.id,'user_id',t.user_id,'created_at',now())
+)
 from public.nexus_ai_tasks t
 where t.status='pending' and t.worker_id is not null
   and not exists (

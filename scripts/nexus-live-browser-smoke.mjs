@@ -61,7 +61,7 @@ try {
       await page.locator("#nxIntegrationCategory").selectOption("all");
       await page.locator("#nxIntegrationState").selectOption("connected");
       const liveIntegrations = await page.locator("#nxIntegrationResults h3").allTextContents();
-      assert.deepEqual(liveIntegrations.sort(), ["PostgreSQL", "Supabase"], viewport.name + ": only connected projects are marked live");
+      assert.deepEqual(liveIntegrations.sort(), ["Model Context Protocol (MCP)", "PostgreSQL", "Supabase", "ethers.js", "viem"], viewport.name + ": only verified connected integrations are marked live");
       await page.locator("#nxIntegrationState").selectOption("all");
       assert.equal(await page.locator("#nxIntegrationGuidance > div").count(), 10, viewport.name + ": architecture guidance layers");
       checks.push(viewport.name + ": Integrations Hub renders 40 repositories, working filters and 10 architecture layers");

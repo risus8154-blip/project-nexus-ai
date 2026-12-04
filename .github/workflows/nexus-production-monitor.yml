@@ -42,7 +42,7 @@ jobs:
         run: node scripts/nexus-production-healthcheck.mjs
 
       - name: Open or update a production incident issue
-        if: steps.healthcheck.outcome == 'failure' && github.event_name != 'pull_request'
+        if: failure() && steps.healthcheck.outcome == 'failure' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

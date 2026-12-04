@@ -96,6 +96,8 @@ export default {
         transport: "Streamable HTTP",
         tools: ["list_nexus_integrations", "get_nexus_integration_skill", "get_nexus_integration_policy"],
         skills: NEXUS_INTEGRATION_SKILLS.length,
+        connected_integrations: NEXUS_INTEGRATION_SKILLS.filter((item) => item.connection_status === "connected").length,
+        not_connected_integrations: NEXUS_INTEGRATION_SKILLS.filter((item) => item.connection_status !== "connected").length,
         categories: categories.length,
         access: "public read-only catalogue; no user data or privileged operations",
         checked_at: new Date().toISOString(),

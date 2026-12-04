@@ -15,8 +15,8 @@ on:
         required: true
         type: choice
         options:
-          - NO
-          - YES
+          - "NO"
+          - "YES"
 
 permissions:
   contents: write

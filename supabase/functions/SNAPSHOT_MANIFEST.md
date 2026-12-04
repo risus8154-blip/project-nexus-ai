@@ -30,4 +30,4 @@ Live status at refresh: `ACTIVE` for all 23 listed functions
 
 Hashes are the values reported by Supabase's function inventory on 2026-12-03 05:06 UTC. They are provenance values for comparison; they are not independently recomputed hashes of the GitHub source files.
 | nexus-mcp-server | 3 | false | 6abc5245246ce62736b99cec0187a58f9c63015755f04563ef52363243dc2c81 |
-| nexus-web3-readonly | 1 | false | bd345ebf5e0d9c1aa7b0ae40b6f60693aa08aebf6e5071cd3e0b2cd66322ff |
+| nexus-web3-readonly | 1 | false | ee0e359f88ed7193c0e114ffeb0961b41f84f65c417cf679e19291a2ab30b12a |

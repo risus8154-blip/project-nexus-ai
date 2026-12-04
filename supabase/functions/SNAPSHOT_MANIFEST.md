@@ -29,5 +29,5 @@ Live status at refresh: `ACTIVE` for all 23 listed functions
 | nexus-worker-runner | 15 | true | 4ffa65ad75c2909d8570797bb5ddcf6f720b11d73dba022716e64239104389b5 |
 
 Hashes are the values reported by Supabase's function inventory on 2026-12-03 05:06 UTC. They are provenance values for comparison; they are not independently recomputed hashes of the GitHub source files.
-| nexus-mcp-server | 3 | false | 6abc5245246ce62736b99cec0187a58f9c63015755f04563ef52363243dc2c81 |
+| nexus-mcp-server | 4 | false | d4788fb136ad6292e03a57fde1c3718501c28678b86e89ceb11bd97d5592432d |
 | nexus-web3-readonly | 1 | false | ee0e359f88ed7193c0e114ffeb0961b41f84f65c417cf679e19291a2ab30b12a |

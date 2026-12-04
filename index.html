@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0b90b">
-<meta name="description" content="NEXUS AI — crypto market intelligence, research, news and simulated trading terminal.">
-<title>NEXUS AI — Market Intelligence</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<meta name="description" content="NEXUS AI — AI research, knowledge and productivity platform.">
+<title>NEXUS AI — AI Workspace</title>
+
 <style>
 :root{color-scheme:light;--bg:#f5f6f7;--panel:#fff;--panel2:#fafafa;--line:#e5e7eb;--text:#202630;--muted:#737b87;--accent:#f0b90b;--accentText:#161616;--green:#0b9b70;--red:#df4558;--blue:#337bd5;--purple:#805ad5;--gold:#b88300;--shadow:0 4px 18px rgba(24,32,44,.055);--radius:13px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 html[data-theme="midnight"]{color-scheme:dark;--bg:#080d18;--panel:#101a2a;--panel2:#142137;--line:#263750;--text:#e9eff9;--muted:#91a2ba;--accent:#f0b90b;--accentText:#161616;--green:#29d3a0;--red:#ff7182;--blue:#75adff;--purple:#b39aff;--gold:#e9bd68;--shadow:0 8px 25px rgba(0,0,0,.16)}
@@ -81,6 +81,9 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 .integration-guidance span{font-size:9px;line-height:1.5;color:var(--muted)}
 @media(max-width:1050px){.integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-controls{grid-template-columns:1fr 1fr}.integration-controls input{grid-column:1/-1}}
 @media(max-width:700px){.integration-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-grid{grid-template-columns:1fr}.integration-controls{grid-template-columns:1fr}.integration-controls input{grid-column:auto}.integration-guidance{grid-template-columns:1fr}}
+
+/* Retired high-load crypto trading modules: kept inert in this compatibility pass. */
+#page-markets,#page-orderflow,#page-patterns,#page-trading,#page-history{display:none!important}
 </style>
 </head>
 <body>
@@ -89,9 +92,6 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
   <div class="brand"><div class="brandmark">N</div><div><div class="brandname">NEXUS <span>AI</span></div><div class="subbrand">MARKET INTELLIGENCE</div></div></div>
   <div><div class="navlabel">WORKSPACE</div><nav class="nav" id="nav">
     <button class="active" data-page="overview"><span class="ico">▦</span>Overview</button>
-    <button data-page="markets"><span class="ico">◈</span>Live Markets</button>
-    <button data-page="orderflow"><span class="ico">⇅</span>Order Flow</button>
-    <button data-page="patterns"><span class="ico">⌁</span>Pattern Explorer</button>
     <button data-page="news"><span class="ico">▤</span>News Intelligence</button>
     <button data-page="chat"><span class="ico">✦</span>AI Chat</button>
     <button data-page="airdrops"><span class="ico">◇</span>Airdrop Tasks</button>
@@ -99,8 +99,8 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <button data-page="integrations"><span class="ico">🧩</span>Integrations Hub</button>
     <button data-page="research"><span class="ico">◎</span>Technical Research</button>
     <button data-page="backtest"><span class="ico">◫</span>Backtesting</button>
-    <button data-page="trading"><span class="ico">⇄</span>Paper Trading</button>
-    <button data-page="history"><span class="ico">☷</span>Trade History</button>
+    
+    
     <button data-page="system"><span class="ico">⚙</span>System Health</button>
     <button data-page="cloudflare"><span class="ico">☁</span>Cloudflare</button>
     <button data-page="account"><span class="ico">👤</span>My Account</button>
@@ -116,7 +116,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <select class="theme-select" id="themeSelect" aria-label="Choose theme">
       <option value="binance">Binance Light</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="violet">Violet</option><option value="forest">Forest</option>
     </select>
-    <span class="pill sim">SIMULATED TRADING</span><div class="avatar">NX</div>
+    <div class="avatar">NX</div>
   </div>
 </header>
 <div class="content">
@@ -566,7 +566,7 @@ $('nxAirdropReload').addEventListener('click',loadAirdrops);$('nxAirdropSearch')
 
 /* Wallet connection module is optional. It remains isolated from trading keys. */
 $('walletConnectBtn').addEventListener('click',()=>{if(window.NEXUS_WALLET){window.NEXUS_WALLET.open({view:'Connect'});}else{$('walletStatus').textContent='WalletConnect module not configured';$('walletStatus').className='statepill warn';}});
-restoreSession();initializeSupabaseConnection();initChart();refreshMarkets();refreshNews(true);setInterval(refreshMarkets,60000);setInterval(()=>{if($('page-orderflow').classList.contains('active'))loadOrderflow()},60000);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);setInterval(async()=>{if(NEXUS_AUTH.getSession()?.refresh_token){try{await NEXUS_AUTH.getValidSession(false)}catch(e){console.warn('NEXUS session refresh:',e.message)}}},45000);
+restoreSession();initializeSupabaseConnection();/* Crypto market/chart/order-flow/paper-trading startup and polling retired to reduce background load. */refreshNews(true);setInterval(()=>refreshNews(false),600000);setInterval(updateAccountUI,5000);setInterval(async()=>{if(NEXUS_AUTH.getSession()?.refresh_token){try{await NEXUS_AUTH.getValidSession(false)}catch(e){console.warn('NEXUS session refresh:',e.message)}}},45000);
 })();
 </script>
 

@@ -72,6 +72,30 @@ export function matchNexusIntegrationSkills({query="",category="all",ids=[],limi
   return matches.slice(0,safeLimit).map(({skill,score})=>({...skill,relevance:terms.length?Math.round(score/terms.length*100):100}));
 }
 
+
+/**
+ * Select the most relevant integration capabilities for each AI request.
+ * This injects grounded, current runtime guidance before the model plans;
+ * the model may still call get_integration_skills for deeper details.
+ */
+export function buildNexusIntegrationContext(query, limit=7) {
+  const matches=matchNexusIntegrationSkills({query,limit});
+  return {
+    routing_mode: "automatic_task_skill_routing",
+    selected: matches.map(skill=>({
+      id:skill.id,
+      name:skill.name,
+      connection_status:skill.connection_status,
+      nexus_status:skill.nexus_status,
+      nexus_use:skill.nexus_use,
+      nexus_equivalent:skill.nexus_equivalent,
+      requirements:skill.requirements,
+      guardrail:skill.guardrail
+    })),
+    policy: NEXUS_INTEGRATION_POLICY
+  };
+}
+
 export function validateNexusIntegrationSkills() {
   const errors=[];
   const ids=new Set();

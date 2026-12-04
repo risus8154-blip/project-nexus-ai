@@ -9,9 +9,10 @@ const end = html.indexOf("/* Authenticated Supabase data helpers", start);
 assert.ok(start >= 0 && end > start, "NEXUS auth module markers must exist");
 const authSource = html.slice(start, end);
 
-function loadAuth() {
+function loadAuth(session = null) {
   const calls = [];
   const storage = new Map();
+  if (session) storage.set("nexus_auth_session", JSON.stringify(session));
   const window = {
     URL,
     dispatchEvent() {},
@@ -36,13 +37,19 @@ function loadAuth() {
   return { auth: window.NEXUS_AUTH, calls };
 }
 
-test("authenticated fetch blocks external HTTPS origins before network access", async () => {
-  const { auth, calls } = loadAuth();
+test("authenticated fetch never sends a signed-in bearer token to an external HTTPS origin", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  const { auth, calls } = loadAuth({
+    access_token: "test-only-access-token",
+    refresh_token: "test-only-refresh-token",
+    expires_at: expiresAt,
+    user: { id: "test-user" },
+  });
   await assert.rejects(
-    auth.fetch("https://example.com/collect", {}, false),
+    auth.fetch("https://example.com/collect", { method: "POST" }, true),
     /restricted to the NEXUS Supabase origin/
   );
-  assert.equal(calls.length, 0, "no request must be sent to an external origin");
+  assert.equal(calls.length, 0, "no request or bearer-token forwarding must occur");
 });
 
 test("authenticated fetch blocks non-HTTPS URLs before network access", async () => {

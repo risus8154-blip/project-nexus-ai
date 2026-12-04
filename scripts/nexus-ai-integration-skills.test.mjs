@@ -7,11 +7,13 @@ import {
   validateNexusIntegrationSkills
 } from "../supabase/functions/_shared/nexus-integration-skills.mjs";
 
-test("skill registry maps exactly the 37 unconnected repositories",()=>{
+test("skill registry maps all 37 upstream repositories with accurate connection states",()=>{
   assert.deepEqual(validateNexusIntegrationSkills(),[]);
   assert.equal(NEXUS_INTEGRATION_SKILLS.length,37);
   assert.equal(new Set(NEXUS_INTEGRATION_SKILLS.map(x=>x.id)).size,37);
-  assert.ok(NEXUS_INTEGRATION_SKILLS.every(x=>x.connection_status==="not_connected"));
+  assert.equal(NEXUS_INTEGRATION_SKILLS.filter(x=>x.connection_status==="connected").length,3);
+  assert.equal(NEXUS_INTEGRATION_SKILLS.filter(x=>x.connection_status==="not_connected").length,34);
+  for(const id of ["viem","ethers","mcp"]) assert.equal(NEXUS_INTEGRATION_SKILLS.find(x=>x.id===id).connection_status,"connected");
 });
 
 test("skill entries teach capabilities, NEXUS usage, infrastructure and guardrails",()=>{

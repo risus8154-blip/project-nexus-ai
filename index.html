@@ -120,7 +120,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 <section class="page" id="page-games">
   <div class="pagehead">
     <div><div class="eyebrow">Web3 gaming intelligence</div><h1>Web3 Game Operations Center</h1><p>Discover games, track launches and pre-registration, plan progression and monitor approved integrations.</p></div>
-    <div class="headright"><button class="btn primary" id="nxGameCloudSync" type="button">Sync watchlist to account</button> <button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
+    <div class="headright"><button class="btn primary" id="nxGameCloudSync" type="button">Sync now</button> <button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
   </div>
   <div class="notice"><span>ⓘ</span><div><b>Safe operations mode:</b> This first version is a discovery and planning workspace. It does not create accounts, bypass CAPTCHAs or anti-cheat, run game bots, claim rewards, sign transactions or promise earnings. Only official, game-permitted integrations can be considered for future automation, with your approval.</div></div>
   <div class="grid stats">
@@ -215,13 +215,13 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <div class="game-list" id="nxStrategyResults"><div class="game-empty">No strategy report loaded yet. Use traceable public/official evidence only.</div></div>
   </div>
   <div class="card">
-    <div class="cardhead"><span class="ctitle">My games & progression planner</span><span class="tiny">LOCAL WATCHLIST</span></div>
+    <div class="cardhead"><span class="ctitle">My games & progression planner</span><span class="tiny">AUTOMATIC CLOUD SYNC</span></div>
     <div class="game-toolbar">
       <input class="input" id="nxGameSearch" placeholder="Search game, chain or notes…" style="flex:1;min-width:170px">
       <select class="select" id="nxGameFilter"><option value="all">All stages</option><option value="prereg">Pre-registration</option><option value="upcoming">Upcoming</option><option value="early">Early access / beta</option><option value="live">Live</option><option value="research">Researching</option><option value="ended">Ended</option></select>
       <span class="tiny" id="nxGameListStatus">No games added yet</span>
     </div>
-    <div class="game-status-line" id="nxGameCloudStatus">Watchlist is stored in this browser until you choose “Sync to account”. Sign in to sync it with your NEXUS account.</div>
+    <div class="game-status-line" id="nxGameCloudStatus">Automatic sync starts after sign-in. Adds, edits and removals sync while this dashboard is online; browser-only data stays local until it can sync.</div>
     <div class="game-list" id="nxGameList"><div class="game-empty">Your game tracker is empty. Add an official game URL above, or explore the discovery sources below. NEXUS will not invent launch dates or reward values.</div></div>
   </div>
   <div class="game-center-grid">
@@ -633,7 +633,16 @@ try{
     }catch(_){return[];}
   }
   let games=readGames();
-  function save(){try{localStorage.setItem(STORE,JSON.stringify(games));$('nxGameSaveStatus').textContent='Saved in this browser · '+new Date().toLocaleString();}catch(e){$('nxGameSaveStatus').textContent='Could not save locally: '+String(e.message||e);}}
+  let cloudSyncBusy=false,cloudSyncQueued=false,cloudSyncTimer=null,cloudSyncRetryMs=15000;
+  function hasAuthSession(){try{const s=JSON.parse(localStorage.getItem('nexus_auth_session')||'null');return !!(s&&s.access_token&&s.refresh_token);}catch(_){return false;}}
+  function scheduleCloudWatchlistSync(delay=900){
+    if(!hasAuthSession())return;
+    cloudSyncQueued=true;
+    if(cloudSyncBusy)return;
+    if(cloudSyncTimer)clearTimeout(cloudSyncTimer);
+    cloudSyncTimer=setTimeout(()=>{cloudSyncTimer=null;void syncCloudWatchlist({automatic:true});},delay);
+  }
+  function save(options={}){try{localStorage.setItem(STORE,JSON.stringify(games));$('nxGameSaveStatus').textContent='Saved in this browser · '+new Date().toLocaleString();if(!options.skipCloudSync)scheduleCloudWatchlistSync();}catch(e){$('nxGameSaveStatus').textContent='Could not save locally: '+String(e.message||e);}}
   function safeUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch(_){return'';}}
   function safeImageUrl(value){return safeUrl(typeof value==='string'?value.trim():'');}
   const COVER_LOOKUP_STORE='nexus_web3_game_cover_lookup_v1';
@@ -829,11 +838,12 @@ try{
       await loadGameAgentTasks();
     }catch(error){$('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);}
   }
-  let cloudSyncBusy=false;
-  async function syncCloudWatchlist(){
-    if(cloudSyncBusy)return;
-    const button=$('nxGameCloudSync');cloudSyncBusy=true;button.disabled=true;button.textContent='Syncing…';
-    $('nxGameCloudStatus').textContent='Checking your NEXUS account and cloud watchlist schema…';
+  async function syncCloudWatchlist({automatic=false}={}){
+    if(cloudSyncBusy){cloudSyncQueued=true;return;}
+    if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}
+    cloudSyncBusy=true;cloudSyncQueued=false;
+    const button=$('nxGameCloudSync');if(button){button.disabled=true;button.textContent='Syncing…';}
+    $('nxGameCloudStatus').textContent=automatic?'Automatic cloud sync is checking your account and watchlist…':'Checking your NEXUS account and cloud watchlist…';
     try{
       const session=await NEXUS_AUTH.getValidSession();
       const userId=session?.user?.id;if(!userId)throw new Error('Sign in to your NEXUS account before cloud sync.');
@@ -882,14 +892,24 @@ try{
       const cloudUrls=new Set(cloudGames.map(g=>g.url));
       const localOnly=games.filter(g=>!cloudUrls.has(g.url));
       games=[...cloudGames,...localOnly].slice(0,200);
-      save();render();
-      $('nxGameCloudStatus').textContent='Cloud sync successful · '+cloudGames.length+' account games · '+localOnly.length+' browser-only games retained · '+new Date().toLocaleString();
+      save({skipCloudSync:true});render();
+      cloudSyncRetryMs=15000;
+      $('nxGameCloudStatus').textContent='Automatic cloud sync active · '+cloudGames.length+' account games loaded · '+localOnly.length+' local-only games retained · '+new Date().toLocaleString();
     }catch(error){
       const message=String(error&&error.message||error).slice(0,360);
       $('nxGameCloudStatus').textContent=/nexus_user_game_watchlist|404|Could not find the table|schema cache/i.test(message)
-        ?'Cloud sync is prepared but the database migration is not deployed yet. Your browser watchlist remains safe. ('+message+')'
-        :message;
-    }finally{cloudSyncBusy=false;button.disabled=false;button.textContent='Sync to account';}
+        ?'Cloud sync could not complete because the watchlist table is unavailable. Local data remains safe. ('+message+')'
+        :'Automatic cloud sync paused: '+message+' · Local data remains safe.';
+      if(automatic&&hasAuthSession()){
+        const retryDelay=Math.min(cloudSyncRetryMs,5*60*1000);
+        cloudSyncRetryMs=Math.min(cloudSyncRetryMs*2,5*60*1000);
+        scheduleCloudWatchlistSync(retryDelay);
+      }
+    }finally{
+      cloudSyncBusy=false;
+      if(button){button.disabled=false;button.textContent='Sync now';}
+      if(cloudSyncQueued&&!cloudSyncTimer)scheduleCloudWatchlistSync(500);
+    }
   }
   async function fetchGameCover(game){
     if(!game||!game.url)return false;
@@ -998,14 +1018,14 @@ try{
   $('nxGameSearch').addEventListener('input',render);
   $('nxGameFilter').addEventListener('change',render);
   $('nxGameAgentForm').addEventListener('submit',startGameAgentMonitor);
-  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)void loadGameAgentTasks();});
-  if(localStorage.getItem('nexus_auth_session'))void loadGameAgentTasks();
+  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}else if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}});
+  if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}
   $('nxGameAgentRefresh').addEventListener('click',loadGameAgentTasks);
   $('nxGameAgentTasks').addEventListener('click',event=>{
     const button=event.target.closest('[data-toggle-game-agent]');if(!button)return;
     void toggleGameAgentTask(button.dataset.toggleGameAgent,button.dataset.nextStatus);
   });
-  $('nxGameCloudSync').addEventListener('click',syncCloudWatchlist);
+  $('nxGameCloudSync').addEventListener('click',()=>void syncCloudWatchlist({automatic:false}));
   $('nxGameList').addEventListener('change',event=>{
     const id=event.target.dataset.gameStatus;if(!id)return;
     const item=games.find(g=>g.id===id);if(!item)return;
@@ -1069,8 +1089,11 @@ try{
   $('nxGameWalletConnect').addEventListener('click',connectWallet);
   $('nxGameWalletConnectBottom').addEventListener('click',connectWallet);
   document.querySelector('#nav button[data-page="games"]')?.addEventListener('click',()=>{render();syncWallet();loadGameDiscoveries();});
-  window.addEventListener('focus',syncWallet);
+  window.addEventListener('focus',()=>{syncWallet();scheduleCloudWatchlistSync(250);});
+  window.addEventListener('online',()=>scheduleCloudWatchlistSync(250));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleCloudWatchlistSync(250);});
   setInterval(syncWallet,5000);
+  setInterval(()=>scheduleCloudWatchlistSync(),15*60*1000);
   render();syncWallet();
 })();
 </script>

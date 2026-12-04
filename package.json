@@ -24,7 +24,7 @@
     "test:web3-readonly": "node --test scripts/nexus-web3-readonly.test.mjs",
     "test:ai-engine-integrations": "node --test scripts/nexus-ai-engine-integrations.test.mjs",
     "test:mcp-server": "node --test scripts/nexus-mcp-server.test.mjs",
-    "check:paperclip-bridge": "node --check supabase/functions/_shared/paperclip-bridge-policy.mjs",
+    "check:paperclip-bridge": "node --check supabase/functions/_shared/paperclip-bridge-policy.mjs && node scripts/nexus-paperclip-ui-check.mjs",
     "test:paperclip-bridge": "node --test scripts/nexus-paperclip-bridge.test.mjs"
   },
   "devDependencies": {

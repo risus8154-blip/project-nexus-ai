@@ -44,7 +44,7 @@ export const NEXUS_INTEGRATION_SKILLS = Object.freeze([
 ]);
 
 export const NEXUS_INTEGRATION_POLICY = Object.freeze([
-  "All 37 upstream entries are NOT_CONNECTED until their own runtime or library is installed, configured and tested.",
+  "Every connected entry must have its own installed and health-tested runtime; all other upstream entries remain NOT_CONNECTED.",
   "Use the existing active NEXUS equivalent when it genuinely covers the requested task; explain where it is only partial.",
   "Do not invent external endpoints, credentials, running servers, package installations or successful connections.",
   "Never expose secrets or perform arbitrary SQL, wallet signing, transfers, real-money trading or withdrawals.",
@@ -78,10 +78,12 @@ export function validateNexusIntegrationSkills() {
   for(const skill of NEXUS_INTEGRATION_SKILLS){
     if(!skill.id||ids.has(skill.id))errors.push("missing or duplicate skill id");
     ids.add(skill.id);
-    if(skill.connection_status!=="not_connected")errors.push("upstream status must remain not_connected: "+skill.id);
+    if(!["not_connected","connected"].includes(skill.connection_status))errors.push("unknown connection status: "+skill.id);
+    if(skill.connection_status==="connected"&&skill.nexus_status!=="connected_read_only")errors.push("connected upstream must include a verified read-only status: "+skill.id);
     if(!Array.isArray(skill.features)||skill.features.length<3)errors.push("feature mapping is incomplete: "+skill.id);
     if(!skill.nexus_use||!skill.nexus_equivalent||!skill.guardrail)errors.push("skill usage guidance is incomplete: "+skill.id);
   }
-  if(NEXUS_INTEGRATION_SKILLS.length!==37)errors.push("expected 37 unconnected upstream integrations");
+  if(NEXUS_INTEGRATION_SKILLS.length!==37)errors.push("expected 37 upstream integration skill entries");
+  if(NEXUS_INTEGRATION_SKILLS.filter(skill=>skill.connection_status==="connected").length!==3)errors.push("expected three verified read-only upstream integrations");
   return errors;
 }

@@ -57,7 +57,7 @@ test("proposal context loads repository Ponytail guardrails for code generation"
     const source = buildProposalSource(root);
     assert.match(source, /===== AGENTS\.md =====/);
     assert.match(source, /Preserve RLS and use the smallest complete change/);
-    assert.match(source, /===== \.agents\\/skills\\/ponytail\/SKILL\\.md =====/);
+    assert.ok(source.includes("===== .agents/skills/ponytail/SKILL.md ====="));
     assert.match(source, /add a focused test for non-trivial logic/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

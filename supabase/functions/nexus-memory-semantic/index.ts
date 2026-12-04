@@ -81,13 +81,13 @@ export default {
           if (existing?.content_hash === contentHash) continue;
           const embedding = await embed(text, "RETRIEVAL_DOCUMENT");
           const { error: upsertError } = await db.from("nexus_agent_memory_embeddings").upsert({
-            memory_id: memory.id, user_id: user.id, embedding,
+            memory_id: memory.id, user_id: user.id, embedding: "[" + embedding.join(",") + "]",
             embedding_model: MODEL, content_hash: contentHash, updated_at: new Date().toISOString(),
           }, { onConflict: "memory_id" });
           if (upsertError) throw upsertError;
           indexed++;
         }
-        return response({ success: true, indexed, skipped, scanned: memories?.length || 0, model: MODEL, dimensions: DIMENSIONS });
+        return response({ success: true, indexed, skipped, scanned: selectedMemories.length, model: MODEL, dimensions: DIMENSIONS });
       }
 
       if (action !== "search") return response({ error: "Unsupported action" }, 400);

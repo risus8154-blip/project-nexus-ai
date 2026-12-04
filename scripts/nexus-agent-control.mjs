@@ -145,20 +145,64 @@ async function queueTask(event) {
   } catch (error) { $("nxAgentFormStatus").textContent = String(error.message || error).slice(0, 320); }
   finally { button.disabled = state.eligible.length === 0; }
 }
+async function loadPaperclip() {
+  const status = $("nxPaperclipStatus"), agentsRoot = $("nxPaperclipAgents"), issuesRoot = $("nxPaperclipIssues");
+  if (!status || !agentsRoot || !issuesRoot) return;
+  status.textContent = "Checking the secure Paperclip bridge…";
+  try {
+    const response = await window.NEXUS_AUTH.fetch("/functions/v1/nexus-paperclip-bridge", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status" }),
+    }, true);
+    const raw = await response.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error("Paperclip bridge response was not valid JSON."); }
+    if (!response.ok) throw new Error(data.error || "Paperclip bridge is not available (HTTP " + response.status + ").");
+    if (data.connection === "connected") {
+      status.textContent = "Connected · " + (data.company?.name || "Paperclip company") + " · Read-only view · " + (data.agents?.length || 0) + " agents · " + (data.issues?.length || 0) + " tasks";
+      agentsRoot.replaceChildren();
+      (data.agents || []).forEach(agent => {
+        const row = element("div", undefined, "newsitem");
+        row.append(element("strong", agent.name || "Unnamed agent"), element("p", [agent.role, agent.status, agent.adapterType].filter(Boolean).join(" · ") || "Paperclip agent"));
+        agentsRoot.append(row);
+      });
+      if (!data.agents?.length) agentsRoot.append(element("div", "No active Paperclip agents.", "empty"));
+      issuesRoot.replaceChildren();
+      (data.issues || []).forEach(issue => {
+        const row = element("div", undefined, "newsitem");
+        row.append(element("strong", (issue.identifier ? issue.identifier + " · " : "") + (issue.title || "Untitled task")), element("p", [issue.status, issue.priority !== null ? "Priority " + issue.priority : ""].filter(Boolean).join(" · ")));
+        issuesRoot.append(row);
+      });
+      if (!data.issues?.length) issuesRoot.append(element("div", "No Paperclip tasks.", "empty"));
+    } else {
+      status.textContent = data.message || (data.connection === "disconnected" ? "Paperclip is not connected to this account. No agent runtime is active." : "Paperclip bridge status: " + String(data.connection || "unavailable"));
+      agentsRoot.replaceChildren(element("div", "No Paperclip connection.", "empty"));
+      issuesRoot.replaceChildren(element("div", "No Paperclip connection.", "empty"));
+    }
+  } catch (error) {
+    status.textContent = String(error.message || error).slice(0, 240) + " The NEXUS-native research workers remain separate from Paperclip.";
+    agentsRoot.replaceChildren(element("div", "Paperclip data unavailable.", "empty"));
+    issuesRoot.replaceChildren(element("div", "Paperclip data unavailable.", "empty"));
+  }
+}
+
 function initialize() {
   if (!window.NEXUS_AUTH || !$("page-agents")) return;
   $("nxAgentRefresh")?.addEventListener("click", load);
+  $("nxPaperclipRefresh")?.addEventListener("click", loadPaperclip);
   $("nxAgentTaskForm")?.addEventListener("submit", queueTask);
   window.addEventListener("nexus-auth-change", (event) => {
-    if (event.detail?.signedIn) void load();
+    if (event.detail?.signedIn) { void load(); void loadPaperclip(); }
     else {
+      $("nxPaperclipStatus").textContent = "Sign in to check the Paperclip bridge.";
+      $("nxPaperclipAgents")?.replaceChildren(element("div", "Sign in to view Paperclip agents.", "empty"));
+      $("nxPaperclipIssues")?.replaceChildren(element("div", "Sign in to view Paperclip tasks.", "empty"));
       ["nxAgentCount", "nxAgentWorkerCount", "nxAgentOpenCount", "nxAgentDoneCount"].forEach((id) => { if ($(id)) $(id).textContent = "—"; });
       $("nxAgentRoster")?.replaceChildren(element("div", "Sign in to load your agent team.", "empty"));
       $("nxAgentTaskList")?.replaceChildren(element("div", "Sign in to load your tasks.", "empty"));
       $("nxAgentActivity")?.replaceChildren(element("div", "Sign in to load activity.", "empty"));
     }
   });
-  if (window.NEXUS_AUTH.getSession()?.refresh_token) void load();
+  if (window.NEXUS_AUTH.getSession()?.refresh_token) { void load(); void loadPaperclip(); }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
 else initialize();

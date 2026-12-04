@@ -41,6 +41,10 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Check and test the fail-closed Paperclip read-only bridge
+        run: npm run check:paperclip-bridge && npm run test:paperclip-bridge
+      - name: Type-check Paperclip bridge Edge Function
+        run: deno check --no-lock supabase/functions/nexus-paperclip-bridge/index.ts
       - name: Type-check all new NEXUS AI, Web3 and MCP Edge Functions
         run: |
           deno check --no-lock supabase/functions/nexus-ai-engine/source/index.ts

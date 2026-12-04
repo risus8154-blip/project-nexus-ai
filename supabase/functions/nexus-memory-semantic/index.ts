@@ -7,7 +7,7 @@ const SAFE_MEMORY_TYPES = new Set([
   "project_decision", "workflow_constraint",
   "technical_setup", "project_status", "tool_preference",
 ]);
-const SENSITIVE = /\b(health|medical|diagnos(?:is|ed)|symptom|medication|blood pressure|blood sugar|diabet(?:es|ic)|weight|diet|calorie|workout|gym|pregnan(?:t|cy)|religion|religious|spiritual|politic(?:al|s)?|sexual|orientation|race|ethnic|union|criminal|password|secret|api[_ -]?key|private key|seed phrase|recovery phrase|access token|bearer)\b/i;
+const SENSITIVE = /\b(health|medical|diagnos(?:is|ed)|symptom|medication|blood pressure|blood sugar|diabet(?:es|ic)|weight|diet|calorie|workout|gym|pregnan(?:t|cy)|bank(?: account)?|account number|portfolio|balance|transaction|salary|income|tax|investment|wallet address|religion|religious|spiritual|politic(?:al|s)?|sexual|orientation|race|ethnic|union|criminal|password|secret|api[_ -]?key|private key|seed phrase|recovery phrase|access token|bearer)\b/i;
 
 function response(body: unknown, status = 200) {
   return Response.json(body, { status });

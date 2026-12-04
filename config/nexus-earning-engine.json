@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "status": "planning",
+  "mission": "Earn by delivering useful, verifiable AI-assisted work; do not rely on speculative or deceptive monetization.",
+  "priority_order": ["ai_service_studio","research_workspace","developer_api","agent_marketplace","enterprise_workspace"],
+  "offers": [
+    {"id":"repo_health_audit","name":"Repository Health Audit","stage":"pilot_candidate","deliverables":["dependency_inventory","test_gap_report","maintainability_findings","evidence_linked_recommendations"],"human_review_required":true,"payments_enabled":false},
+    {"id":"security_posture_report","name":"Security Posture Report","stage":"pilot_candidate","deliverables":["secret_pattern_scan","dependency_risk_summary","configuration_review","remediation_plan"],"human_review_required":true,"payments_enabled":false,"limitations":"Not a penetration test or security certification."},
+    {"id":"ai_workflow_setup","name":"AI Workflow Setup","stage":"discovery","deliverables":["workflow_design","integration_plan","test_evidence","handover_document"],"human_review_required":true,"payments_enabled":false},
+    {"id":"open_source_intelligence","name":"Open-source Intelligence Brief","stage":"pilot_candidate","deliverables":["source_comparison","maintenance_review","licence_status","cost_and_privacy_notes"],"human_review_required":true,"payments_enabled":false},
+    {"id":"crypto_research_brief","name":"Crypto Research Brief","stage":"discovery","deliverables":["source_linked_market_summary","risk_context","historical_paper_trade_analysis"],"human_review_required":true,"payments_enabled":false,"limitations":"Informational only; no guaranteed returns or real-money trade execution."}
+  ],
+  "commercial_gates": {"demand_validation_required":true,"legal_and_tax_review_required":true,"privacy_terms_refund_policy_required":true,"payment_provider_approval_required":true,"owner_approval_required_to_activate_payments":true,"paid_infrastructure_auto_provisioning":false},
+  "security": {"provider_secrets_server_side_only":true,"customer_data_tenant_isolation_required":true,"untrusted_content_is_not_instructions":true,"third_party_code_execution_in_production":false,"human_review_before_customer_delivery":true,"sell_customer_data":false},
+  "metrics": ["qualified_leads","pilot_conversion","repeat_purchase","task_success_rate","correction_rate","cost_per_task","contribution_margin","refund_rate","security_incidents"],
+  "revenue_claims": {"allow_unverified_revenue":false,"guaranteed_income_claims":false}
+}

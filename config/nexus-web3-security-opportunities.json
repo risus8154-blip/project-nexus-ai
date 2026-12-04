@@ -1,0 +1,32 @@
+{
+ "schema_version":1,
+ "status":"research_mode",
+ "priority":["airdrops_and_quests","cash_bug_bounties","web3_security_bounties","competitive_audits","open_source_rewards","ecosystem_grants"],
+ "discovery_sources":[
+  {"id":"galxe","url":"https://app.galxe.com/","type":"quest_and_earndrop","integration":"curated_link_only"},
+  {"id":"layer3","url":"https://layer3.xyz/","type":"quest","integration":"curated_link_only"},
+  {"id":"zealy","url":"https://zealy.io/","type":"community_quest","integration":"curated_link_only"},
+  {"id":"questn","url":"https://questn.com/","type":"quest","integration":"curated_link_only"},
+  {"id":"hackerone","url":"https://www.hackerone.com/hackers","type":"web2_bounty","integration":"curated_link_only"},
+  {"id":"bugcrowd","url":"https://www.bugcrowd.com/hackers/","type":"web2_bounty","integration":"curated_link_only"},
+  {"id":"immunefi","url":"https://immunefi.com/","type":"web3_bounty","integration":"curated_link_only"},
+  {"id":"cantina","url":"https://cantina.xyz/","type":"audit_contest","integration":"curated_link_only"},
+  {"id":"code4rena","url":"https://code4rena.com/","type":"audit_contest","integration":"curated_link_only"},
+  {"id":"sherlock","url":"https://sherlock.xyz/","type":"audit_contest","integration":"curated_link_only"},
+  {"id":"hackenproof","url":"https://hackenproof.com/","type":"web3_bounty","integration":"curated_link_only"}
+ ],
+ "defensive_tools":[
+  {"id":"owasp_wstg","url":"https://owasp.org/www-project-web-security-testing-guide/","mode":"methodology"},
+  {"id":"owasp_asvs","url":"https://asvs.owasp.org/","mode":"verification_standard"},
+  {"id":"zap","url":"https://www.zaproxy.org/","mode":"authorised_web_testing"},
+  {"id":"semgrep","url":"https://semgrep.dev/","mode":"static_analysis"},
+  {"id":"gitleaks","url":"https://github.com/gitleaks/gitleaks","mode":"secret_detection"},
+  {"id":"trivy","url":"https://trivy.dev/","mode":"dependency_container_config_scan"},
+  {"id":"osv_scanner","url":"https://osv.dev/","mode":"dependency_vulnerability_scan"},
+  {"id":"slither","url":"https://github.com/crytic/slither","mode":"solidity_static_analysis"},
+  {"id":"echidna","url":"https://github.com/crytic/echidna","mode":"local_smart_contract_property_testing"}
+ ],
+ "safety":{"scope_registry_required":true,"written_authorization_required_for_active_testing":true,"rate_limits_required":true,"human_review_before_submission":true,"auto_submission":false,"auto_wallet_connect":false,"auto_signing":false,"store_seed_phrases_or_private_keys":false,"untrusted_code_runs_in_production":false,"unauthorized_scanning":false,"destructive_testing":false},
+ "rewards":{"guaranteed_income_claims":false,"max_reward_is_not_expected_income":true,"verify_realised_payout_before_marking_paid":true,"entry_fee_or_stake_requires_separate_user_decision":true},
+ "live_data":{"connected":false,"reason":"Source API terms, quotas, authentication and provenance require individual verification."}
+}

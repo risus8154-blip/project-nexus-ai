@@ -31,6 +31,8 @@ jobs:
         run: npm run check:integrations
       - name: Test upstream integration catalogue and filters
         run: npm run test:integrations
+      - name: Check and test the 37-integration AI skill router
+        run: npm run check:integration-skills && npm run test:integration-skills
       - name: Check Integrations Hub website wiring and safe links
         run: npm run check:integration-ui
       - name: Test NEXUS authenticated request origin restrictions

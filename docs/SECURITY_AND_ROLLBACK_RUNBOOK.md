@@ -78,3 +78,8 @@ The first Gitleaks run completed a full-history pass over 805 commits and approx
 ### Narrow allowlist policy
 
 `.gitleaks.toml` extends Gitleaks' bundled default rules and allows only values matching the documented `sb_publishable_...` prefix to be ignored for the `generic-api-key` rule. Supabase documents publishable keys as intentionally public client keys, provided RLS and least-privilege policies are configured. This does not allowlist `sb_secret_`, legacy `service_role` JWTs, generic tokens, access tokens, or the old HTML export path.
+
+
+### Follow-up scan after the narrow public-key allowlist (2026-12-04)
+
+The updated configuration was exercised on the latest PR revision. Gitleaks scanned 809 commits and approximately the same repository history and still failed with 10 findings, all in the same historical `supabase-client.js` page-source export at commit `3952f573db29d5ed36b0e13f407c1dc9a5d613cf`: nine `generic-api-key` candidates on lines 302, 305 and 309, plus one `jwt`-rule candidate on line 309. The public publishable-key matches are now excluded by the narrow prefix rule; no path or commit is skipped. The `accessToken` page-state field remains unverified and potentially sensitive. This is an expected fail-closed result, not a scanner setup failure and not a clean scan.

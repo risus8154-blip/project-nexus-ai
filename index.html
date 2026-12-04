@@ -550,6 +550,16 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
      <div class="cardhead"><span class="ctitle">Recent worker activity</span><span class="tiny">LATEST 20 EVENTS</span></div>
      <div class="newslist" id="nxAgentActivity"><div class="empty">No activity loaded.</div></div>
    </div>
+   <div class="card" style="margin-top:13px" id="nxPaperclipCard">
+     <div class="cardhead"><span class="ctitle">Paperclip control plane</span><span class="tiny">READ-ONLY · COMPANY-SCOPED</span><button class="btn" id="nxPaperclipRefresh" type="button">↻ Check</button></div>
+     <div style="padding:13px 15px">
+       <p class="tiny" id="nxPaperclipStatus" aria-live="polite">Sign in to check the Paperclip bridge. It remains disconnected until a private server and account mapping are configured.</p>
+       <div class="grid sectiongrid">
+         <div><div class="label">PAPERCLIP AGENTS</div><div class="newslist" id="nxPaperclipAgents"><div class="empty">No Paperclip connection.</div></div></div>
+         <div><div class="label">PAPERCLIP TASKS</div><div class="newslist" id="nxPaperclipIssues"><div class="empty">No Paperclip connection.</div></div></div>
+       </div>
+     </div>
+   </div>
  </section>
 <section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> RSS news, technical research workspace shell, theme presets, OTP auth with refresh-token renewal, chat-to-Edge-Function requests and authenticated airdrop watchlist actions. Live crypto charts, market polling, order flow, pattern explorer, paper trading and trade history interfaces have been retired.</div><div class="feedrow"><strong>Market-data status:</strong> live market polling and chart feeds are disabled in this lightweight build. Technical research is a workspace shell and does not currently receive live candle data.</div><div class="feedrow"><strong>Backend requirement:</strong> autonomous AI database reads/writes require tools implemented and authorized inside the Supabase Edge Function. A browser prompt alone cannot safely grant the model database access.</div><div class="feedrow"><strong>Security:</strong> only the Supabase publishable key is placed in browser code. Never put a service-role key, exchange secret or wallet private key in this file.</div></div></section>
 

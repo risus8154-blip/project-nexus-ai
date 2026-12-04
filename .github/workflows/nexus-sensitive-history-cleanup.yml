@@ -31,13 +31,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Prepare GitHub authentication
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-
       - name: Mirror all repository branches and tags
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,7 +39,16 @@ jobs:
           git clone --bare "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" nexus-history.git
           echo "branches=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/heads | wc -l)" >> "$GITHUB_STEP_SUMMARY"
           echo "tags=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/tags | wc -l)" >> "$GITHUB_STEP_SUMMARY"
-          git --git-dir=nexus-history.git rev-list --objects --all | grep -F ' supabase-client.js' | head -n 5
+          matches="$(git --git-dir=nexus-history.git rev-list --objects --all | awk '$2 == "supabase-client.js" {print $1}' | sort -u)"
+          if ! printf '%s\n' "$matches" | grep -Fxq '3a4d1629474d4f4b9a833808a195fc352f7259a3'; then
+            echo "Expected captured-page blob was not found. Refusing to rewrite repository history."
+            exit 1
+          fi
+          if ! git --git-dir=nexus-history.git rev-list --all | grep -Fxq '3952f573db29d5ed36b0e13f407c1dc9a5d613cf'; then
+            echo "Expected introducing commit is not reachable from fetched refs. Refusing to rewrite."
+            exit 1
+          fi
+          echo "Verified target path and exact captured-page blob before rewriting."
 
       - name: Rewrite every branch and tag to remove the obsolete captured page
         run: |

@@ -652,7 +652,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
         const bearer = (ctx as any).requestAuthorization || "";
         if (baseUrl && anonKey && bearer) {
-          const semanticResponse = await fetch(baseUrl.replace(/\\/$/, "") + "/functions/v1/nexus-memory-semantic", {
+          const semanticResponse = await fetch(baseUrl.replace(/\/$/, "") + "/functions/v1/nexus-memory-semantic", {
             method: "POST",
             headers: { "content-type": "application/json", "apikey": anonKey, "authorization": bearer },
             body: JSON.stringify({ action: "search", query, limit }),
@@ -751,7 +751,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
         const bearer = (ctx as any).requestAuthorization || "";
         if (baseUrl && anonKey && bearer) {
-          const indexResponse = await fetch(baseUrl.replace(/\\/$/, "") + "/functions/v1/nexus-memory-semantic", {
+          const indexResponse = await fetch(baseUrl.replace(/\/$/, "") + "/functions/v1/nexus-memory-semantic", {
             method: "POST",
             headers: { "content-type": "application/json", "apikey": anonKey, "authorization": bearer },
             body: JSON.stringify({ action: "index_my_memories", memory_id: data.id }),

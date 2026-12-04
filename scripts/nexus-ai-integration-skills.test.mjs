@@ -67,6 +67,6 @@ test("automatic routing keeps read-only Web3 and browser safety boundaries",()=>
   assert.ok(web3.selected.some(x=>x.id==="ethers"));
   assert.ok(web3.selected.every(x=>x.guardrail.length>10));
   const browser=buildNexusIntegrationContext("automate browser tasks with Playwright and test website",7);
-  assert.ok(browser.selected.some(x=>x.id==="playwright"));
+  assert.ok(browser.selected.some(x=>x.id==="browser-use"));
   assert.ok(browser.selected.every(x=>x.guardrail.length>10));
 });

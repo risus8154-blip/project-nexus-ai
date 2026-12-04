@@ -18,7 +18,9 @@
     "test:game-intelligence": "node --test scripts/nexus-game-intelligence.test.mjs",
     "check:integrations": "node --check scripts/nexus-integrations-hub.mjs",
     "test:integrations": "node --test scripts/nexus-integrations-hub.test.mjs",
-    "check:integration-ui": "node scripts/nexus-integrations-ui-check.mjs"
+    "check:integration-ui": "node scripts/nexus-integrations-ui-check.mjs",
+    "check:integration-skills": "node --check supabase/functions/_shared/nexus-integration-skills.mjs",
+    "test:integration-skills": "node --test scripts/nexus-ai-integration-skills.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

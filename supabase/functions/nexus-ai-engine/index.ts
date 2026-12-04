@@ -1,9 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "jsr:@supabase/server@^1";
 import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "../_shared/nexus-provider-router.ts";
+import { matchNexusIntegrationSkills, NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "../_shared/nexus-integration-skills.mjs";
 
 /**
- * NEXUS AI Engine V6 — OpenRouter + Gemini tool-capable fallback
+ * NEXUS AI Engine V7 — adaptive integration skill routing — OpenRouter + Gemini tool-capable fallback
  * - Keeps existing run_task mode and allowlisted tool workflow.
  * - Tries OpenRouter's automatic free router first; it filters for request features.
  * - Falls back to Gemini 3.8 Flash through the official Interactions API, including function calling.
@@ -354,6 +355,31 @@ const TOOL_DEFINITIONS = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "get_integration_skills",
+      description: "Retrieve the 37-repository NEXUS integration skill guide. Use for relevant tasks involving agent frameworks, workflow orchestration, model routing, browsers, queues, databases, Web3, observability, containers or secrets. Returns feature summaries, the current NEXUS equivalent, actual connection state, setup requirements and safety boundaries. It does not install or connect external services.",
+      parameters: {
+        type: "object",
+        properties: {
+          task_description: { type: "string", description: "The user's task or capability to match against integration skills." },
+          category: { type: "string", description: "Optional exact skill category, e.g. AI agent frameworks or Blockchain and Web3." },
+          integration_ids: { type: "array", items: { type: "string" }, description: "Optional exact integration IDs to inspect." },
+          limit: { type: "integer", minimum: 1, maximum: 37 }
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_nexus_runtime_status",
+      description: "Read live NEXUS worker states, exchange data-source health and the signed-in user's own recent background task states. Use before reporting which NEXUS services or agents are actually active.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
 ];
 
 async function executeTool(name: string, args: Record<string, unknown>, ctx: any, user: any) {
@@ -533,6 +559,99 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         .single();
       if (error) throw error;
       return { success: true, saved: true, message: "Research record saved to Supabase.", record: data };
+    }
+
+
+    case "get_integration_skills": {
+      const taskDescription = safeString(args.task_description, 600);
+      const category = safeString(args.category, 120) || "all";
+      const integrationIds = Array.isArray(args.integration_ids)
+        ? args.integration_ids.filter((value: unknown) => typeof value === "string").slice(0, 37)
+        : [];
+      const limit = Math.min(Math.max(Number(args.limit) || 12, 1), 37);
+      const skills = matchNexusIntegrationSkills({
+        query: taskDescription,
+        category,
+        ids: integrationIds,
+        limit,
+      });
+      return {
+        success: true,
+        registry: "NEXUS Integration Skill Registry",
+        upstream_integrations: NEXUS_INTEGRATION_SKILLS.length,
+        returned: skills.length,
+        note: "These are feature and routing instructions. Every upstream integration remains NOT_CONNECTED until independently deployed and verified.",
+        skills,
+        policy: NEXUS_INTEGRATION_POLICY,
+      };
+    }
+
+    case "get_nexus_runtime_status": {
+      const admin = ctx.supabaseAdmin || db;
+      const [workerResult, sourceResult, taskResult] = await Promise.all([
+        admin.from("nexus_ai_workers")
+          .select("worker_key,worker_name,department,status")
+          .order("department", { ascending: true })
+          .limit(40),
+        admin.from("data_source_status")
+          .select("source_code,source_name,status,updated_at")
+          .order("source_name", { ascending: true })
+          .limit(50),
+        db.from("nexus_ai_tasks")
+          .select("id,status,task_type,created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
+      const workers = workerResult.error ? [] : (workerResult.data || []);
+      const sources = sourceResult.error ? [] : (sourceResult.data || []);
+      const tasks = taskResult.error ? [] : (taskResult.data || []);
+      const countBy = (rows: any[]) => rows.reduce((out: Record<string, number>, row: any) => {
+        const key = String(row.status || "unknown");
+        out[key] = (out[key] || 0) + 1;
+        return out;
+      }, {});
+      const workerCounts = countBy(workers);
+      const sourceCounts = countBy(sources);
+      const taskCounts = countBy(tasks);
+      return {
+        success: true,
+        checked_at: new Date().toISOString(),
+        platform: {
+          website: "Cloudflare Workers static assets",
+          backend: "Supabase Edge Functions",
+          database: "Supabase-managed PostgreSQL",
+          scheduler_and_queue: "Supabase Cron plus PostgreSQL-backed task tables",
+          model_routing: "OpenRouter/Gemini and explicitly configured compatible-provider adapters",
+          browser_testing: "Playwright in GitHub Actions only",
+          vector_database: "No pgvector extension or Qdrant service detected",
+          external_containers: "No Docker/container host detected in the current production architecture",
+        },
+        workers: {
+          total: workers.length,
+          by_status: workerCounts,
+          active: workers.filter((row: any) => row.status === "active")
+            .map((row: any) => ({ worker_key: row.worker_key, worker_name: row.worker_name, department: row.department })),
+          read_error: workerResult.error ? "Worker registry could not be read." : null,
+        },
+        exchange_data_sources: {
+          total: sources.length,
+          by_status: sourceCounts,
+          sources: sources.map((row: any) => ({
+            source_code: row.source_code,
+            source_name: row.source_name,
+            status: row.status,
+            updated_at: row.updated_at,
+          })),
+          read_error: sourceResult.error ? "Data-source health table could not be read." : null,
+        },
+        signed_in_user_tasks: {
+          recent_count: tasks.length,
+          by_status: taskCounts,
+          read_error: taskResult.error ? "The signed-in user's task list could not be read." : null,
+        },
+        privacy: "Only platform-level worker/source metadata and the authenticated caller's own tasks are included; no other user's task content is returned.",
+      };
     }
 
     default:

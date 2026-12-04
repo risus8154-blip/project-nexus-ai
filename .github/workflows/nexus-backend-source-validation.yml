@@ -3,6 +3,7 @@ name: NEXUS Backend Source Validation
 on:
   push:
     branches:
+      - main
       - nexus/recover-live-edge-function-source
   pull_request:
     branches:

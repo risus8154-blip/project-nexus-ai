@@ -55,6 +55,32 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 .game-empty{grid-column:1/-1;padding:26px 12px;text-align:center;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:900px){.game-center-grid{grid-template-columns:1fr}.game-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.game-list{grid-template-columns:1fr}.game-form{grid-template-columns:1fr}.game-field.full{grid-column:auto}.game-source-grid{grid-template-columns:1fr 1fr}}
+
+.integration-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:13px}
+.integration-panel{padding-bottom:14px}
+.integration-controls{display:grid;grid-template-columns:minmax(190px,1.3fr) minmax(170px,1fr) minmax(180px,1fr);gap:9px;padding:13px 15px}
+.integration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 15px}
+.integration-card{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0;display:flex;flex-direction:column;gap:7px}
+.integration-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.integration-number{font:800 10px var(--mono);color:var(--muted)}
+.integration-state{display:inline-flex;align-items:center;border-radius:50px;padding:4px 7px;font-size:8px;line-height:1.2;border:1px solid var(--line);color:var(--muted);background:var(--panel)}
+.state-connected{border-color:color-mix(in srgb,var(--green) 45%,var(--line));color:var(--green)}
+.state-ci{border-color:color-mix(in srgb,var(--blue) 40%,var(--line));color:var(--blue)}
+.state-candidate{border-color:color-mix(in srgb,var(--purple) 38%,var(--line));color:var(--purple)}
+.state-external{border-color:color-mix(in srgb,var(--gold) 42%,var(--line));color:var(--gold)}
+.integration-category{font-size:8px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);font-weight:800}
+.integration-card h3{font-size:13px;margin:0;color:var(--text)}
+.integration-role,.integration-next{font-size:10px;line-height:1.5;margin:0;color:var(--muted)}
+.integration-deployment{font-size:9px;color:var(--text);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.integration-link{font-size:9px;font-weight:800;margin-top:auto;padding-top:4px}
+.integration-empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--muted);font-size:11px}
+.integration-architecture{margin-top:13px;padding-bottom:13px}
+.integration-guidance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:13px 15px 0}
+.integration-guidance>div{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:10px}
+.integration-guidance b{font-size:10px}
+.integration-guidance span{font-size:9px;line-height:1.5;color:var(--muted)}
+@media(max-width:1050px){.integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-controls{grid-template-columns:1fr 1fr}.integration-controls input{grid-column:1/-1}}
+@media(max-width:700px){.integration-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-grid{grid-template-columns:1fr}.integration-controls{grid-template-columns:1fr}.integration-controls input{grid-column:auto}.integration-guidance{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -70,6 +96,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <button data-page="chat"><span class="ico">✦</span>AI Chat</button>
     <button data-page="airdrops"><span class="ico">◇</span>Airdrop Tasks</button>
     <button data-page="games"><span class="ico">🎮</span>Web3 Games Center</button>
+    <button data-page="integrations"><span class="ico">🧩</span>Integrations Hub</button>
     <button data-page="research"><span class="ico">◎</span>Technical Research</button>
     <button data-page="backtest"><span class="ico">◫</span>Backtesting</button>
     <button data-page="trading"><span class="ico">⇄</span>Paper Trading</button>
@@ -117,6 +144,42 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 <section class="page" id="page-news"><div class="pagehead"><div><div class="eyebrow">Publisher RSS intelligence</div><h1>Global Crypto News</h1><p>Headlines from Cointelegraph, CoinDesk, The Block and Google News RSS search.</p></div><div class="headright"><button class="btn" id="refreshNews">↻ Refresh news</button></div></div><div class="notice blue">News is aggregated from public RSS sources through a third-party CORS relay. Headlines and keyword sentiment are not independently verified by NEXUS.</div><div class="sourcechips" style="margin-bottom:13px"><span>COINTELEGRAPH</span><span>COINDESK</span><span>THE BLOCK</span><span>GOOGLE NEWS</span></div><div class="card"><div class="tableSearch"><input class="input" id="newsSearch" placeholder="Search headlines or coin name…" style="flex:1;min-width:180px"><select class="select" id="newsFilter"><option value="all">All news</option><option value="bitcoin">Bitcoin</option><option value="ethereum">Ethereum</option><option value="regulation">Regulation</option><option value="markets">Markets</option><option value="security">Security / Hacks</option><option value="positive">Positive language</option><option value="negative">Negative language</option></select><span class="tiny" id="newsStatus">Loading RSS feeds…</span></div><div class="newslist" id="newsFeed"><div class="empty">Fetching publisher RSS feeds…</div></div></div></section>
 <section class="page" id="page-chat"><div class="pagehead"><div><div class="eyebrow">NEXUS AI ASSISTANT</div><h1>AI Chat</h1><p>Chat with the deployed NEXUS AI Edge Function.</p></div><div class="headright"><span class="tag">AUTHENTICATED EDGE FUNCTION</span></div></div><div class="notice blue"><span>ⓘ</span><div>Chat requests use your Supabase login session. Token refresh is handled automatically. The model can only use server-side tools that have actually been implemented in the Edge Function. Never send passwords, seed phrases, private keys or API secrets.</div></div><div class="card chat-shell"><div class="chat-toolbar"><div class="chat-brand"><div class="chat-mark">N</div><div class="chat-meta"><strong>NEXUS AI</strong><small id="nexusChatModel">Ready to assist</small></div></div><button class="btn" id="nexusChatClear" type="button">Clear chat</button></div><div class="chat-messages" id="nexusChatMessages" aria-live="polite"><div class="chat-message assistant"><div class="chat-message-label">NEXUS AI</div><div class="chat-message-text">Hello! I am NEXUS AI. Send a message to start.</div></div></div><form class="chat-composer" id="nexusChatForm"><textarea class="chat-input" id="nexusChatInput" maxlength="9000" rows="2" placeholder="Message NEXUS AI…"></textarea><button class="btn primary" id="nexusChatSend" type="submit" style="min-width:78px;height:42px">Send</button></form><div class="chat-status"><span id="nexusChatStatus">Ready · Sign in to send a message.</span><span id="nexusChatCounter">0 / 9000</span></div><p class="chat-hint">Conversation context is kept in this tab only. No browser-side service-role key is used.</p></div></section>
 <section class="page" id="page-airdrops"><div class="pagehead"><div><div class="eyebrow">Public discovery catalogue</div><h1>Airdrop & Crypto Tasks</h1><p>Track public airdrop, testnet, points, quest, bounty and exchange-reward leads.</p></div><div class="headright"><button class="btn" id="nxAirdropReload">↻ Refresh</button></div></div><div class="notice blue">These are unverified discovery leads, not guaranteed rewards. Confirm eligibility, deadlines, fees and official links yourself. NEXUS will not sign transactions or perform automated engagement.</div><div class="grid stats"><div class="card"><div class="cardhead"><span class="ctitle">Published Leads</span></div><div class="statbody"><div class="statvalue" id="nxAirdropTotal">—</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Unverified</span></div><div class="statbody"><div class="statvalue" id="nxAirdropUnverified">—</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">My Watchlist</span></div><div class="statbody"><div class="statvalue" id="nxAirdropTracked">—</div></div></div><div class="card"><div class="cardhead"><span class="ctitle">Latest Scan</span></div><div class="statbody"><div class="statvalue" style="font-size:14px" id="nxAirdropLastScan">—</div></div></div></div><div class="card"><div class="airdrop-tools"><input class="input" id="nxAirdropSearch" placeholder="Search project or task…" style="flex:1;min-width:180px"><select class="select" id="nxAirdropCategory"><option value="all">All categories</option><option value="Airdrop / Claim">Airdrop / Claim</option><option value="Testnet / Points">Testnet / Points</option><option value="Quest / Learn-to-Earn">Quest / Learn-to-Earn</option><option value="Bounty / Bug Bounty">Bounty / Bug Bounty</option><option value="DePIN / Node / Ambassador">DePIN / Node / Ambassador</option><option value="Launchpool / Exchange Reward">Launchpool / Exchange Reward</option><option value="Other Crypto Reward">Other Crypto Reward</option></select><select class="select" id="nxAirdropWatchFilter"><option value="all">All opportunities</option><option value="tracked">My watchlist</option><option value="untracked">Not tracked</option></select><span class="tiny" id="nxAirdropStatus">Waiting to load…</span></div><div class="airdrop-list" id="nxAirdropList"><div class="airdrop-empty">Sign in and refresh to load published opportunities.</div></div></div></section>
+<section class="page" id="page-integrations">
+  <div class="pagehead">
+    <div><div class="eyebrow">Upstream repository catalogue</div><h1>NEXUS Integrations Hub</h1><p>40 requested repositories · verified connection status · deployment requirements · recommended integration path.</p></div>
+    <div class="headright"><span class="pill" id="nxIntegrationCount">40 of 40 repositories</span></div>
+  </div>
+  <div class="notice blue"><span>ⓘ</span><div><b>Connection transparency:</b> This hub connects the repositories to the NEXUS website as a searchable integration catalogue. It does not silently install or deploy 40 separate servers. Only integrations verified as active are marked connected; server-based, local/GPU and alternative frameworks remain clearly labelled.</div></div>
+  <div class="grid stats integration-stats">
+    <div class="card"><div class="cardhead"><span class="ctitle">Connected core</span><span class="tiny">LIVE PLATFORM</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationConnected">2</div><div class="statfoot">Supabase + PostgreSQL</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">CI only</span><span class="tiny">TEST AUTOMATION</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationCi">1</div><div class="statfoot">Playwright browser tests</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Not connected</span><span class="tiny">FUTURE / EXTERNAL</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationPending">37</div><div class="statfoot">Separate evaluation or infrastructure required</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Repository groups</span><span class="tiny">STACK LAYERS</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationGroups">10</div><div class="statfoot">Website, agents, queues, data and operations</div></div></div>
+  </div>
+  <div class="card integration-panel">
+    <div class="cardhead"><span class="ctitle">Find a repository</span><span class="tiny" id="nxIntegrationSummary">2 connected · 1 CI only · 37 not connected</span></div>
+    <div class="integration-controls">
+      <input class="input" id="nxIntegrationSearch" type="search" placeholder="Search name, purpose or requirement…" aria-label="Search integrations">
+      <select class="select" id="nxIntegrationCategory" aria-label="Filter by category"><option value="all">All categories</option></select>
+      <select class="select" id="nxIntegrationState" aria-label="Filter by connection status">
+        <option value="all">All connection states</option><option value="connected">Connected to NEXUS</option><option value="ci">CI testing only</option><option value="candidate">Candidate · not connected</option><option value="external">Needs separate server</option><option value="local">Local/GPU host only</option><option value="deferred">Deferred · not required now</option>
+      </select>
+    </div>
+    <div class="integration-grid" id="nxIntegrationResults" aria-live="polite"><div class="integration-empty">Loading repository catalogue…</div></div>
+  </div>
+  <div class="card integration-architecture">
+    <div class="cardhead"><span class="ctitle">Recommended NEXUS architecture</span><span class="tiny">FREE / CLOUD-FIRST BASELINE</span></div>
+    <div class="integration-guidance" id="nxIntegrationGuidance">
+      <div><b>Website</b><span>Keep Cloudflare Assets now; Next.js is a future migration, not a required dependency.</span></div>
+      <div><b>Backend and database</b><span>Supabase Edge Functions + managed PostgreSQL are already connected.</span></div>
+      <div><b>Agents and workflows</b><span>Evaluate one framework and one durable workflow engine only when separate worker hosting is available.</span></div>
+      <div><b>Model backup</b><span>Evaluate LiteLLM first; Portkey is an alternative. Local Ollama is not a free always-on cloud model.</span></div>
+      <div><b>Browser and queues</b><span>Playwright remains CI-only; PostgreSQL is the current queue. Add no parallel browser/broker stack without need.</span></div>
+      <div><b>Monitoring and secrets</b><span>Use current platform logs and managed secrets until external hosts and privacy/cost reviews are ready.</span></div>
+    </div>
+  </div>
+  <div class="notice"><span>🔐</span><div><b>Security boundary:</b> Repository links never receive NEXUS credentials. No browser-held API secrets, auto-cloned code, game bot activation, wallet signing or third-party deployment is performed from this catalogue.</div></div>
+</section>
 <section class="page" id="page-games">
   <div class="pagehead">
     <div><div class="eyebrow">Web3 gaming intelligence</div><h1>Web3 Game Operations Center</h1><p>Discover games, track launches and pre-registration, plan progression and monitor approved integrations.</p></div>
@@ -1356,5 +1419,7 @@ try{
 })();
 </script>
 
+
+<script type="module" src="/scripts/nexus-integrations-hub.mjs"></script>
 </body>
 </html>

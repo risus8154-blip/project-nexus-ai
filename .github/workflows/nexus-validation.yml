@@ -27,6 +27,16 @@ jobs:
           node-version: 22
       - name: Validate NEXUS frontend
         run: node scripts/validate-html.mjs index.html
+      - name: Check upstream integration catalogue module
+        run: npm run check:integrations
+      - name: Test upstream integration catalogue and filters
+        run: npm run test:integrations
+      - name: Check Integrations Hub website wiring and safe links
+        run: npm run check:integration-ui
+      - name: Check upstream integration hub module
+        run: npm run check:integrations
+      - name: Test upstream integration hub catalogue and filters
+        run: npm run test:integrations
       - name: Test NEXUS authenticated request origin restrictions
         run: node --test scripts/nexus-auth-origin.test.mjs
       - name: Verify recovered Supabase migration snapshot integrity

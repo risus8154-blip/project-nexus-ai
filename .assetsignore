@@ -1,2 +1,5 @@
 /*
 !/index.html
+!/scripts/
+scripts/*
+!scripts/nexus-integrations-hub.mjs

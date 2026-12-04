@@ -10,6 +10,7 @@ const failures = [];
 const checks = [];
 const expectLicensedSdkReview = process.env.NEXUS_EXPECT_LICENSED_SDK_REVIEW === "true";
 const expectAuthOriginGuard = process.env.NEXUS_EXPECT_AUTH_ORIGIN_GUARD === "true";
+const expectIntegrationsHub = process.env.NEXUS_EXPECT_INTEGRATIONS_HUB === "true";
 
 try {
   for (const viewport of [
@@ -38,6 +39,27 @@ try {
     checks.push(viewport.name + ": title, app shell, brand and navigation rendered");
     await page.waitForFunction(() => /Database connected/i.test(document.querySelector("#supabaseText")?.textContent || ""), { timeout: 20000 });
     checks.push(viewport.name + ": Supabase client same-origin read succeeded");
+    if (expectIntegrationsHub) {
+      await page.locator('#nav button[data-page="integrations"]').click();
+      await page.locator("#page-integrations.active").waitFor();
+      await page.waitForFunction(() => document.querySelectorAll("#nxIntegrationResults .integration-card").length === 40, { timeout: 15000 });
+      assert.equal(await page.locator("#nxIntegrationConnected").innerText(), "2", viewport.name + ": connected integration count");
+      assert.equal(await page.locator("#nxIntegrationCi").innerText(), "1", viewport.name + ": CI-only integration count");
+      assert.equal(await page.locator("#nxIntegrationPending").innerText(), "37", viewport.name + ": not-connected count");
+      await page.locator("#nxIntegrationCategory").selectOption({ label: "Blockchain and Web3" });
+      assert.equal(await page.locator("#nxIntegrationResults .integration-card").count(), 5, viewport.name + ": Web3 filter count");
+      await page.locator("#nxIntegrationCategory").selectOption("all");
+      await page.locator("#nxIntegrationState").selectOption("connected");
+      const liveIntegrations = await page.locator("#nxIntegrationResults h3").allTextContents();
+      assert.deepEqual(liveIntegrations.sort(), ["PostgreSQL", "Supabase"], viewport.name + ": only connected projects are marked live");
+      await page.locator("#nxIntegrationState").selectOption("all");
+      assert.equal(await page.locator("#nxIntegrationGuidance > div").count(), 10, viewport.name + ": architecture guidance layers");
+      checks.push(viewport.name + ": Integrations Hub renders 40 repositories, working filters and 10 architecture layers");
+      await page.locator('#nav button[data-page="overview"]').click();
+      await page.locator("#page-overview.active").waitFor();
+    } else {
+      checks.push(viewport.name + ": Integrations Hub production assertion deferred until Cloudflare deployment");
+    }
     if (expectAuthOriginGuard) {
       const externalOriginBlocked = await page.evaluate(async () => {
         try {

@@ -15,7 +15,10 @@
     "test:game-agent": "node --test scripts/nexus-game-agent-policy.test.mjs scripts/nexus-game-agent-manifest.test.mjs scripts/nexus-game-agent-oauth.test.mjs scripts/nexus-game-intelligence.test.mjs",
     "check:game-agent": "node --check scripts/nexus-game-agent-policy.mjs && node --check scripts/nexus-game-agent-manifest.mjs && node --check scripts/nexus-game-agent-oauth.mjs && node --check scripts/nexus-game-intelligence.mjs",
     "check:game-intelligence": "node --check scripts/nexus-game-intelligence.mjs",
-    "test:game-intelligence": "node --test scripts/nexus-game-intelligence.test.mjs"
+    "test:game-intelligence": "node --test scripts/nexus-game-intelligence.test.mjs",
+    "check:integrations": "node --check scripts/nexus-integrations-hub.mjs",
+    "test:integrations": "node --test scripts/nexus-integrations-hub.test.mjs",
+    "check:integration-ui": "node scripts/nexus-integrations-ui-check.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

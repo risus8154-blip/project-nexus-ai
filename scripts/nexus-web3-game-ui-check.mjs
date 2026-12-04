@@ -55,7 +55,7 @@ const checks = [
   ["monitor pause and resume are limited to read-only tasks", /action:'eq\.read_status'/.test(source) && /status:nextStatus,enabled:nextStatus==='queued'/.test(source)],
   ["one-time setup explicitly explains future automatic restoration", /One-time setup:/.test(html) && /future sign-ins/.test(html)],
   ["monitor preference is saved only after the signed-in user submits setup", /NEXUS_DB\.upsert\('nexus_game_agent_preferences'/.test(source) && /consented_at:new Date\(\)\.toISOString\(\)/.test(source)],
-  ["future sign-ins automatically restore an enabled monitor", /window\.addEventListener\('nexus-auth-change'/.test(source) && /if\(localStorage\.getItem\('nexus_auth_session'\)\)void loadGameAgentTasks\(\)/.test(source) && /if\(preference\?\.enabled===true\)/.test(source)],
+  ["future sign-ins automatically restore an enabled monitor", /window\.addEventListener\('nexus-auth-change'/.test(source) && /if\s*\(\s*localStorage\.getItem\('nexus_auth_session'\)\s*\)\s*\{\s*void\s+loadGameAgentTasks\(\);/.test(source) && /if\(preference\?\.enabled===true\)/.test(source)],
   ["automatic restoration only creates read-only monitoring tasks", /createGameAgentTask\(userId,username\)/.test(source) && /action:'read_status'/.test(source)],
   ["pause disables the saved auto-monitor preference", /enabled:false,updated_at:new Date\(\)\.toISOString\(\)/.test(source)],
   ["monitor preferences are queried by the signed-in owner", /nexus_game_agent_preferences'[\s\S]{0,220}user_id:'eq.'\+userId/.test(source)],

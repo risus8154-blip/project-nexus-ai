@@ -11,6 +11,11 @@ on:
       - "index.html"
       - "scripts/nexus-web3-game-ui-check.mjs"
       - "scripts/nexus-web3-game-browser-e2e.mjs"
+      - "scripts/nexus-integrations-hub.mjs"
+      - "scripts/nexus-integrations-hub.test.mjs"
+      - "scripts/nexus-integrations-ui-check.mjs"
+      - "scripts/nexus-integrations-hub-browser-e2e.mjs"
+      - ".assetsignore"
       - "scripts/nexus-game-agent-policy.mjs"
       - "scripts/nexus-game-agent-policy.test.mjs"
       - "package.json"
@@ -81,6 +86,11 @@ jobs:
             exit 1
           fi
           echo "CHROME_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Run NEXUS Integrations Hub browser E2E
+        env:
+          PLAYWRIGHT_CORE_PATH: ${{ runner.temp }}/nexus-browser-test/node_modules/playwright-core
+        run: node scripts/nexus-integrations-hub-browser-e2e.mjs
 
       - name: Run isolated Web3 game tracker browser E2E
         env:

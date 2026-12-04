@@ -61,3 +61,15 @@ No live rollback drill is performed against production because intentionally rep
 - Supabase Security Advisor: https://supabase.com/dashboard/project/wqhtyceefghgubfagcym/database/security-advisor
 - Supabase Auth password settings: https://supabase.com/dashboard/project/wqhtyceefghgubfagcym/auth/providers
 - GitHub Rulesets: https://github.com/risus8154-blip/project-nexus-ai/settings/rules
+
+
+## First full-history scan triage (2026-12-04)
+
+The first Gitleaks run completed a full-history pass over 805 commits and approximately 6.20 MB. It reported 17 candidate matches and correctly returned a failing status rather than silently passing:
+
+- Six historical `index.html` findings were identified as Supabase `sb_publishable_` key values. Supabase defines publishable keys as client-side keys; they are not service-role secrets, but they still rely on correct RLS and database permissions.
+- Eleven findings came from an old `supabase-client.js` file in commit history. The file is a large captured HTML/page-source export and is no longer present on the current `main` tree. One finding is another publishable key; the remaining high-entropy HTML matches need review.
+- The old export contains an `accessToken` property with a token-like value. Its issuer and current validity could not be established from the available evidence. A separate Gitleaks JWT-rule match in that export did not decode as a standard JWT header/payload. Neither item is being allowlisted.
+- No secret values are copied into this document or workflow output; Gitleaks uses full redaction.
+
+**Current status: security triage required; not a clean scan.** Before allowing the workflow to pass, the repository owner should identify the origin of the old `accessToken`, revoke it if it belongs to an active service/session, and then decide whether the obsolete captured HTML should be removed from public Git history. History rewriting is destructive and cannot invalidate copies already cloned or forked. Any allowlist must be narrow and fingerprint-specific; do not ignore the whole file or directory.

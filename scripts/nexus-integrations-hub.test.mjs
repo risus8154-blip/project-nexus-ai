@@ -28,11 +28,14 @@ test("repository identifiers and numbers are unique, links are GitHub HTTPS URLs
 test("only verified current integrations are labelled connected or CI",()=>{
   const stats=integrationStats();
   assert.equal(stats.total,40);
-  assert.equal(stats.connected,2);
+  assert.equal(stats.connected,5);
   assert.equal(stats.ci,1);
   assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="supabase").state,"connected");
   assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="postgresql").state,"connected");
   assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="playwright").state,"ci");
+  assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="viem").state,"connected");
+  assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="ethers").state,"connected");
+  assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="mcp").state,"connected");
   assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="temporal").state,"external");
   assert.equal(NEXUS_INTEGRATIONS.find(x=>x.id==="ollama").state,"local");
 });
@@ -41,7 +44,7 @@ test("search filters by repository, role, deployment notes and category",()=>{
   assert.ok(filterIntegrations({query:"LangGraph"}).some(item=>item.id==="langgraph"));
   assert.equal(filterIntegrations({query:"GPU"}).some(x=>x.id==="vllm"),true);
   assert.equal(filterIntegrations({category:"Blockchain and Web3"}).length,5);
-  assert.equal(filterIntegrations({state:"connected"}).length,2);
+  assert.equal(filterIntegrations({state:"connected"}).length,5);
   assert.equal(filterIntegrations({query:"impossible-repository"}).length,0);
 });
 

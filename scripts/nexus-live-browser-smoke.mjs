@@ -37,6 +37,32 @@ try {
     const bodyText = await page.locator("body").innerText();
     assert.match(bodyText, /NEXUS/i, viewport.name + ": page body contains NEXUS");
     checks.push(viewport.name + ": title, app shell, brand and navigation rendered");
+
+    // Verify the newly deployed premium dashboard itself, not only the app shell.
+    await page.locator("#nxHeroTitle").waitFor({ state: "visible", timeout: 15000 });
+    assert.match(await page.locator("#nxHeroTitle").innerText(), /Think clearly\.[\s\S]*Research faster\./, viewport.name + ": dashboard hero is visible");
+    assert.equal(await page.locator(".nx-metric-card").count(), 4, viewport.name + ": four dashboard summary metrics are rendered");
+    assert.equal(await page.locator(".nx-launch-card").count(), 4, viewport.name + ": four quick-launch cards are rendered");
+    const launchText = (await page.locator(".nx-launch-card").allTextContents()).join(" ");
+    for (const label of ["AI Assistant", "News Intelligence", "Web3 Games Center", "Integrations Hub"]) {
+      assert.ok(launchText.includes(label), viewport.name + ": quick launch includes " + label);
+    }
+    const launchColumns = await page.locator(".nx-launch-grid").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+    assert.equal(launchColumns, viewport.name === "mobile" ? 2 : 4, viewport.name + ": quick-launch grid adapts to viewport");
+    assert.equal(await page.locator("#overviewNews").count(), 1, viewport.name + ": latest news panel exists");
+    assert.equal(await page.locator("#activityFeed").count(), 1, viewport.name + ": recent activity panel exists");
+    if (!expectIntegrationsHub) {
+      await page.waitForFunction(() => document.getElementById("accountSession")?.textContent === "Signed out", { timeout: 15000 });
+      await page.evaluate(() => {
+        const overlay = document.getElementById("nexus-login");
+        if (overlay && !window.NEXUS_AUTH?.getSession?.()) overlay.style.display = "none";
+      });
+    }
+    await page.locator('.nx-launch-card[data-goto="chat"]').click();
+    await page.locator("#page-chat.active").waitFor({ timeout: 10000 });
+    await page.locator('#nav button[data-page="overview"]').click();
+    await page.locator("#page-overview.active").waitFor({ timeout: 10000 });
+    checks.push(viewport.name + ": dashboard hero, metrics, four quick links, responsive layout and AI Chat navigation verified");
     await page.waitForFunction(() => /Database connected/i.test(document.querySelector("#supabaseText")?.textContent || ""), { timeout: 20000 });
     checks.push(viewport.name + ": Supabase client same-origin read succeeded");
     if (expectIntegrationsHub) {

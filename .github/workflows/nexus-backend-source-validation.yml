@@ -166,7 +166,9 @@ jobs:
             echo "Expected 26 Edge Function entrypoints (including source-only candidates); found ${#all_files[@]}."
             exit 1
           fi
-          mapfile -t files < <(printf '%s\\n' "${all_files[@]}" | grep -v '^supabase/functions/nexus-mcp-server/index.ts
+          mapfile -t files < <(printf '%s\n' "${all_files[@]}" | grep -v '^supabase/functions/nexus-mcp-server/index.ts$')
+          deno check --no-lock "${files[@]}" supabase/functions/nexus-ai-engine/source/index.ts supabase/database.types.ts
+          deno check --no-lock --config supabase/functions/nexus-mcp-server/deno.json supabase/functions/nexus-mcp-server/index.ts
 
   notify_owner:
     name: email-source-recovery-report

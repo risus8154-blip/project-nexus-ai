@@ -45,3 +45,11 @@ test("runtime status does not overstate PGMQ or vector memory deployment", () =>
   assert.match(source, /signed_in_user_memory/);
   assert.match(source, /embedding_vectors_available: false/);
 });
+
+test("runtime status reports caller-scoped task recovery health", () => {
+  assert.match(source, /retrying_count:/);
+  assert.match(source, /failed_recently:/);
+  assert.match(source, /attempt_count: row\.attempt_count/);
+  assert.match(source, /exponential backoff and task leases/);
+  assert.match(source, /nexus-worker-runner every 5 minutes/);
+});

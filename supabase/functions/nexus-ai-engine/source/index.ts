@@ -743,7 +743,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
           .order("source_name", { ascending: true })
           .limit(50),
         db.from("nexus_ai_tasks")
-          .select("id,status,task_type,created_at")
+          .select("id,status,task_type,created_at,attempt_count,max_attempts,last_error_at,next_retry_at")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(100),
@@ -770,7 +770,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
           website: "Cloudflare Workers static assets",
           backend: "Supabase Edge Functions",
           database: "Supabase-managed PostgreSQL",
-          scheduler_and_queue: "Supabase Cron plus the active nexus_ai_tasks worker runner; PGMQ queue is provisioned but has no verified consumer wired yet",
+          scheduler_and_queue: "Supabase Cron invokes nexus-worker-runner every 5 minutes; PGMQ queue is provisioned but has no verified consumer wired yet",
           model_routing: "OpenRouter/Gemini and explicitly configured compatible-provider adapters",
           browser_testing: "Playwright in GitHub Actions only",
           vector_database: "Supabase pgvector extension enabled; nexus_agent_memory currently stores JSON text without embedding vectors, so memory recall is keyword-based; no separate Qdrant server connected",
@@ -805,6 +805,15 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         signed_in_user_tasks: {
           recent_count: tasks.length,
           by_status: taskCounts,
+          retrying_count: tasks.filter((row: any) => row.status === "pending" && row.next_retry_at).length,
+          failed_recently: tasks.filter((row: any) => row.status === "failed").slice(0, 8).map((row: any) => ({
+            task_id: row.id,
+            task_type: row.task_type,
+            attempt_count: row.attempt_count,
+            max_attempts: row.max_attempts,
+            last_error_at: row.last_error_at,
+          })),
+          recovery: "The worker runner uses bounded attempts, exponential backoff and task leases; no automatic paid-provider fallback is enabled.",
           read_error: taskResult.error ? "The signed-in user's task list could not be read." : null,
         },
         privacy: "Only platform-level worker/source metadata and the authenticated caller's own tasks are included; no other user's task content is returned.",

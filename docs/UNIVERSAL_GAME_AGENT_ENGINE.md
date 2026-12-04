@@ -74,3 +74,20 @@ The existing Splinterlands adapter remains read-only public balance monitoring. 
 ## Deployment status
 
 This document defines the target architecture only. It does not imply that universal signup, sign-in, or gameplay automation is implemented or deployed.
+
+
+## Production foundation update (2026-12-04)
+
+- Deployed `nexus-game-account-link` Edge Function v2 with PKCE S256, one-time expiring state, exact redirect/domain allowlists, authenticated NEXUS sessions, AES-GCM encrypted server-side verifier/token storage, provider list/status/disconnect routes, and a fail-closed provider configuration contract.
+- No publisher provider configuration or encryption key has been installed. There are no linked game accounts and no live external OAuth handshake. Generic account creation is not implemented; registration requires a publisher-documented registration API and a separately reviewed adapter.
+- Added owner-scoped account-link rows, server-only token/transaction tables, per-user/game/global pause controls, bounded event/progress history, and safe pause release to the production database.
+- The 5-minute runner now checks all pause scopes immediately before every adapter request, releases paused leases without consuming retries, and records task lifecycle events.
+- The deployed worker still executes only the existing Splinterlands public-balance `read_status` adapter. No game actions, battles, reward claims or transactions are executed. The universal adapter runtime is an authorization/selection gate; it is not a blanket bot or a substitute for game-specific certification.
+- A publisher-permission check found Splinterlands automation prohibited in several standard modes. Its gameplay adapter remains disabled until current exact-mode official permission is established.
+
+## Remaining production gates
+
+1. Set provider client registration metadata and the 32-byte encryption secret through Supabase function secrets; never place credentials in source control or chat.
+2. Verify one publisher-approved game OAuth handshake and user disconnect/revocation with a dedicated test account.
+3. Add one adapter at a time, backed by current official terms/API evidence and an isolated test account or publisher sandbox.
+4. Perform real sandbox action tests and production validation only for the exact game modes/actions explicitly allowed by the publisher.

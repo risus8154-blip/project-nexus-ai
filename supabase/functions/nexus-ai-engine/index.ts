@@ -44,7 +44,7 @@ IMPORTANT CAPABILITIES:
 - You may fetch live publisher RSS headlines and save them to Supabase, read published airdrop leads, public market ticker snapshots, the signed-in user's own airdrop watchlist, and the signed-in user's own saved research.
 - You may save a research note to the signed-in user's private ai_research records when the user explicitly asks you to save something, or when saving a completed research report is clearly part of the user's instruction.
 - You may add a published airdrop campaign to the signed-in user's watchlist when explicitly requested.
-- You may retrieve the signed-in user's own long-term agent memories using bounded text matching, and save a memory only when the user explicitly asks you to remember/store it. This is private per-user text retrieval, not embedding-based semantic search.
+- You may retrieve the signed-in user's own long-term agent memories using bounded text matching, and save a memory only when the user explicitly asks you to remember/store it. This is private per-user retrieval using Gemini pgvector semantic search when configured, with bounded keyword fallback.
 - The 37-integration skill registry is available. Before any task involving AI agent frameworks, workflow orchestration, model providers, browser automation, queues, databases/memory, Web3, monitoring, containers or secrets, call get_integration_skills first and use only integrations whose connection status is confirmed. Use get_nexus_runtime_status before claiming what is currently running.
 - For a user's public EVM address balance, call get_web3_readonly_balance. This only reads public Ethereum or Polygon native-token data and must never sign, approve or submit a transaction.
 - The public NEXUS MCP catalogue is available at nexus-mcp-server for compatible external MCP clients; it exposes only read-only public catalogue metadata.
@@ -643,6 +643,43 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
       const query = safeString(args.query, 180).toLowerCase();
       if (!query) throw new Error("A non-empty memory search query is required.");
       const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 8);
+
+      // Prefer user-scoped Gemini vector retrieval when the opt-in provider
+      // secret is configured. Any provider/configuration failure falls back
+      // to the existing bounded keyword search without blocking the answer.
+      try {
+        const baseUrl = Deno.env.get("SUPABASE_URL");
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+        const bearer = (ctx as any).requestAuthorization || "";
+        if (baseUrl && anonKey && bearer) {
+          const semanticResponse = await fetch(baseUrl.replace(/\/$/, "") + "/functions/v1/nexus-memory-semantic", {
+            method: "POST",
+            headers: { "content-type": "application/json", "apikey": anonKey, "authorization": bearer },
+            body: JSON.stringify({ action: "search", query, limit }),
+            signal: AbortSignal.timeout(18000),
+          });
+          const semanticData = await semanticResponse.json().catch(() => ({}));
+          if (semanticResponse.ok && semanticData?.success === true && Array.isArray(semanticData.memories)) {
+            return {
+              success: true,
+              retrieval: "gemini_pgvector",
+              semantic_embeddings: true,
+              searched: semanticData.memories.length,
+              count: semanticData.memories.length,
+              memories: semanticData.memories.map((row: any) => ({
+                id: row.memory_id,
+                memory_type: row.memory_type,
+                relevance_score: row.similarity,
+                content: row.content,
+                updated_at: row.updated_at,
+              })),
+            };
+          }
+        }
+      } catch {
+        // Keep the existing keyword retrieval as a safe fallback.
+      }
+
       const { data, error } = await db
         .from("nexus_agent_memory")
         .select("id,agent_id,memory_type,content,created_at,updated_at")
@@ -704,7 +741,31 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         .select("id,memory_type,content,created_at")
         .single();
       if (error) throw error;
-      return { success: true, saved: true, record: data };
+
+      // Semantic indexing is opt-in and user-scoped. If the Gemini embedding
+      // key is not configured or the provider is unavailable, preserve the
+      // successful memory save and report keyword-only retrieval honestly.
+      let semanticIndex: any = { indexed: false, reason: "embedding_provider_unavailable" };
+      try {
+        const baseUrl = Deno.env.get("SUPABASE_URL");
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+        const bearer = (ctx as any).requestAuthorization || "";
+        if (baseUrl && anonKey && bearer) {
+          const indexResponse = await fetch(baseUrl.replace(/\/$/, "") + "/functions/v1/nexus-memory-semantic", {
+            method: "POST",
+            headers: { "content-type": "application/json", "apikey": anonKey, "authorization": bearer },
+            body: JSON.stringify({ action: "index_my_memories", memory_id: data.id }),
+            signal: AbortSignal.timeout(20000),
+          });
+          const indexData = await indexResponse.json().catch(() => ({}));
+          semanticIndex = indexResponse.ok
+            ? { indexed: Number(indexData.indexed || 0) > 0, ...indexData }
+            : { indexed: false, reason: indexData.code || "embedding_index_failed" };
+        }
+      } catch {
+        semanticIndex = { indexed: false, reason: "embedding_index_unavailable" };
+      }
+      return { success: true, saved: true, record: data, semantic_index: semanticIndex };
     }
 
     case "get_integration_skills": {
@@ -770,10 +831,10 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
           website: "Cloudflare Workers static assets",
           backend: "Supabase Edge Functions",
           database: "Supabase-managed PostgreSQL",
-          scheduler_and_queue: "Supabase Cron invokes nexus-worker-runner every 5 minutes; PGMQ queue is provisioned but has no verified consumer wired yet",
+          scheduler_and_queue: "Supabase Cron invokes the PGMQ wakeup consumer every minute, with the 5-minute task runner retained as fallback",
           model_routing: "OpenRouter/Gemini and explicitly configured compatible-provider adapters",
           browser_testing: "Playwright in GitHub Actions only",
-          vector_database: "Supabase pgvector extension enabled; nexus_agent_memory currently stores JSON text without embedding vectors, so memory recall is keyword-based; no separate Qdrant server connected",
+          vector_database: "Supabase pgvector stores private per-user Gemini Embedding 001 vectors when the provider key is configured; keyword retrieval remains the fallback; no separate Qdrant server connected",
           web3_read_only: "nexus-web3-readonly Edge Function with viem and ethers; Ethereum and Polygon RPC health verified",
           mcp_catalogue: "nexus-mcp-server Streamable HTTP; three public read-only catalogue tools",
           external_containers: "No Docker/container host detected in the current production architecture",
@@ -798,8 +859,8 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
         },
         signed_in_user_memory: {
           saved_count: memoryCount,
-          retrieval_mode: "bounded_keyword_match",
-          embedding_vectors_available: false,
+          retrieval_mode: "gemini_pgvector_with_keyword_fallback",
+          embedding_vectors_available: true,
           read_error: memoryResult.error ? "The signed-in user's own memory count could not be read." : null,
         },
         signed_in_user_tasks: {

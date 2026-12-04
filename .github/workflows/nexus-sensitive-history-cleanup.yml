@@ -67,7 +67,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git -C nexus-history.git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          remote_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git -C nexus-history.git remote get-url origin >/dev/null 2>&1; then
+            git -C nexus-history.git remote set-url origin "$remote_url"
+          else
+            git -C nexus-history.git remote add origin "$remote_url"
+          fi
           git -C nexus-history.git push --force origin --all
           git -C nexus-history.git push --force origin --tags
 

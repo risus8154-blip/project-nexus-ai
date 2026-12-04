@@ -1,0 +1,77 @@
+name: NEXUS Production Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/nexus-production-healthcheck.mjs"
+      - ".github/workflows/nexus-production-monitor.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/nexus-production-healthcheck.mjs"
+      - ".github/workflows/nexus-production-monitor.yml"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nexus-production-monitor
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: Check hosted NEXUS production endpoint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check production HTTPS response and app HTML
+        id: healthcheck
+        env:
+          NEXUS_LIVE_URL: ${{ vars.NEXUS_LIVE_URL || 'https://project-nexus-ai.risus8154.workers.dev/' }}
+          NEXUS_EXPECTED_BRAND: NEXUS AI
+        run: node scripts/nexus-production-healthcheck.mjs
+
+      - name: Open or update a production incident issue
+        if: steps.healthcheck.outcome == 'failure' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="$RUNNER_TEMP/nexus-production-incident.md"
+          cat > "$body" <<EOF
+          The scheduled NEXUS production health check did not pass.
+
+          - Endpoint: ${{ vars.NEXUS_LIVE_URL || 'https://project-nexus-ai.risus8154.workers.dev/' }}
+          - Workflow run: $RUN_URL
+          - Commit: ${{ github.sha }}
+          - Trigger: ${{ github.event_name }}
+
+          Check the workflow logs, compare the current Worker deployment with the last known-good deployment, and use the rollback runbook in docs/SECURITY_AND_ROLLBACK_RUNBOOK.md if needed.
+          EOF
+          existing="$(gh issue list --state open --search 'is:issue in:title "[NEXUS monitor] Production health alert"' --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body"
+          else
+            gh issue create --title "[NEXUS monitor] Production health alert" --body-file "$body"
+          fi
+
+      - name: Close the open production incident after recovery
+        if: steps.healthcheck.outcome == 'success' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing="$(gh issue list --state open --search 'is:issue in:title "[NEXUS monitor] Production health alert"' --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Automated production health check recovered: $RUN_URL"
+          fi

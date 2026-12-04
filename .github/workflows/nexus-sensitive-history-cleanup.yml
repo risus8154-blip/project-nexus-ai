@@ -36,9 +36,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git clone --bare "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" nexus-history.git
+          git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" nexus-history.git
           echo "branches=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/heads | wc -l)" >> "$GITHUB_STEP_SUMMARY"
           echo "tags=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/tags | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          echo "pull_refs=$(git --git-dir=nexus-history.git for-each-ref --format='%(refname)' refs/pull | wc -l)" >> "$GITHUB_STEP_SUMMARY"
           matches="$(git --git-dir=nexus-history.git rev-list --objects --all | awk '$2 == "supabase-client.js" {print $1}' | sort -u)"
           if ! printf '%s\n' "$matches" | grep -Fxq '3a4d1629474d4f4b9a833808a195fc352f7259a3'; then
             echo "Expected captured-page blob was not found. Refusing to rewrite repository history."

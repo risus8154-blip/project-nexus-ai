@@ -120,7 +120,7 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
 <section class="page" id="page-games">
   <div class="pagehead">
     <div><div class="eyebrow">Web3 gaming intelligence</div><h1>Web3 Game Operations Center</h1><p>Discover games, track launches and pre-registration, plan progression and monitor approved integrations.</p></div>
-    <div class="headright"><button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
+    <div class="headright"><button class="btn primary" id="nxGameCloudSync" type="button">Sync watchlist to account</button> <button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
   </div>
   <div class="notice"><span>ⓘ</span><div><b>Safe operations mode:</b> This first version is a discovery and planning workspace. It does not create accounts, bypass CAPTCHAs or anti-cheat, run game bots, claim rewards, sign transactions or promise earnings. Only official, game-permitted integrations can be considered for future automation, with your approval.</div></div>
   <div class="grid stats">
@@ -219,7 +219,6 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <div class="game-toolbar">
       <input class="input" id="nxGameSearch" placeholder="Search game, chain or notes…" style="flex:1;min-width:170px">
       <select class="select" id="nxGameFilter"><option value="all">All stages</option><option value="prereg">Pre-registration</option><option value="upcoming">Upcoming</option><option value="early">Early access / beta</option><option value="live">Live</option><option value="research">Researching</option><option value="ended">Ended</option></select>
-      <button class="btn" id="nxGameCloudSync" type="button">Sync to account</button>
       <span class="tiny" id="nxGameListStatus">No games added yet</span>
     </div>
     <div class="game-status-line" id="nxGameCloudStatus">Watchlist is stored in this browser until you choose “Sync to account”. Sign in to sync it with your NEXUS account.</div>

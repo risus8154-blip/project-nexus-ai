@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "jsr:@supabase/server@^1";
 import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "../_shared/nexus-provider-router.ts";
-import { matchNexusIntegrationSkills, NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "../_shared/nexus-integration-skills.mjs";
+import { buildNexusIntegrationContext, matchNexusIntegrationSkills, NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "../_shared/nexus-integration-skills.mjs";
 
 /**
  * NEXUS AI Engine V7 — adaptive integration skill routing — OpenRouter + Gemini tool-capable fallback
@@ -252,6 +252,11 @@ async function fetchLiveCryptoNews() {
     if (!unique.has(key)) unique.set(key, article);
   }
   return { articles: [...unique.values()].sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)), errors };
+}
+
+function buildTaskSystemPrompt(prompt: string): string {
+  const integrationContext = buildNexusIntegrationContext(prompt, 7);
+  return `${SYSTEM_PROMPT}\n\nAUTOMATIC INTEGRATION ROUTING (selected before planning):\n${JSON.stringify(integrationContext)}\n\nUse the selected NEXUS-native equivalents when suitable. If an upstream package is not connected, do not claim it is running; state the native alternative or missing hosting requirement. Respect every listed guardrail.`;
 }
 
 const TOOL_DEFINITIONS = [
@@ -772,7 +777,7 @@ async function openRouterRequest(
 
 async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, user: any) {
   const messages: any[] = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: buildTaskSystemPrompt(prompt) },
     { role: "user", content: prompt },
   ];
   const toolsUsed: string[] = [];
@@ -913,7 +918,7 @@ async function callCompatibleProviderAgent(
   user: any,
 ) {
   const messages: any[] = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: buildTaskSystemPrompt(prompt) },
     { role: "user", content: prompt },
   ];
   const toolsUsed: string[] = [];
@@ -1097,7 +1102,7 @@ async function callGeminiAgent(prompt: string, apiKey: string, ctx: any, user: a
     type: "user_input",
     content: [{
       type: "text",
-      text: `${SYSTEM_PROMPT}\n\nUSER REQUEST:\n${prompt}`,
+      text: `${buildTaskSystemPrompt(prompt)}\n\nUSER REQUEST:\n${prompt}`,
     }],
   }];
   const toolsUsed: string[] = [];

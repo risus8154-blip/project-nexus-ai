@@ -10,6 +10,10 @@ test("NEXUS AI retrieves integration skills before integration-related work", ()
   assert.match(source, /call get_integration_skills first/);
   assert.match(source, /get_nexus_runtime_status before claiming what is currently running/);
   assert.match(source, /case "get_integration_skills"/);
+  assert.match(source, /buildTaskSystemPrompt\(prompt\)/);
+  assert.match(source, /AUTOMATIC INTEGRATION ROUTING/);
+  assert.match(source, /buildNexusIntegrationContext\(prompt, 7\)/);
+  assert.equal((source.match(/buildTaskSystemPrompt\(prompt\)/g)||[]).length, 3);
 });
 test("NEXUS AI has an authenticated, read-only Web3 balance tool", () => {
   assert.match(source, /name: "get_web3_readonly_balance"/);

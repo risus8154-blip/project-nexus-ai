@@ -83,3 +83,14 @@ The first Gitleaks run completed a full-history pass over 805 commits and approx
 ### Follow-up scan after the narrow public-key allowlist (2026-12-04)
 
 The updated configuration was exercised on the latest PR revision. Gitleaks scanned 809 commits and approximately the same repository history and still failed with 10 findings, all in the same historical `supabase-client.js` page-source export at commit `3952f573db29d5ed36b0e13f407c1dc9a5d613cf`: nine `generic-api-key` candidates on lines 302, 305 and 309, plus one `jwt`-rule candidate on line 309. The public publishable-key matches are now excluded by the narrow prefix rule; no path or commit is skipped. The `accessToken` page-state field remains unverified and potentially sensitive. This is an expected fail-closed result, not a scanner setup failure and not a clean scan.
+
+## Guarded history-cleanup workflow
+
+After the issuer has invalidated the potential session/credential, a repository owner can run `NEXUS Sensitive Git History Cleanup` from GitHub Actions. It requires two separate inputs set to `YES`: confirmation that the credential was revoked/invalidated and confirmation that every available branch/tag ref may be rewritten. It removes only the obsolete root-level `supabase-client.js` captured page from all fetched branches and tags, force-updates those refs, and runs Gitleaks again before reporting success.
+
+The repository currently has 77 branches and 15 open pull requests. The history rewrite changes commit hashes throughout those branch histories and means every open PR must be re-reviewed. The workflow does not and cannot rewrite GitHub's read-only `refs/pull/*`, remove copies from forks/clones, or purge cached commit pages. Review the workflow output for `First Changed Commit(s)` and contact GitHub Support for cache/reference cleanup if the credential provider confirms sensitive data was involved. Do not run this workflow before revocation; do not treat a successful push alone as proof that every public copy was erased.
+
+### Revoke a suspected ChatGPT browser session
+
+The historical file resembles captured signed-in web-page state, but its token issuer could not be verified. As a precaution, review ChatGPT's **Settings → Security and login → Active sessions** and choose **Log out all sessions → Log out of all devices** if the token may have come from ChatGPT. OpenAI says this logs out all active sessions and may take up to 30 minutes for other devices. Review Security history for unfamiliar activity. If the token came from another provider, revoke it with that provider instead. This action must be performed by the account owner; no session token is read or used by NEXUS.
+

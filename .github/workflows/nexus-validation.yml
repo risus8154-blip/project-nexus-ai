@@ -27,5 +27,7 @@ jobs:
           node-version: 22
       - name: Validate NEXUS frontend
         run: node scripts/validate-html.mjs index.html
+      - name: Test NEXUS authenticated request origin restrictions
+        run: node --test scripts/nexus-auth-origin.test.mjs
       - name: Test Cloudflare dashboard runtime and failure handling
         run: node scripts/test-cloudflare-dashboard.mjs

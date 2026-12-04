@@ -2,6 +2,7 @@
 import { withSupabase } from "npm:@supabase/server@1";
 import { OPENROUTER_FREE_MODELS, OpenRouterRateLimitError, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 import { fetchOfficialResearchFeeds } from "./research-feed.ts";
+import { isNexusWorkerWakeup } from "./queue-wakeup.ts";
 
 const MAX_BATCH_SIZE = 3;
 const LEASE_SECONDS = 600;
@@ -641,8 +642,9 @@ export default {
       return json({ success: false, error: "Invalid JSON body." }, 400);
     }
 
-    if (body.action && body.action !== "run") {
-      return json({ success: false, error: "Only action=run is supported." }, 400);
+    const action = body.action === "wake" ? "wake" : "run";
+    if (body.action && !["run", "wake"].includes(String(body.action))) {
+      return json({ success: false, error: "Only action=run or action=wake is supported." }, 400);
     }
 
     const batchSize = Math.min(
@@ -659,7 +661,31 @@ export default {
       }, 503);
     }
 
+    let wakeMessages: any[] = [];
+
     try {
+      if (action === "wake") {
+        const { data: queueData, error: queueError } = await admin.rpc(
+          "nexus_claim_integration_jobs",
+          { p_batch_size: 1 },
+        );
+        if (queueError) throw new Error("Integration queue claim failed: " + queueError.message);
+        wakeMessages = Array.isArray(queueData) ? queueData : [];
+
+        if (!wakeMessages.length) {
+          return json({ success: true, queue_wakeup: false, claimed_count: 0, message: "No PGMQ wake-up messages." });
+        }
+
+        const validMessages = wakeMessages.filter((item: any) => isNexusWorkerWakeup(item?.message));
+        if (!validMessages.length) {
+          for (const item of wakeMessages) {
+            const { error } = await admin.rpc("nexus_archive_integration_job", { p_message_id: item.msg_id });
+            if (error) throw new Error("Could not archive rejected queue message: " + error.message);
+          }
+          return json({ success: true, queue_wakeup: true, processed_count: 0, rejected_count: wakeMessages.length });
+        }
+      }
+
       const { data: recovered, error: recoveryError } = await admin.rpc(
         "nexus_recover_expired_worker_tasks",
       );
@@ -684,6 +710,10 @@ export default {
       const tasks = Array.isArray(claimed) ? claimed : [];
 
       if (!tasks.length) {
+        for (const item of wakeMessages) {
+          const { error } = await admin.rpc("nexus_archive_integration_job", { p_message_id: item.msg_id });
+          if (error) throw new Error("Could not acknowledge queue wake-up: " + error.message);
+        }
         return json({
           success: true,
           runner_id: runnerId,
@@ -699,6 +729,11 @@ export default {
           executeOne(admin, task, runnerId)
         ),
       );
+
+      for (const item of wakeMessages) {
+        const { error } = await admin.rpc("nexus_archive_integration_job", { p_message_id: item.msg_id });
+        if (error) throw new Error("Could not acknowledge queue wake-up: " + error.message);
+      }
 
       return json({
         success: true,

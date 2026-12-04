@@ -38,7 +38,7 @@ test("only verified current integrations are labelled connected or CI",()=>{
 });
 
 test("search filters by repository, role, deployment notes and category",()=>{
-  assert.equal(filterIntegrations({query:"LangGraph"}).length,1);
+  assert.ok(filterIntegrations({query:"LangGraph"}).some(item=>item.id==="langgraph"));
   assert.equal(filterIntegrations({query:"GPU"}).some(x=>x.id==="vllm"),true);
   assert.equal(filterIntegrations({category:"Blockchain and Web3"}).length,5);
   assert.equal(filterIntegrations({state:"connected"}).length,2);

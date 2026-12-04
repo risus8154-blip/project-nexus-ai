@@ -1,6 +1,6 @@
 {
   "snapshot_source": "supabase_migrations.schema_migrations",
-  "recovered_at": "2026-12-04T10:12:17Z",
+  "recovered_at": "2026-12-04T10:32:57.727Z",
   "project_ref": "wqhtyceefghgubfagcym",
   "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history.",
   "migrations": [
@@ -43,27 +43,45 @@
       "sha256": "88556748c31a0d332058d792ad9a08ce49550f8d67f58525a1ea47ee51b3e20e",
       "statement_count": 1,
       "rollback_statement_count": 0
+    },
+    {
+      "version": "20261204103143",
+      "name": "nexus_agent_memory_embeddings",
+      "file": "20261204103143_nexus_agent_memory_embeddings.sql",
+      "sha256": "d4a5dd802efd6112a867f422ea7cb4afda2c2a8c7053ea83b34d784d1d79ce18",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261204103206",
+      "name": "nexus_agent_memory_embeddings_grants_hardening",
+      "file": "20261204103206_nexus_agent_memory_embeddings_grants_hardening.sql",
+      "sha256": "dc131b467d2b9c15630b4de797ff2d4ae80f5a54121c16da0297619ccdcd2ed9",
+      "statement_count": 1,
+      "rollback_statement_count": 0
     }
   ],
   "history_complete": false,
   "history_scope": "recovered-applied-migrations-only",
   "remote_ledger_verification": {
-    "verified_at": "2026-12-04T10:12:17Z",
-    "source": "Read-only query of supabase_migrations.schema_migrations after applying the RLS optimization migration",
+    "verified_at": "2026-12-04T10:32:57.732Z",
+    "source": "Read-only query of supabase_migrations.schema_migrations after applying semantic memory schema and grants-hardening migrations",
     "applied_versions": [
       "20261202235757",
       "20261202235909",
       "20261203162723",
       "20261204060316",
-      "20261204101217"
+      "20261204101217",
+      "20261204103143",
+      "20261204103206"
     ],
     "applied_versions_match_manifest": true,
     "public_schema_inventory": {
-      "base_tables": 67,
+      "base_tables": 79,
       "views": 5,
-      "functions": 12,
-      "rls_policies": 81,
-      "rls_enabled_base_tables": 67
+      "functions": 20,
+      "rls_policies": 98,
+      "rls_enabled_base_tables": 79
     },
     "full_schema_dump_captured": false,
     "history_complete": false,

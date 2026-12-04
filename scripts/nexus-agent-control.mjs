@@ -43,13 +43,26 @@ function renderRoster() {
 }
 function renderTasks() {
   const root = $("nxAgentTaskList"); root.replaceChildren();
-  if (!state.tasks.length) { root.append(element("div", "No tasks yet. Create a safe research task above.", "empty")); return; }
+  const filter = $("nxAgentTaskFilter")?.value || "all";
+  const search = ($("nxAgentTaskSearch")?.value || "").trim().toLowerCase();
+  const visible = state.tasks.filter((task) => {
+    const worker = state.workers.find((item) => item.id === task.worker_id);
+    const matchesStatus = filter === "all" || task.status === filter;
+    const matchesSearch = !search || [task.task_title, worker?.worker_name, task.task_type].some((value) => String(value || "").toLowerCase().includes(search));
+    return matchesStatus && matchesSearch;
+  });
+  const summary = $("nxAgentTaskSummary");
+  if (summary) summary.textContent = visible.length + " shown · " + state.tasks.length + " loaded";
+  if (!visible.length) {
+    root.append(element("div", state.tasks.length ? "No tasks match these filters." : "No tasks yet. Create a safe research task above.", "empty"));
+    return;
+  }
   const table = element("table", undefined, "table");
   const head = element("thead"), header = element("tr");
   ["Task", "Worker", "Status", "Attempts", "Created", "Finished"].forEach((label) => header.append(element("th", label)));
   head.append(header); table.append(head);
   const body = element("tbody");
-  state.tasks.forEach((task) => {
+  visible.forEach((task) => {
     const row = element("tr"), titleCell = element("td");
     titleCell.append(element("strong", task.task_title || "Untitled task"));
     if (task.error_message) titleCell.append(element("div", task.error_message.slice(0, 180), "tiny down"));
@@ -188,6 +201,8 @@ async function loadPaperclip() {
 function initialize() {
   if (!window.NEXUS_AUTH || !$("page-agents")) return;
   $("nxAgentRefresh")?.addEventListener("click", load);
+  $("nxAgentTaskFilter")?.addEventListener("change", renderTasks);
+  $("nxAgentTaskSearch")?.addEventListener("input", renderTasks);
   $("nxPaperclipRefresh")?.addEventListener("click", loadPaperclip);
   $("nxAgentTaskForm")?.addEventListener("submit", queueTask);
   window.addEventListener("nexus-auth-change", (event) => {

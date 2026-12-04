@@ -609,7 +609,8 @@ async function executeOne(
     console.error("Worker task failed:", task.id, safeError);
 
     try {
-      return await failTask(admin, task, runnerId, safeError);
+      // Preserve typed provider errors so rate-limit metadata survives into failTask.
+      return await failTask(admin, task, runnerId, error);
     } catch (saveError) {
       return {
         task_id: task.id,

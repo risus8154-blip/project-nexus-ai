@@ -643,6 +643,43 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
       const query = safeString(args.query, 180).toLowerCase();
       if (!query) throw new Error("A non-empty memory search query is required.");
       const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 8);
+
+      // Prefer user-scoped Gemini vector retrieval when the opt-in provider
+      // secret is configured. Any provider/configuration failure falls back
+      // to the existing bounded keyword search without blocking the answer.
+      try {
+        const baseUrl = Deno.env.get("SUPABASE_URL");
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+        const bearer = (ctx as any).requestAuthorization || "";
+        if (baseUrl && anonKey && bearer) {
+          const semanticResponse = await fetch(baseUrl.replace(/\\/$/, "") + "/functions/v1/nexus-memory-semantic", {
+            method: "POST",
+            headers: { "content-type": "application/json", "apikey": anonKey, "authorization": bearer },
+            body: JSON.stringify({ action: "search", query, limit }),
+            signal: AbortSignal.timeout(18000),
+          });
+          const semanticData = await semanticResponse.json().catch(() => ({}));
+          if (semanticResponse.ok && semanticData?.success === true && Array.isArray(semanticData.memories)) {
+            return {
+              success: true,
+              retrieval: "gemini_pgvector",
+              semantic_embeddings: true,
+              searched: semanticData.memories.length,
+              count: semanticData.memories.length,
+              memories: semanticData.memories.map((row: any) => ({
+                id: row.memory_id,
+                memory_type: row.memory_type,
+                relevance_score: row.similarity,
+                content: row.content,
+                updated_at: row.updated_at,
+              })),
+            };
+          }
+        }
+      } catch {
+        // Keep the existing keyword retrieval as a safe fallback.
+      }
+
       const { data, error } = await db
         .from("nexus_agent_memory")
         .select("id,agent_id,memory_type,content,created_at,updated_at")

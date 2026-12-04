@@ -40,6 +40,16 @@ try {
     await page.waitForFunction(() => /Database connected/i.test(document.querySelector("#supabaseText")?.textContent || ""), { timeout: 20000 });
     checks.push(viewport.name + ": Supabase client same-origin read succeeded");
     if (expectIntegrationsHub) {
+      // The Integrations Hub is a public/static catalogue. This fresh Chromium
+      // context has no account session, so hide the sign-in overlay only in this
+      // test context before clicking its public navigation item.
+      await page.waitForFunction(() =>
+        document.getElementById("accountSession")?.textContent === "Signed out"
+      );
+      await page.evaluate(() => {
+        const overlay = document.getElementById("nexus-login");
+        if (overlay && !window.NEXUS_AUTH?.getSession?.()) overlay.style.display = "none";
+      });
       await page.locator('#nav button[data-page="integrations"]').click();
       await page.locator("#page-integrations.active").waitFor();
       await page.waitForFunction(() => document.querySelectorAll("#nxIntegrationResults .integration-card").length === 40, { timeout: 15000 });

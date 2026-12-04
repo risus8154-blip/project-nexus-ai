@@ -52,6 +52,9 @@ export const NEXUS_INTEGRATION_POLICY = Object.freeze([
   "Do not start paid infrastructure or use services that require billing when a free option is unavailable."
 ]);
 
+/**
+ * @param {{query?: string, category?: string, ids?: string[], limit?: number}} options
+ */
 export function matchNexusIntegrationSkills({query="",category="all",ids=[],limit=12}={}) {
   const q=String(query).trim().toLowerCase();
   const wanted=new Set(Array.isArray(ids)?ids.map(x=>String(x).toLowerCase()).slice(0,37):[]);

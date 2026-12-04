@@ -5,7 +5,7 @@ import { NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "./_shared/ne
 const mcp = new McpServer({
   name: "nexus-ai-integrations",
   version: "1.0.0",
-  schemaAdapter: (schema) => z.toJSONSchema(schema as z.ZodType),
+  schemaAdapter: (schema: z.ZodType) => z.toJSONSchema(schema),
 });
 
 const categories = [...new Set(NEXUS_INTEGRATION_SKILLS.map((item) => item.category))];

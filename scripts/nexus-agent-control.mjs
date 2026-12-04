@@ -1,0 +1,164 @@
+const REQUIRED_PERMISSIONS = ["read_assigned_task", "public_web_research", "write_task_result", "write_worker_logs"];
+const $ = (id) => document.getElementById(id);
+const state = { agents: [], departments: [], workers: [], mappings: [], permissions: [], tasks: [], logs: [], eligible: [] };
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  if (className) node.className = className;
+  return node;
+}
+function dateLabel(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+}
+async function rest(table, params, options = {}) {
+  const query = new URLSearchParams(params || {});
+  const response = await window.NEXUS_AUTH.fetch("/rest/v1/" + table + (query.size ? "?" + query.toString() : ""), {
+    method: options.method || "GET",
+    headers: Object.assign({ "Content-Type": "application/json" }, options.headers || {}),
+    body: options.body,
+  }, true);
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : []; } catch { throw new Error("Supabase returned unreadable data for " + table + "."); }
+  if (!response.ok) throw new Error("Supabase " + table + " HTTP " + response.status + ": " + String(data.message || data.details || data.hint || "Request failed").slice(0, 220));
+  return data;
+}
+function renderRoster() {
+  const root = $("nxAgentRoster"); root.replaceChildren();
+  if (!state.agents.length) { root.append(element("div", "No agents are registered for this account yet.", "empty")); return; }
+  state.agents.forEach((agent) => {
+    const department = state.departments.find((item) => item.id === agent.department_id);
+    const mapped = state.eligible.filter((item) => item.agent.id === agent.id);
+    const row = element("article", undefined, "newsitem");
+    const top = element("div", undefined, "newstop");
+    top.append(element("strong", agent.name));
+    top.append(element("span", agent.status || "unknown", "statepill " + (agent.status === "idle" ? "ok" : "")));
+    row.append(top, element("p", (department?.name || "Unassigned department") + " · " + (agent.role || "general") + " · " + mapped.length + " eligible worker(s)"));
+    if (agent.instructions) row.append(element("p", agent.instructions.slice(0, 240), "tiny"));
+    root.append(row);
+  });
+}
+function renderTasks() {
+  const root = $("nxAgentTaskList"); root.replaceChildren();
+  if (!state.tasks.length) { root.append(element("div", "No tasks yet. Create a safe research task above.", "empty")); return; }
+  const table = element("table", undefined, "table");
+  const head = element("thead"), header = element("tr");
+  ["Task", "Worker", "Status", "Attempts", "Created", "Finished"].forEach((label) => header.append(element("th", label)));
+  head.append(header); table.append(head);
+  const body = element("tbody");
+  state.tasks.forEach((task) => {
+    const row = element("tr"), titleCell = element("td");
+    titleCell.append(element("strong", task.task_title || "Untitled task"));
+    if (task.error_message) titleCell.append(element("div", task.error_message.slice(0, 180), "tiny down"));
+    else if (task.result_data?.answer) titleCell.append(element("div", String(task.result_data.answer).slice(0, 180), "tiny"));
+    const worker = state.workers.find((item) => item.id === task.worker_id);
+    row.append(titleCell, element("td", worker?.worker_name || "Worker unavailable"), element("td", task.status || "unknown", "statepill " + (task.status === "completed" ? "ok" : task.status === "failed" ? "warn" : "")), element("td", (task.attempt_count ?? 0) + "/" + (task.max_attempts ?? 3)), element("td", dateLabel(task.created_at)), element("td", dateLabel(task.completed_at)));
+    body.append(row);
+  });
+  table.append(body);
+  const wrap = element("div", undefined, "scrollTable"); wrap.append(table); root.append(wrap);
+}
+function renderActivity() {
+  const root = $("nxAgentActivity"); root.replaceChildren();
+  if (!state.logs.length) { root.append(element("div", "No worker activity recorded yet.", "empty")); return; }
+  state.logs.forEach((log) => {
+    const row = element("div", undefined, "newsitem"), top = element("div", undefined, "newstop");
+    top.append(element("strong", log.message || log.log_level || "Worker event"), element("small", dateLabel(log.created_at)));
+    row.append(top, element("p", (log.log_level || "info").toUpperCase() + (log.task_id ? " · Task " + log.task_id.slice(0, 8) : "")));
+    root.append(row);
+  });
+}
+function populateWorkers() {
+  const select = $("nxAgentWorker"); select.replaceChildren();
+  if (!state.eligible.length) {
+    select.append(new Option("No approved research worker available", ""));
+    $("nxAgentSubmit").disabled = true;
+    $("nxAgentFormStatus").textContent = "No worker currently meets the active mapping and permission checks. No task can be queued safely.";
+    return;
+  }
+  state.eligible.forEach((entry) => select.append(new Option(entry.worker.worker_name + " · " + entry.agent.name, entry.worker.id + "|" + entry.agent.id)));
+  $("nxAgentSubmit").disabled = false;
+  $("nxAgentFormStatus").textContent = "Tasks are private to your account and picked up by the existing scheduled worker runner.";
+}
+async function load() {
+  const refresh = $("nxAgentRefresh"); if (refresh) refresh.disabled = true;
+  $("nxAgentFormStatus").textContent = "Loading private agent data…";
+  try {
+    await window.NEXUS_AUTH.getValidSession();
+    const [agents, departments, mappings, workers, permissions, tasks, logs] = await Promise.all([
+      rest("nexus_agents", { select: "id,name,role,status,department_id,instructions", order: "created_at.asc" }),
+      rest("nexus_departments", { select: "id,name,status", order: "name.asc" }),
+      rest("nexus_agent_worker_map", { select: "agent_id,worker_id,department_id" }),
+      rest("nexus_ai_workers", { select: "id,worker_name,department,description,status", order: "worker_name.asc" }),
+      rest("nexus_worker_permissions", { select: "worker_id,permission,requires_approval" }),
+      rest("nexus_ai_tasks", { select: "id,worker_id,task_type,task_title,priority,status,attempt_count,max_attempts,created_at,started_at,completed_at,error_message,result_data", order: "created_at.desc", limit: "30" }),
+      rest("nexus_ai_worker_logs", { select: "id,worker_id,task_id,log_level,message,created_at", order: "created_at.desc", limit: "20" }),
+    ]);
+    state.agents = Array.isArray(agents) ? agents : [];
+    state.departments = Array.isArray(departments) ? departments : [];
+    state.mappings = Array.isArray(mappings) ? mappings : [];
+    state.workers = Array.isArray(workers) ? workers : [];
+    state.permissions = Array.isArray(permissions) ? permissions : [];
+    state.tasks = Array.isArray(tasks) ? tasks : [];
+    state.logs = Array.isArray(logs) ? logs : [];
+    state.eligible = state.mappings.flatMap((mapping) => {
+      const agent = state.agents.find((item) => item.id === mapping.agent_id && item.department_id === mapping.department_id && !["paused", "error"].includes(item.status));
+      const department = state.departments.find((item) => item.id === mapping.department_id && item.status === "active");
+      const worker = state.workers.find((item) => item.id === mapping.worker_id && item.status === "active");
+      const granted = new Set(state.permissions.filter((item) => item.worker_id === mapping.worker_id && item.requires_approval === false).map((item) => item.permission));
+      if (!agent || !department || !worker || !REQUIRED_PERMISSIONS.every((permission) => granted.has(permission))) return [];
+      return [{ agent, department, worker }];
+    });
+    $("nxAgentCount").textContent = String(state.agents.length);
+    $("nxAgentWorkerCount").textContent = String(state.eligible.length);
+    $("nxAgentOpenCount").textContent = String(state.tasks.filter((task) => ["pending", "in_progress"].includes(task.status)).length);
+    $("nxAgentDoneCount").textContent = String(state.tasks.filter((task) => task.status === "completed").length);
+    renderRoster(); renderTasks(); renderActivity(); populateWorkers();
+  } catch (error) {
+    $("nxAgentFormStatus").textContent = String(error.message || error).slice(0, 320);
+    $("nxAgentRoster").replaceChildren(element("div", "Agent data could not be loaded. Check sign-in and account permissions.", "empty"));
+  } finally { if (refresh) refresh.disabled = false; }
+}
+async function queueTask(event) {
+  event.preventDefault();
+  const button = $("nxAgentSubmit"); if (button.disabled) return;
+  const title = $("nxAgentTaskTitle").value.trim(), description = $("nxAgentTaskDescription").value.trim(), searchQuery = $("nxAgentSearchQuery").value.trim();
+  const [workerId, agentId] = $("nxAgentWorker").value.split("|");
+  const approved = state.eligible.find((entry) => entry.worker.id === workerId && entry.agent.id === agentId);
+  if (!approved || !title || !description) { $("nxAgentFormStatus").textContent = "Select an eligible worker and enter both title and instructions."; return; }
+  button.disabled = true; $("nxAgentFormStatus").textContent = "Creating your private research task…";
+  try {
+    const session = await window.NEXUS_AUTH.getValidSession();
+    const queries = searchQuery ? [searchQuery] : [title + " official documentation announcement", title + " risks requirements verified sources"];
+    const created = await rest("nexus_ai_tasks", {}, { method: "POST", headers: { "Prefer": "return=representation" }, body: JSON.stringify({
+      worker_id: workerId, task_type: "public_research", task_title: title, task_description: description,
+      priority: 5, status: "pending", input_data: { goal: description, search_queries: queries, created_from: "nexus-agent-control-center", execution_scope: "public_web_research_only" },
+      user_id: session.user.id, assigned_by_agent_id: agentId, max_attempts: 2,
+    }) });
+    if (!Array.isArray(created) || !created[0]?.id) throw new Error("Task was not confirmed by Supabase; no success was reported.");
+    $("nxAgentTaskTitle").value = ""; $("nxAgentTaskDescription").value = ""; $("nxAgentSearchQuery").value = "";
+    $("nxAgentFormStatus").textContent = "Task queued successfully (" + created[0].id.slice(0, 8) + "). The scheduled runner checks the queue every five minutes.";
+    await load();
+  } catch (error) { $("nxAgentFormStatus").textContent = String(error.message || error).slice(0, 320); }
+  finally { button.disabled = state.eligible.length === 0; }
+}
+function initialize() {
+  if (!window.NEXUS_AUTH || !$("page-agents")) return;
+  $("nxAgentRefresh")?.addEventListener("click", load);
+  $("nxAgentTaskForm")?.addEventListener("submit", queueTask);
+  window.addEventListener("nexus-auth-change", (event) => {
+    if (event.detail?.signedIn) void load();
+    else {
+      ["nxAgentCount", "nxAgentWorkerCount", "nxAgentOpenCount", "nxAgentDoneCount"].forEach((id) => { if ($(id)) $(id).textContent = "—"; });
+      $("nxAgentRoster")?.replaceChildren(element("div", "Sign in to load your agent team.", "empty"));
+      $("nxAgentTaskList")?.replaceChildren(element("div", "Sign in to load your tasks.", "empty"));
+      $("nxAgentActivity")?.replaceChildren(element("div", "Sign in to load activity.", "empty"));
+    }
+  });
+  if (window.NEXUS_AUTH.getSession()?.refresh_token) void load();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
+else initialize();

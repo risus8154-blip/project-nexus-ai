@@ -219,6 +219,7 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <button class="active" data-page="overview"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Overview</button>
     <div class="navlabel">INTELLIGENCE</div><button data-page="news"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>News Intelligence</button>
     <button data-page="chat"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg></span>AI Chat</button>
+    <button data-page="agents"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span>Agent Control</button>
     <button data-page="airdrops"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 9-8 9-8-9 8-9Z"/><path d="M12 8v8m-4-4h8"/></svg></span>Airdrop Tasks</button>
     <button data-page="games"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 3.8 5.2l-.7 2.3a2 2 0 0 1-3.2 1l-2.4-1.8h-7l-2.4 1.8a2 2 0 0 1-3.2-1l-.7-2.3A4 4 0 0 1 6 9Z"/><path d="M8 12v4m-2-2h4m6-1h.01M18 15h.01"/></svg></span>Web3 Games Center</button>
     <button data-page="integrations"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V4h6v3h3v10h-3v3H9v-3H6V7h3Z"/><path d="M12 7v10"/></svg></span>Integrations Hub</button>
@@ -511,6 +512,45 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
 <section class="page" id="page-backtest"><div class="pagehead"><div><div class="eyebrow">Quantitative validation</div><h1>Backtesting Lab</h1><p>A reliable historical backtesting engine is not enabled in this build.</p></div></div><div class="notice">NEXUS will not display invented backtest results. A reliable engine needs timestamp-aligned historical data, fees, spread, slippage, chronological train/test splits and walk-forward validation.</div><div class="grid sectiongrid"><div class="card metriccard"><div class="label">Data requirement</div><div class="value">Historical DB</div><div class="hint">Persist candles by exchange, symbol, interval and open time.</div></div><div class="card metriccard"><div class="label">Validation</div><div class="value">Walk-forward</div><div class="hint">Separate training, validation and out-of-sample periods.</div></div><div class="card metriccard"><div class="label">Execution model</div><div class="value">Realistic costs</div><div class="hint">Fees, spread, slippage and funding assumptions must be explicit.</div></div></div></section>
 
 
+<section class="page" id="page-agents">
+   <div class="pagehead"><div><div class="eyebrow">NEXUS autonomous workbench</div><h1>Agent Control Center</h1><p>Manage your private agent team, queue safe research tasks and inspect execution history.</p></div><div class="headright"><span class="pill">Existing Cloud + Supabase runtime</span><button class="btn" id="nxAgentRefresh" type="button">↻ Refresh</button></div></div>
+   <div class="notice blue"><span>ⓘ</span><div><b>Safe execution boundary:</b> Only mapped, active workers with all four read/research/result/log permissions and no pending permission approval can receive tasks. Tasks are public-source research only. No wallet, payment, trade, withdrawal or account-changing actions are available here. The scheduled runner checks the queue every five minutes; free model rate limits can delay or fail a task.</div></div>
+   <div class="grid stats">
+     <div class="card metriccard"><div class="label">YOUR AGENTS</div><div class="value" id="nxAgentCount">—</div><div class="hint">Private account agents</div></div>
+     <div class="card metriccard"><div class="label">ELIGIBLE WORKERS</div><div class="value" id="nxAgentWorkerCount">—</div><div class="hint">Permission-gated for research</div></div>
+     <div class="card metriccard"><div class="label">OPEN TASKS</div><div class="value" id="nxAgentOpenCount">—</div><div class="hint">Pending or running</div></div>
+     <div class="card metriccard"><div class="label">COMPLETED TASKS</div><div class="value" id="nxAgentDoneCount">—</div><div class="hint">Latest 30 visible tasks</div></div>
+   </div>
+   <div class="grid lowergrid">
+     <div class="card">
+       <div class="cardhead"><span class="ctitle">Create a research task</span><span class="tiny">PUBLIC SOURCES ONLY</span></div>
+       <form id="nxAgentTaskForm" style="padding:13px 15px">
+         <label class="tiny" for="nxAgentWorker">ASSIGNED WORKER</label>
+         <select class="select" id="nxAgentWorker" required style="width:100%;margin:6px 0 12px"><option value="">Loading eligible workers…</option></select>
+         <label class="tiny" for="nxAgentTaskTitle">TASK TITLE</label>
+         <input class="input" id="nxAgentTaskTitle" maxlength="160" required placeholder="Research a topic from official sources" style="width:100%;margin:6px 0 12px">
+         <label class="tiny" for="nxAgentTaskDescription">TASK INSTRUCTIONS</label>
+         <textarea class="input" id="nxAgentTaskDescription" maxlength="1800" required rows="4" placeholder="What should the agent research? Ask it to distinguish verified facts, unknowns and risks." style="width:100%;margin:6px 0 12px;resize:vertical"></textarea>
+         <label class="tiny" for="nxAgentSearchQuery">SEARCH QUERY</label>
+         <input class="input" id="nxAgentSearchQuery" maxlength="220" placeholder="Optional focused search query" style="width:100%;margin:6px 0 12px">
+         <button class="btn primary" id="nxAgentSubmit" type="submit" disabled>Queue research task</button>
+         <p class="tiny" id="nxAgentFormStatus" aria-live="polite">Sign in to load your agents and eligible workers.</p>
+       </form>
+     </div>
+     <div class="card">
+       <div class="cardhead"><span class="ctitle">Your agent organization</span><span class="tiny">ACCOUNT-SCOPED</span></div>
+       <div class="newslist" id="nxAgentRoster"><div class="empty">Sign in to load your agent team.</div></div>
+     </div>
+   </div>
+   <div class="card" style="margin-top:13px">
+     <div class="cardhead"><span class="ctitle">Task queue & execution history</span><span class="tiny">LATEST 30 TASKS</span></div>
+     <div class="tablewrap" id="nxAgentTaskList"><div class="empty">No tasks loaded.</div></div>
+   </div>
+   <div class="card" style="margin-top:13px">
+     <div class="cardhead"><span class="ctitle">Recent worker activity</span><span class="tiny">LATEST 20 EVENTS</span></div>
+     <div class="newslist" id="nxAgentActivity"><div class="empty">No activity loaded.</div></div>
+   </div>
+ </section>
 <section class="page" id="page-system"><div class="pagehead"><div><div class="eyebrow">Connectivity & capabilities</div><h1>System Health</h1><p>Transparent status of the current browser-based build.</p></div></div><div class="grid sectiongrid" id="systemGrid"><div class="card metriccard"><div class="label">Market data</div><div class="value">Checking</div></div></div><div class="card" style="padding:15px;margin-top:13px"><div class="ctitle">Current capabilities and limitations</div><div class="feedrow"><strong>Working in this build:</strong> RSS news, technical research workspace shell, theme presets, OTP auth with refresh-token renewal, chat-to-Edge-Function requests and authenticated airdrop watchlist actions. Live crypto charts, market polling, order flow, pattern explorer, paper trading and trade history interfaces have been retired.</div><div class="feedrow"><strong>Market-data status:</strong> live market polling and chart feeds are disabled in this lightweight build. Technical research is a workspace shell and does not currently receive live candle data.</div><div class="feedrow"><strong>Backend requirement:</strong> autonomous AI database reads/writes require tools implemented and authorized inside the Supabase Edge Function. A browser prompt alone cannot safely grant the model database access.</div><div class="feedrow"><strong>Security:</strong> only the Supabase publishable key is placed in browser code. Never put a service-role key, exchange secret or wallet private key in this file.</div></div></section>
 
 <section class="page" id="page-cloudflare">
@@ -1600,6 +1640,7 @@ try{
 
 
 <script type="module" src="/scripts/nexus-integrations-hub.mjs"></script>
+<script type="module" src="/scripts/nexus-agent-control.mjs"></script>
 
 <script>
 /* Dashboard counters are mirrors of existing feature state; no extra network polling. */

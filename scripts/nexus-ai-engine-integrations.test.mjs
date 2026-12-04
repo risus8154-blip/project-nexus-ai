@@ -12,6 +12,7 @@ test("NEXUS AI retrieves integration skills before integration-related work", ()
   assert.match(source, /case "get_integration_skills"/);
   assert.match(source, /buildTaskSystemPrompt\(prompt\)/);
   assert.match(source, /AUTOMATIC INTEGRATION ROUTING/);
+  assert.match(source, /37-integration skill registry \(3 connected, 34 not connected\)/);
   assert.match(source, /buildNexusIntegrationContext\(prompt, 7\)/);
   assert.equal((source.match(/buildTaskSystemPrompt\(prompt\)/g)||[]).length, 3);
 });

@@ -1147,8 +1147,8 @@ try{
   $('nxGameSearch').addEventListener('input',render);
   $('nxGameFilter').addEventListener('change',render);
   $('nxGameAgentForm').addEventListener('submit',startGameAgentMonitor);
-  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void loadOfficialGameAccounts();void syncCloudWatchlist({automatic:true});}else{if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}$('nxGameAccountLinkStatus').textContent='Sign in to view official game-account connections.';}});
-  if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void loadOfficialGameAccounts();void syncCloudWatchlist({automatic:true});}
+  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});void loadOfficialGameAccounts();}else{if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}$('nxGameAccountLinkStatus').textContent='Sign in to view official game-account connections.';}});
+  if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});void loadOfficialGameAccounts();}
   $('nxGameAgentRefresh').addEventListener('click',loadGameAgentTasks);
   $('nxGameAgentPauseAll').addEventListener('click',()=>void setGameAgentEmergencyPause(true));
   $('nxGameAgentResumeAll').addEventListener('click',()=>void setGameAgentEmergencyPause(false));

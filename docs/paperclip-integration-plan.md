@@ -100,3 +100,30 @@ If no suitable free host exists, pause live deployment. A local developer-only t
 - Paperclip supports local-trusted and authenticated deployment modes. Remote access must use authenticated mode; local-trusted is loopback-only.
 - NEXUS has no Paperclip endpoint, credentials, or persistent Paperclip host configured.
 - No Paperclip deployment, live connection, agent execution, or 24×7 operation is claimed by this plan.
+
+
+## Hosting feasibility spike — 2026-12-04
+
+Official provider documentation was checked against the required persistent-server, durable-storage, and no-cost criteria:
+
+| Candidate | Verified free-tier behavior | Result |
+|---|---|---|
+| Render Free Web Service | Spins down after 15 minutes idle; local filesystem is ephemeral; no persistent disks; free Postgres expires after 30 days; free services may restart | **Reject for persistent Paperclip deployment** |
+| Koyeb Free Instance | 512 MB RAM, 0.1 vCPU, 2 GB SSD; no persistent volumes; scales to zero after one hour; explicitly not for production | **Reject for always-on Paperclip deployment** |
+| Cloudflare Workers (current NEXUS host) | Request/connection lifecycle runtime; post-response `waitUntil` work is limited and can be interrupted; not a persistent Node.js service host | **Reject as Paperclip server host** |
+
+Sources:
+- Render free services: https://render.com/docs/free
+- Koyeb free instances: https://www.koyeb.com/docs/reference/instances
+- Cloudflare Workers limits: https://developers.cloudflare.com/workers/platform/limits/
+- Paperclip installation/runtime requirements: https://docs.paperclip.ing/guides/getting-started/installation/
+
+### Decision
+
+The checked free tiers do not satisfy the NEXUS requirement for a reliable persistent Paperclip server with durable workspace storage. Per the ₹0 hosting gate, **do not deploy Paperclip to these services** and do not use uptime pings to bypass their idle limits.
+
+This is a hosting feasibility result, not a test of Paperclip itself. A local/sandbox Paperclip run could still be performed as a separate non-production experiment if an available execution environment meets Node.js 24.11+, pnpm 9.15+, and storage requirements. No such Paperclip runtime has been started in this spike.
+
+### Next safe step
+
+Keep Paperclip integration disconnected. Continue with a NEXUS-native, non-executing agent-control UI/data model only if useful; do not label it Paperclip-connected or claim agents have executed. Revisit live integration only when a compliant persistent host is available at no cost or the user explicitly changes the zero-cost constraint.

@@ -1250,7 +1250,7 @@ export default {
         if (authError || !user?.id) return jsonResponse({ error: "User authentication could not be verified. Please sign in again." }, 401);
         // Forward only the already-verified caller bearer token to a second
         // authenticated NEXUS Edge Function; never return or log this header.
-        ctx.requestAuthorization = req.headers.get("Authorization") || "";
+        (ctx as typeof ctx & { requestAuthorization: string }).requestAuthorization = req.headers.get("Authorization") || "";
 
         // MODE 1: Run an already-created task, preserving the previous workflow.
         if (body.action === "run_task") {

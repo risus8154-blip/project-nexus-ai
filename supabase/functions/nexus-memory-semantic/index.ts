@@ -63,7 +63,12 @@ export default {
       if (action === "index_my_memories") {
         const { data: memories, error } = await db.from("nexus_agent_memory")
           .select("id,user_id,memory_type,content,updated_at")
-          .eq("user_id", user.id).order("updated_at", { ascending: false }).limit(100);
+          .eq("user_id", user.id)
+          .order("updated_at", { ascending: false })
+          .limit(100);
+        if (typeof body?.memory_id === "string" && /^[0-9a-f-]{36}$/i.test(body.memory_id)) {
+          memories.splice(0, memories.length, ...(memories || []).filter((row: any) => row.id === body.memory_id));
+        }
         if (error) throw error;
         let indexed = 0, skipped = 0;
         for (const memory of memories || []) {

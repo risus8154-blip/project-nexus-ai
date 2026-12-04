@@ -7,7 +7,7 @@ test("root and deployed nested entrypoints stay synchronized", () => {
   assert.equal(rootSource.replaceAll('from "./_shared/', 'from "../_shared/'), source);
 });
 test("NEXUS AI retrieves integration skills before integration-related work", () => {
-  assert.match(source, /call get_integration_skills first/);
+  assert.match(source, /retrieve the relevant integration skills before planning/);
   assert.match(source, /get_nexus_runtime_status before claiming what is currently running/);
   assert.match(source, /case "get_integration_skills"/);
   assert.match(source, /buildTaskSystemPrompt\(prompt\)/);
@@ -31,6 +31,8 @@ test("runtime status reflects deployed native vector and queue layers", () => {
 
 test("private agent memory is user-scoped and explicitly saved", () => {
   assert.match(source, /name: "get_my_agent_memory"/);
+  assert.match(source, /call get_my_agent_memory before planning/);
+  assert.match(source, /Gemini pgvector semantic retrieval when configured/);
   assert.match(source, /case "get_my_agent_memory"/);
   assert.match(source, /\.eq\("user_id", user\.id\)/);
   assert.match(source, /name: "save_my_agent_memory"/);

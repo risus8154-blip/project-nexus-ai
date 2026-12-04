@@ -24,8 +24,23 @@ function clean(value: unknown, max = 4000): string {
 
 export default {
   fetch: withSupabase(
-    { auth: ["user"] },
+    // User-initiated reports retain JWT authentication. Trusted server-to-server
+    // reports may use a Supabase secret key in the apikey header; platform
+    // verify_jwt is disabled for this function and this wrapper remains mandatory.
+    { auth: ["user", "secret"] },
     async (req, ctx) => {
+      if (ctx.authMode !== "user" && ctx.authMode !== "secret") {
+        return Response.json(
+          { ok: false, error: "Authentication required" },
+          { status: 401 }
+        );
+      }
+      if (ctx.authMode === "user" && !ctx.userClaims?.id) {
+        return Response.json(
+          { ok: false, error: "Verified user identity required" },
+          { status: 401 }
+        );
+      }
       if (req.method !== "POST") {
         return Response.json(
           { ok: false, error: "POST method required" },

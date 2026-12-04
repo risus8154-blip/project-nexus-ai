@@ -129,6 +129,16 @@ export function mountIntegrationHub(root=globalThis.document?.getElementById("nx
   if(ciNode) ciNode.textContent=String(totals.ci);
   if(pendingNode) pendingNode.textContent=String(totals.candidate+totals.external+totals.local+totals.deferred);
   if(groupsNode) groupsNode.textContent=String(new Set(NEXUS_INTEGRATIONS.map(item=>item.category)).size);
+  const guidanceRoot=document.getElementById("nxIntegrationGuidance");
+  if(guidanceRoot) {
+    guidanceRoot.replaceChildren();
+    for(const guide of NEXUS_ARCHITECTURE_GUIDANCE) {
+      const card=makeElement("div");
+      card.append(makeElement("b",guide.layer));
+      card.append(makeElement("span",guide.primary+". "+guide.choice));
+      guidanceRoot.append(card);
+    }
+  }
 
   const categories=[...new Set(NEXUS_INTEGRATIONS.map(item=>item.category))];
   categorySelect.replaceChildren(makeElement("option","All categories"));

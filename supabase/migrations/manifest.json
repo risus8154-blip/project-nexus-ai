@@ -2,7 +2,7 @@
   "snapshot_source": "supabase_migrations.schema_migrations",
   "recovered_at": "2026-12-04T06:03:16Z",
   "project_ref": "wqhtyceefghgubfagcym",
-  "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history.",
+  "note": "This manifest tracks exact SQL statements observed in the remote migration ledger. It remains a recovered subset, not the complete production schema or full migration history.",
   "migrations": [
     {
       "version": "20261202235757",
@@ -35,6 +35,30 @@
       "sha256": "bdff70f86658e738fa4a7f50bdfea724dc188202b24b38f9ca339a2ff1acdc90",
       "statement_count": 1,
       "rollback_statement_count": 0
+    },
+    {
+      "version": "20261204072831",
+      "name": "nexus_game_identity_and_runtime_safety",
+      "file": "20261204072831_nexus_game_identity_and_runtime_safety.sql",
+      "sha256": "1575c8717d212d064bedf5c74a0de96af71ff8a46fb981f6eb69464cf1fc2134",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261204073006",
+      "name": "nexus_game_oauth_api_and_event_writer",
+      "file": "20261204073006_nexus_game_oauth_api_and_event_writer.sql",
+      "sha256": "907cad4d286b3ec6406dbc8e495574eb865d691a166ec11d74d43e2cbf583656",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261204073048",
+      "name": "nexus_game_agent_pause_safe_release",
+      "file": "20261204073048_nexus_game_agent_pause_safe_release.sql",
+      "sha256": "12b90b7e94c31569cd6b29a2d001ad19f70b0165ab0a60e8baf26cf8be21e7ec",
+      "statement_count": 1,
+      "rollback_statement_count": 0
     }
   ],
   "history_complete": false,
@@ -59,5 +83,15 @@
     "full_schema_dump_captured": false,
     "history_complete": false,
     "conclusion": "The four tracked migration files are verified as applied in the remote ledger. Other production migrations and schema history remain only partially recovered; do not claim a complete migration history."
+  },
+  "latest_live_inventory": {
+    "verified_at": "2026-12-04T07:31:00Z",
+    "source": "Live pg_catalog inventory after the three NEXUS game identity/runtime migrations",
+    "public_base_tables": 78,
+    "public_views": 5,
+    "public_functions": 16,
+    "public_rls_policies": 97,
+    "public_tables_with_rls": 78,
+    "note": "All observed public base tables have RLS enabled. Current inventory only; historical migration recovery remains incomplete."
   }
 }

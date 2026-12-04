@@ -24,7 +24,7 @@ test("NEXUS AI has an authenticated, read-only Web3 balance tool", () => {
   assert.doesNotMatch(source, /eth_sendRawTransaction|personal_sign|sendTransaction|privateKey/);
 });
 test("runtime status reflects deployed native vector and queue layers", () => {
-  assert.match(source, /PGMQ nexus_integration_jobs queue/);
+  assert.match(source, /PGMQ queue is provisioned but has no verified consumer wired yet/);
   assert.match(source, /pgvector extension enabled/);
   assert.match(source, /nexus-mcp-server Streamable HTTP/);
 });

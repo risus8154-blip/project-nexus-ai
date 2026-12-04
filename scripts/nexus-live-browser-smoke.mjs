@@ -35,6 +35,18 @@ try {
     const bodyText = await page.locator("body").innerText();
     assert.match(bodyText, /NEXUS/i, viewport.name + ": page body contains NEXUS");
     checks.push(viewport.name + ": title, app shell, brand and navigation rendered");
+    await page.waitForFunction(() => /Database connected/i.test(document.querySelector("#supabaseText")?.textContent || ""), { timeout: 20000 });
+    checks.push(viewport.name + ": Supabase client same-origin read succeeded");
+    const externalOriginBlocked = await page.evaluate(async () => {
+      try {
+        await window.NEXUS_AUTH.fetch("https://example.com/", {}, false);
+        return false;
+      } catch (error) {
+        return /restricted to the NEXUS Supabase origin/i.test(String(error?.message || error));
+      }
+    });
+    assert.equal(externalOriginBlocked, true, viewport.name + ": authenticated fetch rejects external origins before sending a request");
+    checks.push(viewport.name + ": external-origin token forwarding blocked");
     await page.locator("#nxGameStrategyCard").waitFor({ state: "attached", timeout: 15000 });
     assert.ok(await page.locator("#nxStrategyAnalyze").count() === 1, viewport.name + ": game strategy analyze control exists");
     const strategyPanelText = await page.locator("#nxGameStrategyCard").textContent();

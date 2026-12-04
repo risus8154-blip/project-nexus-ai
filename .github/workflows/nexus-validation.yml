@@ -37,6 +37,15 @@ jobs:
         run: npm run test:ai-engine-integrations
       - name: Test read-only NEXUS MCP endpoint implementation
         run: npm run test:mcp-server
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check all new NEXUS AI, Web3 and MCP Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/nexus-ai-engine/source/index.ts
+          deno check --no-lock --config supabase/functions/nexus-web3-readonly/deno.json supabase/functions/nexus-web3-readonly/index.ts
+          deno check --no-lock --config supabase/functions/nexus-mcp-server/deno.json supabase/functions/nexus-mcp-server/index.ts
       - name: Check and test the 37-integration AI skill router
         run: npm run check:integration-skills && npm run test:integration-skills
       - name: Check Integrations Hub website wiring and safe links

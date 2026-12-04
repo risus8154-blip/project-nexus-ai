@@ -162,11 +162,11 @@ jobs:
         shell: bash
         run: |
           mapfile -t files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          if [ "${#files[@]}" -ne 24 ]; then
-            echo "Expected 24 Edge Function entrypoints (including source-only candidates); found ${#files[@]}."
+          if [ "${#files[@]}" -ne 26 ]; then
+            echo "Expected 26 Edge Function entrypoints (including source-only candidates); found ${#files[@]}."
             exit 1
           fi
-          deno check --no-lock "${files[@]}" supabase/database.types.ts
+          deno check --no-lock "${files[@]}" supabase/functions/nexus-ai-engine/source/index.ts supabase/database.types.ts
 
   notify_owner:
     name: email-source-recovery-report

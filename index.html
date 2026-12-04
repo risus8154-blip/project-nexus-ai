@@ -835,6 +835,7 @@ try{
   }
   async function setGameAgentEmergencyPause(paused){
     const pauseButton=$('nxGameAgentPauseAll'),resumeButton=$('nxGameAgentResumeAll');
+    let saved=false;
     if(pauseButton)pauseButton.disabled=true;if(resumeButton)resumeButton.disabled=true;
     try{
       const session=await NEXUS_AUTH.getValidSession();
@@ -844,6 +845,7 @@ try{
         pause_reason:paused?'Emergency pause requested from NEXUS Game Center.':'',
         updated_at:new Date().toISOString()
       },{on_conflict:'user_id,game_slug'});
+      saved=true;
       $('nxGameAgentPauseStatus').textContent=paused
         ? 'Emergency pause is active for all your game agents. Cloud workers will release paused tasks without using retry attempts.'
         : 'Emergency pause is off. Only tasks with current publisher permission can run.';
@@ -851,8 +853,14 @@ try{
     }catch(error){
       $('nxGameAgentPauseStatus').textContent=String(error&&error.message||error).slice(0,320);
     }finally{
-      if(pauseButton)pauseButton.disabled=false;
-      if(resumeButton)resumeButton.disabled=false;
+      if(pauseButton&&resumeButton&&saved){
+        pauseButton.disabled=paused;
+        resumeButton.disabled=!paused;
+      }else if(pauseButton&&resumeButton){
+        pauseButton.disabled=false;
+        resumeButton.disabled=true;
+        void loadGameAgentTasks();
+      }
     }
   }
   function renderOfficialGameAccounts(providers,accounts){

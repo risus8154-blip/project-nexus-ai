@@ -26,8 +26,9 @@ function safeText(content: Record<string, unknown>) {
   return text;
 }
 async function embed(text: string, taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY") {
-  const apiKey = Deno.env.get("NEXUS_GEMINI_API_KEY");
-  if (!apiKey) throw new Error("GEMINI_EMBEDDING_KEY_NOT_CONFIGURED");
+  const apiKey = Deno.env.get("NEXUS_GEMINI_EMBEDDING_API_KEY");
+  const freeTierConfirmed = Deno.env.get("NEXUS_GEMINI_EMBEDDING_FREE_TIER_CONFIRMED") === "true";
+  if (!apiKey || !freeTierConfirmed) throw new Error("GEMINI_EMBEDDING_FREE_TIER_NOT_CONFIGURED");
   const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":embedContent", {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
@@ -104,7 +105,7 @@ export default {
       return response({ success: true, retrieval: "gemini_pgvector", model: MODEL, dimensions: DIMENSIONS, memories: data || [] });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected error";
-      if (message === "GEMINI_EMBEDDING_KEY_NOT_CONFIGURED") return response({ error: "Gemini embedding key is not configured yet.", code: message }, 503);
+      if (message === "GEMINI_EMBEDDING_FREE_TIER_NOT_CONFIGURED") return response({ error: "A dedicated Gemini embedding key and explicit free-tier confirmation are required.", code: message }, 503);
       return response({ error: message.slice(0, 300) }, 500);
     }
   }),

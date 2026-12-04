@@ -68,8 +68,13 @@ No live rollback drill is performed against production because intentionally rep
 The first Gitleaks run completed a full-history pass over 805 commits and approximately 6.20 MB. It reported 17 candidate matches and correctly returned a failing status rather than silently passing:
 
 - Six historical `index.html` findings were identified as Supabase `sb_publishable_` key values. Supabase defines publishable keys as client-side keys; they are not service-role secrets, but they still rely on correct RLS and database permissions.
-- Eleven findings came from an old `supabase-client.js` file in commit history. The file is a large captured HTML/page-source export and is no longer present on the current `main` tree. One finding is another publishable key; the remaining high-entropy HTML matches need review.
+- Eleven findings came from an old `supabase-client.js` file in commit history. The file is a large captured HTML/page-source export and is no longer present on the current `main` tree. One finding is another publishable key; the remaining high-entropy HTML matches need review. The captured page state also includes `authStatus: logged_in` and an `accessToken` property; its issuer and validity could not be verified, so it must be treated as potentially compromised.
 - The old export contains an `accessToken` property with a token-like value. Its issuer and current validity could not be established from the available evidence. A separate Gitleaks JWT-rule match in that export did not decode as a standard JWT header/payload. Neither item is being allowlisted.
 - No secret values are copied into this document or workflow output; Gitleaks uses full redaction.
 
 **Current status: security triage required; not a clean scan.** Before allowing the workflow to pass, the repository owner should identify the origin of the old `accessToken`, revoke it if it belongs to an active service/session, and then decide whether the obsolete captured HTML should be removed from public Git history. History rewriting is destructive and cannot invalidate copies already cloned or forked. Any allowlist must be narrow and fingerprint-specific; do not ignore the whole file or directory.
+
+ 
+### Narrow allowlist policy
+
+`.gitleaks.toml` extends Gitleaks' bundled default rules and allows only values matching the documented `sb_publishable_...` prefix to be ignored for the `generic-api-key` rule. Supabase documents publishable keys as intentionally public client keys, provided RLS and least-privilege policies are configured. This does not allowlist `sb_secret_`, legacy `service_role` JWTs, generic tokens, access tokens, or the old HTML export path.

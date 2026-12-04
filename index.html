@@ -141,13 +141,13 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
   </div>
   <div class="notice blue"><span>ⓘ</span><div><b>Connection transparency:</b> This hub connects the repositories to the NEXUS website as a searchable integration catalogue. It does not silently install or deploy 40 separate servers. Only integrations verified as active are marked connected; server-based, local/GPU and alternative frameworks remain clearly labelled.</div></div>
   <div class="grid stats integration-stats">
-    <div class="card"><div class="cardhead"><span class="ctitle">Connected core</span><span class="tiny">LIVE PLATFORM</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationConnected">2</div><div class="statfoot">Supabase + PostgreSQL</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Connected integrations</span><span class="tiny">LIVE PLATFORM</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationConnected">5</div><div class="statfoot">Supabase, PostgreSQL, read-only Web3 gateway and MCP</div></div></div>
     <div class="card"><div class="cardhead"><span class="ctitle">CI only</span><span class="tiny">TEST AUTOMATION</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationCi">1</div><div class="statfoot">Playwright browser tests</div></div></div>
-    <div class="card"><div class="cardhead"><span class="ctitle">Not connected</span><span class="tiny">FUTURE / EXTERNAL</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationPending">37</div><div class="statfoot">Separate evaluation or infrastructure required</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Not connected</span><span class="tiny">FUTURE / EXTERNAL</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationPending">34</div><div class="statfoot">Separate evaluation or infrastructure required</div></div></div>
     <div class="card"><div class="cardhead"><span class="ctitle">Repository groups</span><span class="tiny">STACK LAYERS</span></div><div class="statbody"><div class="statvalue" id="nxIntegrationGroups">10</div><div class="statfoot">Website, agents, queues, data and operations</div></div></div>
   </div>
   <div class="card integration-panel">
-    <div class="cardhead"><span class="ctitle">Find a repository</span><span class="tiny" id="nxIntegrationSummary">2 connected · 1 CI only · 37 not connected</span></div>
+    <div class="cardhead"><span class="ctitle">Find a repository</span><span class="tiny" id="nxIntegrationSummary">5 connected · 1 CI only · 34 not connected</span></div>
     <div class="integration-controls">
       <input class="input" id="nxIntegrationSearch" type="search" placeholder="Search name, purpose or requirement…" aria-label="Search integrations">
       <select class="select" id="nxIntegrationCategory" aria-label="Filter by category"><option value="all">All categories</option></select>

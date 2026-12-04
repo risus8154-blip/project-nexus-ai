@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../supabase/functions/nexus-ai-engine/source/index.ts", import.meta.url), "utf8");
 test("NEXUS AI retrieves integration skills before integration-related work", () => {
   assert.match(source, /call get_integration_skills first/);
-  assert.match(source, /call get_nexus_runtime_status/);
+  assert.match(source, /get_nexus_runtime_status before claiming what is currently running/);
   assert.match(source, /case "get_integration_skills"/);
 });
 test("NEXUS AI has an authenticated, read-only Web3 balance tool", () => {

@@ -1,4 +1,5 @@
 name: Deploy NEXUS AI to Cloudflare Workers
+# Production deployment is gated on repository-scoped Cloudflare credentials.
 
 on:
   workflow_dispatch:

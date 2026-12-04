@@ -34,12 +34,15 @@ try{
   browser=await chromium.launch({headless:true,executablePath:chromeExecutable(),args:["--no-sandbox","--disable-dev-shm-usage"]});
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];
-  page.on("pageerror",error=>errors.push(error.message));
+  page.on("pageerror",error=>{errors.push(error.message);console.error("PAGE ERROR:",error.message);});
   const address=server.address();
   await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(() =>
     document.getElementById("accountSession")?.textContent === "Signed out"
-  );
+  ,{timeout:10000}).catch(async error=>{
+    console.error("AUTH INIT DIAGNOSTIC:",JSON.stringify({accountSession:await page.locator("#accountSession").textContent().catch(()=>null),loginOverlay:await page.locator("#nexus-login").evaluate(el=>({display:getComputedStyle(el).display,text:el.innerText.slice(0,200)})).catch(()=>null),pageErrors:errors}));
+    throw error;
+  });
   await page.evaluate(() => {
     localStorage.clear();
     sessionStorage.clear();

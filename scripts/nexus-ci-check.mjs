@@ -262,20 +262,23 @@ if (exists(paperSqlPath) && exists(paperRunnerPath)) {
 
 if (exists("index.html")) {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  if (!html.includes('id="serverPaperTradingStatus"')) {
-    fail("Paper trading dashboard is missing the server status panel.");
+  const retiredPages = ["page-markets", "page-orderflow", "page-patterns", "page-trading", "page-history"];
+  for (const id of retiredPages) {
+    if (new RegExp(`<section[^>]*id=["']${id}["']`, "i").test(html)) {
+      fail("Retired trading page is still rendered: " + id + ".");
+    }
   }
-  if (!/SERVER STATUS · NOT ACTIVE/.test(html)) {
-    fail("Paper trading dashboard must not imply an inactive server runner is live.");
+  if (/class=["'][^"']*chartcard/i.test(html)) {
+    fail("Retired live chart interface is still present.");
   }
-  if (!/browser-local demo/i.test(html)) {
-    fail("Paper trading dashboard must distinguish browser-local demo execution.");
+  if (/class=["'][^"']*botbody/i.test(html)) {
+    fail("Retired browser paper-bot controls are still present.");
   }
-  for (const id of ["serverCreateAccount", "serverStartBot", "serverPauseBot", "serverRefreshStatus", "serverPaperTradingDetail", "serverHistoryTrades", "serverHistorySummary", "serverRefreshHistory"]) {
-    if (!html.includes('id="' + id + '"')) fail("Paper trading dashboard is missing control " + id + ".");
+  if (!/id=["']nexus-retired-compat["'][^>]*hidden/.test(html)) {
+    fail("Legacy compatibility placeholders must remain hidden.");
   }
-  if (!html.includes("create_nexus_paper_account") || !html.includes("set_nexus_paper_bot")) {
-    fail("Paper trading dashboard is missing authenticated server RPC controls.");
+  if (/data-page=["'](?:markets|orderflow|patterns|trading|history)["']/.test(html)) {
+    fail("Retired trading navigation is still present.");
   }
 }
 

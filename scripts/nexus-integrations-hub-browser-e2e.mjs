@@ -37,6 +37,15 @@ try{
   page.on("pageerror",error=>errors.push(error.message));
   const address=server.address();
   await page.goto("http://127.0.0.1:"+address.port+"/",{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(() =>
+    document.getElementById("accountSession")?.textContent === "Signed out"
+  );
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    // The catalogue is public/static; hide the account gate only in this isolated UI test.
+    document.getElementById("nexus-login").style.display = "none";
+  });
   await page.locator('#nav button[data-page="integrations"]').click();
   await page.locator("#page-integrations.active").waitFor();
   await page.waitForFunction(()=>document.querySelectorAll("#nxIntegrationResults .integration-card").length===40,{timeout:10000});

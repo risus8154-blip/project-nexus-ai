@@ -165,8 +165,8 @@ jobs:
         shell: bash
         run: |
           mapfile -t all_files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          if [ "${#all_files[@]}" -ne 27 ]; then
-            echo "Expected 27 Edge Function entrypoints (including source-only candidates); found ${#all_files[@]}."
+          if [ "${#all_files[@]}" -ne 28 ]; then
+            echo "Expected 28 Edge Function entrypoints (including source-only candidates); found ${#all_files[@]}."
             exit 1
           fi
           mapfile -t files < <(printf '%s\n' "${all_files[@]}" | grep -v '^supabase/functions/nexus-mcp-server/index.ts$')

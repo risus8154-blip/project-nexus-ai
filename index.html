@@ -210,6 +210,38 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
     <div class="notice" style="margin-top:12px"><span>ⓘ</span><div><b>Authorisation gate:</b> no active scanning, fuzzing, exploit verification or transaction simulation against a third-party target until its written scope and testing policy are recorded. Out-of-scope assets, denial-of-service, phishing, credential attacks, persistence and destructive tests are excluded.</div></div>
     <div class="tiny" style="margin-top:8px">These are curated official entry points, not a live campaign feed. NEXUS has not authenticated to these platforms, submitted reports, connected a wallet or claimed rewards.</div>
   </div>
+  <div class="card" style="padding:16px;margin-top:14px" id="nexus-opportunity-tracker">
+    <div class="pagehead"><div><div class="eyebrow">Personal research workspace</div><h2 style="font-size:17px;margin:5px 0">Opportunity tracker & report builder</h2><p>Save campaigns, deadlines, costs and outcomes in this browser. No wallet or secret data is stored.</p></div><span class="tag">LOCAL ONLY</span></div>
+    <div class="grid twocol" style="gap:12px">
+      <div>
+        <label class="tiny" for="nxOppName">Opportunity / campaign name</label><input id="nxOppName" class="input" maxlength="120" placeholder="e.g. Protocol audit contest">
+        <label class="tiny" for="nxOppUrl">Official campaign URL</label><input id="nxOppUrl" class="input" maxlength="500" placeholder="https://...">
+        <label class="tiny" for="nxOppType">Category</label><select id="nxOppType" class="input"><option>Airdrop / Quest</option><option>Cash bug bounty</option><option>Web3 bounty</option><option>Audit contest</option><option>Grant / Open-source reward</option></select>
+        <div class="grid twocol" style="gap:8px"><div><label class="tiny" for="nxOppDeadline">Deadline</label><input id="nxOppDeadline" class="input" type="date"></div><div><label class="tiny" for="nxOppHours">Estimated hours</label><input id="nxOppHours" class="input" type="number" min="0" max="10000" step="0.5" placeholder="Unknown"></div></div>
+        <div class="grid twocol" style="gap:8px"><div><label class="tiny" for="nxOppCost">Estimated costs (₹)</label><input id="nxOppCost" class="input" type="number" min="0" max="10000000" step="1" placeholder="0"></div><div><label class="tiny" for="nxOppReward">Verified reward (₹ or note)</label><input id="nxOppReward" class="input" maxlength="80" placeholder="Unknown / variable"></div></div>
+        <label class="tiny" for="nxOppStatus">Your status</label><select id="nxOppStatus" class="input"><option>Watching</option><option>Checking eligibility</option><option>In progress</option><option>Submitted</option><option>Paid (verified)</option><option>Rejected</option><option>Expired</option></select>
+        <label class="tiny" for="nxOppNotes">Eligibility, rules, evidence URL and notes</label><textarea id="nxOppNotes" class="input" rows="3" maxlength="2000" placeholder="Record country/KYC, anti-sybil, scope, exclusions, fees and last verification date."></textarea>
+        <button class="btn primary" id="nxOppAdd" type="button" style="margin-top:10px">Save opportunity</button>
+        <button class="btn" id="nxOppExport" type="button" style="margin-top:10px">Export CSV</button>
+        <button class="btn" id="nxOppClear" type="button" style="margin-top:10px">Clear local tracker</button>
+      </div>
+      <div>
+        <div class="ctitle">Saved opportunities</div><div class="tiny" id="nxOppCount">0 saved</div><div id="nxOppList" class="feedrow" style="max-height:390px;overflow:auto">No opportunities saved yet.</div>
+        <div class="notice" style="margin-top:10px"><span>!</span><div>Local browser storage only. Clearing browser data can erase this list. Do not enter passwords, seed phrases, private keys, personal documents or confidential vulnerability data.</div></div>
+      </div>
+    </div>
+    <div class="divider" style="margin:16px 0"></div>
+    <div class="ctitle">Security finding report draft</div>
+    <p class="tiny">Use only for assets covered by written authorisation. Keep evidence minimal; never include other users' data or secrets.</p>
+    <div class="grid twocol" style="gap:10px">
+      <div><label class="tiny" for="nxReportAsset">In-scope asset / program</label><input id="nxReportAsset" class="input" maxlength="250" placeholder="Exact asset listed in the policy"></div>
+      <div><label class="tiny" for="nxReportTitle">Finding title</label><input id="nxReportTitle" class="input" maxlength="180" placeholder="Short, factual title"></div>
+    </div>
+    <label class="tiny" for="nxReportImpact">Impact and prerequisites</label><textarea id="nxReportImpact" class="input" rows="2" maxlength="3000"></textarea>
+    <label class="tiny" for="nxReportSteps">Minimal reproducible steps (authorised test account only)</label><textarea id="nxReportSteps" class="input" rows="3" maxlength="5000"></textarea>
+    <label class="tiny" for="nxReportFix">Suggested remediation and limitations</label><textarea id="nxReportFix" class="input" rows="2" maxlength="3000"></textarea>
+    <button class="btn primary" id="nxReportCopy" type="button" style="margin-top:10px">Copy report draft</button><span class="tiny" id="nxReportMsg" aria-live="polite"></span>
+  </div>
 </section>
 
 <section class="page" id="page-account"><div class="pagehead"><div><div class="eyebrow">Personal workspace</div><h1>My Account</h1><p>Manage your NEXUS login session and wallet connection.</p></div></div><div class="grid twocol"><div class="card" style="padding:18px"><div class="ctitle">Account Information</div><div class="feedrow">Email: <strong id="accountEmail">Loading…</strong></div><div class="feedrow">Display Name: <strong id="accountName">—</strong></div><div class="feedrow">User ID: <strong id="accountUserId">—</strong></div><div class="feedrow">Account Created: <strong id="accountCreated">—</strong></div><div class="feedrow">Session: <span class="statepill ok" id="accountSession">Checking</span></div><button class="btn danger" id="accountLogout" style="margin-top:12px">Logout</button></div><div class="card" style="padding:18px"><div class="ctitle">Wallet Connections</div><div class="feedrow">Wallet status: <span class="statepill warn" id="walletStatus">Not connected</span></div><div class="feedrow">Wallet address: <strong id="walletAddress">Not connected</strong></div><p class="tiny">Wallet connection is optional. Do not share seed phrases or private keys.</p><button class="btn primary" id="walletConnectBtn">Connect Wallet</button></div></div></section>
@@ -575,5 +607,41 @@ try{
 })();
 </script>
 
+
+<script>
+(()=> {
+ const key='nexus_opportunity_tracker_v1';
+ const $=id=>document.getElementById(id);
+ const read=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x:[]}catch{return []}};
+ const save=x=>localStorage.setItem(key,JSON.stringify(x));
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const render=()=>{
+  const rows=read(); $('nxOppCount').textContent=rows.length+' saved';
+  $('nxOppList').innerHTML=rows.length?rows.map((r,i)=>'<div class="feedrow"><strong>'+esc(r.name)+'</strong><br><span class="tiny">'+esc(r.type)+' · '+esc(r.status)+' · Deadline: '+esc(r.deadline||'not set')+'</span><br><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">Open official link</a><br><span class="tiny">'+esc(r.reward)+' · Cost ₹'+esc(r.cost||'0')+'</span><br><button class="btn" type="button" data-nx-status="'+i+'">Next status</button> <button class="btn danger" type="button" data-nx-delete="'+i+'">Delete</button></div>').join(''):'No opportunities saved yet.';
+ };
+ $('nxOppAdd').addEventListener('click',()=>{
+  const name=$('nxOppName').value.trim(),url=$('nxOppUrl').value.trim();
+  if(!name||!/^https:\/\//i.test(url)){alert('Name aur valid official https:// link zaroori hai.');return;}
+  const rows=read(); rows.unshift({name,url,type:$('nxOppType').value,deadline:$('nxOppDeadline').value,hours:$('nxOppHours').value,cost:$('nxOppCost').value||'0',reward:$('nxOppReward').value||'Unknown',status:$('nxOppStatus').value,notes:$('nxOppNotes').value,createdAt:new Date().toISOString()});
+  save(rows); ['nxOppName','nxOppUrl','nxOppDeadline','nxOppHours','nxOppCost','nxOppReward','nxOppNotes'].forEach(id=>$(id).value=''); render();
+ });
+ $('nxOppList').addEventListener('click',e=>{
+  const d=e.target.closest('[data-nx-delete]'),n=e.target.closest('[data-nx-status]');let rows=read();
+  if(d){rows.splice(Number(d.dataset.nxDelete),1);save(rows);render();}
+  if(n){const i=Number(n.dataset.nxStatus),states=['Watching','Checking eligibility','In progress','Submitted','Paid (verified)','Rejected','Expired'];rows[i].status=states[(states.indexOf(rows[i].status)+1)%states.length];save(rows);render();}
+ });
+ $('nxOppExport').addEventListener('click',()=>{
+  const rows=read(),cols=['name','url','type','deadline','hours','cost','reward','status','notes','createdAt'];
+  const csv=[cols.join(','),...rows.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='nexus-opportunities.csv';a.click();URL.revokeObjectURL(u);
+ });
+ $('nxOppClear').addEventListener('click',()=>{if(confirm('Is browser ke local tracker ka data clear karna hai?')){localStorage.removeItem(key);render();}});
+ $('nxReportCopy').addEventListener('click',async()=>{
+  const draft='Asset / Program: '+$('nxReportAsset').value+'\nTitle: '+$('nxReportTitle').value+'\nImpact and prerequisites:\n'+$('nxReportImpact').value+'\nReproduction steps:\n'+$('nxReportSteps').value+'\nRemediation and limitations:\n'+$('nxReportFix').value;
+  try{await navigator.clipboard.writeText(draft);$('nxReportMsg').textContent=' Report draft copied.';}catch{$('nxReportMsg').textContent=' Clipboard unavailable; select and copy manually.';}
+ });
+ render();
+})();
+</script>
 </body>
 </html>

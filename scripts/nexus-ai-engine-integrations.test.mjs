@@ -54,5 +54,5 @@ test("runtime status reports caller-scoped task recovery health", () => {
   assert.match(source, /failed_recently:/);
   assert.match(source, /attempt_count: row\.attempt_count/);
   assert.match(source, /exponential backoff and task leases/);
-  assert.match(source, /nexus-worker-runner every 5 minutes/);
+  assert.match(source, /5-minute task runner retained as fallback/);
 });

@@ -8,10 +8,10 @@ on:
         required: true
         type: choice
         options:
-          - NO
-          - YES
+          - "NO"
+          - "YES"
       confirm_all_refs_rewrite:
-        description: "Confirm rewriting all 77 repository branches and all tags; open pull request commit hashes will change."
+        description: "Confirm rewriting every repository branch and all tags; open pull request commit hashes will change."
         required: true
         type: choice
         options:

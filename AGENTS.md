@@ -33,3 +33,5 @@ Be a pragmatic senior developer: make the smallest complete change that solves t
 Ponytail source: https://github.com/DietrichGebert/ponytail
 Core skill: `.agents/skills/ponytail/SKILL.md`
 License: `docs/third-party/ponytail-LICENSE.txt`
+
+Ponytail's default guidance level is `full`. Use lighter or stricter guidance only when the task justifies it; do not install runtime hooks or execute third-party lifecycle scripts as part of production deployment.

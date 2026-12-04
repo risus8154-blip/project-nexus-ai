@@ -33,6 +33,10 @@ jobs:
         run: npm run test:integrations
       - name: Test Web3 read-only integration security and pinned libraries
         run: npm run test:web3-readonly
+      - name: Test NEXUS AI integration routing and read-only Web3 tool
+        run: npm run test:ai-engine-integrations
+      - name: Test read-only NEXUS MCP endpoint implementation
+        run: npm run test:mcp-server
       - name: Check and test the 37-integration AI skill router
         run: npm run check:integration-skills && npm run test:integration-skills
       - name: Check Integrations Hub website wiring and safe links

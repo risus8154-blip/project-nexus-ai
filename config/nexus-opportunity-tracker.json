@@ -26,7 +26,11 @@
     "verified_reward_note",
     "status",
     "eligibility_and_policy_notes",
-    "created_at"
+    "created_at",
+    "reward_type",
+    "eligibility_status",
+    "payout_evidence_status",
+    "last_verified_date"
   ],
   "statuses": [
     "Watching",
@@ -54,13 +58,33 @@
     "auto_report_submission": false,
     "arbitrary_target_scanning": false,
     "private_key_or_seed_phrase_storage": false,
-    "guaranteed_income_claims": false
+    "guaranteed_income_claims": false,
+    "manual_verification_note": "All diligence fields are user-entered and do not independently verify campaign authenticity, eligibility, or payout."
   },
   "known_gaps": [
     "no_live_campaign_feed",
     "no_account_sync",
     "no_alerts",
-    "no_import",
-    "no_scanner_execution"
+    "no_scanner_execution",
+    "no_import"
+  ],
+  "reward_type_values": [
+    "unknown",
+    "cash",
+    "stablecoin",
+    "token",
+    "points",
+    "grant"
+  ],
+  "eligibility_status_values": [
+    "unchecked",
+    "eligible",
+    "ineligible",
+    "unclear"
+  ],
+  "payout_evidence_status_values": [
+    "unknown",
+    "official_terms",
+    "past_payout"
   ]
 }

@@ -1580,6 +1580,45 @@ export type Database = {
           },
         ]
       }
+      nexus_agent_memory_embeddings: {
+        Row: {
+          content_hash: string
+          created_at: string
+          embedding: string
+          embedding_model: string
+          memory_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_hash: string
+          created_at?: string
+          embedding: string
+          embedding_model?: string
+          memory_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content_hash?: string
+          created_at?: string
+          embedding?: string
+          embedding_model?: string
+          memory_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexus_agent_memory_embeddings_memory_id_fkey"
+            columns: ["memory_id"]
+            isOneToOne: true
+            referencedRelation: "nexus_agent_memory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexus_agent_templates: {
         Row: {
           created_at: string | null
@@ -2297,6 +2336,502 @@ export type Database = {
           },
         ]
       }
+      nexus_game_account_links: {
+        Row: {
+          created_at: string
+          display_name: string
+          game_slug: string
+          id: string
+          last_verified_at: string | null
+          link_status: string
+          linked_at: string
+          provider_scopes: string[]
+          provider_subject: string
+          token_expires_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name?: string
+          game_slug: string
+          id?: string
+          last_verified_at?: string | null
+          link_status?: string
+          linked_at?: string
+          provider_scopes?: string[]
+          provider_subject: string
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          game_slug?: string
+          id?: string
+          last_verified_at?: string | null
+          link_status?: string
+          linked_at?: string
+          provider_scopes?: string[]
+          provider_subject?: string
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexus_game_account_links_game_slug_fkey"
+            columns: ["game_slug"]
+            isOneToOne: false
+            referencedRelation: "nexus_game_agent_registry"
+            referencedColumns: ["game_slug"]
+          },
+        ]
+      }
+      nexus_game_agent_preferences: {
+        Row: {
+          consented_at: string
+          enabled: boolean
+          game_slug: string
+          public_username: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consented_at?: string
+          enabled?: boolean
+          game_slug?: string
+          public_username: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          consented_at?: string
+          enabled?: boolean
+          game_slug?: string
+          public_username?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nexus_game_agent_registry: {
+        Row: {
+          active: boolean
+          adapter_version: string | null
+          automation_status: string
+          evidence: NonNullable<Json>
+          evidence_checked_at: string | null
+          evidence_expires_at: string | null
+          game_name: string
+          game_slug: string
+          official_api_docs_url: string | null
+          official_domain: string
+          official_terms_url: string
+          permitted_actions: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          adapter_version?: string | null
+          automation_status?: string
+          evidence?: NonNullable<Json>
+          evidence_checked_at?: string | null
+          evidence_expires_at?: string | null
+          game_name: string
+          game_slug: string
+          official_api_docs_url?: string | null
+          official_domain: string
+          official_terms_url: string
+          permitted_actions?: string[]
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          adapter_version?: string | null
+          automation_status?: string
+          evidence?: NonNullable<Json>
+          evidence_checked_at?: string | null
+          evidence_expires_at?: string | null
+          game_name?: string
+          game_slug?: string
+          official_api_docs_url?: string | null
+          official_domain?: string
+          official_terms_url?: string
+          permitted_actions?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nexus_game_agent_tasks: {
+        Row: {
+          action: string
+          approved_at: string | null
+          attempts: number
+          created_at: string
+          enabled: boolean
+          game_slug: string
+          id: string
+          idempotency_key: string
+          last_error: string
+          last_result: NonNullable<Json>
+          lease_expires_at: string | null
+          lease_token: string | null
+          max_attempts: number
+          next_run_at: string
+          scheduled_at: string
+          status: string
+          task_config: NonNullable<Json>
+          updated_at: string
+          user_approved: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          approved_at?: string | null
+          attempts?: number
+          created_at?: string
+          enabled?: boolean
+          game_slug: string
+          id?: string
+          idempotency_key: string
+          last_error?: string
+          last_result?: NonNullable<Json>
+          lease_expires_at?: string | null
+          lease_token?: string | null
+          max_attempts?: number
+          next_run_at?: string
+          scheduled_at?: string
+          status?: string
+          task_config?: NonNullable<Json>
+          updated_at?: string
+          user_approved?: boolean
+          user_id: string
+        }
+        Update: {
+          action?: string
+          approved_at?: string | null
+          attempts?: number
+          created_at?: string
+          enabled?: boolean
+          game_slug?: string
+          id?: string
+          idempotency_key?: string
+          last_error?: string
+          last_result?: NonNullable<Json>
+          lease_expires_at?: string | null
+          lease_token?: string | null
+          max_attempts?: number
+          next_run_at?: string
+          scheduled_at?: string
+          status?: string
+          task_config?: NonNullable<Json>
+          updated_at?: string
+          user_approved?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexus_game_agent_tasks_game_slug_fkey"
+            columns: ["game_slug"]
+            isOneToOne: false
+            referencedRelation: "nexus_game_agent_registry"
+            referencedColumns: ["game_slug"]
+          },
+        ]
+      }
+      nexus_game_discoveries: {
+        Row: {
+          candidate_stage: string
+          created_at: string
+          editorial_notes: string
+          evidence_terms: string[]
+          external_id: string
+          id: number
+          last_seen_at: string
+          observed_at: string
+          official_url: string | null
+          published_at: string | null
+          publisher: string
+          snippet: string
+          source_name: string
+          source_url: string
+          title: string
+          updated_at: string
+          verification_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          candidate_stage?: string
+          created_at?: string
+          editorial_notes?: string
+          evidence_terms?: string[]
+          external_id: string
+          id?: number
+          last_seen_at?: string
+          observed_at?: string
+          official_url?: string | null
+          published_at?: string | null
+          publisher?: string
+          snippet?: string
+          source_name: string
+          source_url: string
+          title: string
+          updated_at?: string
+          verification_status?: string
+        }
+        Update: {
+          candidate_stage?: string
+          created_at?: string
+          editorial_notes?: string
+          evidence_terms?: string[]
+          external_id?: string
+          id?: number
+          last_seen_at?: string
+          observed_at?: string
+          official_url?: string | null
+          published_at?: string | null
+          publisher?: string
+          snippet?: string
+          source_name?: string
+          source_url?: string
+          title?: string
+          updated_at?: string
+          verification_status?: string
+        }
+        Relationships: []
+      }
+      nexus_game_discovery_runs: {
+        Row: {
+          completed_at: string
+          created_at: string
+          id: number
+          items_found: number
+          items_seen: number
+          items_upserted: number
+          run_status: string
+          source_results: NonNullable<Json>
+          sources_healthy: number
+          sources_total: number
+          started_at: string
+          trigger_type: string
+          triggered_by_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at: string
+          created_at?: string
+          id?: number
+          items_found?: number
+          items_seen?: number
+          items_upserted?: number
+          run_status: string
+          source_results?: NonNullable<Json>
+          sources_healthy?: number
+          sources_total?: number
+          started_at: string
+          trigger_type: string
+          triggered_by_user_id?: string | null
+        }
+        Update: {
+          completed_at?: string
+          created_at?: string
+          id?: number
+          items_found?: number
+          items_seen?: number
+          items_upserted?: number
+          run_status?: string
+          source_results?: NonNullable<Json>
+          sources_healthy?: number
+          sources_total?: number
+          started_at?: string
+          trigger_type?: string
+          triggered_by_user_id?: string | null
+        }
+        Relationships: []
+      }
+      nexus_game_oauth_tokens: {
+        Row: {
+          access_token_ciphertext: string
+          expires_at: string | null
+          link_id: string
+          refresh_token_ciphertext: string | null
+          scopes: string[]
+          token_type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_ciphertext: string
+          expires_at?: string | null
+          link_id: string
+          refresh_token_ciphertext?: string | null
+          scopes?: string[]
+          token_type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_ciphertext?: string
+          expires_at?: string | null
+          link_id?: string
+          refresh_token_ciphertext?: string | null
+          scopes?: string[]
+          token_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexus_game_oauth_tokens_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: true
+            referencedRelation: "nexus_game_account_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexus_game_oauth_transactions: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          game_slug: string
+          id: string
+          pkce_verifier_ciphertext: string
+          redirect_uri: string
+          scopes: string[]
+          state_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          game_slug: string
+          id?: string
+          pkce_verifier_ciphertext: string
+          redirect_uri: string
+          scopes?: string[]
+          state_hash: string
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          game_slug?: string
+          id?: string
+          pkce_verifier_ciphertext?: string
+          redirect_uri?: string
+          scopes?: string[]
+          state_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexus_game_oauth_transactions_game_slug_fkey"
+            columns: ["game_slug"]
+            isOneToOne: false
+            referencedRelation: "nexus_game_agent_registry"
+            referencedColumns: ["game_slug"]
+          },
+        ]
+      }
+      nexus_game_runtime_controls: {
+        Row: {
+          pause_reason: string
+          paused: boolean
+          scope: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          pause_reason?: string
+          paused?: boolean
+          scope: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          pause_reason?: string
+          paused?: boolean
+          scope?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      nexus_game_strategy_reports: {
+        Row: {
+          created_at: string
+          evidence: NonNullable<Json>
+          game_name: string
+          game_slug: string
+          id: string
+          knowledge: NonNullable<Json>
+          strategy_report: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          evidence: NonNullable<Json>
+          game_name: string
+          game_slug: string
+          id?: string
+          knowledge: NonNullable<Json>
+          strategy_report: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          evidence?: NonNullable<Json>
+          game_name?: string
+          game_slug?: string
+          id?: string
+          knowledge?: NonNullable<Json>
+          strategy_report?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nexus_game_user_controls: {
+        Row: {
+          game_slug: string
+          pause_reason: string
+          paused: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          game_slug: string
+          pause_reason?: string
+          paused?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          game_slug?: string
+          pause_reason?: string
+          paused?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nexus_security_audit_logs: {
         Row: {
           action: string
@@ -2542,6 +3077,69 @@ export type Database = {
           },
         ]
       }
+      nexus_user_game_watchlist: {
+        Row: {
+          chain: string
+          cover_image_url: string | null
+          created_at: string
+          discovery_id: number | null
+          game_name: string
+          id: string
+          launch_at: string | null
+          official_url: string
+          progression_plan: string
+          research_notes: string
+          reward_info: string
+          stage: string
+          tracking_status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chain?: string
+          cover_image_url?: string | null
+          created_at?: string
+          discovery_id?: number | null
+          game_name: string
+          id?: string
+          launch_at?: string | null
+          official_url: string
+          progression_plan?: string
+          research_notes?: string
+          reward_info?: string
+          stage?: string
+          tracking_status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chain?: string
+          cover_image_url?: string | null
+          created_at?: string
+          discovery_id?: number | null
+          game_name?: string
+          id?: string
+          launch_at?: string | null
+          official_url?: string
+          progression_plan?: string
+          research_notes?: string
+          reward_info?: string
+          stage?: string
+          tracking_status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexus_user_game_watchlist_discovery_id_fkey"
+            columns: ["discovery_id"]
+            isOneToOne: false
+            referencedRelation: "nexus_game_discoveries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexus_user_task_progress: {
         Row: {
           evidence_url: string | null
@@ -2739,6 +3337,178 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      paper_bot_events: {
+        Row: {
+          account_id: string
+          action: string
+          candle_id: number
+          candle_open_time: string
+          created_at: string
+          id: number
+          market_id: string
+          reason: string | null
+          setting_id: string
+          signal: string
+          snapshot: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          action?: string
+          candle_id: number
+          candle_open_time: string
+          created_at?: string
+          id?: never
+          market_id: string
+          reason?: string | null
+          setting_id: string
+          signal: string
+          snapshot?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          action?: string
+          candle_id?: number
+          candle_open_time?: string
+          created_at?: string
+          id?: never
+          market_id?: string
+          reason?: string | null
+          setting_id?: string
+          signal?: string
+          snapshot?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_bot_events_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "paper_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_bot_events_candle_id_fkey"
+            columns: ["candle_id"]
+            isOneToOne: false
+            referencedRelation: "market_candles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_bot_events_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "exchange_markets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_bot_events_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "v_nexus_exchange_ticker_feed"
+            referencedColumns: ["market_id"]
+          },
+          {
+            foreignKeyName: "paper_bot_events_setting_id_fkey"
+            columns: ["setting_id"]
+            isOneToOne: false
+            referencedRelation: "paper_bot_settings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paper_bot_settings: {
+        Row: {
+          account_id: string
+          created_at: string
+          daily_pnl_date: string
+          daily_realized_pnl: number
+          enabled: boolean
+          id: string
+          last_error: string | null
+          last_heartbeat_at: string | null
+          last_processed_open_time: string | null
+          last_success_at: string | null
+          market_id: string
+          status: string
+          strategy_code: string
+          timeframe: string
+          updated_at: string
+          user_id: string
+          user_paused: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          daily_pnl_date?: string
+          daily_realized_pnl?: number
+          enabled?: boolean
+          id?: string
+          last_error?: string | null
+          last_heartbeat_at?: string | null
+          last_processed_open_time?: string | null
+          last_success_at?: string | null
+          market_id: string
+          status?: string
+          strategy_code?: string
+          timeframe?: string
+          updated_at?: string
+          user_id: string
+          user_paused?: boolean
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          daily_pnl_date?: string
+          daily_realized_pnl?: number
+          enabled?: boolean
+          id?: string
+          last_error?: string | null
+          last_heartbeat_at?: string | null
+          last_processed_open_time?: string | null
+          last_success_at?: string | null
+          market_id?: string
+          status?: string
+          strategy_code?: string
+          timeframe?: string
+          updated_at?: string
+          user_id?: string
+          user_paused?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_bot_settings_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "paper_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_bot_settings_account_owner_fkey"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "paper_accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "paper_bot_settings_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "exchange_markets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_bot_settings_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "v_nexus_exchange_ticker_feed"
+            referencedColumns: ["market_id"]
+          },
+        ]
       }
       paper_fills: {
         Row: {
@@ -2993,6 +3763,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      paper_runner_status: {
+        Row: {
+          bots_seen: number
+          candles_processed: number
+          id: string
+          last_error: string | null
+          last_heartbeat_at: string | null
+          last_success_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bots_seen?: number
+          candles_processed?: number
+          id?: string
+          last_error?: string | null
+          last_heartbeat_at?: string | null
+          last_success_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          bots_seen?: number
+          candles_processed?: number
+          id?: string
+          last_error?: string | null
+          last_heartbeat_at?: string | null
+          last_success_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       pattern_matches: {
         Row: {
@@ -3601,9 +4405,17 @@ export type Database = {
       }
     }
     Functions: {
+      create_nexus_paper_account: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       initialize_nexus_ecosystem: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      nexus_archive_integration_job: {
+        Args: { p_message_id: number }
+        Returns: boolean
       }
       nexus_assign_worker_task: {
         Args: {
@@ -3614,6 +4426,45 @@ export type Database = {
           p_worker_id: string
         }
         Returns: Json
+      }
+      nexus_claim_due_game_agent_tasks: {
+        Args: { p_limit?: number }
+        Returns: {
+          action: string
+          approved_at: string | null
+          attempts: number
+          created_at: string
+          enabled: boolean
+          game_slug: string
+          id: string
+          idempotency_key: string
+          last_error: string
+          last_result: NonNullable<Json>
+          lease_expires_at: string | null
+          lease_token: string | null
+          max_attempts: number
+          next_run_at: string
+          scheduled_at: string
+          status: string
+          task_config: NonNullable<Json>
+          updated_at: string
+          user_approved: boolean
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "nexus_game_agent_tasks"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      nexus_claim_integration_jobs: {
+        Args: { p_batch_size?: number }
+        Returns: {
+          message: Json
+          msg_id: number
+          read_ct: number
+        }[]
       }
       nexus_claim_worker_tasks: {
         Args: {
@@ -3657,13 +4508,78 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      nexus_finish_game_agent_task: {
+        Args: {
+          p_error?: string
+          p_lease_token: string
+          p_next_run_at?: string
+          p_result?: Json
+          p_retry_delay_seconds?: number
+          p_success: boolean
+          p_task_id: string
+        }
+        Returns: boolean
+      }
+      nexus_process_paper_candle: {
+        Args: {
+          p_atr: number
+          p_candle_id: number
+          p_setting_id: string
+          p_signal: string
+          p_snapshot?: Json
+        }
+        Returns: Json
+      }
+      nexus_record_game_agent_event: {
+        Args: {
+          p_details?: Json
+          p_event_type: string
+          p_game_slug: string
+          p_progress_percent?: number
+          p_summary?: string
+          p_task_id: string
+          p_user_id: string
+        }
+        Returns: number
+      }
       nexus_recover_expired_worker_tasks: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      nexus_release_game_agent_task: {
+        Args: {
+          p_lease_token: string
+          p_next_run_at?: string
+          p_reason?: string
+          p_task_id: string
+        }
+        Returns: boolean
+      }
       nexus_review_worker_task: {
         Args: { p_decision: string; p_notes?: string; p_task_id: string }
         Returns: Json
+      }
+      nexus_search_agent_memory: {
+        Args: { match_count?: number; query_embedding: string }
+        Returns: {
+          content: Json
+          memory_id: string
+          memory_type: string
+          similarity: number
+          updated_at: string
+        }[]
+      }
+      set_nexus_paper_bot: {
+        Args: {
+          p_account_id: string
+          p_enabled: boolean
+          p_market_symbol?: string
+        }
+        Returns: Json
+      }
+      verify_nexus_paper_runner_secret: {
+        Args: { p_secret: string }
+        Returns: boolean
       }
     }
     Enums: {

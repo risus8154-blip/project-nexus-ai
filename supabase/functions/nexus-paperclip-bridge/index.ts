@@ -5,7 +5,7 @@ import {
   normalizePaperclipBaseUrl,
   sanitizePaperclipAgent,
   sanitizePaperclipIssue,
-} from "../_shared/paperclip-bridge-policy.mjs";
+} from "./paperclip-bridge-policy.mjs";
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });

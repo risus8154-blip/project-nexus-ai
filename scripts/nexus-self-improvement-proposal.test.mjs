@@ -48,6 +48,22 @@ test("proposal context includes exact overview table markup and matching rendere
   }
 });
 
+test("proposal context loads repository Ponytail guardrails for code generation", () => {
+  const root = makeRepo();
+  try {
+    fs.mkdirSync(path.join(root, ".agents/skills/ponytail"), { recursive: true });
+    fs.writeFileSync(path.join(root, "AGENTS.md"), "# NEXUS guardrails\\nPreserve RLS and use the smallest complete change.\\n");
+    fs.writeFileSync(path.join(root, ".agents/skills/ponytail/SKILL.md"), "---\\nname: ponytail\\n---\\nLazy senior developer: add a focused test for non-trivial logic.\\n");
+    const source = buildProposalSource(root);
+    assert.match(source, /===== AGENTS\\.md =====/);
+    assert.match(source, /Preserve RLS and use the smallest complete change/);
+    assert.match(source, /===== \.agents\\/skills\\/ponytail\\/SKILL\\.md =====/);
+    assert.match(source, /add a focused test for non-trivial logic/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("free-model daily quota exhaustion is a safe no-change outcome without paid fallback", () => {
   const result = classifyProviderQuotaResponse(429, "Rate limit exceeded: free-models-per-day");
   assert.equal(result.no_change, true);

@@ -178,6 +178,12 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
       <pre id="nxSflResponse" style="max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:10px"></pre>
     </details>
   </div>
+  <div class="card" id="nxGameAccountLinksCard" style="margin:13px 0">
+    <div class="cardhead"><span class="ctitle">Official game account linking</span><span class="tiny">PUBLISHER OAUTH ONLY</span></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>Only publisher-approved OAuth or documented account-linking is supported. NEXUS does not ask for game passwords, private keys, recovery phrases, CAPTCHA or KYC bypass. A game appears here only after its official integration and current policy evidence are configured.</div></div>
+    <div class="game-status-line" id="nxGameAccountLinkStatus" aria-live="polite">Sign in to check verified game-account providers.</div>
+    <div class="game-list" id="nxGameAccountLinks"><div class="game-empty">No connected game accounts loaded.</div></div>
+  </div>
   <div class="card" id="nxGameAgentCard" style="margin:13px 0">
     <div class="cardhead"><span class="ctitle">Cloud game monitor · 24×7 scheduler</span><span class="tiny">READ ONLY</span></div>
     <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>One-time setup:</b> Sign in, enter your public username and approve automatic read-only monitoring once. NEXUS securely saves this preference in your own account and creates/recovers the monitor automatically on future sign-ins. No game passwords or API keys are stored. It does not create accounts, play battles, farm, harvest, claim rewards, sign transactions or bypass game restrictions. The cloud worker runs even when your PC is off.</div></div>
@@ -185,7 +191,9 @@ html[data-theme="forest"]{color-scheme:dark;--bg:#0b1712;--panel:#12231a;--panel
       <div class="game-field"><label for="nxGameAgentUsername">SPLINTERLANDS USERNAME</label><input class="input" id="nxGameAgentUsername" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your public game username" required></div>
       <div class="game-field"><label>MONITOR INTERVAL</label><input class="input" value="Every 15 minutes (cloud scheduler checks every 5 minutes)" disabled></div>
       <div class="game-field full"><button class="btn primary" id="nxGameAgentStart" type="submit">Save once & enable automatic monitoring</button> <button class="btn" id="nxGameAgentRefresh" type="button">Refresh monitor status</button></div>
+      <div class="game-field full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="nxGameAgentPauseAll" type="button">Emergency pause all my game agents</button><button class="btn" id="nxGameAgentResumeAll" type="button" disabled>Resume my game agents</button></div>
     </form>
+    <div class="game-status-line" id="nxGameAgentPauseStatus" aria-live="polite">Your personal emergency pause is not active.</div>
     <div class="game-status-line" id="nxGameAgentStatus" aria-live="polite">Sign in to your NEXUS account to start a read-only monitor. No game credentials or API keys are required.</div>
     <div class="game-list" id="nxGameAgentTasks"><div class="game-empty">No cloud game monitors loaded yet.</div></div>
   </div>
@@ -762,11 +770,18 @@ try{
     try{
       const session=await NEXUS_AUTH.getValidSession();
       const userId=session?.user?.id;if(!userId)throw new Error('Sign in to your NEXUS account to enable automatic cloud monitoring.');
-      const [rows,prefs]=await Promise.all([
+      const [rows,prefs,controls]=await Promise.all([
         NEXUS_DB.select('nexus_game_agent_tasks',{select:'id,game_slug,action,status,enabled,task_config,next_run_at,last_result,last_error,created_at,updated_at',user_id:'eq.'+userId,order:'created_at.desc',limit:'50'},true),
-        NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username,enabled,consented_at',user_id:'eq.'+userId,limit:'1'},true)
+        NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username,enabled,consented_at',user_id:'eq.'+userId,limit:'1'},true),
+        NEXUS_DB.select('nexus_game_user_controls',{select:'game_slug,paused,pause_reason',user_id:'eq.'+userId,game_slug:'eq.*',limit:'1'},true)
       ]);
-      if(!Array.isArray(rows)||!Array.isArray(prefs))throw new Error('Cloud monitor settings could not be loaded.');
+      if(!Array.isArray(rows)||!Array.isArray(prefs)||!Array.isArray(controls))throw new Error('Cloud monitor settings could not be loaded.');
+      const emergencyPaused=controls.some(control=>control.game_slug==='*'&&control.paused===true);
+      $('nxGameAgentPauseAll').disabled=emergencyPaused;
+      $('nxGameAgentResumeAll').disabled=!emergencyPaused;
+      $('nxGameAgentPauseStatus').textContent=emergencyPaused
+        ? 'Emergency pause is active: '+String(controls.find(control=>control.game_slug==='*')?.pause_reason||'All your game agents are paused.')
+        : 'Your personal emergency pause is not active.';
       agentTasks=rows.filter(t=>t.game_slug==='splinterlands-readonly'&&t.action==='read_status');
       const preference=prefs.find(p=>p.game_slug==='splinterlands-readonly');
       if(preference?.enabled===true){
@@ -817,6 +832,114 @@ try{
       await loadGameAgentTasks();
     }catch(error){$('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);}
     finally{button.disabled=false;}
+  }
+  async function setGameAgentEmergencyPause(paused){
+    const pauseButton=$('nxGameAgentPauseAll'),resumeButton=$('nxGameAgentResumeAll');
+    let saved=false;
+    if(pauseButton)pauseButton.disabled=true;if(resumeButton)resumeButton.disabled=true;
+    try{
+      const session=await NEXUS_AUTH.getValidSession();
+      const userId=session?.user?.id;if(!userId)throw new Error('Sign in to control your game agents.');
+      await NEXUS_DB.upsert('nexus_game_user_controls',{
+        user_id:userId,game_slug:'*',paused,
+        pause_reason:paused?'Emergency pause requested from NEXUS Game Center.':'',
+        updated_at:new Date().toISOString()
+      },{on_conflict:'user_id,game_slug'});
+      saved=true;
+      $('nxGameAgentPauseStatus').textContent=paused
+        ? 'Emergency pause is active for all your game agents. Cloud workers will release paused tasks without using retry attempts.'
+        : 'Emergency pause is off. Only tasks with current publisher permission can run.';
+      await loadGameAgentTasks();
+    }catch(error){
+      $('nxGameAgentPauseStatus').textContent=String(error&&error.message||error).slice(0,320);
+    }finally{
+      if(pauseButton&&resumeButton&&saved){
+        pauseButton.disabled=paused;
+        resumeButton.disabled=!paused;
+      }else if(pauseButton&&resumeButton){
+        pauseButton.disabled=false;
+        resumeButton.disabled=true;
+        void loadGameAgentTasks();
+      }
+    }
+  }
+  function renderOfficialGameAccounts(providers,accounts){
+    const root=$('nxGameAccountLinks');if(!root)return;root.replaceChildren();
+    const linked=Array.isArray(accounts)?accounts:[];
+    if(linked.length){
+      linked.forEach(account=>{
+        const card=make('article',undefined,'game-card');
+        card.append(make('div',String(account.game_slug||'Game')+' · '+String(account.link_status||'unknown'),'game-tag'));
+        card.append(make('h3',String(account.display_name||'Connected account')));
+        const scopes=Array.isArray(account.provider_scopes)?account.provider_scopes.join(', '):'';
+        card.append(make('p','Authorized scopes: '+(scopes||'not provided')+' · Linked: '+(account.linked_at?new Date(account.linked_at).toLocaleString():'—')));
+        const actions=make('div',undefined,'game-card-actions');
+        const disconnect=make('button','Disconnect account');disconnect.type='button';disconnect.dataset.disconnectGame=String(account.game_slug||'');actions.append(disconnect);
+        card.append(actions);root.append(card);
+      });
+    }
+    const available=Array.isArray(providers)?providers:[];
+    available.forEach(provider=>{
+      if(linked.some(account=>account.game_slug===provider.game_slug&&account.link_status==='linked'))return;
+      const card=make('article',undefined,'game-card');
+      card.append(make('div','OFFICIAL PROVIDER VERIFIED','game-tag good'),make('h3',String(provider.display_name||provider.game_slug)));
+      card.append(make('p','Connect using the publisher-hosted authorization page. NEXUS stores only encrypted provider tokens.'));
+      const button=make('button','Connect official account');button.type='button';button.dataset.linkGame=String(provider.game_slug);card.append(button);
+      root.append(card);
+    });
+    if(!linked.length&&!available.length){
+      root.append(make('div','No external game OAuth provider is configured yet. The Splinterlands connection remains public read-only; do not enter a game password or private key here.','game-empty'));
+    }
+    $('nxGameAccountLinkStatus').textContent=available.length
+      ? available.length+' verified publisher provider(s) available · '+linked.length+' linked account(s).'
+      : 'No publisher OAuth provider is configured yet. Official game account creation/linking cannot start until provider registration is completed.';
+  }
+  async function loadOfficialGameAccounts(){
+    try{
+      const session=await NEXUS_AUTH.getValidSession();
+      if(!session?.user?.id){$('nxGameAccountLinkStatus').textContent='Sign in to view official game-account connections.';return;}
+      const [providersResponse,accountsResponse]=await Promise.all([
+        NEXUS_AUTH.fetch('/functions/v1/nexus-game-account-link?route=providers',{method:'GET'},true),
+        NEXUS_AUTH.fetch('/functions/v1/nexus-game-account-link?route=status',{method:'GET'},true)
+      ]);
+      const [providersRaw,accountsRaw]=await Promise.all([providersResponse.text(),accountsResponse.text()]);
+      const providersData=providersRaw?JSON.parse(providersRaw):{},accountsData=accountsRaw?JSON.parse(accountsRaw):{};
+      if(!providersResponse.ok||providersData.ok!==true)throw new Error(providersData.error||'Provider list unavailable.');
+      if(!accountsResponse.ok||accountsData.ok!==true)throw new Error(accountsData.error||'Account link status unavailable.');
+      renderOfficialGameAccounts(providersData.providers,accountsData.accounts);
+    }catch(error){
+      $('nxGameAccountLinkStatus').textContent=String(error&&error.message||error).slice(0,300);
+    }
+  }
+  async function startOfficialGameLink(gameSlug,button){
+    if(button)button.disabled=true;
+    try{
+      const response=await NEXUS_AUTH.fetch('/functions/v1/nexus-game-account-link?route=start',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'start_link',game_slug:gameSlug})
+      },true);
+      const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('Account-link service returned an invalid response.');}
+      if(!response.ok||data.ok!==true)throw new Error(data.error||'Official account linking is unavailable.');
+      if(typeof data.authorization_url!=='string'||!data.authorization_url.startsWith('https://'))throw new Error('Publisher authorization URL failed validation.');
+      window.location.assign(data.authorization_url);
+    }catch(error){
+      $('nxGameAccountLinkStatus').textContent=String(error&&error.message||error).slice(0,320);
+      if(button)button.disabled=false;
+    }
+  }
+  async function disconnectOfficialGameLink(gameSlug,button){
+    if(button)button.disabled=true;
+    try{
+      const response=await NEXUS_AUTH.fetch('/functions/v1/nexus-game-account-link?route=disconnect',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game_slug:gameSlug})
+      },true);
+      const raw=await response.text();const data=raw?JSON.parse(raw):{};
+      if(!response.ok||data.ok!==true)throw new Error(data.error||'Could not disconnect the game account.');
+      await loadOfficialGameAccounts();
+    }catch(error){
+      $('nxGameAccountLinkStatus').textContent=String(error&&error.message||error).slice(0,320);
+      if(button)button.disabled=false;
+    }
   }
   async function toggleGameAgentTask(id,nextStatus){
     try{
@@ -1024,9 +1147,17 @@ try{
   $('nxGameSearch').addEventListener('input',render);
   $('nxGameFilter').addEventListener('change',render);
   $('nxGameAgentForm').addEventListener('submit',startGameAgentMonitor);
-  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}else if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}});
-  if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}
+  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){if(localStorage.getItem('nexus_auth_session'))void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});void loadOfficialGameAccounts();}else{if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}$('nxGameAccountLinkStatus').textContent='Sign in to view official game-account connections.';}});
+  if(localStorage.getItem('nexus_auth_session'))void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});void loadOfficialGameAccounts();
   $('nxGameAgentRefresh').addEventListener('click',loadGameAgentTasks);
+  $('nxGameAgentPauseAll').addEventListener('click',()=>void setGameAgentEmergencyPause(true));
+  $('nxGameAgentResumeAll').addEventListener('click',()=>void setGameAgentEmergencyPause(false));
+  $('nxGameAccountLinks').addEventListener('click',event=>{
+    const connect=event.target.closest('[data-link-game]');
+    if(connect){void startOfficialGameLink(connect.dataset.linkGame,connect);return;}
+    const disconnect=event.target.closest('[data-disconnect-game]');
+    if(disconnect)void disconnectOfficialGameLink(disconnect.dataset.disconnectGame,disconnect);
+  });
   $('nxGameAgentTasks').addEventListener('click',event=>{
     const button=event.target.closest('[data-toggle-game-agent]');if(!button)return;
     void toggleGameAgentTask(button.dataset.toggleGameAgent,button.dataset.nextStatus);

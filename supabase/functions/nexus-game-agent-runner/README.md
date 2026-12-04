@@ -35,3 +35,10 @@ The Splinterlands adapter is not an automated player. It does not call active-ba
 To pause the scheduler, deactivate the Cron job named `nexus-game-agent-runner-every-five-minutes` before changing the Edge Function. To remove it, unschedule that exact job. Keep the queue and registry tables intact until task data has been backed up and a separate rollback has been reviewed.
 
 Never print or copy Vault secrets, service-role credentials, game passwords, wallet keys or tokens into logs, source code, issue comments or user-visible output.
+
+
+## Pause controls and progress events (2026-12-04)
+
+The runner checks global, game-specific and per-user (including `*` all-games) pause state both in the database claim RPC and immediately before the adapter call. On pause it releases the lease back to the queue, resets the consumed lease attempt, schedules a five-minute recheck, and writes a `paused` event. Lease, success, retry and failure outcomes are written to a bounded server-only event ledger. The public UI offers a user-scoped emergency pause for all that user's agents.
+
+The function is still read-only: only `read_status` for `splinterlands-readonly` is accepted. These controls are infrastructure, not evidence that 24×7 gameplay is activated.

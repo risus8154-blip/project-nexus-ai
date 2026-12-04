@@ -37,9 +37,9 @@ for (const slug of expected) {
   }
 }
 
-// New isolated source candidate is validated for credentials, but is not
-// counted as a recovered/deployed function in the historical manifest.
-for (const slug of ["nexus-paper-trading-runner"]) {
+// Newly introduced isolated function sources are validated for credential
+// patterns without treating the historical snapshot manifest as complete.
+for (const slug of ["nexus-paper-trading-runner", "nexus-game-account-link"]) {
   const file = path.join(root, slug, "index.ts");
   if (!fs.existsSync(file)) {
     errors.push("Missing new paper runner source: " + file);
@@ -55,7 +55,7 @@ const dirs = fs.readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
   .sort();
-const sourceOnly = ["nexus-paper-trading-runner", "nexus-game-discovery", "nexus-game-agent-runner", "nexus-game-strategy"];
+const sourceOnly = ["nexus-paper-trading-runner", "nexus-game-discovery", "nexus-game-agent-runner", "nexus-game-strategy", "nexus-game-account-link"];
 const unexpected = dirs.filter(name => name !== "_shared" && !expected.includes(name) && !sourceOnly.includes(name));
 if (unexpected.length) errors.push("Unexpected function directories: " + unexpected.join(", "));
 

@@ -1,0 +1,10 @@
+title = "NEXUS Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase publishable client keys are public by design; keep secret keys detectable."
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']

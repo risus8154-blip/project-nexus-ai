@@ -102,6 +102,36 @@ if (exists("index.html")) {
   }
 }
 
+// Validate the new Agent Control Center browser module and its fail-closed guardrails.
+const agentControlPath = "scripts/nexus-agent-control.mjs";
+if (!exists(agentControlPath)) {
+  fail("Agent Control Center browser module is missing.");
+} else {
+  const agentModule = fs.readFileSync(path.join(root, agentControlPath), "utf8");
+  const syntax = spawnSync(process.execPath, ["--check", path.join(root, agentControlPath)], {
+    encoding: "utf8",
+    timeout: 15000,
+  });
+  if (syntax.status !== 0) {
+    fail("Agent Control Center module failed syntax check: " + (syntax.stderr || syntax.stdout || "unknown syntax error").trim().slice(0, 1200));
+  }
+  for (const required of [
+    'const REQUIRED_PERMISSIONS = ["read_assigned_task", "public_web_research", "write_task_result", "write_worker_logs"]',
+    'rest("nexus_ai_tasks"',
+    "user_id: session.user.id",
+    'task_type: "public_research"',
+    'execution_scope: "public_web_research_only"',
+  ]) {
+    if (!agentModule.includes(required)) fail("Agent Control Center is missing required guardrail: " + required);
+  }
+  if (/SUPABASE_SERVICE_ROLE_KEY|service_role|worker_key|private_key|seed_phrase/i.test(agentModule)) {
+    fail("Agent Control Center browser module must not contain privileged credentials or wallet-secret references.");
+  }
+  if (!exists(".assetsignore") || !fs.readFileSync(path.join(root, ".assetsignore"), "utf8").includes("!scripts/nexus-agent-control.mjs")) {
+    fail("Agent Control Center module is not included in the Cloudflare static asset allowlist.");
+  }
+}
+
 // Validate navigation targets and duplicate HTML IDs in the single-page app.
 if (exists("index.html")) {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");

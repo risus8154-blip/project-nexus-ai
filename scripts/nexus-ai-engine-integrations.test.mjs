@@ -24,7 +24,24 @@ test("NEXUS AI has an authenticated, read-only Web3 balance tool", () => {
   assert.doesNotMatch(source, /eth_sendRawTransaction|personal_sign|sendTransaction|privateKey/);
 });
 test("runtime status reflects deployed native vector and queue layers", () => {
-  assert.match(source, /PGMQ nexus_integration_jobs queue/);
+  assert.match(source, /PGMQ queue is provisioned but has no verified consumer wired yet/);
   assert.match(source, /pgvector extension enabled/);
   assert.match(source, /nexus-mcp-server Streamable HTTP/);
+});
+
+test("private agent memory is user-scoped and explicitly saved", () => {
+  assert.match(source, /name: "get_my_agent_memory"/);
+  assert.match(source, /case "get_my_agent_memory"/);
+  assert.match(source, /\.eq\("user_id", user\.id\)/);
+  assert.match(source, /name: "save_my_agent_memory"/);
+  assert.match(source, /case "save_my_agent_memory"/);
+  assert.match(source, /Sensitive credentials or secrets cannot be stored as agent memory/);
+  assert.match(source, /retrieval: "bounded_keyword_match"/);
+  assert.match(source, /semantic_embeddings: false/);
+});
+test("runtime status does not overstate PGMQ or vector memory deployment", () => {
+  assert.match(source, /PGMQ queue is provisioned but has no verified consumer wired yet/);
+  assert.match(source, /memory recall is keyword-based/);
+  assert.match(source, /signed_in_user_memory/);
+  assert.match(source, /embedding_vectors_available: false/);
 });

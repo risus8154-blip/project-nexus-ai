@@ -44,6 +44,7 @@ IMPORTANT CAPABILITIES:
 - You may fetch live publisher RSS headlines and save them to Supabase, read published airdrop leads, public market ticker snapshots, the signed-in user's own airdrop watchlist, and the signed-in user's own saved research.
 - You may save a research note to the signed-in user's private ai_research records when the user explicitly asks you to save something, or when saving a completed research report is clearly part of the user's instruction.
 - You may add a published airdrop campaign to the signed-in user's watchlist when explicitly requested.
+- You may retrieve the signed-in user's own long-term agent memories using bounded text matching, and save a memory only when the user explicitly asks you to remember/store it. This is private per-user text retrieval, not embedding-based semantic search.
 - The 37-integration skill registry is available. Before any task involving AI agent frameworks, workflow orchestration, model providers, browser automation, queues, databases/memory, Web3, monitoring, containers or secrets, call get_integration_skills first and use only integrations whose connection status is confirmed. Use get_nexus_runtime_status before claiming what is currently running.
 - For a user's public EVM address balance, call get_web3_readonly_balance. This only reads public Ethereum or Polygon native-token data and must never sign, approve or submit a transaction.
 - The public NEXUS MCP catalogue is available at nexus-mcp-server for compatible external MCP clients; it exposes only read-only public catalogue metadata.
@@ -368,6 +369,32 @@ const TOOL_DEFINITIONS = [
   {
     type: "function",
     function: {
+      name: "get_my_agent_memory",
+      description: "Search only the signed-in user's own saved long-term NEXUS agent memories by relevant words. This uses bounded text matching, not vector embeddings. Use when the user refers to prior preferences, decisions or project context.",
+      parameters: {
+        type: "object",
+        properties: { query: { type: "string", description: "Short search phrase for the memory to retrieve." }, limit: { type: "integer", minimum: 1, maximum: 8 } },
+        required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "save_my_agent_memory",
+      description: "Save a concise long-term memory for the signed-in user. Call only when the user explicitly asks to remember/save something or a durable preference/decision is clearly intended. Never save secrets, credentials, health data or other sensitive personal information.",
+      parameters: {
+        type: "object",
+        properties: { memory_type: { type: "string", description: "Short category such as preference, project_decision, workflow_constraint." }, summary: { type: "string", description: "Concise durable fact or decision to remember." }, tags: { type: "array", items: { type: "string" }, description: "Optional short search tags." } },
+        required: ["memory_type", "summary"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_integration_skills",
       description: "Retrieve the 37-repository NEXUS integration skill guide. Use for relevant tasks involving agent frameworks, workflow orchestration, model routing, browsers, queues, databases, Web3, observability, containers or secrets. Returns feature summaries, the current NEXUS equivalent, actual connection state, setup requirements and safety boundaries. It does not install or connect external services.",
       parameters: {
@@ -612,6 +639,74 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
       return data;
     }
 
+    case "get_my_agent_memory": {
+      const query = safeString(args.query, 180).toLowerCase();
+      if (!query) throw new Error("A non-empty memory search query is required.");
+      const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 8);
+      const { data, error } = await db
+        .from("nexus_agent_memory")
+        .select("id,agent_id,memory_type,content,created_at,updated_at")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false, nullsFirst: false })
+        .limit(120);
+      if (error) throw error;
+      const terms = [...new Set(query.split(/[^a-z0-9]+/i).filter((term) => term.length > 2))].slice(0, 12);
+      const ranked = (data || []).map((row: any) => {
+        const text = JSON.stringify(row.content || {}).toLowerCase();
+        const score = terms.reduce((total, term) => total + (text.includes(term) ? 1 : 0), 0);
+        return { row, score };
+      }).filter((item: any) => item.score > 0)
+        .sort((a: any, b: any) => b.score - a.score || Date.parse(b.row.updated_at || b.row.created_at || "") - Date.parse(a.row.updated_at || a.row.created_at || ""))
+        .slice(0, limit);
+      return {
+        success: true,
+        retrieval: "bounded_keyword_match",
+        semantic_embeddings: false,
+        searched: data?.length ?? 0,
+        count: ranked.length,
+        memories: ranked.map((item: any) => ({
+          id: item.row.id,
+          memory_type: item.row.memory_type,
+          relevance_score: item.score,
+          content: item.row.content,
+          updated_at: item.row.updated_at,
+        })),
+      };
+    }
+
+    case "save_my_agent_memory": {
+      const memoryType = safeString(args.memory_type, 60).toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const summary = safeString(args.summary, 1600);
+      const tags = Array.isArray(args.tags)
+        ? args.tags.filter((tag: unknown) => typeof tag === "string").map((tag: string) => safeString(tag, 40)).filter(Boolean).slice(0, 8)
+        : [];
+      if (!memoryType || !summary) throw new Error("memory_type and summary are required.");
+      if (/api[_ -]?key|secret|password|private key|seed phrase|recovery phrase|access token|bearer /i.test(summary)) {
+        throw new Error("Sensitive credentials or secrets cannot be stored as agent memory.");
+      }
+      const { data: agent, error: agentError } = await db
+        .from("nexus_agents")
+        .select("id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (agentError) throw agentError;
+      if (!agent?.id) throw new Error("No NEXUS agent is registered for this account; memory was not saved.");
+      const { data, error } = await db
+        .from("nexus_agent_memory")
+        .insert({
+          user_id: user.id,
+          agent_id: agent.id,
+          memory_type: memoryType,
+          content: { summary, tags, source: "nexus-ai-engine" },
+        })
+        .select("id,memory_type,content,created_at")
+        .single();
+      if (error) throw error;
+      return { success: true, saved: true, record: data };
+    }
+
     case "get_integration_skills": {
       const taskDescription = safeString(args.task_description, 600);
       const category = safeString(args.category, 120) || "all";
@@ -638,7 +733,7 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
 
     case "get_nexus_runtime_status": {
       const admin = ctx.supabaseAdmin || db;
-      const [workerResult, sourceResult, taskResult] = await Promise.all([
+      const [workerResult, sourceResult, taskResult, memoryResult] = await Promise.all([
         admin.from("nexus_ai_workers")
           .select("worker_key,worker_name,department,status")
           .order("department", { ascending: true })
@@ -652,10 +747,14 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(100),
+        db.from("nexus_agent_memory")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id),
       ]);
       const workers = workerResult.error ? [] : (workerResult.data || []);
       const sources = sourceResult.error ? [] : (sourceResult.data || []);
       const tasks = taskResult.error ? [] : (taskResult.data || []);
+      const memoryCount = memoryResult?.count ?? 0;
       const countBy = (rows: any[]) => rows.reduce((out: Record<string, number>, row: any) => {
         const key = String(row.status || "unknown");
         out[key] = (out[key] || 0) + 1;
@@ -671,10 +770,10 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
           website: "Cloudflare Workers static assets",
           backend: "Supabase Edge Functions",
           database: "Supabase-managed PostgreSQL",
-          scheduler_and_queue: "Supabase Cron plus PostgreSQL task tables and active PGMQ nexus_integration_jobs queue",
+          scheduler_and_queue: "Supabase Cron plus the active nexus_ai_tasks worker runner; PGMQ queue is provisioned but has no verified consumer wired yet",
           model_routing: "OpenRouter/Gemini and explicitly configured compatible-provider adapters",
           browser_testing: "Playwright in GitHub Actions only",
-          vector_database: "Supabase pgvector extension enabled; vector similarity smoke test passed; no separate Qdrant server connected",
+          vector_database: "Supabase pgvector extension enabled; nexus_agent_memory currently stores JSON text without embedding vectors, so memory recall is keyword-based; no separate Qdrant server connected",
           web3_read_only: "nexus-web3-readonly Edge Function with viem and ethers; Ethereum and Polygon RPC health verified",
           mcp_catalogue: "nexus-mcp-server Streamable HTTP; three public read-only catalogue tools",
           external_containers: "No Docker/container host detected in the current production architecture",
@@ -696,6 +795,12 @@ async function executeTool(name: string, args: Record<string, unknown>, ctx: any
             updated_at: row.updated_at,
           })),
           read_error: sourceResult.error ? "Data-source health table could not be read." : null,
+        },
+        signed_in_user_memory: {
+          saved_count: memoryCount,
+          retrieval_mode: "bounded_keyword_match",
+          embedding_vectors_available: false,
+          read_error: memoryResult.error ? "The signed-in user's own memory count could not be read." : null,
         },
         signed_in_user_tasks: {
           recent_count: tasks.length,

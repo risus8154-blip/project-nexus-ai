@@ -1,0 +1,63 @@
+# NEXUS Security and Production Rollback Runbook
+
+Last reviewed: 2026-12-04
+
+## Free automated checks
+
+### Full Git history secret scan
+
+The `NEXUS Full Git History Secret Scan` workflow uses the open-source Gitleaks container at a fixed release version. It checks out complete history (`fetch-depth: 0`) and scans all locally available Git refs (`--log-opts=--all`). It runs for pull requests and pushes to `main`, on manual dispatch, and weekly.
+
+The scanner redacts secret values from its output and fails the workflow when it finds a credential-like value. A clean workflow result means no findings were detected by that scan configuration in the fetched refs; it is not a guarantee that every possible secret type or unreachable/deleted Git object was scanned.
+
+When a real secret is reported:
+
+1. Revoke or rotate it with the issuing provider immediately. Treat any credential committed to this public repository as exposed.
+2. Replace it with a server-side secret or managed binding; never move service-role keys or private tokens into browser code.
+3. Review the finding and affected history before deciding whether history rewriting is appropriate. Rewriting public history cannot remove copies already cloned, cached, or forked.
+4. Rerun the scan after remediation. Do not add ignore entries merely to make the workflow green.
+
+### Production endpoint monitoring
+
+The `NEXUS Production Monitor` workflow checks the public HTTPS endpoint every 30 minutes. It requires a successful HTTP response, HTML content, and the expected NEXUS app marker. On a failed scheduled/manual/push check it creates one deduplicated GitHub issue and comments on that issue on subsequent failures. When the endpoint recovers, the workflow closes the open monitor issue.
+
+This is an availability check of the public page, not a signed-in test of Supabase Auth, user cloud-sync, or private API actions. The Playwright desktop/mobile browser smoke test remains a separate scheduled workflow.
+
+## Manual signed-in validation
+
+The following checks require a real account session and must be completed by signing in through the NEXUS website:
+
+- Sign in with the test user's own email and complete the OTP verification.
+- Save a harmless test preference and verify it is still present after a page reload and a fresh session.
+- Use two separately owned test accounts to verify that neither account can read or modify the other's private rows.
+- Run the authenticated `Review licensed SDK code` action and verify its response in the signed-in browser.
+- Do not share passwords, OTPs, access tokens, service-role keys, or browser session cookies in GitHub issues or chat.
+
+## Supabase Auth leaked-password setting
+
+Supabase's current documentation says leaked-password protection is available on the Pro plan and above. The Supabase Security Advisor currently reports it disabled for this project. It cannot be enabled through a SQL migration or by adding a repository workflow. Do not attempt to bypass the plan gate. Revisit the Auth password-security setting only if the project is upgraded and an authorized owner can change the project Auth configuration.
+
+## GitHub branch protection
+
+The repository must have an enforced branch ruleset for `main` that requires a pull request and passing checks, blocks force pushes and deletion, and requires the CI checks used by this project. The GitHub connection available to this automation can read normal repository metadata and create source changes, but its administration API permission is not available for creating repository rulesets. A repository owner must apply the ruleset in GitHub Settings > Rules > Rulesets. The GitHub Free plan supports rulesets for public repositories.
+
+## Cloudflare Workers production rollback
+
+This repository's public site is served from the Cloudflare Worker. A rollback must target a known-good production deployment, not an arbitrary commit or preview.
+
+1. Open Cloudflare Dashboard > Workers & Pages > `project-nexus-ai` > Deployments.
+2. Identify the last known-good production deployment and confirm its version and deployment details.
+3. Use the deployment action menu and choose Rollback for that version.
+4. Recheck the public website with the production monitor and desktop/mobile browser smoke workflow.
+5. Revert the faulty source commit in GitHub so a later Git-connected deployment does not reintroduce the defect.
+6. Check storage/database compatibility: a Worker rollback does not roll back connected resources or database changes.
+
+No live rollback drill is performed against production because intentionally replacing the currently serving version would introduce avoidable user-facing risk. A rollback is considered operationally verified only after the owner has exercised the dashboard rollback flow or an isolated staging drill.
+
+## Evidence and audit links
+
+- Live desktop/mobile Playwright run: https://github.com/risus8154-blip/project-nexus-ai/actions/runs/47257543674
+- Screenshots artifact: `nexus-live-browser-screenshots` (7-day GitHub Actions retention)
+- Supabase Security Advisor: https://supabase.com/dashboard/project/wqhtyceefghgubfagcym/database/security-advisor
+- Supabase Auth password settings: https://supabase.com/dashboard/project/wqhtyceefghgubfagcym/auth/providers
+- GitHub Rulesets: https://github.com/risus8154-blip/project-nexus-ai/settings/rules

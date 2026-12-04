@@ -290,7 +290,7 @@ export function buildProposalSource(root) {
     ["scripts/nexus-self-improvement-audit.test.mjs", 7_000],
     ["docs/SELF_IMPROVEMENT_PIPELINE.md", 5_000],
     ["docs/AI_SOURCE_EXPANSION.md", 4_000],
-  ].map(([file, limit]) => `\\n===== ${file} =====\\n${readIfPresent(root, file, limit)}`).join("\\n");
+  ].map(([file, limit]) => `\n===== ${file} =====\n${readIfPresent(root, file, limit)}`).join("\n");
 
   return (websiteEvidence + supportingEvidence).slice(0, 36_000);
 }

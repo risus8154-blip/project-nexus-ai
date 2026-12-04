@@ -1,53 +1,44 @@
-# NEXUS AI Dashboard UI Architecture
+# NEXUS AI Unified UI Ecosystem
 
 ## Goal
+Use all 15 UI repositories selected by the project owner as design and component references while keeping the existing NEXUS app fast, static-hosted and maintainable.
 
-Give the existing Cloudflare Worker-hosted, single-page HTML application a premium, responsive AI-workspace dashboard without adding a React runtime, Tailwind build, CDN dependency, or paid service. Existing feature pages and their DOM IDs remain intact so their current JavaScript integrations continue to work.
+## Integration approach
+The current production site is a static HTML/CSS/JavaScript application hosted by Cloudflare Workers. It does not have a React or Tailwind compilation pipeline. Installing every upstream project as a runtime dependency would add overlapping frameworks, duplicate CSS systems and substantial bundle/runtime cost, and several libraries cannot run directly in this architecture.
 
-## Selected patterns from the supplied projects
+The website therefore includes a native NEXUS UI Design System page. It lists all 15 upstream repositories, explains each project's intended contribution, and provides working previews of NEXUS-native buttons, status badges, forms, tabs, accordions, progress and loading states. No third-party source code is executed or remotely loaded by this page.
 
-| Project | What NEXUS adopts | Implementation |
+## All 15 source projects and adopted patterns
+
+| Repository | Adopted design role | Runtime package added |
 |---|---|---|
-| shadcn/ui | Neutral, token-driven surfaces; consistent cards, buttons, borders and focus states | CSS variables and authored component styles in `index.html` |
-| Magic UI | Restrained ambient glow, floating hero details and polished entrance treatment | CSS-only decorative effects; no continuous heavy animation |
-| Radix Primitives | Accessible interaction principles and clear focus visibility | Native buttons, semantic sections, accessible labels and `:focus-visible` |
-| Lucide | Consistent thin-stroke icon language | Small inline SVG icon set; no icon font or remote asset request |
-| Motion | Subtle hover and entrance transitions | CSS transitions/keyframes with `prefers-reduced-motion` support |
+| [shadcn/ui](https://github.com/shadcn-ui/ui) | Token-driven component patterns, cards, forms and buttons | No; native equivalents |
+| [Magic UI](https://github.com/magicuidesign/magicui) | Restrained glow, gradient and motion treatments | No; CSS equivalents |
+| [Mantine](https://github.com/mantinedev/mantine) | Advanced form and input patterns | No; native controls |
+| [Material UI](https://github.com/mui/material-ui) | Admin layout, tables and status patterns | No; native equivalents |
+| [Chakra UI](https://github.com/chakra-ui/chakra-ui) | Accessible theme and component-state patterns | No; native equivalents |
+| [Ant Design](https://github.com/ant-design/ant-design) | Enterprise table, filtering and form conventions | No; native equivalents |
+| [Radix Primitives](https://github.com/radix-ui/primitives) | Keyboard, focus, disclosure and dialog accessibility principles | No; semantic HTML |
+| [Headless UI](https://github.com/tailwindlabs/headlessui) | Accessible unstyled control patterns | No; native controls |
+| [HeroUI](https://github.com/heroui-inc/heroui) | Modern component composition and responsive states | No; native equivalents |
+| [daisyUI](https://github.com/saadeghi/daisyui) | Compact theme and component variants | No; existing CSS tokens |
+| [Flowbite](https://github.com/themesberg/flowbite) | Alerts, forms and interactive patterns | No; native equivalents |
+| [Preline](https://github.com/htmlstreamofficial/preline) | Navigation, overlay and interaction patterns | No; native equivalents |
+| [Lucide](https://github.com/lucide-icons/lucide) | Thin-stroke icon language | Inline SVGs; no remote icon font |
+| [Motion](https://github.com/motiondivision/motion) | Transitions and reduced-motion-aware animation | No; CSS transitions |
+| [Recharts](https://github.com/recharts/recharts) | Future analytics visualization reference | No; chart runtime omitted until verified time-series needs exist |
 
-## Deliberately not installed
+## Live page
+- Sidebar route: UI Design System.
+- Search and category filters cover all 15 projects.
+- Repository links open official upstream GitHub pages.
+- Interactive tabs and accordion use native accessible controls.
+- Responsive grid adapts to desktop and mobile.
+- Reduced-motion preferences are respected.
+- Preview progress/skeleton indicators are illustrative, not live telemetry.
 
-- Mantine, Material UI, Chakra UI, Ant Design and HeroUI are React component systems. Introducing a React application and hydration/build pipeline solely for dashboard styling would add runtime and maintenance cost to the existing static Worker app.
-- Tailwind Headless UI, daisyUI, Flowbite and Preline would require a Tailwind build/plugin or additional JS/CSS runtime that the current project does not use.
-- Recharts is not used because the dashboard has no verified time-series data requirement. The retired crypto charts and trading UI are intentionally not reintroduced.
-- No paid component packs, external font, chart SDK or remote icon CDN is added.
-
-## Dashboard features
-
-- Responsive sidebar navigation and mobile horizontal navigation.
-- Workspace hero and direct entry points for AI Chat, News, Games and Integrations.
-- Four summary counters mirrored from existing feature state; no extra API polling is introduced.
-- Latest publisher headlines and current-session activity.
-- Dark-first theme with existing alternate themes retained.
-- Accessible focus rings, semantic sections, and reduced-motion support.
-
-## Safety and accuracy
-
-Dashboard counters mirror existing UI state and are not claims of verified revenue, active automation, or background processing. Existing authentication, Supabase, news, game and integration logic is not replaced by the dashboard styling. No wallet signing, trading, or irreversible action is introduced.
-
-## References
-
-- https://github.com/shadcn-ui/ui
-- https://github.com/magicuidesign/magicui
-- https://github.com/mantinedev/mantine
-- https://github.com/mui/material-ui
-- https://github.com/chakra-ui/chakra-ui
-- https://github.com/ant-design/ant-design
-- https://github.com/radix-ui/primitives
-- https://github.com/tailwindlabs/headlessui
-- https://github.com/heroui-inc/heroui
-- https://github.com/saadeghi/daisyui
-- https://github.com/themesberg/flowbite
-- https://github.com/htmlstreamofficial/preline
-- https://github.com/lucide-icons/lucide
-- https://github.com/motiondivision/motion
-- https://github.com/recharts/recharts
+## Compatibility and safety
+- No React, Tailwind, chart SDK, icon CDN, font CDN or additional network polling was introduced.
+- Existing authentication, Supabase, Cloudflare, AI, news and game feature logic is unchanged.
+- The UI catalogue does not imply that all 15 upstream npm packages are installed or runtime-connected.
+- Recharts is intentionally not enabled because the dashboard does not currently have a verified time-series analytics requirement and crypto trading/charting UI was previously removed.

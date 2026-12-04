@@ -67,12 +67,13 @@ export default {
           .eq("user_id", user.id)
           .order("updated_at", { ascending: false })
           .limit(100);
-        if (typeof body?.memory_id === "string" && /^[0-9a-f-]{36}$/i.test(body.memory_id)) {
-          memories.splice(0, memories.length, ...(memories || []).filter((row: any) => row.id === body.memory_id));
-        }
         if (error) throw error;
+        const allMemories = memories || [];
+        const selectedMemories = typeof body?.memory_id === "string" && /^[0-9a-f-]{36}$/i.test(body.memory_id)
+          ? allMemories.filter((row: any) => row.id === body.memory_id)
+          : allMemories;
         let indexed = 0, skipped = 0;
-        for (const memory of memories || []) {
+        for (const memory of selectedMemories) {
           if (!SAFE_MEMORY_TYPES.has(String(memory.memory_type))) { skipped++; continue; }
           const text = safeText(memory.content || {});
           if (!text) { skipped++; continue; }

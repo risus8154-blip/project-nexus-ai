@@ -4,6 +4,7 @@ import {
   NEXUS_INTEGRATION_SKILLS,
   NEXUS_INTEGRATION_POLICY,
   matchNexusIntegrationSkills,
+  buildNexusIntegrationContext,
   validateNexusIntegrationSkills
 } from "../supabase/functions/_shared/nexus-integration-skills.mjs";
 
@@ -48,4 +49,24 @@ test("policies prohibit fake connections, wallet signing and unsafe browser auto
   assert.ok(NEXUS_INTEGRATION_POLICY.some(x=>x.includes("NOT_CONNECTED")));
   assert.ok(NEXUS_INTEGRATION_POLICY.some(x=>x.includes("wallet signing")));
   assert.ok(NEXUS_INTEGRATION_POLICY.some(x=>x.includes("CAPTCHA")));
+});
+
+test("automatic task context selects relevant live alternatives before model planning",()=>{
+  const context=buildNexusIntegrationContext("schedule reliable background jobs with retries and queue recovery",7);
+  assert.equal(context.routing_mode,"automatic_task_skill_routing");
+  assert.ok(context.selected.some(x=>x.id==="temporal"));
+  assert.ok(context.selected.some(x=>x.id==="hatchet"));
+  assert.ok(context.selected.some(x=>x.id==="apscheduler"));
+  assert.ok(context.selected.every(x=>x.connection_status==="connected" || typeof x.nexus_equivalent==="string"));
+  assert.ok(context.policy.some(x=>x.includes("NOT_CONNECTED")));
+});
+
+test("automatic routing keeps read-only Web3 and browser safety boundaries",()=>{
+  const web3=buildNexusIntegrationContext("read blockchain address balance and inspect smart contract",7);
+  assert.ok(web3.selected.some(x=>x.id==="viem"));
+  assert.ok(web3.selected.some(x=>x.id==="ethers"));
+  assert.ok(web3.selected.every(x=>x.guardrail.length>10));
+  const browser=buildNexusIntegrationContext("automate browser tasks with Playwright and test website",7);
+  assert.ok(browser.selected.some(x=>x.id==="playwright"));
+  assert.ok(browser.selected.every(x=>x.guardrail.length>10));
 });

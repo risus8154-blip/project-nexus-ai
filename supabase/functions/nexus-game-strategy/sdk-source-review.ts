@@ -1,8 +1,9 @@
-const APPROVED_REPOSITORY = "steem-monsters/splinterlands-js";
-const APPROVED_LICENSE = "MIT";
-const APPROVED_FILES = new Map([
-  ["src/classes/card_details.js", "81b982b4ff4e5cc7f09174103ae28fc9f0dea48c"],
-]);
+import { getEnabledSdkReviewProfile } from "./sdk-review-registry.ts";
+
+const SPLINTERLANDS_PROFILE = getEnabledSdkReviewProfile("splinterlands-readonly");
+const APPROVED_REPOSITORY = SPLINTERLANDS_PROFILE.repository;
+const APPROVED_LICENSE = SPLINTERLANDS_PROFILE.license;
+const APPROVED_FILES = new Map(SPLINTERLANDS_PROFILE.sourceFiles.map(file => [file.path, file.blobSha]));
 const BLOCKED_PATTERNS = [
   /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\b/i,
   /\b(?:login|password|private[_ -]?key|wallet|keychain|sign\w*)\b/i,
@@ -85,9 +86,9 @@ export const APPROVED_SDK_SNAPSHOT = Object.freeze({
 
 
 const APPROVED_BLOBS = Object.freeze({
-  license: "32ca5d31ccbd1fa9152bb26ed1962144a49697fd",
-  package: "b9a57ba66ee9b24fe5c1fe8526eead7dac1a16f5",
-  source: "81b982b4ff4e5cc7f09174103ae28fc9f0dea48c",
+  license: SPLINTERLANDS_PROFILE.licenseBlobSha,
+  package: SPLINTERLANDS_PROFILE.packageBlobSha,
+  source: SPLINTERLANDS_PROFILE.sourceFiles[0]!.blobSha,
 });
 
 async function fetchPinnedBlob(blobSha: string): Promise<string> {
@@ -122,7 +123,7 @@ export async function researchPinnedSplinterlandsSdk() {
     fetchPinnedBlob(APPROVED_BLOBS.source),
   ]);
   const packageInfo = JSON.parse(packageText);
-  if (packageInfo.name !== "splinterlands-js" || packageInfo.license !== "MIT" ||
+  if (packageInfo.name !== SPLINTERLANDS_PROFILE.packageName || packageInfo.license !== SPLINTERLANDS_PROFILE.license ||
       !licenseText.startsWith("MIT License") || !licenseText.includes("Permission is hereby granted")) {
     throw new Error("The pinned repository license metadata could not be verified as MIT.");
   }

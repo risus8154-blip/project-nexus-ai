@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// Inventory includes the deployed read-only MCP catalogue and Web3 gateway functions.
 const root = "supabase/functions";
 const errors = [];
 const expected = [
@@ -11,7 +12,8 @@ const expected = [
   "nexus-htx-ingest", "nexus-okx-ingest", "nexus-kucoin-ingest",
   "nexus-mexc-ingest", "nexus-upbit-ingest", "nexus-market-ingest",
   "nexus-kraken-ingest", "nexus-cryptocom-ingest", "nexus-ai-engine",
-  "nexus-bybit-ingest", "nexus-model-discovery"
+  "nexus-bybit-ingest", "nexus-model-discovery",
+  "nexus-mcp-server", "nexus-web3-readonly"
 ];
 const patterns = [
   ["PEM private key", /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],

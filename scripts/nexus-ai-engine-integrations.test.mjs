@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const source = await readFile(new URL("../supabase/functions/nexus-ai-engine/source/index.ts", import.meta.url), "utf8");
+const rootSource = await readFile(new URL("../supabase/functions/nexus-ai-engine/index.ts", import.meta.url), "utf8");
+test("root and deployed nested entrypoints stay synchronized", () => {
+  assert.equal(rootSource.replaceAll('from "./_shared/', 'from "../_shared/'), source);
+});
+test("NEXUS AI retrieves integration skills before integration-related work", () => {
+  assert.match(source, /call get_integration_skills first/);
+  assert.match(source, /get_nexus_runtime_status before claiming what is currently running/);
+  assert.match(source, /case "get_integration_skills"/);
+});
+test("NEXUS AI has an authenticated, read-only Web3 balance tool", () => {
+  assert.match(source, /name: "get_web3_readonly_balance"/);
+  assert.match(source, /case "get_web3_readonly_balance"/);
+  assert.match(source, /requestAuthorization: string \}\)\.requestAuthorization = req\.headers\.get\("Authorization"\)/);
+  assert.match(source, /nexus-web3-readonly/);
+  assert.match(source, /not a private key or seed phrase/);
+  assert.doesNotMatch(source, /eth_sendRawTransaction|personal_sign|sendTransaction|privateKey/);
+});
+test("runtime status reflects deployed native vector and queue layers", () => {
+  assert.match(source, /PGMQ nexus_integration_jobs queue/);
+  assert.match(source, /pgvector extension enabled/);
+  assert.match(source, /nexus-mcp-server Streamable HTTP/);
+});

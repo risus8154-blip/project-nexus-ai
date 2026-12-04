@@ -50,9 +50,9 @@ try{
   await page.locator("#page-integrations.active").waitFor();
   await page.waitForFunction(()=>document.querySelectorAll("#nxIntegrationResults .integration-card").length===40,{timeout:10000});
   assert.equal(await page.locator("#nxIntegrationResults .integration-card").count(),40);
-  assert.equal(await page.locator("#nxIntegrationConnected").innerText(),"2");
+  assert.equal(await page.locator("#nxIntegrationConnected").innerText(),"5");
   assert.equal(await page.locator("#nxIntegrationCi").innerText(),"1");
-  assert.equal(await page.locator("#nxIntegrationPending").innerText(),"37");
+  assert.equal(await page.locator("#nxIntegrationPending").innerText(),"34");
   console.log("PASS 40 repository cards and connected/CI/pending totals render");
 
   await page.locator("#nxIntegrationSearch").fill("LangGraph");
@@ -68,9 +68,9 @@ try{
 
   await page.locator("#nxIntegrationCategory").selectOption("all");
   await page.locator("#nxIntegrationState").selectOption("connected");
-  assert.equal(await page.locator("#nxIntegrationResults .integration-card").count(),2);
+  assert.equal(await page.locator("#nxIntegrationResults .integration-card").count(),5);
   const activeNames=await page.locator("#nxIntegrationResults h3").allTextContents();
-  assert.deepEqual(activeNames.sort(),["PostgreSQL","Supabase"]);
+  assert.deepEqual(activeNames.sort(),["Model Context Protocol (MCP)","PostgreSQL","Supabase","ethers.js","viem"]);
   console.log("PASS status filter displays only verified connected integrations");
 
   await page.locator("#nxIntegrationState").selectOption("all");

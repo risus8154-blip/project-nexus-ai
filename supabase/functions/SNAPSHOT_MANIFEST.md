@@ -1,12 +1,12 @@
 # Supabase Edge Function Snapshot Manifest
-Inventory refreshed: 2026-12-03 05:06 UTC  
+Inventory refreshed: 2026-12-04 09:22 UTC  
 Project ref: `wqhtyceefghgubfagcym`  
-Live status at refresh: `ACTIVE` for all 21 listed functions
+Live status at refresh: `ACTIVE` for all 23 listed functions
 | Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 
 | Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 |---|---:|---:|---|
-| nexus-ai-engine | 32 | false | 9f2f62b172c00e44c4f2191ec94ab8ffb43b998cfa462da363c7785688082a72 |
+| nexus-ai-engine | 39 | false | 83d73c63f46f6a8611e57132cd0f7beb4d89b2659ad42ac767a076a1bbe649be |
 | nexus-airdrop-discovery | 7 | true | 017369797f347d01f0f1b946e90d2cab5ecd702e91925d40b702eedf66b45758 |
 | nexus-binance-trades | 8 | true | 73e52aa5e17e179123a6a3e7ddd6c4215e9104b8b2d2b4be592ad53bef966acf |
 | nexus-binance-ws-ingest | 8 | true | 5caeeb0077060cb2ae30a4896a775577db42b08a57243eb418333e2a3b7ecccf |
@@ -29,3 +29,5 @@ Live status at refresh: `ACTIVE` for all 21 listed functions
 | nexus-worker-runner | 15 | true | 4ffa65ad75c2909d8570797bb5ddcf6f720b11d73dba022716e64239104389b5 |
 
 Hashes are the values reported by Supabase's function inventory on 2026-12-03 05:06 UTC. They are provenance values for comparison; they are not independently recomputed hashes of the GitHub source files.
+| nexus-mcp-server | 6 | false | be50de35e853d735cc1b9ede261c3b6d874b49871c73b13bcdd10e0f4bd06724 |
+| nexus-web3-readonly | 1 | false | ee0e359f88ed7193c0e114ffeb0961b41f84f65c417cf679e19291a2ab30b12a |

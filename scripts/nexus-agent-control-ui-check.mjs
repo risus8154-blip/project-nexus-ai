@@ -12,7 +12,10 @@ for (const status of ["pending", "in_progress", "completed", "failed"]) {
   assert.match(html, new RegExp('value="' + status + '"'), "Missing status filter option: " + status);
 }
 assert.match(moduleSource, /function renderTasks\(\)[\s\S]*matchesStatus[\s\S]*matchesSearch/, "Task history must filter status and search text");
+assert.match(moduleSource, /summary\.textContent\s*=\s*visible\.length/, "Task summary must reflect the filtered row count");
+assert.match(moduleSource, /nxAgentTaskFilter["']\)\?\.addEventListener\(["']change["'],\s*renderTasks\)/, "Status filter must re-render when changed");
+assert.match(moduleSource, /nxAgentTaskSearch["']\)\?\.addEventListener\(["']input["'],\s*renderTasks\)/, "Search input must re-render as the user types");
 assert.match(moduleSource, /textContent/, "Task output must be rendered as text, not injected HTML");
 assert.match(moduleSource, /nexus-paperclip-bridge/, "Paperclip bridge status integration must remain present");
 assert.doesNotMatch(moduleSource, /PAPERCLIP_BOARD_API_KEY|service_role/i, "Browser module must not contain privileged credentials");
-console.log("Agent Control Center task filters, safe rendering and credential boundaries verified.");
+console.log("Agent Control Center task filters, live summary, safe rendering and credential boundaries verified.");

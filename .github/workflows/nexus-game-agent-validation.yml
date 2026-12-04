@@ -24,6 +24,9 @@ on:
       - "supabase/migrations/*nexus_game_agent_pause_safe_release.sql"
       - "supabase/migrations/manifest.json"
       - "package.json"
+      - "index.html"
+      - "scripts/validate-html.mjs"
+      - "scripts/verify-supabase-migration-snapshot.mjs"
       - ".github/workflows/nexus-game-agent-validation.yml"
   workflow_dispatch:
 
@@ -65,11 +68,23 @@ jobs:
             npm run test:game-agent
             test_status=$?
             echo
+            echo "=== HTML validation ==="
+            npm run check:html
+            html_status=$?
+            echo
+            echo "=== Applied migration snapshot validation ==="
+            npm run check:migration-snapshot
+            migration_status=$?
+            echo
             echo "Syntax exit: $syntax_status"
             echo "Test exit: $test_status"
+            echo "HTML exit: $html_status"
+            echo "Migration snapshot exit: $migration_status"
             echo "GAME_AGENT_SYNTAX_EXIT=$syntax_status" >> "$GITHUB_ENV"
             echo "GAME_AGENT_TEST_EXIT=$test_status" >> "$GITHUB_ENV"
-            if [ "$syntax_status" -ne 0 ] || [ "$test_status" -ne 0 ]; then exit 1; fi
+            echo "GAME_AGENT_HTML_EXIT=$html_status" >> "$GITHUB_ENV"
+            echo "GAME_AGENT_MIGRATION_EXIT=$migration_status" >> "$GITHUB_ENV"
+            if [ "$syntax_status" -ne 0 ] || [ "$test_status" -ne 0 ] || [ "$html_status" -ne 0 ] || [ "$migration_status" -ne 0 ]; then exit 1; fi
           } 2>&1 | tee "$RUNNER_TEMP/game-agent-ci-diagnostics.txt"
           exit ${PIPESTATUS[0]}
       - name: Upload game-agent diagnostics

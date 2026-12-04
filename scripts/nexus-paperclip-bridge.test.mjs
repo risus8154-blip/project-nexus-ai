@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractPaperclipList, normalizePaperclipBaseUrl, sanitizePaperclipAgent, sanitizePaperclipIssue } from "../supabase/functions/_shared/paperclip-bridge-policy.mjs";
+import { extractPaperclipList, normalizePaperclipBaseUrl, sanitizePaperclipAgent, sanitizePaperclipIssue } from "../supabase/functions/nexus-paperclip-bridge/paperclip-bridge-policy.mjs";
 
 test("accepts HTTPS Paperclip origin and strips trailing slash", () => {
   assert.equal(normalizePaperclipBaseUrl("https://paperclip.example.com/"), "https://paperclip.example.com");

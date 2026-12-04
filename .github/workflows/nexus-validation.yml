@@ -29,5 +29,7 @@ jobs:
         run: node scripts/validate-html.mjs index.html
       - name: Test NEXUS authenticated request origin restrictions
         run: node --test scripts/nexus-auth-origin.test.mjs
+      - name: Verify recovered Supabase migration snapshot integrity
+        run: node scripts/verify-supabase-migration-snapshot.mjs
       - name: Test Cloudflare dashboard runtime and failure handling
         run: node scripts/test-cloudflare-dashboard.mjs

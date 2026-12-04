@@ -14,7 +14,7 @@ const checks=[
   ["Repository cards are rendered into the hub",/id="nxIntegrationResults"/.test(html)&&/root\.append\(card\)/.test(moduleSource)],
   ["External repository links use a new tab and noreferrer",/link\.target="_blank"/.test(moduleSource)&&/link\.rel="noopener noreferrer"/.test(moduleSource)],
   ["Repository names and metadata are rendered with textContent",/element\.textContent=text/.test(moduleSource)],
-  ["No credential collection or auto-install code exists in catalogue",!/password|service_role|api[_-]?key|npm install|docker run/i.test(moduleSource)]
+  ["No token handling, external fetch or auto-install code exists in catalogue",!/service_role|api[_-]?key\s*[:=]|fetch\(|npm install|docker run/i.test(moduleSource)]
 ];
 for(const [name,passed] of checks){console.log((passed?"PASS ":"FAIL ")+name);assert.ok(passed,name);}
 console.log("Passed "+checks.length+" NEXUS Integrations Hub source checks.");

@@ -44,7 +44,7 @@ if (exists("index.html")) {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const retiredPages = ["page-markets", "page-orderflow", "page-patterns", "page-trading", "page-history"];
   for (const id of retiredPages) {
-    if (new RegExp('<section[^>]*id=["\\']' + id + '["\\']', "i").test(html)) {
+    if (new RegExp(`<section[^>]*id=["']${id}["']`, "i").test(html)) {
       fail("Retired trading page is still rendered: " + id + ".");
     }
   }

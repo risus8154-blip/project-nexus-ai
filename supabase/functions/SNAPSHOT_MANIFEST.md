@@ -6,7 +6,7 @@ Live status at refresh: `ACTIVE` for all 23 listed functions
 
 | Function | Version | Verify JWT | Supabase-reported bundle SHA-256 |
 |---|---:|---:|---|
-| nexus-ai-engine | 38 | false | 843d6550ed4c3a46f6f20a660d5b8901661e87dba3799ece697cc7b6e72875a4 |
+| nexus-ai-engine | 39 | false | 83d73c63f46f6a8611e57132cd0f7beb4d89b2659ad42ac767a076a1bbe649be |
 | nexus-airdrop-discovery | 7 | true | 017369797f347d01f0f1b946e90d2cab5ecd702e91925d40b702eedf66b45758 |
 | nexus-binance-trades | 8 | true | 73e52aa5e17e179123a6a3e7ddd6c4215e9104b8b2d2b4be592ad53bef966acf |
 | nexus-binance-ws-ingest | 8 | true | 5caeeb0077060cb2ae30a4896a775577db42b08a57243eb418333e2a3b7ecccf |

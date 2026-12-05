@@ -146,7 +146,7 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
     // response may reach this branch; never retry after a tool may have run.
     if (
       upstream.status === 503 &&
-      /^No verified free AI provider is currently available\\./i.test(message) &&
+      /^No verified free AI provider is currently available\./i.test(message) &&
       env.AI && typeof env.AI.run === "function"
     ) {
       try {

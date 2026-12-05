@@ -149,9 +149,9 @@ Deno.test("Fosse adapter chooses the strongest documented type matchup", async (
     free_fights_remaining: 4,
     team: [{ type: "HASH" }, { type: "HASH" }, { type: "HASH" }],
     options: [
-      { team: [{ type: "GENESIS" }, { type: "GENESIS" }, { type: "GENESIS" }] },
-      { team: [{ type: "MINING" }, { type: "MINING" }, { type: "MINING" }] },
-      { team: [{ type: "LEDGER" }, { type: "LEDGER" }, { type: "LEDGER" }] },
+      { index: 0, entities: [{ type: "GENESIS" }, { type: "GENESIS" }, { type: "GENESIS" }] },
+      { index: 1, entities: [{ type: "MINING" }, { type: "MINING" }, { type: "MINING" }] },
+      { index: 2, entities: [{ type: "LEDGER" }, { type: "LEDGER" }, { type: "LEDGER" }] },
     ],
   }));
   if (options.chosen_index !== 1 || options.selection_reason !== "highest_type_matchup_score") {

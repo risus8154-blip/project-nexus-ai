@@ -99,3 +99,35 @@ Deno.test("explicit absence of OAuth support is reported", () => {
   assertEquals(result.oauth_prohibited_signal, true);
   assertEquals(result.oauth_support_status, "publisher_docs_signal_oauth_not_supported");
 });
+
+Deno.test("publisher reward guide and official agent skill conflict on free Fosse payout", () => {
+  const result = assessOfficialGameEligibility([
+    {
+      kind: "official_rewards",
+      reference: "https://fractalarena.com/earn/",
+      excerpt: "Five free Fosse fights each day. Each free win pays 17 FA.",
+    },
+    {
+      kind: "official_agent_skill",
+      reference: "https://fractal-arena-server-production.up.railway.app/agents/skill",
+      excerpt: "Free fights. 5 per UTC day. No stake, no payout. Every win grants 50 XP.",
+    },
+  ]);
+  assertEquals(result.free_fosse_reward_source_conflict, true);
+  assertEquals(result.reward_status, "free_fosse_reward_sources_conflict_requires_api_receipt_verification");
+  assertEquals(result.public_free_fosse_payout_evidence.length > 0, true);
+  assertEquals(result.agent_skill_free_fosse_no_payout_evidence.length > 0, true);
+});
+
+Deno.test("agent skill is a distinct evidence source, not a formal Terms page", () => {
+  const result = assessOfficialGameEligibility([
+    {
+      kind: "official_agent_skill",
+      reference: "https://fractalarena.com/agents/skill",
+      excerpt: "AI agents play autonomously. Free fights have no payout.",
+    },
+  ]);
+  assertEquals(result.terms_source_checked, false);
+  assertEquals(result.official_agent_skill_source_checked, true);
+  assertEquals(result.prohibition_confirmed_in_terms, false);
+});

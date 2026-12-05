@@ -2177,5 +2177,59 @@ accordion?.addEventListener('click',()=>{const open=accordion.getAttribute('aria
 })();
 </script>
 
+
+<section id="nxPixelsSandboxPanel" style="margin:24px 0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)">
+ <div class="pagehead"><div><div class="eyebrow">NEXUS ORIGINAL GAME · LOCAL SIMULATION</div><h1>Pixels Farm Sandbox</h1><p>AI farmer khud seeds lagata, crops harvest karta aur sandbox level badhata hai.</p></div><span class="statepill warn">SIMULATION · NOT PIXEL TOKEN</span></div>
+ <div class="notice blue"><b>Safe sandbox:</b> Yeh NEXUS ka apna mini-game hai, official Pixels account ya PIXEL token se connected nahi. Autoplay sirf tab chalega jab yeh dashboard khula ho.</div>
+ <div class="grid stats">
+  <article class="card"><div class="cardhead"><span class="ctitle">Sandbox level</span></div><div class="statbody"><div class="statvalue" id="nxPsLevel">1</div><div class="statfoot">AI farmer rank</div></div></article>
+  <article class="card"><div class="cardhead"><span class="ctitle">XP earned</span></div><div class="statbody"><div class="statvalue" id="nxPsXp">0</div><div class="statfoot">Simulation XP</div></div></article>
+  <article class="card"><div class="cardhead"><span class="ctitle">Harvests</span></div><div class="statbody"><div class="statvalue" id="nxPsHarvests">0</div><div class="statfoot">Crops collected</div></div></article>
+  <article class="card"><div class="cardhead"><span class="ctitle">Farm coins</span></div><div class="statbody"><div class="statvalue" id="nxPsCoins">0</div><div class="statfoot">Sandbox-only coins</div></div></article>
+ </div>
+ <div class="game-center-grid">
+  <article class="card"><div class="cardhead"><span class="ctitle">AI farmer · 6 × 6 fields</span><span class="statepill ok" id="nxPsRunState">AUTOPLAY ON</span></div><div style="padding:14px"><div id="nxPixelsSandbox" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px"></div><div class="game-toolbar"><button class="btn primary" id="nxPsToggle">Pause AI</button><button class="btn" id="nxPsReset">Reset sandbox</button></div><div class="tiny" id="nxPsNextAction">AI farmer starting…</div></div></article>
+  <article class="card"><div class="cardhead"><span class="ctitle">Farmer activity</span><span class="tiny">Live simulation log</span></div><div id="nxPsLog" class="newslist" aria-live="polite"></div></article>
+ </div>
+ <div class="footnote">Progress is saved in this browser on this device. No external game API, wallet, token reward or withdrawal is used.</div>
+</section>
+<style>
+#nxPixelsSandbox .nx-ps-plot{min-width:0;aspect-ratio:1;border:1px solid var(--line);border-radius:9px;background:var(--panel2);display:grid;place-items:center;font-size:clamp(17px,3vw,27px);position:relative}
+#nxPixelsSandbox .nx-ps-plot small{position:absolute;bottom:3px;font-size:7px;color:var(--muted)}
+#nxPixelsSandbox .nx-ps-plot.ready{border-color:var(--green);background:color-mix(in srgb,var(--green) 13%,var(--panel))}
+@media(max-width:540px){#nxPixelsSandbox{gap:4px!important}}
+</style>
+<script>
+(function(){
+'use strict';
+const root=document.getElementById('nxPixelsSandbox');if(!root||root.dataset.ready)return;root.dataset.ready='1';
+const KEY='nexus_pixels_sandbox_v1',icons={empty:'🟫',seed:'🌱',grow:'🌿',ready:'🌾'};
+let state;try{state=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}
+if(!state||!Array.isArray(state.plots)||state.plots.length!==36)state={plots:Array.from({length:36},()=>({stage:'empty'})),xp:0,coins:0,harvests:0,level:1,active:true,log:[]};
+state.active=true;const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(_){}}
+function log(message){state.log.unshift(new Date().toLocaleTimeString()+' · '+message);state.log=state.log.slice(0,8)}
+function render(){
+ $('nxPsLevel').textContent=state.level;$('nxPsXp').textContent=state.xp.toLocaleString();$('nxPsHarvests').textContent=state.harvests.toLocaleString();$('nxPsCoins').textContent=state.coins.toLocaleString();
+ $('nxPsRunState').textContent=state.active?'AUTOPLAY ON':'PAUSED';$('nxPsRunState').className='statepill '+(state.active?'ok':'warn');$('nxPsToggle').textContent=state.active?'Pause AI':'Resume AI';
+ root.replaceChildren();state.plots.forEach((p,i)=>{const cell=document.createElement('div');cell.className='nx-ps-plot '+(p.stage==='ready'?'ready':'');cell.title='Plot '+(i+1)+' · '+p.stage;cell.textContent=icons[p.stage]||icons.empty;const small=document.createElement('small');small.textContent='#'+(i+1);cell.append(small);root.append(cell)});
+ const feed=$('nxPsLog');feed.replaceChildren();state.log.forEach(line=>{const row=document.createElement('div');row.className='feedrow';row.textContent=line;feed.append(row)});save();
+}
+function tick(){if(!state.active)return;
+ let i=state.plots.findIndex(p=>p.stage==='ready');
+ if(i>=0){state.plots[i]={stage:'empty'};state.harvests++;state.coins+=8;state.xp+=15;log('Harvested plot '+(i+1)+' · +15 XP · +8 sandbox coins.')}
+ else {i=state.plots.findIndex(p=>p.stage==='grow');if(i>=0){state.plots[i]={stage:'ready'};log('Crop matured on plot '+(i+1)+'.')}
+ else {i=state.plots.findIndex(p=>p.stage==='seed');if(i>=0){state.plots[i]={stage:'grow'};log('Watered seed on plot '+(i+1)+'.')}
+ else {i=state.plots.findIndex(p=>p.stage==='empty');if(i>=0){state.plots[i]={stage:'seed'};state.xp+=2;log('Planted seed on plot '+(i+1)+' · +2 XP.')}}}}
+ const next=1+Math.floor(Math.sqrt(state.xp/100));if(next>state.level){state.level=next;log('LEVEL UP! Sandbox farmer reached level '+next+'.')}
+ $('nxPsNextAction').textContent='AI next action: '+(state.plots.some(p=>p.stage==='ready')?'harvest mature crop':state.plots.some(p=>p.stage==='grow')?'wait for crop maturity':state.plots.some(p=>p.stage==='seed')?'water growing seed':'plant a seed');
+ render();
+}
+$('nxPsToggle').addEventListener('click',()=>{state.active=!state.active;log(state.active?'AI autoplay resumed.':'AI autoplay paused.');render()});
+$('nxPsReset').addEventListener('click',()=>{state={plots:Array.from({length:36},()=>({stage:'empty'})),xp:0,coins:0,harvests:0,level:1,active:true,log:[]};log('Fresh sandbox farm started.');render()});
+log('AI farmer started automatically in local sandbox.');render();tick();setInterval(tick,1800);
+})();
+</script>
+
 </body>
 </html>

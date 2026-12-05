@@ -57,6 +57,21 @@ begin
     ) values (
       '55555555-5555-4555-8555-555555555555',
       'fractal-arena-agent','gameplay','queued',true,true,now(),
+      0,1,'fractal-free-fosse-duplicate-key',
+      '{"mode":"free_fosse_daily_autoplay","max_fights_per_utc_day":5,"is_free":true}'::jsonb
+    );
+    raise exception 'a second active gameplay task was accepted for the same owner and game';
+  exception when unique_violation then null;
+  end;
+
+
+  begin
+    insert into public.nexus_game_agent_tasks(
+      user_id,game_slug,action,status,enabled,user_approved,approved_at,
+      attempts,max_attempts,idempotency_key,task_config
+    ) values (
+      '55555555-5555-4555-8555-555555555555',
+      'fractal-arena-agent','gameplay','queued',true,true,now(),
       0,1,'fractal-free-quota-bypass-01',
       '{"mode":"free_fosse_daily_autoplay","max_fights_per_utc_day":50,"is_free":true}'::jsonb
     );

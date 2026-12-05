@@ -16,6 +16,7 @@ update public.nexus_game_agent_registry
          'ai_autoplay_candidate', true,
          'candidate_scope', 'crypto_web3_browser_game_with_official_ai_agent_api',
          'official_agent_docs_url', 'https://fractalarena.com/ai-agents/',
+         'official_agent_skill_url', 'https://fractal-arena-server-production.up.railway.app/agents/skill',
          'official_reward_docs_url', 'https://fractalarena.com/earn/',
          'official_source_domains', jsonb_build_array(
            'fractalarena.com',
@@ -26,8 +27,8 @@ update public.nexus_game_agent_registry
          'formal_terms_review_checked_at', now(),
          'registration_adapter_status', 'game_specific_agent_registration_adapter_implemented_and_tested',
          'oauth_client_status', 'no_oauth_oidc_signal_found_in_current_agent_docs',
-         'reward_verification_status', 'publisher_reward_guide_claim_requires_api_receipt_and_balance_reconciliation',
-         'reward_verification_note', 'Publisher reward guide states a free Fosse win pays 17 FA. Agent API materials describe free and staked Fosse differently; record rewards as unverified observations only until the current OpenAPI response contract is confirmed.',
+         'reward_verification_status', 'official_sources_conflict_free_fosse_payout_unverified',
+         'reward_verification_note', 'Publisher earn guide says a free Fosse win pays 17 FA, while the publisher Agent Skill says free Fosse has no payout and grants XP only on wins. Current NEXUS adapter enforces payout=0. Do not credit an FA reward until the live API receipt and balance delta confirm the exact free-fight contract.',
          'gameplay_permission_note', 'Research candidate only. Do not enable gameplay until a separate formal Terms page and exact API permissions are verified.'
        ),
        evidence_checked_at = now(),

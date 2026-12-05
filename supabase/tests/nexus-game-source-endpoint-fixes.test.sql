@@ -13,7 +13,8 @@ begin
   end if;
 
   select evidence into cpu_row from public.nexus_game_agent_registry where game_slug='project-cpu';
-  if not found or cpu_row.evidence->>'official_agent_repo_url' <> 'https://raw.githubusercontent.com/projectcpu/project-cpu-mcp/main/README.md' then
+  if not found or cpu_row.evidence->>'official_agent_docs_url' <> 'https://projectcpu.cc/'
+     or cpu_row.evidence->>'official_agent_repo_url' <> 'https://raw.githubusercontent.com/projectcpu/project-cpu-mcp/main/README.md' then
     raise exception 'Project CPU raw publisher README URL missing';
   end if;
   if not (cpu_row.evidence->'official_source_paths' ? 'raw.githubusercontent.com/projectcpu/project-cpu-mcp') then

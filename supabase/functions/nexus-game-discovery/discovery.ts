@@ -61,13 +61,14 @@ const ALLOWED_HOST = "news.google.com";
 // signal are both required. Explicit bot/automation prohibitions always win.
 // Passing this filter does NOT prove official permission or enable gameplay.
 const CRYPTO_SIGNAL = /\b(web3|web\s*3|blockchain|gamefi|crypto(?:currency)?|on[ -]?chain|nft|tokenized?)\b/i;
-const GAME_SIGNAL = /\b(game|gaming|playable|browser[ -]based|browser game|gameplay)\b/i;
+// Require actual playable-game context; "Blockchain Game Alliance" alone is not a game.
+const PLAYABLE_GAME_SIGNAL = /\b(?:gameplay|browser[ -]based games?|browser games?|web games?|playable games?|play(?:s|ing)? (?:the )?(?:game|games|battle|arena|quest)|in[ -]?game|fights?|battles?|matchmaking|arenas?|quests?|autoplay)\b/i;
 const ACCEPTANCE_SIGNAL = /(?:official.{0,45}(?:ai[ -]?)?agent\s*(?:api|sdk|interface).{0,100}(?:gameplay|play(?:able)?|battle|fight|autoplay)|(?:agent\s*api|mcp\s*(?:server|gameplay|interface|tools)).{0,100}(?:support|allow|permit|provide|enable).{0,30}(?:gameplay|play|battle|fight|autoplay)|ai[ -]?agents?.{0,35}(?:supported|allowed|welcome|can play|playable|gameplay)|autonomous\s+agents?.{0,45}(?:supported|allowed|welcome|gameplay|play|battle|fight)|bots?.{0,25}(?:allowed|permitted|supported|welcome).{0,50}(?:gameplay|play|battle|fight|autoplay)|(?:gameplay|autoplay|automated play).{0,35}(?:allowed|permitted|supported).{0,35}bots?)/i;
 const DISALLOWED_SIGNAL = /(?:no|not|never|prohibit(?:ed|s)?|ban(?:ned|s)?|disallow(?:ed|s)?|forbid(?:den|s)?)\s+(?:(?:third[ -]?party|external|automated|gameplay)\s+){0,2}(?:ai[ -]?)?(?:bots?|agents?|automation|autoplay)|(?:bots?|agents?|automation|autoplay).{0,35}(?:prohibit(?:ed|s)?|banned|not allowed|not permitted|against the rules)|anti[ -]?bot|bot detection/i;
 
 export function cryptoAutoplayResearchSignal(title: string, snippet: string): string | null {
   const text = (String(title || "") + " " + String(snippet || "")).replace(/\s+/g, " ").trim();
-  if (!CRYPTO_SIGNAL.test(text) || !GAME_SIGNAL.test(text) || DISALLOWED_SIGNAL.test(text)) return null;
+  if (!CRYPTO_SIGNAL.test(text) || !PLAYABLE_GAME_SIGNAL.test(text) || DISALLOWED_SIGNAL.test(text)) return null;
   const match = text.match(ACCEPTANCE_SIGNAL);
   if (!match) return null;
   const signal = match[0].toLowerCase();

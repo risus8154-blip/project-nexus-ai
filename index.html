@@ -2045,6 +2045,9 @@ try{
         card.append(node('strong',report.game_name||report.game_slug));
         const assessment=report.assessment||{};
         card.append(node('p','Eligibility triage: '+String(assessment.eligibility_status||'unknown').replace(/_/g,' ')+' · Reward review: '+String(assessment.reward_status||'unknown').replace(/_/g,' '),'game-status-line'));
+        if(assessment.free_fosse_reward_source_conflict===true){
+          card.append(node('p','REWARD SOURCE CONFLICT: the publisher’s public reward guide and Agent Skill disagree about free Fosse payout. NEXUS will not credit FA until the live API response is verified.','game-status-line warn'));
+        }
         card.append(node('p','Formal Terms checked: '+Boolean(assessment.terms_source_checked)+' · Agent/API docs checked: '+Boolean(assessment.official_agent_docs_source_checked)+' · OpenAPI checked: '+Boolean(assessment.api_source_checked)+' · Reward docs checked: '+Boolean(assessment.rewards_source_checked),'tiny'));
         if(report.gameplay_permission_revoked)card.append(node('p','Explicit publisher prohibition found: gameplay permission has been disabled in the NEXUS registry. Manual review is required before any reactivation.','game-status-line'));
         card.append(node('p','Explicit support signal: '+Boolean(assessment.explicit_automation_support_signal)+' · Gameplay API signal: '+Boolean(assessment.gameplay_api_signal)+' · Conflicting policy signal: '+Boolean(assessment.conflicting_or_prohibited_signal),'tiny'));
@@ -2055,7 +2058,7 @@ try{
         }
         (report.sources||[]).forEach(source=>{
           const section=node('div',undefined,'game-source-excerpt');
-          section.append(node('strong',source.kind==='official_terms'?'Formal Terms':source.kind==='official_docs'?'Official AI-agent guide':source.kind==='official_api'?'Machine-readable OpenAPI':source.kind==='official_rewards'?'Official reward guide':'Official publisher source'));
+          section.append(node('strong',source.kind==='official_terms'?'Formal Terms':source.kind==='official_docs'?'Official AI-agent guide':source.kind==='official_agent_skill'?'Official Agent Skill / API usage contract':source.kind==='official_api'?'Machine-readable OpenAPI':source.kind==='official_rewards'?'Official reward guide':'Official publisher source'));
           const link=node('a',source.reference);link.href=source.reference;link.target='_blank';link.rel='noopener noreferrer';link.className='tiny';section.append(link);
           const excerpt=node('pre',source.excerpt||'No readable excerpt');excerpt.style.whiteSpace='pre-wrap';excerpt.style.overflowWrap='anywhere';excerpt.style.maxHeight='180px';excerpt.style.overflow='auto';section.append(excerpt);
           card.append(section);

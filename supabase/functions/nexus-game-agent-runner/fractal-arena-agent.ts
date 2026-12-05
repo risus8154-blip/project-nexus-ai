@@ -267,7 +267,7 @@ export async function playFractalArenaFreeFosseFight(
     chosen_index: chosenIndex,
     observed_at: new Date().toISOString(),
   };
-  for (const key of ["balance_fractalarena", "free_fights_remaining", "xp_gained", "energy", "xp_multiplier", "xp_boost_charges", "serial"]) {
+  for (const key of ["free_fights_remaining", "xp_gained", "energy", "xp_multiplier", "xp_boost_charges", "serial"]) {
     const value = numeric(payload[key]);
     if (value !== null && value >= 0) result[key] = value;
   }

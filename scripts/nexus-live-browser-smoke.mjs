@@ -8,7 +8,7 @@ const { chromium } = await import(playwrightModule);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const checks = [];
-const expectLicensedSdkReview = process.env.NEXUS_EXPECT_LICENSED_SDK_REVIEW === "true";
+const expectCryptoAiAutoplayScope = process.env.NEXUS_EXPECT_CRYPTO_AI_AUTOPLAY_SCOPE === "true";
 const expectAuthOriginGuard = process.env.NEXUS_EXPECT_AUTH_ORIGIN_GUARD === "true";
 const expectIntegrationsHub = process.env.NEXUS_EXPECT_INTEGRATIONS_HUB === "true";
 
@@ -134,24 +134,20 @@ try {
     await page.locator("#nxGameStrategyCard").waitFor({ state: "attached", timeout: 15000 });
     assert.ok(await page.locator("#nxStrategyAnalyze").count() === 1, viewport.name + ": game strategy analyze control exists");
     const strategyPanelText = await page.locator("#nxGameStrategyCard").textContent();
-    assert.match(strategyPanelText || "", /AI Game Strategy Intelligence/i, viewport.name + ": game strategy panel is rendered");
+    assert.match(strategyPanelText || "", /Crypto\/Web3 AI-autoplay Game Research & Strategy/i, viewport.name + ": crypto AI-autoplay research panel is rendered");
     checks.push(viewport.name + ": Game Strategy Intelligence panel and analyze control rendered");
     await page.locator("#nxStrategyResearch").waitFor({ state: "attached", timeout: 15000 });
-    assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research official sources/i, viewport.name + ": official source research control is rendered");
+    assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research eligible game's official sources/i, viewport.name + ": eligible crypto game's official source research control is rendered");
     checks.push(viewport.name + ": official source research control rendered");
-    if (expectLicensedSdkReview) {
-      let present = false;
-      for (let attempt = 0; attempt < 20; attempt++) {
-        present = await page.locator("#nxStrategyCodeReview").count() === 1;
-        if (present) break;
-        await page.waitForTimeout(15000);
-        await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 });
-      }
-      assert.ok(present, viewport.name + ": licensed SDK code review control is deployed");
-      assert.match(await page.locator("#nxStrategyCodeReview").innerText(), /Review licensed SDK code/i, viewport.name + ": licensed SDK code review control label is correct");
-      checks.push(viewport.name + ": licensed SDK static review control deployed");
+    if (expectCryptoAiAutoplayScope) {
+      assert.equal(await page.locator("#nxStrategyGameName").inputValue(), "Fractal Arena", viewport.name + ": strategy research defaults to the registered AI-autoplay game");
+      assert.equal(await page.locator("#nxStrategyGameSlug").inputValue(), "fractal-arena-agent", viewport.name + ": strategy research defaults to the permitted Fractal Arena adapter");
+      assert.equal(await page.locator("#nxStrategyCodeReview").count(), 0, viewport.name + ": read-only Splinterlands SDK review is not exposed");
+      assert.match(strategyPanelText || "", /OFFICIAL PERMISSION GATED/i, viewport.name + ": strategy research is permission gated");
+      await page.getByText("Crypto/Web3 AI-autoplay game discovery", { exact: true }).waitFor({ state: "attached", timeout: 15000 });
+      checks.push(viewport.name + ": crypto/Web3 AI-autoplay discovery and Fractal Arena research gate verified");
     } else {
-      checks.push(viewport.name + ": licensed SDK deployment assertion deferred until production deployment");
+      checks.push(viewport.name + ": crypto AI-autoplay scope assertion deferred until production deployment");
     }
 
     await page.waitForTimeout(1500);

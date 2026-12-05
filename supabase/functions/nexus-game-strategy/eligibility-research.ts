@@ -63,7 +63,7 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
   const rewardEvidence = sentenceFragments(allText, REWARD_SIGNAL, 8);
   const noPayoutFound = rewardEvidence.some(sentence => NO_PAYOUT.test(sentence));
   const publicFreeFossePayoutEvidence = sentenceFragments(publicRewardText, /free.{0,60}(?:fosse|win)|(?:fosse|win).{0,60}free/i, 6)
-    .filter(sentence => /\\b(?:\\d+(?:\\.\\d+)?\\s*(?:FA|FRACTALARENA)|pays?|payout)\\b/i.test(sentence));
+    .filter(sentence => /\b(?:\d+(?:\.\d+)?\s*(?:FA|FRACTALARENA)|pays?|payout)\b/i.test(sentence));
   const agentSkillFreeFosseNoPayoutEvidence = sentenceFragments(agentSkillText, /no stake.{0,40}no payout|free.{0,80}no payout|no payout.{0,60}free/i, 6);
   const freeFosseRewardConflict = publicFreeFossePayoutEvidence.length > 0 && agentSkillFreeFosseNoPayoutEvidence.length > 0;
   const nonWithdrawableFound = rewardEvidence.some(sentence => NON_WITHDRAWABLE.test(sentence));

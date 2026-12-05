@@ -41,7 +41,7 @@ insert into public.nexus_game_agent_registry (
     'permission_note', 'Publisher describes an official REST/MCP interface for AI agents and a free Fosse mode. NEXUS hard-codes is_free=true and omits all stake fields. No wallet or payment action is part of this adapter.',
     'free_fight_economics', 'Publisher MCP documentation states free Fosse uses one of five daily fights, has no stake and no FA payout; win/loss progression may grant XP.',
     'formal_terms_review', 'Official AI agent docs and publisher-owned API source were reviewed. A separate formal legal Terms page was not identified; permission is limited to the publisher-documented no-stake free Fosse path and expires for re-review.',
-    'registration_scope', 'No-wallet agent registration only; the user is not prompted for wallet signature, private key, deposit or payment. If publisher flow rejects no-wallet registration, stop for manual publisher signup.'
+    'registration_scope', 'No-wallet agent registration only; the user is not prompted for wallet signature, private key, deposit or payment. If publisher flow rejects no-wallet registration, stop for manual publisher signup.',
     'availability_verified_at', now()
   ),
   now(),

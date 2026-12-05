@@ -106,3 +106,102 @@ Deno.test("Fractal Arena account monitor rejects malformed API keys before netwo
   } catch { failed = true; }
   if (!failed || called) throw new Error("Malformed stored API key was not rejected locally.");
 });
+
+
+import {
+  fetchFractalArenaFosseOptions,
+  playFractalArenaFreeFosseFight,
+  FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION,
+} from "./fractal-arena-agent.ts";
+
+const testApiKey = "agent_12345678-1234-1234-1234-123456789012.secretmaterial1234567890";
+
+Deno.test("Fractal Arena gameplay adapter version is explicit and separate", () => {
+  if (FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION !== "fractal-arena-free-fosse-gameplay-v1") {
+    throw new Error("Unexpected Fractal Arena gameplay adapter version.");
+  }
+});
+
+Deno.test("Fosse options are read with authenticated GET and bounded free quota", async () => {
+  let request: Request | undefined;
+  const options = await fetchFractalArenaFosseOptions(testApiKey, async (input, init) => {
+    request = new Request(input, init);
+    return Response.json({
+      free_fights_remaining: 5,
+      options: [{}, {}, {}],
+      wallet_address: "bc1q-secret",
+      api_key: "must-not-persist",
+    });
+  });
+  if (request?.url !== FRACTAL_ARENA_AGENT_API + "/agents/fosse/options") throw new Error("Unexpected Fosse options endpoint.");
+  if (request.method !== "GET" || request.redirect !== "error" || request.credentials !== "omit") {
+    throw new Error("Fosse options request is not isolated read-only GET.");
+  }
+  if (new Headers(request.headers).get("Authorization") !== "Bearer " + testApiKey) throw new Error("Fosse options API key missing.");
+  if (options.free_fights_remaining !== 5 || options.option_count !== 3) throw new Error("Fosse quota/options were not parsed.");
+  if (JSON.stringify(options).includes("bc1q") || JSON.stringify(options).includes("must-not-persist")) {
+    throw new Error("Private values leaked from Fosse options.");
+  }
+});
+
+Deno.test("Fosse options fail closed when quota or three choices are unavailable", async () => {
+  for (const body of [
+    { options: [{}, {}, {}] },
+    { free_fights_remaining: 6, options: [{}, {}, {}] },
+    { free_fights_remaining: 2, options: [{}, {}] },
+  ]) {
+    let failed = false;
+    try { await fetchFractalArenaFosseOptions(testApiKey, async () => Response.json(body)); }
+    catch { failed = true; }
+    if (!failed) throw new Error("Malformed free-fight options were accepted.");
+  }
+});
+
+Deno.test("Free Fosse fight sends exactly is_free=true and no stake fields", async () => {
+  let request: Request | undefined;
+  const result = await playFractalArenaFreeFosseFight(testApiKey, 2, async (input, init) => {
+    request = new Request(input, init);
+    return Response.json({
+      won: true,
+      reward: 17,
+      reward_locked: 17,
+      xp_gained: 50,
+      battle_id: "fight-12345678",
+      wallet_address: "bc1q-private",
+      api_key: "agent-secret-not-for-storage",
+      balance_fractalarena: "999",
+    });
+  });
+  if (request?.url !== FRACTAL_ARENA_AGENT_API + "/agents/fosse/fight") throw new Error("Unexpected Fosse fight endpoint.");
+  if (request.method !== "POST" || request.redirect !== "error" || request.credentials !== "omit") {
+    throw new Error("Fosse action request is not isolated.");
+  }
+  const headers = new Headers(request.headers);
+  if (headers.get("Authorization") !== "Bearer " + testApiKey) throw new Error("Fosse API key missing.");
+  const body = await request.json() as Record<string, unknown>;
+  if (body.is_free !== true || body.chosen_index !== 2) throw new Error("Free-fight request body is incorrect.");
+  for (const forbidden of ["bet_tier", "stake", "amount", "wallet_address", "signature", "private_key"]) {
+    if (forbidden in body) throw new Error("Forbidden paid/wallet field was sent: " + forbidden);
+  }
+  const encoded = JSON.stringify(result);
+  if (result.is_free !== true || result.reward !== 17 || result.reward_locked !== 17 || result.xp_gained !== 50) {
+    throw new Error("Expected allowlisted fight results were not captured.");
+  }
+  for (const privateValue of ["bc1q-private", "agent-secret-not-for-storage", "999"]) {
+    if (encoded.includes(privateValue)) throw new Error("Private or unapproved field persisted: " + privateValue);
+  }
+});
+
+Deno.test("Free Fosse adapter rejects invalid option indices before network access", async () => {
+  for (const index of [-1, 3, 1.5, Number.NaN]) {
+    let called = false;
+    let failed = false;
+    try {
+      await playFractalArenaFreeFosseFight(testApiKey, index, async () => {
+        called = true;
+        return Response.json({ won: true });
+      });
+    } catch { failed = true; }
+    if (!failed || called) throw new Error("Invalid Fosse option index reached the network.");
+  }
+});

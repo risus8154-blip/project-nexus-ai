@@ -2,7 +2,7 @@ import {
   isRetryableProviderStatus,
   listConfiguredCompatibleProviders,
   requestCompatibleProvider,
-} from "./nexus-provider-router.ts";
+} from "../nexus-ai-engine/_shared/nexus-provider-router.ts";
 
 Deno.test("provider list stays empty unless key, model and tool opt-in are configured", () => {
   const empty = listConfiguredCompatibleProviders({});

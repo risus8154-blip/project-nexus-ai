@@ -4,7 +4,7 @@ import {
   fetchSplinterlandsBalances,
   SPLINTERLANDS_ADAPTER_VERSION,
 } from "./splinterlands-readonly.ts";
-import { registerFractalArenaAgent, fetchFractalArenaAgentStatus, FRACTAL_ARENA_AGENT_ADAPTER_VERSION } from "./fractal-arena-agent.ts";
+import { registerFractalArenaAgent, fetchFractalArenaAgentStatus, fetchFractalArenaFosseOptions, playFractalArenaFreeFosseFight, FRACTAL_ARENA_AGENT_ADAPTER_VERSION, FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION } from "./fractal-arena-agent.ts";
 import {
   fetchClawCityWorldStatus,
   fetchChainMMOHealth,
@@ -15,6 +15,8 @@ import {
 const MAX_BATCH = 3;
 const MONITOR_INTERVAL_SECONDS = 15 * 60;
 const PAUSE_RECHECK_SECONDS = 5 * 60;
+const FREE_FOSSE_RECHECK_SECONDS = 15 * 60;
+const FREE_FOSSE_ENERGY_RECHECK_SECONDS = 10 * 60;
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -110,6 +112,146 @@ async function runFractalArenaRegistration(admin: any, task: Record<string, unkn
   return { external_agent_id: registered.external_agent_id, agent_name: name, credential_stored: true, balance_monitor_queued: !monitor.error };
 }
 
+function nextUtcDayStart(now = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 5, 0)).toISOString();
+}
+
+async function runFractalArenaFreeFosseDaily(
+  admin: any,
+  task: Record<string, unknown>,
+): Promise<{ result: Record<string, unknown>; nextRunAt: string }> {
+  const userId = typeof task.user_id === "string" ? task.user_id : "";
+  const config = object(task.task_config);
+  if (
+    !userId ||
+    task.game_slug !== "fractal-arena-agent" ||
+    task.action !== "gameplay" ||
+    task.user_approved !== true ||
+    !task.approved_at ||
+    config.mode !== "free_fosse_daily_autoplay" ||
+    config.max_fights_per_utc_day !== 5 ||
+    config.is_free !== true
+  ) {
+    throw new Error("Fractal Arena gameplay requires an approved free-only daily Fosse task.");
+  }
+
+  const registry = await admin.from("nexus_game_agent_registry")
+    .select("adapter_version,automation_status,permitted_actions,active,evidence_expires_at")
+    .eq("game_slug", "fractal-arena-agent").maybeSingle();
+  if (
+    registry.error || !registry.data || registry.data.active !== true ||
+    registry.data.automation_status !== "permitted" ||
+    !Array.isArray(registry.data.permitted_actions) ||
+    !registry.data.permitted_actions.includes("gameplay") ||
+    !registry.data.evidence_expires_at ||
+    Date.parse(registry.data.evidence_expires_at) <= Date.now() ||
+    registry.data.adapter_version !== FRACTAL_ARENA_AGENT_ADAPTER_VERSION
+  ) {
+    throw new Error("Fractal Arena free gameplay permission or adapter evidence is inactive.");
+  }
+
+  const credential = await admin.rpc("nexus_get_game_agent_credential", {
+    p_user_id: userId, p_game_slug: "fractal-arena-agent",
+  });
+  if (credential.error || !Array.isArray(credential.data) ||
+      typeof credential.data[0]?.api_key !== "string") {
+    throw new Error("Fractal Arena agent credential is not available in Vault.");
+  }
+  const apiKey = credential.data[0].api_key as string;
+  const status = await fetchFractalArenaAgentStatus(apiKey);
+  const energy = Number(object(status.numeric_metrics).energy);
+  if (!Number.isFinite(energy) || energy < 0) {
+    throw new Error("Fractal Arena did not return a valid energy value; no gameplay action was sent.");
+  }
+  const options = await fetchFractalArenaFosseOptions(apiKey);
+  if (options.free_fights_remaining === 0) {
+    return {
+      result: {
+        game_slug: "fractal-arena-agent",
+        adapter_version: FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION,
+        execution_mode: "official_free_fosse_only",
+        outcome: "daily_free_quota_exhausted",
+        free_fights_remaining: 0,
+        next_reset: nextUtcDayStart(),
+      },
+      nextRunAt: nextUtcDayStart(),
+    };
+  }
+  if (energy < 1) {
+    const nextRunAt = new Date(Date.now() + FREE_FOSSE_ENERGY_RECHECK_SECONDS * 1000).toISOString();
+    return {
+      result: {
+        game_slug: "fractal-arena-agent",
+        adapter_version: FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION,
+        execution_mode: "official_free_fosse_only",
+        outcome: "waiting_for_energy",
+        energy,
+        free_fights_remaining: options.free_fights_remaining,
+      },
+      nextRunAt,
+    };
+  }
+
+  // Re-check all emergency pause scopes immediately before the state-changing
+  // provider request, not just once when the task lease is first acquired.
+  const paused = await pauseReason(admin, task);
+  if (paused) {
+    const released = await releasePausedTask(admin, task, paused);
+    return {
+      result: {
+        game_slug: "fractal-arena-agent",
+        adapter_version: FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION,
+        execution_mode: "official_free_fosse_only",
+        outcome: released.outcome,
+      },
+      nextRunAt: new Date(Date.now() + PAUSE_RECHECK_SECONDS * 1000).toISOString(),
+    };
+  }
+
+  // The publisher's API defines chosen_index 0..2. We deliberately send only
+  // the free flag and index; no bet_tier or stake field can enter this request.
+  const fight = await playFractalArenaFreeFosseFight(apiKey, 0);
+  const remainingAfter = Number(fight.free_fights_remaining);
+  const nextRunAt = Number.isInteger(remainingAfter) && remainingAfter === 0
+    ? nextUtcDayStart()
+    : new Date(Date.now() + FREE_FOSSE_RECHECK_SECONDS * 1000).toISOString();
+
+  const reward = Number(fight.reward);
+  if (Number.isFinite(reward) && reward > 0) {
+    const externalEventId = ("fractal-free-fosse-" + String(task.id) + "-" + String(fight.fight_id || fight.battle_id || fight.observed_at)).slice(0, 180);
+    const ledger = await admin.from("nexus_game_reward_events").upsert({
+      user_id: userId,
+      game_slug: "fractal-arena-agent",
+      external_event_id: externalEventId,
+      asset_symbol: "FA",
+      amount: reward,
+      reward_kind: "free_fosse_fight_reward",
+      reward_status: "observed",
+      evidence: {
+        source: "POST /agents/fosse/fight with is_free=true",
+        mode: "free_fosse",
+        reward_reported_by_publisher: reward,
+        reward_locked_reported: Number(fight.reward_locked) || 0,
+        classification: "Publisher-reported reward from a no-stake free fight; withdrawability and market value are not inferred.",
+      },
+      observed_at: fight.observed_at,
+    }, { onConflict: "user_id,game_slug,external_event_id", ignoreDuplicates: true });
+    if (ledger.error) fight.reward_ledger_warning = "Fight completed but reward observation could not be written to the private ledger.";
+  }
+
+  return {
+    result: {
+      game_slug: "fractal-arena-agent",
+      adapter_version: FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION,
+      execution_mode: "official_free_fosse_only",
+      outcome: "free_fosse_fight_completed",
+      fight,
+      free_fights_remaining_before: options.free_fights_remaining,
+    },
+    nextRunAt,
+  };
+}
+
 async function runTask(admin: any, task: Record<string, unknown>) {
   const id = typeof task.id === "string" ? task.id : "";
   const leaseToken = typeof task.lease_token === "string" ? task.lease_token : "";
@@ -135,8 +277,14 @@ async function runTask(admin: any, task: Record<string, unknown>) {
       await recordEvent(admin, task, "succeeded", "Fractal Arena agent registered; API key stored in Supabase Vault.", 100);
       return { ok: true, task_id: id, outcome: "agent_registered", external_agent_id: registration.external_agent_id };
     }
-    if (task.action !== "read_status") throw new Error("This runner executes approved account_registration and read_status tasks only.");
-    const gameSlug = typeof task.game_slug === "string" ? task.game_slug : "";
+    if (task.action === "gameplay") {
+      const gameplay = await runFractalArenaFreeFosseDaily(admin, task);
+      result = gameplay.result;
+      success = true;
+      nextRunAt = gameplay.nextRunAt;
+    } else {
+      if (task.action !== "read_status") throw new Error("This runner executes approved account_registration, read_status and certified free-Fosse gameplay tasks only.");
+      const gameSlug = typeof task.game_slug === "string" ? task.game_slug : "";
     const config = object(task.task_config);
     const adapterVersions: Record<string, string> = {
       "splinterlands-readonly": SPLINTERLANDS_ADAPTER_VERSION,
@@ -212,6 +360,7 @@ async function runTask(admin: any, task: Record<string, unknown>) {
     };
     success = true;
     nextRunAt = new Date(Date.now() + MONITOR_INTERVAL_SECONDS * 1000).toISOString();
+    }
   } catch (error) {
     errorMessage = safeMessage(error);
   }
@@ -229,8 +378,12 @@ async function runTask(admin: any, task: Record<string, unknown>) {
   if (finished !== true) throw new Error("Task lease expired or was replaced before completion.");
 
   if (success) {
-    await recordEvent(admin, task, "succeeded", "Public account status snapshot saved.", 100);
-    return { ok: true, task_id: id, outcome: "monitor_snapshot_saved" };
+    const isGameplay = task.action === "gameplay";
+    const outcome = typeof result.outcome === "string" ? result.outcome : "monitor_snapshot_saved";
+    await recordEvent(admin, task, "succeeded",
+      isGameplay ? "Fractal Arena free Fosse task completed or safely rescheduled; no stake fields are enabled." : "Public account status snapshot saved.",
+      100);
+    return { ok: true, task_id: id, outcome, next_run_at: nextRunAt };
   }
   const retrying = Number(task.attempts || 0) < Number(task.max_attempts || 4);
   await recordEvent(admin, task, retrying ? "retry_scheduled" : "failed", errorMessage, null);
@@ -260,11 +413,11 @@ const handler = withSupabase(
     return json({
       ok: outcomes.every(item => item.ok === true),
       service: "NEXUS Game Agent Runner",
-      execution_mode: "scheduled_read_only_monitoring",
+      execution_mode: "scheduled_read_only_and_approved_free_fosse",
       claimed: outcomes.length,
       outcomes,
       safety_controls: "Global, game-level and user-level pause controls are checked before each adapter request; paused leases are released without consuming a retry.",
-      notice: "This runner performs approved public read-only game monitoring only. It does not register accounts, play battles, claim rewards, submit transactions, sign wallets or bypass game restrictions.",
+      notice: "This runner performs read-only monitoring plus an explicitly approved Fractal Arena free-Fosse loop only. Gameplay requests hard-code is_free=true and omit stakes. No paid fights, wallet signing, deposits, purchases, forge, market actions, claims or withdrawals are enabled.",
       observed_at: new Date().toISOString(),
     });
   },

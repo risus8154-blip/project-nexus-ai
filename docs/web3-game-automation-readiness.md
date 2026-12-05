@@ -8,14 +8,15 @@ NEXUS must research only crypto/Web3 and crypto browser games that have a credib
 ## Research scope lock
 
 - Discovery feeds are crypto/Web3-game-only and include AI-agent API, MCP, autonomous gameplay, bot permission or autoplay-support terms in every query.
-- Ingestion requires crypto/Web3 + game signals and a positive AI-agent/automation-support signal. Ordinary browser games, generic crypto projects and explicit anti-bot/prohibition references are discarded before persistence.
+- Ingestion requires crypto/Web3 + game signals and explicit gameplay-level AI-agent/automation-support language. A read-only API mention alone is not enough. Ordinary browser games, generic crypto projects and explicit anti-bot/prohibition references are discarded before persistence.
+- The official strategy endpoint independently requires an active, unexpired registry row with `automation_status=permitted` and `permitted_actions` containing `gameplay`; analysis also requires official Terms/API evidence from the registered publisher domain. The static Splinterlands SDK research path is disabled because that registry entry is read-only.
 - Search/news text is only a lead. `verification_status` remains `unverified`; official publisher Terms/API evidence must be checked separately. No candidate is added to the gameplay registry or auto-registered merely because it passes discovery.
 - Games whose official rules are silent or ambiguous about AI autoplay remain ineligible until explicit permission is verified.
 
 ## Existing foundations already in production
 - 44-project game catalogue and Web3 Games Center.
 - Public-news discovery via three Google News RSS queries; scheduled discovery runs are stored in `nexus_game_discovery_runs`.
-- Official-source research and evidence-backed strategy analysis in `nexus-game-strategy`.
+- Official-source research and evidence-backed strategy analysis in `nexus-game-strategy`, now restricted to active registry entries with current `permitted` status and the `gameplay` action. Read-only games such as Splinterlands are excluded from strategy research; saved strategy reports are filtered to currently eligible games.
 - Game-agent manifest validator, policy gate, OAuth PKCE primitives and encrypted-token broker foundation.
 - Owner-scoped task queue, leases, retry bounds, global/game/user pause controls and five-minute Cron runner.
 - Read-only adapters for Splinterlands and the ChainMMO health endpoint (ChainMMO remains inactive pending publisher permission evidence). ClawCity is archived/offline and is not an executable game integration.

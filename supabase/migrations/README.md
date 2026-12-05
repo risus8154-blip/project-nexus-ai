@@ -15,6 +15,9 @@ These files are exact source snapshots of migrations already recorded as applied
 
 ## Latest production change
 
+The follow-up migration `20261205131500` revokes `USAGE` on the candidate-intake identity sequence from `PUBLIC`, `anon` and `authenticated`; `service_role` retains the required access. This closes the residual sequence-permission path while preserving service-side inserts.
+
+
 The 2026-12-05 migration `20261205125743` adds the service-only official-source candidate intake queue. It backfills only filtered unverified crypto/Web3 AI-game leads and does not grant gameplay permission, enable signup or configure OAuth. Its local checksum is recorded in `manifest.json`.
 
 

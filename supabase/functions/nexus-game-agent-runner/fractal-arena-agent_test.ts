@@ -220,6 +220,23 @@ Deno.test("Free Fosse fight sends exactly is_free=true and no stake fields", asy
   }
 });
 
+Deno.test("Free Fosse adapter rejects a success response without the chosen option receipt", async () => {
+  let failed = false;
+  try {
+    await playFractalArenaFreeFosseFight(testApiKey, 1, async () => Response.json({
+      result: "win",
+      is_free: true,
+      bet_tier: "free",
+      bet_tier_requested: "free",
+      bet_amount: 0,
+      payout: 0,
+      xp_gained: 50,
+      free_fights_remaining: 4,
+    }));
+  } catch { failed = true; }
+  if (!failed) throw new Error("Fosse fight was accepted without the publisher's chosen-option receipt.");
+});
+
 Deno.test("Free Fosse adapter rejects contradictory or unrecognized successful responses", async () => {
   for (const body of [
     { is_free: false, won: true },

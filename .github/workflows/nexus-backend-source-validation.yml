@@ -122,6 +122,8 @@ jobs:
         run: deno test supabase/functions/nexus-game-agent-runner/splinterlands-readonly_test.ts
       - name: Test ClawCity and ChainMMO public read-only game adapters
         run: deno test supabase/functions/nexus-game-agent-runner/public-game-readonly_test.ts
+      - name: Test Fractal Arena registration and account-status adapters
+        run: deno test supabase/functions/nexus-game-agent-runner/fractal-arena-agent_test.ts
 
       - name: Install PostgreSQL client
         run: |

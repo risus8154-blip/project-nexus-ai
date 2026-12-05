@@ -4,7 +4,7 @@ import {
   fetchSplinterlandsBalances,
   SPLINTERLANDS_ADAPTER_VERSION,
 } from "./splinterlands-readonly.ts";
-import { registerFractalArenaAgent, FRACTAL_ARENA_AGENT_ADAPTER_VERSION } from "./fractal-arena-agent.ts";
+import { registerFractalArenaAgent, fetchFractalArenaAgentStatus, FRACTAL_ARENA_AGENT_ADAPTER_VERSION } from "./fractal-arena-agent.ts";
 import {
   fetchClawCityWorldStatus,
   fetchChainMMOHealth,
@@ -102,7 +102,12 @@ async function runFractalArenaRegistration(admin: any, task: Record<string, unkn
     p_external_agent_id: registered.external_agent_id, p_api_key: registered.api_key,
   });
   if (stored.error) throw new Error("The game agent was created, but its credential could not be stored in Vault. Automatic retries are disabled to prevent duplicate accounts.");
-  return { external_agent_id: registered.external_agent_id, agent_name: name, credential_stored: true };
+  const monitor = await admin.from("nexus_game_agent_tasks").upsert({
+    user_id: userId, game_slug: "fractal-arena-agent", action: "read_status",
+    status: "queued", enabled: true, user_approved: false, approved_at: null,
+    idempotency_key: "fractal-agent-status-" + userId, task_config: {},
+  }, { onConflict: "idempotency_key", ignoreDuplicates: true });
+  return { external_agent_id: registered.external_agent_id, agent_name: name, credential_stored: true, balance_monitor_queued: !monitor.error };
 }
 
 async function runTask(admin: any, task: Record<string, unknown>) {
@@ -135,6 +140,7 @@ async function runTask(admin: any, task: Record<string, unknown>) {
     const config = object(task.task_config);
     const adapterVersions: Record<string, string> = {
       "splinterlands-readonly": SPLINTERLANDS_ADAPTER_VERSION,
+      "fractal-arena-agent": FRACTAL_ARENA_AGENT_ADAPTER_VERSION,
       ...PUBLIC_GAME_ADAPTER_VERSIONS,
     };
     const expectedVersion = adapterVersions[gameSlug];
@@ -147,7 +153,7 @@ async function runTask(admin: any, task: Record<string, unknown>) {
     if (registry.error || !registry.data) throw new Error("The read-only game registry entry is unavailable.");
     if (
       registry.data.active !== true ||
-      registry.data.automation_status !== "read_only" ||
+      !["read_only", "permitted"].includes(String(registry.data.automation_status)) ||
       !Array.isArray(registry.data.permitted_actions) ||
       !registry.data.permitted_actions.includes("read_status") ||
       !registry.data.evidence_expires_at ||
@@ -164,6 +170,37 @@ async function runTask(admin: any, task: Record<string, unknown>) {
       snapshot = await fetchChainMMOHealth();
     } else if (gameSlug === "fractal-arena-public-readonly") {
       snapshot = await fetchFractalArenaPublicState();
+    } else if (gameSlug === "fractal-arena-agent") {
+      const credential = await admin.rpc("nexus_get_game_agent_credential", {
+        p_user_id: task.user_id, p_game_slug: "fractal-arena-agent",
+      });
+      if (credential.error || !Array.isArray(credential.data) || typeof credential.data[0]?.api_key !== "string") {
+        throw new Error("Fractal Arena agent credential is not available in Vault.");
+      }
+      snapshot = await fetchFractalArenaAgentStatus(credential.data[0].api_key);
+      const previous = object(object(task.last_result).snapshot);
+      const previousMetrics = object(previous.numeric_metrics);
+      const currentMetrics = object(snapshot.numeric_metrics);
+      const previousBalance = Number(previousMetrics.balance_fractalarena);
+      const currentBalance = Number(currentMetrics.balance_fractalarena);
+      if (Number.isFinite(previousBalance) && Number.isFinite(currentBalance) && currentBalance > previousBalance) {
+        const previousObserved = typeof previous.observed_at === "string" ? previous.observed_at : "first-snapshot";
+        const externalEventId = ("balance-delta-" + id + "-" + previousObserved + "-" + currentBalance).slice(0, 180);
+        const ledger = await admin.from("nexus_game_reward_events").upsert({
+          user_id: task.user_id, game_slug: "fractal-arena-agent",
+          external_event_id: externalEventId, asset_symbol: "FA",
+          amount: currentBalance - previousBalance,
+          reward_kind: "unclassified_balance_increase", reward_status: "observed",
+          evidence: {
+            source: "GET /agents/me account balance snapshots",
+            previous_balance: previousBalance,
+            current_balance: currentBalance,
+            classification: "Observed balance increase only; not independently verified as a reward, liquid balance or withdrawable amount.",
+          },
+          observed_at: snapshot.observed_at,
+        }, { onConflict: "user_id,game_slug,external_event_id", ignoreDuplicates: true });
+        if (ledger.error) snapshot.reward_ledger_warning = "Balance increase observed but ledger write failed.";
+      }
     } else {
       throw new Error("The selected game adapter is not available.");
     }

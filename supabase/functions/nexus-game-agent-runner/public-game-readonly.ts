@@ -5,9 +5,9 @@ export const PUBLIC_GAME_ADAPTER_VERSIONS = {
 } as const;
 
 const ENDPOINTS = {
-  "clawcity-public-readonly": "https://clawcity.app/api/world/status",
+  "clawcity-public-readonly": "https://www.clawcity.app/api/world/status",
   "chainmmo-public-readonly": "https://chainmmo.com/health",
-  "fractal-arena-public-readonly": "https://fractalarena-server-production.up.railway.app/agents/state",
+  "fractal-arena-public-readonly": "https://fractal-arena-server-production.up.railway.app/agents/state",
 } as const;
 
 const MAX_RESPONSE_BYTES = 32_768;

@@ -470,8 +470,8 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="game-list" id="nxGameRewardEvents"><div class="game-empty">No game balance observations yet.</div></div>
   </div>
   <div class="card" style="margin:13px 0">
-    <div class="cardhead"><span class="ctitle">Automatic public game discovery</span><button class="btn primary" id="nxGameDiscoverNow" type="button">↻ Discover latest leads</button></div>
-    <div class="game-status-line" id="nxGameDiscoveryStatus">Sign in to scan public Web3 gaming news sources.</div>
+    <div class="cardhead"><span class="ctitle">Crypto/Web3 AI-autoplay game discovery</span><button class="btn primary" id="nxGameDiscoverNow" type="button">↻ Discover latest leads</button></div>
+    <div class="game-status-line" id="nxGameDiscoveryStatus">Sign in to discover crypto/Web3 games with an explicit AI-agent, agent-API, MCP or bot/autoplay support signal. Non-crypto games and ordinary crypto news are excluded. Official Terms/API permission must still be verified before any account or gameplay automation.</div>
     <div class="grid stats" style="padding:0 13px 12px">
       <div class="card"><div class="cardhead"><span class="ctitle">Recent leads</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadCount">0</div></div></div>
       <div class="card"><div class="cardhead"><span class="ctitle">Pre-reg candidates</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadPrereg">0</div></div></div>
@@ -1043,6 +1043,7 @@ try{
       card.append(tags,make('h3',item.title||'Untitled gaming news'));
       card.append(make('p','Publisher: '+(item.publisher||'Not supplied')+' · Published: '+(item.published_at?new Date(item.published_at).toLocaleString():'Date not supplied')));
       if(item.snippet)card.append(make('p',item.snippet));
+      card.append(make('p','AI-autoplay research filter: crypto/Web3 + AI-agent signal required. Official permission: NOT VERIFIED until publisher Terms/API review.'));
       if(Array.isArray(item.evidence_terms)&&item.evidence_terms.length)card.append(make('p','Classification clues: '+item.evidence_terms.join(', ')));
       card.append(make('p','Source scan: '+(item.source_name||'Public news feed')+' · observed '+(item.observed_at?new Date(item.observed_at).toLocaleString():'time unknown')));
       const actions=make('div',undefined,'game-card-actions'),link=safeUrl(item.url);
@@ -1054,7 +1055,7 @@ try{
     if(discoveryBusy)return;
     const button=$('nxGameDiscoverNow');
     discoveryBusy=true;button.disabled=true;button.textContent='Scanning…';
-    $('nxGameDiscoveryStatus').textContent='Checking three fixed public gaming-news searches…';
+    $('nxGameDiscoveryStatus').textContent='Checking crypto/Web3 game feeds for explicit AI-agent and autoplay support signals…';
     try{
       const response=await NEXUS_AUTH.fetch(DISCOVERY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'discover'})},true);
       const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('Discovery service returned an unreadable response.');}

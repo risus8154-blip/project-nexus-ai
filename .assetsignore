@@ -4,5 +4,8 @@
 scripts/*
 !scripts/nexus-integrations-hub.mjs
 !scripts/nexus-agent-control.mjs
-
 !scripts/nexus-four-game-research-hub.mjs
+!scripts/nexus-game-account-connectors.mjs
+!scripts/nexus-game-automation-hub.mjs
+!scripts/nexus-game-progress-dashboard.mjs
+!scripts/nexus-pixels-readonly-monitor.mjs

@@ -109,7 +109,7 @@ checks.push(
   ["OAuth callback binds authorization code to state and PKCE", oauthSource.includes("state_hash") && oauthSource.includes("code_challenge_method") && oauthSource.includes("code_verifier")],
   ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", html.includes("NEXUS never silently signs in") && html.includes("OTP, KYC or wallet-signature steps")],
   ["OAuth provider configuration absence is represented honestly", html.includes("No official OAuth provider is configured") && html.includes("official OAuth client and callback configuration")],
-  ["Fractal research seed records distinct agent, OpenAPI and reward URLs and leaves gameplay read-only", readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'official_terms_verified', false") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'automation_status = \'read_only\''") === false]
+  ["Fractal research seed records distinct agent, OpenAPI and reward URLs and leaves gameplay read-only", readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'official_terms_verified', false") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("automation_status = 'read_only'") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("permitted_actions = array['read_status']::text[]")]
 );
 for (const [name, passed] of checks) {
   console.log((passed ? "PASS " : "FAIL ") + name);

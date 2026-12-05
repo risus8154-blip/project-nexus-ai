@@ -4,6 +4,7 @@ import {
   fetchSplinterlandsBalances,
   SPLINTERLANDS_ADAPTER_VERSION,
 } from "./splinterlands-readonly.ts";
+import { registerFractalArenaAgent, FRACTAL_ARENA_AGENT_ADAPTER_VERSION } from "./fractal-arena-agent.ts";
 import {
   fetchClawCityWorldStatus,
   fetchChainMMOHealth,
@@ -68,6 +69,42 @@ async function releasePausedTask(admin: any, task: Record<string, unknown>, reas
   await recordEvent(admin, task, "paused", reason, null);
   return { ok: true, task_id: task.id, outcome: "paused_by_safety_control", reason };
 }
+async function runFractalArenaRegistration(admin: any, task: Record<string, unknown>) {
+  const userId = typeof task.user_id === "string" ? task.user_id : "";
+  if (!userId || task.game_slug !== "fractal-arena-agent" || task.action !== "account_registration" ||
+      task.user_approved !== true || !task.approved_at) {
+    throw new Error("Fractal Arena registration requires an approved owner task.");
+  }
+  const registry = await admin.from("nexus_game_agent_registry")
+    .select("adapter_version,automation_status,permitted_actions,active,evidence_expires_at")
+    .eq("game_slug", "fractal-arena-agent").maybeSingle();
+  if (registry.error || !registry.data || registry.data.active !== true ||
+      registry.data.automation_status !== "permitted" ||
+      !Array.isArray(registry.data.permitted_actions) ||
+      !registry.data.permitted_actions.includes("account_registration") ||
+      !registry.data.evidence_expires_at || Date.parse(registry.data.evidence_expires_at) <= Date.now() ||
+      registry.data.adapter_version !== FRACTAL_ARENA_AGENT_ADAPTER_VERSION) {
+    throw new Error("Fractal Arena registration permission or evidence is inactive.");
+  }
+  const existing = await admin.rpc("nexus_get_game_agent_credential", {
+    p_user_id: userId, p_game_slug: "fractal-arena-agent",
+  });
+  if (existing.error) throw new Error("Could not check the existing encrypted game credential.");
+  if (Array.isArray(existing.data) && existing.data[0]?.external_agent_id) {
+    return { external_agent_id: String(existing.data[0].external_agent_id), already_registered: true };
+  }
+  const configuredName = object(task.task_config).agent_name;
+  const name = typeof configuredName === "string" && /^NEXUS-[A-Z0-9-]{4,32}$/.test(configuredName)
+    ? configuredName : "NEXUS-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+  const registered = await registerFractalArenaAgent(name);
+  const stored = await admin.rpc("nexus_store_game_agent_credential", {
+    p_user_id: userId, p_game_slug: "fractal-arena-agent",
+    p_external_agent_id: registered.external_agent_id, p_api_key: registered.api_key,
+  });
+  if (stored.error) throw new Error("The game agent was created, but its credential could not be stored in Vault. Automatic retries are disabled to prevent duplicate accounts.");
+  return { external_agent_id: registered.external_agent_id, agent_name: name, credential_stored: true };
+}
+
 async function runTask(admin: any, task: Record<string, unknown>) {
   const id = typeof task.id === "string" ? task.id : "";
   const leaseToken = typeof task.lease_token === "string" ? task.lease_token : "";
@@ -82,7 +119,18 @@ async function runTask(admin: any, task: Record<string, unknown>) {
   let errorMessage = "";
   let nextRunAt: string | null = null;
   try {
-    if (task.action !== "read_status") throw new Error("This runner executes read_status tasks only.");
+    if (task.action === "account_registration") {
+      const registration = await runFractalArenaRegistration(admin, task);
+      const { data: finished, error: finishError } = await admin.rpc("nexus_finish_game_agent_task", {
+        p_task_id: id, p_lease_token: leaseToken, p_success: true,
+        p_result: { game_slug: "fractal-arena-agent", execution_mode: "official_api_account_registration", ...registration },
+        p_error: "", p_next_run_at: null, p_retry_delay_seconds: 300,
+      });
+      if (finishError || finished !== true) throw new Error("Registered agent could not be safely recorded as complete.");
+      await recordEvent(admin, task, "succeeded", "Fractal Arena agent registered; API key stored in Supabase Vault.", 100);
+      return { ok: true, task_id: id, outcome: "agent_registered", external_agent_id: registration.external_agent_id };
+    }
+    if (task.action !== "read_status") throw new Error("This runner executes approved account_registration and read_status tasks only.");
     const gameSlug = typeof task.game_slug === "string" ? task.game_slug : "";
     const config = object(task.task_config);
     const adapterVersions: Record<string, string> = {

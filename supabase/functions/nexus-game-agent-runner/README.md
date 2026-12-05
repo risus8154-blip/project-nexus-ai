@@ -1,6 +1,6 @@
 # NEXUS Game Agent Runner
 
-Scheduled, lease-based game monitoring with fail-closed per-game registry checks.
+Scheduled, lease-based game monitoring and explicitly approved no-wallet agent registration with fail-closed per-game registry checks.
 
 ## Runtime
 - Supabase Edge Function: `nexus-game-agent-runner`
@@ -15,17 +15,18 @@ Scheduled, lease-based game monitoring with fail-closed per-game registry checks
 - `clawcity-public-readonly`: documented public `GET /api/world/status` endpoint. No agent registration or authenticated actions.
 - `chainmmo-public-readonly`: documented public `GET /health` endpoint. No character, wallet, transaction-intent or signing calls.
 - `fractal-arena-public-readonly`: documented public `GET /agents/state` endpoint. Reads only public API capability metadata and persists aggregate counts/keys; wallet/deposit fields and values are discarded.
+- `fractal-arena-agent`: one-time `POST /agents/register` with a NEXUS-generated public name and no wallet fields. The returned API key is immediately stored in Supabase Vault through service-role-only RPCs. It is never written to task results, logs or browser storage.
 
 The public adapters use fixed HTTPS hosts and paths, GET only, redirect rejection, omitted credentials, bounded timeouts and bounded JSON response sizes. Snapshots contain aggregate metrics, collection counts, top-level status/version and object key names only.
 
 ## Activation gate
-A game remains unavailable until its registry row is explicitly active with `automation_status='read_only'`, `read_status` permission, the exact adapter version, and current official terms/API evidence. Adapter code alone does not activate a game. Missing or stale evidence fails closed. Fractal Arena is not activated in production yet: its official agent API documentation is public, but a separate current publisher Terms page and the exact permitted read scope have not been independently confirmed in NEXUS's registry.
+Read-only games require an active `read_only` registry row, `read_status` permission, the exact adapter version, and current official evidence. Fractal Arena account registration is separately enabled only for the documented no-wallet `POST /agents/register` endpoint. Its official AI-agent guide is the permission reference; no separate game Terms URL was identified, so the registry evidence records that limitation and restricts the enabled action to account registration only. Gameplay, wallet linking, deposits, staking, paid entries, market orders, reward claims and withdrawals remain disabled.
 
 ## User workflow
-A signed-in user may create only an owned `read_status` task after a game is activated in the registry. Supabase RLS isolates tasks by `auth.uid()`. No public account or agent is created automatically.
+A signed-in user may create owned read-only monitor tasks or explicitly approve one Fractal Arena `account_registration` task. Supabase RLS isolates tasks by `auth.uid()`. Registration uses a NEXUS-generated public agent name, no wallet address, no signature and no deposit. The account is created only after the user clicks the registration button.
 
 ## Hard limits
-No game account registration, gameplay, farming, harvesting, reward claims, market orders, paid entries, wallet connection, transaction signing, transfers, CAPTCHA/anti-cheat/bot-detection bypass, or rate-limit evasion. ChainMMO's API supports unsigned transaction intents, but this NEXUS adapter does not call them. Fractal Arena gameplay is deliberately not connected; its API exposes actions that can stake/spend FA and withdraw, which remain out of scope without explicit per-action approval.
+No gameplay, farming, harvesting, reward claims, market orders, paid entries, wallet connection, transaction signing, transfers, CAPTCHA/anti-cheat/bot-detection bypass, or rate-limit evasion. The Fractal Arena registration task has one attempt to avoid duplicate accounts after an ambiguous provider response. ChainMMO's API supports unsigned transaction intents, but this NEXUS adapter does not call them. Fractal Arena gameplay is deliberately not connected; its API exposes actions that can stake/spend FA and withdraw, which remain out of scope without explicit per-action approval.
 
 ## Rollback
 Disable the exact Cron job `nexus-game-agent-runner-every-five-minutes` before changing runtime code. Revert the runner deployment and corresponding Git commit; retain queue/registry records until reviewed.

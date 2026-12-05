@@ -457,8 +457,9 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <form class="game-form" id="nxGameAgentForm">
       <div class="game-field"><label for="nxGameAgentUsername">SPLINTERLANDS USERNAME</label><input class="input" id="nxGameAgentUsername" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your public game username" required></div>
       <div class="game-field"><label>MONITOR INTERVAL</label><input class="input" value="Every 15 minutes (cloud scheduler checks every 5 minutes)" disabled></div>
-      <div class="game-field full"><button class="btn primary" id="nxGameAgentStart" type="submit">Save once & enable Splinterlands monitoring</button> <button class="btn" id="nxGameAgentPublicStart" type="button">Enable available public game monitors</button> <button class="btn" id="nxGameAgentRefresh" type="button">Refresh monitor status</button></div>
+      <div class="game-field full"><button class="btn primary" id="nxGameAgentStart" type="submit">Save once & enable Splinterlands monitoring</button> <button class="btn" id="nxGameAgentPublicStart" type="button">Enable available public game monitors</button> <button class="btn primary" id="nxFractalArenaRegister" type="button">Create free Fractal Arena AI agent</button> <button class="btn" id="nxGameAgentRefresh" type="button">Refresh monitor status</button></div>
     </form>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Fractal Arena agent registration:</b> one explicit click creates a no-wallet agent through the publisher-documented API. NEXUS stores the returned API key in Supabase Vault. This does not connect a wallet, deposit funds, play matches, claim rewards or withdraw tokens.</div></div>
     <div class="game-status-line" id="nxGameAgentStatus" aria-live="polite">Sign in to your NEXUS account to start a read-only monitor. No game credentials or API keys are required.</div>
     <div class="game-list" id="nxGameAgentTasks"><div class="game-empty">No cloud game monitors loaded yet.</div></div>
   </div>
@@ -1067,7 +1068,7 @@ try{
   }
   let agentTasks=[];
   let agentTasksBusy=false;
-  const publicGameNames={'clawcity-public-readonly':'ClawCity · public world status','chainmmo-public-readonly':'ChainMMO · public API health'};
+  const publicGameNames={'clawcity-public-readonly':'ClawCity · public world status','chainmmo-public-readonly':'ChainMMO · public API health','fractal-arena-agent':'Fractal Arena · agent registration'};
   const publicGameAdapterVersions={'clawcity-public-readonly':'clawcity-world-readonly-v1','chainmmo-public-readonly':'chainmmo-health-readonly-v1'};
   function renderGameAgentTasks(){
     const root=$('nxGameAgentTasks');if(!root)return;root.replaceChildren();
@@ -1079,10 +1080,13 @@ try{
       const tags=make('div',undefined,'game-tags');
       const gameName=task.game_slug==='splinterlands-readonly'?'Splinterlands · public balances':(publicGameNames[task.game_slug]||String(task.game_slug||'Unknown game'));
       tags.append(make('span',gameName,'game-tag'),make('span',String(task.status||'unknown').replace(/_/g,' '),task.status==='leased'?'game-tag good':task.status==='queued'?'game-tag warn':'game-tag'));
-      const accountLabel=task.game_slug==='splinterlands-readonly'?'Account: '+String(task.last_result?.snapshot?.username||task.task_config?.username||'Public player'):'Public monitor: '+gameName;
+      const isRegistration=task.action==='account_registration';
+      const accountLabel=isRegistration?'Fractal Arena agent registration':task.game_slug==='splinterlands-readonly'?'Account: '+String(task.last_result?.snapshot?.username||task.task_config?.username||'Public player'):'Public monitor: '+gameName;
       card.append(tags,make('h3',accountLabel));
       const next=task.next_run_at?new Date(task.next_run_at).toLocaleString():'Not scheduled';
-      card.append(make('p','Next check: '+next+' · Updated: '+(task.updated_at?new Date(task.updated_at).toLocaleString():'—')));
+      card.append(make('p',(isRegistration?'Registration task · ':'Next check: ')+next+' · Updated: '+(task.updated_at?new Date(task.updated_at).toLocaleString():'—')));
+      if(isRegistration&&task.last_result?.external_agent_id)card.append(make('p','Registered agent ID: '+String(task.last_result.external_agent_id).slice(0,100)));
+      if(isRegistration&&task.last_result?.credential_stored===true)card.append(make('p','API credential saved in encrypted Supabase Vault. No wallet connected.'));
       if(task.last_error)card.append(make('p','Last issue: '+String(task.last_error).slice(0,220)));
       const snapshot=task.last_result?.snapshot;
       if(snapshot&&typeof snapshot==='object'){
@@ -1090,10 +1094,10 @@ try{
         card.append(make('pre','Latest public read-only snapshot: '+JSON.stringify(detail).slice(0,700),'game-status-line'));
       }
       const actions=make('div',undefined,'game-card-actions');
-      if(task.status==='queued'||task.status==='paused'){
+      if(!isRegistration&&(task.status==='queued'||task.status==='paused')){
         const toggle=make('button',task.status==='paused'?'Resume monitor':'Pause monitor');toggle.type='button';toggle.dataset.toggleGameAgent=task.id;toggle.dataset.nextStatus=task.status==='paused'?'queued':'paused';actions.append(toggle);
       }else if(task.status==='leased'){
-        actions.append(make('span','Current cloud check is running. Pause becomes available after this check completes.','tiny'));
+        actions.append(make('span',isRegistration?'Registration is being processed by the cloud worker.':'Current cloud check is running. Pause becomes available after this check completes.','tiny'));
       }
       card.append(actions);root.append(card);
     });
@@ -1121,7 +1125,7 @@ try{
         NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username,enabled,consented_at',user_id:'eq.'+userId,limit:'1'},true)
       ]);
       if(!Array.isArray(rows)||!Array.isArray(prefs))throw new Error('Cloud monitor settings could not be loaded.');
-      agentTasks=rows.filter(t=>t.action==='read_status');
+      agentTasks=rows.filter(t=>['read_status','account_registration'].includes(t.action));
       const preference=prefs.find(p=>p.game_slug==='splinterlands-readonly');
       if(preference?.enabled===true){
         const username=String(preference.public_username||'').toLowerCase();
@@ -1142,7 +1146,7 @@ try{
             await createGameAgentTask(userId,username);
           }
           const refreshed=await NEXUS_DB.select('nexus_game_agent_tasks',{select:'id,game_slug,action,status,enabled,task_config,next_run_at,last_result,last_error,created_at,updated_at',user_id:'eq.'+userId,order:'created_at.desc',limit:'100'},true);
-          if(Array.isArray(refreshed))agentTasks=refreshed.filter(t=>t.action==='read_status');
+          if(Array.isArray(refreshed))agentTasks=refreshed.filter(t=>['read_status','account_registration'].includes(t.action));
         }
         $('nxGameAgentUsername').value=preference.public_username;
         $('nxGameAgentStatus').textContent='Automatic monitoring is enabled for '+preference.public_username+'. NEXUS restores the monitor on sign-in; cloud checks run every 15 minutes.';
@@ -1171,6 +1175,49 @@ try{
       await loadGameAgentTasks();
     }catch(error){$('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);}
     finally{button.disabled=false;}
+  }
+  async function startFractalArenaRegistration(){
+    const button=$('nxFractalArenaRegister');if(button)button.disabled=true;
+    try{
+      const session=await NEXUS_AUTH.getValidSession();
+      const userId=session?.user?.id;if(!userId)throw new Error('Sign in to your NEXUS account first.');
+      const registry=await NEXUS_DB.select('nexus_game_agent_registry',{
+        select:'game_slug,automation_status,permitted_actions,adapter_version,active,evidence_expires_at',
+        game_slug:'eq.fractal-arena-agent',limit:'1'
+      },true);
+      const game=Array.isArray(registry)?registry[0]:null;
+      if(!game||game.active!==true||game.automation_status!=='permitted'||
+         !Array.isArray(game.permitted_actions)||!game.permitted_actions.includes('account_registration')||
+         game.adapter_version!=='fractal-arena-agent-registration-v1'||
+         !game.evidence_expires_at||Date.parse(game.evidence_expires_at)<=Date.now()){
+        throw new Error('Fractal Arena registration is not enabled: current publisher evidence or adapter version is missing.');
+      }
+      const existing=agentTasks.find(t=>t.game_slug==='fractal-arena-agent'&&t.action==='account_registration');
+      if(existing&&['queued','leased','completed'].includes(existing.status)){
+        $('nxGameAgentStatus').textContent=existing.status==='completed'
+          ?'Your Fractal Arena agent is already registered. No duplicate account was created.'
+          :'Your Fractal Arena registration task is already '+existing.status+'.';
+        return;
+      }
+      if(existing&&existing.status==='failed')throw new Error('The previous registration needs review before retrying, to avoid duplicate external accounts.');
+      const agentName='NEXUS-'+crypto.randomUUID().slice(0,8).toUpperCase();
+      const idempotencyKey='fractal-register-'+userId;
+      const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates,return=representation'},
+        body:JSON.stringify({
+          user_id:userId,game_slug:'fractal-arena-agent',action:'account_registration',
+          status:'queued',enabled:true,user_approved:true,approved_at:new Date().toISOString(),
+          max_attempts:1,idempotency_key:idempotencyKey,task_config:{agent_name:agentName}
+        })
+      },true);
+      const raw=await response.text();
+      if(!response.ok)throw new Error('Could not queue Fractal Arena registration (HTTP '+response.status+'). '+raw.slice(0,160));
+      $('nxGameAgentStatus').textContent='No-wallet Fractal Arena agent registration queued. The cloud worker will process it on its next five-minute run; no funds or wallet are required.';
+      await loadGameAgentTasks();
+    }catch(error){
+      $('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);
+    }finally{if(button)button.disabled=false;}
   }
   async function startPublicGameMonitors(){
     const button=$('nxGameAgentPublicStart');if(button)button.disabled=true;
@@ -1440,6 +1487,7 @@ try{
   if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}
   $('nxGameAgentRefresh').addEventListener('click',loadGameAgentTasks);
   $('nxGameAgentPublicStart').addEventListener('click',startPublicGameMonitors);
+  $('nxFractalArenaRegister').addEventListener('click',startFractalArenaRegistration);
   $('nxGameAgentTasks').addEventListener('click',event=>{
     const button=event.target.closest('[data-toggle-game-agent]');if(!button)return;
     void toggleGameAgentTask(button.dataset.toggleGameAgent,button.dataset.nextStatus);

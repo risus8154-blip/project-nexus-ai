@@ -1,6 +1,6 @@
 {
   "snapshot_source": "supabase_migrations.schema_migrations",
-  "recovered_at": "2026-12-04T10:32:57.727Z",
+  "recovered_at": "2026-12-05T04:24:41.000Z",
   "project_ref": "wqhtyceefghgubfagcym",
   "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history.",
   "migrations": [
@@ -59,13 +59,37 @@
       "sha256": "dc131b467d2b9c15630b4de797ff2d4ae80f5a54121c16da0297619ccdcd2ed9",
       "statement_count": 1,
       "rollback_statement_count": 0
+    },
+    {
+      "version": "20261205042315",
+      "name": "nexus_game_agent_credentials_rewards_and_action_claims",
+      "file": "20261205042315_nexus_game_agent_credentials_rewards_and_action_claims.sql",
+      "sha256": "2e414a7e08394bd22147d19c19c08985032337ab83b3f69ab96c66aa85f04a87",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261205042417",
+      "name": "fractal_arena_agent_registration_permission",
+      "file": "20261205042417_fractal_arena_agent_registration_permission.sql",
+      "sha256": "3b363c757fc89ba869754bdb5946ff890a3b4eb15b3126f57c48e26bab2dfef0",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261205042441",
+      "name": "fractal_arena_registration_task_rls",
+      "file": "20261205042441_fractal_arena_registration_task_rls.sql",
+      "sha256": "eebb23f3bfd9f4a01dd404d95a05d9a071cf0cd2b14995d45fac8b01645b32f2",
+      "statement_count": 1,
+      "rollback_statement_count": 0
     }
   ],
   "history_complete": false,
   "history_scope": "recovered-applied-migrations-only",
   "remote_ledger_verification": {
-    "verified_at": "2026-12-04T10:32:57.732Z",
-    "source": "Read-only query of supabase_migrations.schema_migrations after applying semantic memory schema and grants-hardening migrations",
+    "verified_at": "2026-12-05T04:24:41.000Z",
+    "source": "Read-only query of supabase_migrations.schema_migrations after applying the three NEXUS game-agent credential, reward-ledger, Fractal Arena registration-permission and RLS migrations.",
     "applied_versions": [
       "20261202235757",
       "20261202235909",
@@ -73,18 +97,21 @@
       "20261204060316",
       "20261204101217",
       "20261204103143",
-      "20261204103206"
+      "20261204103206",
+      "20261205042315",
+      "20261205042417",
+      "20261205042441"
     ],
     "applied_versions_match_manifest": true,
     "public_schema_inventory": {
-      "base_tables": 79,
+      "base_tables": 81,
       "views": 5,
-      "functions": 20,
-      "rls_policies": 98,
-      "rls_enabled_base_tables": 79
+      "functions": 22,
+      "rls_policies": 101,
+      "rls_enabled_base_tables": 81
     },
     "full_schema_dump_captured": false,
     "history_complete": false,
-    "conclusion": "Tracked migration files are verified as applied in the remote ledger. Other production migrations and schema history remain only partially recovered; do not claim a complete migration history."
+    "conclusion": "Tracked migration files in this recovered subset are verified as applied in the remote ledger. Other production migrations and schema history remain only partially recovered; do not claim a complete migration history."
   }
 }

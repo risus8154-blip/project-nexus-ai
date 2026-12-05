@@ -18,6 +18,13 @@ begin
      or not has_table_privilege('service_role','public.nexus_game_candidate_intake','update') then
     raise exception 'service_role must be able to operate the candidate intake queue';
   end if;
+  if has_sequence_privilege('anon','public.nexus_game_candidate_intake_id_seq','usage')
+     or has_sequence_privilege('authenticated','public.nexus_game_candidate_intake_id_seq','usage') then
+    raise exception 'browser roles must not access the candidate intake identity sequence';
+  end if;
+  if not has_sequence_privilege('service_role','public.nexus_game_candidate_intake_id_seq','usage') then
+    raise exception 'service_role must be able to allocate candidate intake IDs';
+  end if;
 end
 $BODY$;
 

@@ -1,6 +1,7 @@
 import {
   GAME_NEWS_SOURCES,
   classifyGameNews,
+  cryptoAutoplayResearchSignal,
   parseGameNewsFeed,
   readBoundedFeed,
   safeNewsLink,
@@ -11,6 +12,9 @@ Deno.test("game discovery uses fixed public Google News RSS queries", () => {
   if (GAME_NEWS_SOURCES.length !== 6) throw new Error("Expected six fixed public discovery queries.");
   for (const source of GAME_NEWS_SOURCES) {
     if (!source.id || !source.label || !source.query) throw new Error("Source metadata is incomplete.");
+    const query = source.query.toLowerCase();
+    if (!/(web3|blockchain|gamefi|crypto)/.test(query)) throw new Error("Every search must be crypto/Web3 scoped.");
+    if (!/(ai agent|agent api|mcp|autoplay|bots allowed|automation allowed)/.test(query)) throw new Error("Every search must include an AI-agent/autoplay acceptance signal.");
   }
 });
 
@@ -42,19 +46,44 @@ Deno.test("only HTTPS Google News source URLs pass", () => {
 Deno.test("RSS parsing preserves source, publication date, and unverified status", () => {
   const xml = `<?xml version="1.0"?>
   <rss><channel><item>
-    <title>GameFi project opens pre-registration</title>
+    <title>Web3 game with official AI agent API opens pre-registration</title>
     <link>https://news.google.com/rss/articles/example-1</link>
-    <description><![CDATA[An upcoming Web3 game opened registration for a beta test.]]></description>
+    <description><![CDATA[An upcoming blockchain browser game supports autonomous AI-agent gameplay and opened registration for a beta test.]]></description>
     <source url="https://publisher.example">Publisher Example</source>
     <pubDate>Thu, 03 Dec 2026 10:00:00 GMT</pubDate>
   </item></channel></rss>`;
   const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[0], "2026-12-03T10:10:00.000Z");
-  if (rows.length !== 1) throw new Error("Expected one parsed feed item.");
+  if (rows.length !== 1) throw new Error("Expected one qualifying crypto AI-agent game lead.");
   if (rows[0].candidate_stage !== "prereg_candidate") throw new Error("Candidate stage mismatch.");
   if (rows[0].verification_status !== "unverified") throw new Error("Discovery lead must remain unverified.");
   if (rows[0].publisher !== "Publisher Example") throw new Error("Publisher not parsed.");
   if (rows[0].published_at !== "2026-12-03T10:00:00.000Z") throw new Error("Published date mismatch.");
   if (rows[0].observed_at !== "2026-12-03T10:10:00.000Z") throw new Error("Observed date mismatch.");
+});
+
+Deno.test("discovery rejects ordinary games and crypto projects without AI-autoplay acceptance signals", () => {
+  const xml = `<rss><channel>
+    <item><title>Popular browser game adds new season</title><link>https://news.google.com/rss/articles/ordinary-game</link><description>Millions play this browser game.</description></item>
+    <item><title>Crypto game opens free rewards</title><link>https://news.google.com/rss/articles/crypto-no-agent</link><description>A blockchain game has a new token reward campaign.</description></item>
+    <item><title>Crypto AI chatbot launch</title><link>https://news.google.com/rss/articles/crypto-not-game</link><description>Web3 AI agents are available for trading, not gaming.</description></item>
+  </channel></rss>`;
+  const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[0], "2026-12-03T10:10:00.000Z");
+  if (rows.length !== 0) throw new Error("Non-qualifying discovery leads must be excluded.");
+});
+
+Deno.test("explicitly disallowed bot and automation policies always exclude a lead", () => {
+  const xml = `<rss><channel>
+    <item><title>Web3 browser game has an AI agent API</title><link>https://news.google.com/rss/articles/disallowed-bot</link><description>Third-party bots are not allowed and automated gameplay is prohibited.</description></item>
+  </channel></rss>`;
+  const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[0], "2026-12-03T10:10:00.000Z");
+  if (rows.length !== 0) throw new Error("An explicitly disallowed automation policy must be excluded.");
+});
+
+Deno.test("AI-autoplay research signal requires crypto gaming and positive agent support", () => {
+  if (!cryptoAutoplayResearchSignal("Web3 browser game official AI agent API", "Autonomous agent gameplay is supported.")) throw new Error("Qualified crypto agent game rejected.");
+  if (cryptoAutoplayResearchSignal("Ordinary browser game with official agent API", "AI agent API is supported.")) throw new Error("Non-crypto game accepted.");
+  if (cryptoAutoplayResearchSignal("Blockchain game new season", "No agent API or bot support.")) throw new Error("Crypto game without automation support accepted.");
+  if (cryptoAutoplayResearchSignal("Web3 game with AI agent API", "Bots are prohibited by the official rules.")) throw new Error("Explicit prohibition did not override positive signal.");
 });
 
 Deno.test("RSS parser drops external article links and malformed dates", () => {

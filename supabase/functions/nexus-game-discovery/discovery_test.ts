@@ -86,6 +86,15 @@ Deno.test("AI-autoplay research signal requires crypto gaming and positive agent
   if (cryptoAutoplayResearchSignal("Web3 game with AI agent API", "Bots are prohibited by the official rules.")) throw new Error("Explicit prohibition did not override positive signal.");
 });
 
+Deno.test("an API mention without explicit gameplay support is not sufficient", () => {
+  if (cryptoAutoplayResearchSignal("Web3 browser game with official AI agent API", "The API exposes public profiles and read-only account balances only.")) {
+    throw new Error("A read-only API must not qualify as AI-autoplay support.");
+  }
+  if (!cryptoAutoplayResearchSignal("Web3 browser game with official AI agent API", "The official agent API supports automated gameplay and battles.")) {
+    throw new Error("Explicit gameplay support should qualify as a research lead.");
+  }
+});
+
 Deno.test("RSS parser drops external article links and malformed dates", () => {
   const xml = `<rss><channel>
     <item><title>Unsafe</title><link>https://evil.example/story</link></item>

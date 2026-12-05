@@ -120,7 +120,7 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
         "authorization": `Bearer ${bearer}`,
         "cache-control": "no-store",
       },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, free_only: true }),
       signal: AbortSignal.timeout(125_000),
     });
   } catch {

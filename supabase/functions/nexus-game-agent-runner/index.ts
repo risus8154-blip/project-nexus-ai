@@ -210,34 +210,16 @@ async function runFractalArenaFreeFosseDaily(
 
   // The publisher's API defines chosen_index 0..2. We deliberately send only
   // the free flag and index; no bet_tier or stake field can enter this request.
-  const fight = await playFractalArenaFreeFosseFight(apiKey, 0);
+  const fight = await playFractalArenaFreeFosseFight(apiKey, options.chosen_index);
   const remainingAfter = Number(fight.free_fights_remaining);
   const nextRunAt = Number.isInteger(remainingAfter) && remainingAfter === 0
     ? nextUtcDayStart()
     : new Date(Date.now() + FREE_FOSSE_RECHECK_SECONDS * 1000).toISOString();
 
-  const reward = Number(fight.reward);
-  if (Number.isFinite(reward) && reward > 0) {
-    const externalEventId = ("fractal-free-fosse-" + String(task.id) + "-" + String(fight.fight_id || fight.battle_id || fight.observed_at)).slice(0, 180);
-    const ledger = await admin.from("nexus_game_reward_events").upsert({
-      user_id: userId,
-      game_slug: "fractal-arena-agent",
-      external_event_id: externalEventId,
-      asset_symbol: "FA",
-      amount: reward,
-      reward_kind: "free_fosse_fight_reward",
-      reward_status: "observed",
-      evidence: {
-        source: "POST /agents/fosse/fight with is_free=true",
-        mode: "free_fosse",
-        reward_reported_by_publisher: reward,
-        reward_locked_reported: Number(fight.reward_locked) || 0,
-        classification: "Publisher-reported reward from a no-stake free fight; withdrawability and market value are not inferred.",
-      },
-      observed_at: fight.observed_at,
-    }, { onConflict: "user_id,game_slug,external_event_id", ignoreDuplicates: true });
-    if (ledger.error) fight.reward_ledger_warning = "Fight completed but reward observation could not be written to the private ledger.";
-  }
+  // Free Fosse fights have no FA payout; only XP/progression and the
+  // publisher-returned battle outcome are stored in task history. Do not
+  // create a reward-ledger event for this no-stake mode.
+
 
   return {
     result: {
@@ -246,6 +228,8 @@ async function runFractalArenaFreeFosseDaily(
       execution_mode: "official_free_fosse_only",
       outcome: "free_fosse_fight_completed",
       fight,
+      selected_index: options.chosen_index,
+      selection_reason: options.selection_reason,
       free_fights_remaining_before: options.free_fights_remaining,
     },
     nextRunAt,

@@ -66,7 +66,10 @@ test("OpenAI-compatible edge gateway requests cannot fall back to paid or unveri
   assert.match(source, /callConfiguredCompatibleAgent\(prompt, ctx, user, body\.free_only === true\)/);
   assert.match(source, /configuredProviders\.filter\(\(provider\) =>/);
   assert.match(source, /model\.endsWith\(":free"\).*model\.endsWith\("\/free"\).*model\.endsWith\("-free"\)/s);
-  assert.match(source, /geminiFreeTierEnabled = Deno\.env\.get\("NEXUS_GEMINI_FREE_TIER_ENABLED"\)/);\n  assert.match(source, /if \(geminiKey && \(body\.free_only !== true \|\| geminiFreeTierEnabled\)\)/);\n  assert.match(source, /GROQ_FREE_TIER_ENABLED/);\n  assert.match(source, /provider\.freeTierConfirmed === true/);
+  assert.match(source, /geminiFreeTierEnabled = Deno\.env\.get\("NEXUS_GEMINI_FREE_TIER_ENABLED"\)/);
+  assert.match(source, /if \(geminiKey && \(body\.free_only !== true \|\| geminiFreeTierEnabled\)\)/);
+  assert.match(source, /GROQ_FREE_TIER_ENABLED/);
+  assert.match(source, /provider\.freeTierConfirmed === true/);
   assert.match(source, /No verified free AI provider is currently available\. Paid and unverified fallbacks are disabled\./);
 });
 

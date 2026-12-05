@@ -1,6 +1,6 @@
 {
   "snapshot_source": "supabase_migrations.schema_migrations",
-  "recovered_at": "2026-12-05T04:30:52.000Z",
+  "recovered_at": "2026-12-05T04:37:30.000Z",
   "project_ref": "wqhtyceefghgubfagcym",
   "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history.",
   "migrations": [
@@ -91,13 +91,21 @@
       "sha256": "10ef49b64238dec0302b957468f6ac34e2a064995e1ad56c96d5fc76bc4ca434",
       "statement_count": 1,
       "rollback_statement_count": 0
+    },
+    {
+      "version": "20261205043730",
+      "name": "nexus_game_reward_ledger_anon_select_revoke",
+      "file": "20261205043730_nexus_game_reward_ledger_anon_select_revoke.sql",
+      "sha256": "93a38ef4d69ddce69617c55d530fb57a433799b7d93b58aeaaf50f5024bd02f8",
+      "statement_count": 1,
+      "rollback_statement_count": 0
     }
   ],
   "history_complete": false,
   "history_scope": "recovered-applied-migrations-only",
   "remote_ledger_verification": {
-    "verified_at": "2026-12-05T04:30:52.000Z",
-    "source": "Read-only query of supabase_migrations.schema_migrations after applying the Fractal Arena account status permission migration.",
+    "verified_at": "2026-12-05T04:37:30.000Z",
+    "source": "Read-only query of supabase_migrations.schema_migrations after revoking anon and PUBLIC access to the private game reward ledger.",
     "applied_versions": [
       "20261202235757",
       "20261202235909",
@@ -109,7 +117,8 @@
       "20261205042315",
       "20261205042417",
       "20261205042441",
-      "20261205043052"
+      "20261205043052",
+      "20261205043730"
     ],
     "applied_versions_match_manifest": true,
     "public_schema_inventory": {

@@ -68,6 +68,10 @@ const checks = [
   ["discovery status reports newly stored leads", /new leads stored/.test(source) && source.includes('data.items_upserted')],
   ["automatic monitor creation uses a stable per-user and per-username idempotency key", source.includes("const idempotencyKey='spl-monitor-'+userId+'-'+username")],
   ["parallel monitor setup retries ignore duplicate task inserts", /resolution=ignore-duplicates,return=representation/.test(source)],
+  ["multi-game monitor button requires a signed-in owner", /id="nxGameAgentPublicStart"/.test(html) && /async function startPublicGameMonitors/.test(source) && /NEXUS_AUTH\.getValidSession\(\)/.test(source)],
+  ["multi-game monitors require an active unexpired read-only registry row and matching adapter version", /automation_status:\x27eq\.read_only\x27/.test(source) && /game\.active===true&&game\.automation_status===\x27read_only\x27/.test(source) && /publicGameAdapterVersions\[game\.game_slug\]===game\.adapter_version/.test(source) && /Date\.parse\(game\.evidence_expires_at\)>Date\.now\(\)/.test(source)],
+  ["multi-game task creation is limited to the read_status action and owner-scoped idempotency", /public-monitor-\x27\+userId\+\x27-\x27\+game\.game_slug/.test(source) && /game_slug:game\.game_slug,action:\x27read_status\x27/.test(source) && /user_id:userId/.test(source)],
+  ["multi-game monitor controls do not request game credentials or wallet access", /Enable available public game monitors/.test(html) && !/nxGameAgentPublicStart[\s\S]{0,600}(password|private.?key|seed phrase)/i.test(html)],
   ["completed, failed and cancelled monitors can be safely re-queued on future sign-in", source.includes("['completed','failed','cancelled'].includes(t.status)") && source.includes("attempts:0,next_run_at:new Date().toISOString(),last_error:''")],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
 ];

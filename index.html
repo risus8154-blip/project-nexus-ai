@@ -453,11 +453,11 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
   </div>
   <div class="card" id="nxGameAgentCard" style="margin:13px 0">
     <div class="cardhead"><span class="ctitle">Cloud game monitor · 24×7 scheduler</span><span class="tiny">READ ONLY</span></div>
-    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>One-time setup:</b> Sign in, enter your public username and approve automatic read-only monitoring once. NEXUS securely saves this preference in your own account and creates/recovers the monitor automatically on future sign-ins. No game passwords or API keys are stored. It does not create accounts, play battles, farm, harvest, claim rewards, sign transactions or bypass game restrictions. The cloud worker runs even when your PC is off.</div></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>One-time setup:</b> Sign in once. You can enable the Splinterlands public balance monitor or any currently approved public world monitors. Each monitor uses a bounded read-only API and can be paused independently. NEXUS restores saved monitors automatically on future sign-ins. It does not create accounts, play battles, farm, harvest, claim rewards, sign transactions or bypass game restrictions. The cloud scheduler runs without your PC.</div></div>
     <form class="game-form" id="nxGameAgentForm">
       <div class="game-field"><label for="nxGameAgentUsername">SPLINTERLANDS USERNAME</label><input class="input" id="nxGameAgentUsername" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your public game username" required></div>
       <div class="game-field"><label>MONITOR INTERVAL</label><input class="input" value="Every 15 minutes (cloud scheduler checks every 5 minutes)" disabled></div>
-      <div class="game-field full"><button class="btn primary" id="nxGameAgentStart" type="submit">Save once & enable automatic monitoring</button> <button class="btn" id="nxGameAgentRefresh" type="button">Refresh monitor status</button></div>
+      <div class="game-field full"><button class="btn primary" id="nxGameAgentStart" type="submit">Save once & enable Splinterlands monitoring</button> <button class="btn" id="nxGameAgentPublicStart" type="button">Enable available public game monitors</button> <button class="btn" id="nxGameAgentRefresh" type="button">Refresh monitor status</button></div>
     </form>
     <div class="game-status-line" id="nxGameAgentStatus" aria-live="polite">Sign in to your NEXUS account to start a read-only monitor. No game credentials or API keys are required.</div>
     <div class="game-list" id="nxGameAgentTasks"><div class="game-empty">No cloud game monitors loaded yet.</div></div>
@@ -1067,21 +1067,28 @@ try{
   }
   let agentTasks=[];
   let agentTasksBusy=false;
+  const publicGameNames={'clawcity-public-readonly':'ClawCity · public world status','chainmmo-public-readonly':'ChainMMO · public API health'};
+  const publicGameAdapterVersions={'clawcity-public-readonly':'clawcity-world-readonly-v1','chainmmo-public-readonly':'chainmmo-health-readonly-v1'};
   function renderGameAgentTasks(){
     const root=$('nxGameAgentTasks');if(!root)return;root.replaceChildren();
     const active=agentTasks.filter(t=>t.enabled&&['queued','leased'].includes(t.status)).length;
     $('nxGameAgentCount').textContent=String(active);
-    if(!agentTasks.length){root.append(make('div','No cloud game monitor tasks found. Start a public balance monitor above.','game-empty'));return;}
+    if(!agentTasks.length){root.append(make('div','No cloud game monitor tasks found. Enable an available public monitor above.','game-empty'));return;}
     agentTasks.forEach(task=>{
       const card=make('article',undefined,'game-card');
       const tags=make('div',undefined,'game-tags');
-      tags.append(make('span','Splinterlands · public balances','game-tag'),make('span',String(task.status||'unknown').replace(/_/g,' '),task.status==='leased'?'game-tag good':task.status==='queued'?'game-tag warn':'game-tag'));
-      card.append(tags,make('h3','Account: '+String(task.last_result?.snapshot?.username||task.task_config?.username||'Public player')));
+      const gameName=task.game_slug==='splinterlands-readonly'?'Splinterlands · public balances':(publicGameNames[task.game_slug]||String(task.game_slug||'Unknown game'));
+      tags.append(make('span',gameName,'game-tag'),make('span',String(task.status||'unknown').replace(/_/g,' '),task.status==='leased'?'game-tag good':task.status==='queued'?'game-tag warn':'game-tag'));
+      const accountLabel=task.game_slug==='splinterlands-readonly'?'Account: '+String(task.last_result?.snapshot?.username||task.task_config?.username||'Public player'):'Public monitor: '+gameName;
+      card.append(tags,make('h3',accountLabel));
       const next=task.next_run_at?new Date(task.next_run_at).toLocaleString():'Not scheduled';
       card.append(make('p','Next check: '+next+' · Updated: '+(task.updated_at?new Date(task.updated_at).toLocaleString():'—')));
       if(task.last_error)card.append(make('p','Last issue: '+String(task.last_error).slice(0,220)));
-      const balances=task.last_result?.snapshot?.balances;
-      if(balances&&typeof balances==='object')card.append(make('pre','Latest public balance snapshot: '+JSON.stringify(balances).slice(0,700),'game-status-line'));
+      const snapshot=task.last_result?.snapshot;
+      if(snapshot&&typeof snapshot==='object'){
+        const detail=snapshot.balances&&typeof snapshot.balances==='object'?snapshot.balances:{status:snapshot.status||'read-only snapshot saved',metrics:snapshot.numeric_metrics||{},collections:snapshot.collection_counts||{}};
+        card.append(make('pre','Latest public read-only snapshot: '+JSON.stringify(detail).slice(0,700),'game-status-line'));
+      }
       const actions=make('div',undefined,'game-card-actions');
       if(task.status==='queued'||task.status==='paused'){
         const toggle=make('button',task.status==='paused'?'Resume monitor':'Pause monitor');toggle.type='button';toggle.dataset.toggleGameAgent=task.id;toggle.dataset.nextStatus=task.status==='paused'?'queued':'paused';actions.append(toggle);
@@ -1114,11 +1121,11 @@ try{
         NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username,enabled,consented_at',user_id:'eq.'+userId,limit:'1'},true)
       ]);
       if(!Array.isArray(rows)||!Array.isArray(prefs))throw new Error('Cloud monitor settings could not be loaded.');
-      agentTasks=rows.filter(t=>t.game_slug==='splinterlands-readonly'&&t.action==='read_status');
+      agentTasks=rows.filter(t=>t.action==='read_status');
       const preference=prefs.find(p=>p.game_slug==='splinterlands-readonly');
       if(preference?.enabled===true){
         const username=String(preference.public_username||'').toLowerCase();
-        const sameUserTasks=agentTasks.filter(t=>String(t.task_config?.username||'').toLowerCase()===username);
+        const sameUserTasks=agentTasks.filter(t=>t.game_slug==='splinterlands-readonly'&&String(t.task_config?.username||'').toLowerCase()===username);
         const current=sameUserTasks.find(t=>t.enabled&&['queued','leased'].includes(t.status));
         if(!current){
           const paused=sameUserTasks.find(t=>t.status==='paused');
@@ -1135,7 +1142,7 @@ try{
             await createGameAgentTask(userId,username);
           }
           const refreshed=await NEXUS_DB.select('nexus_game_agent_tasks',{select:'id,game_slug,action,status,enabled,task_config,next_run_at,last_result,last_error,created_at,updated_at',user_id:'eq.'+userId,order:'created_at.desc',limit:'100'},true);
-          if(Array.isArray(refreshed))agentTasks=refreshed.filter(t=>t.game_slug==='splinterlands-readonly'&&t.action==='read_status');
+          if(Array.isArray(refreshed))agentTasks=refreshed.filter(t=>t.action==='read_status');
         }
         $('nxGameAgentUsername').value=preference.public_username;
         $('nxGameAgentStatus').textContent='Automatic monitoring is enabled for '+preference.public_username+'. NEXUS restores the monitor on sign-in; cloud checks run every 15 minutes.';
@@ -1165,17 +1172,75 @@ try{
     }catch(error){$('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);}
     finally{button.disabled=false;}
   }
+  async function startPublicGameMonitors(){
+    const button=$('nxGameAgentPublicStart');if(button)button.disabled=true;
+    try{
+      const session=await NEXUS_AUTH.getValidSession();
+      const userId=session?.user?.id;if(!userId)throw new Error('Sign in to your NEXUS account first.');
+      const registry=await NEXUS_DB.select('nexus_game_agent_registry',{
+        select:'game_slug,game_name,automation_status,permitted_actions,adapter_version,active,evidence_expires_at',
+        active:'eq.true',
+        automation_status:'eq.read_only',
+        limit:'100'
+      },true);
+      if(!Array.isArray(registry))throw new Error('Approved game registry could not be loaded.');
+      const approved=registry.filter(game=>
+        game.active===true&&game.automation_status==='read_only'&&
+        Array.isArray(game.permitted_actions)&&game.permitted_actions.includes('read_status')&&
+        game.evidence_expires_at&&Date.parse(game.evidence_expires_at)>Date.now()&&
+        publicGameAdapterVersions[game.game_slug]===game.adapter_version
+      );
+      if(!approved.length){
+        $('nxGameAgentStatus').textContent='No additional public game adapter is currently active. NEXUS will enable only adapters with current official evidence and a matching tested version.';
+        return;
+      }
+      let created=0;
+      for(const game of approved){
+        const sameGame=agentTasks.find(task=>task.game_slug===game.game_slug&&task.action==='read_status');
+        if(sameGame?.enabled&&['queued','leased'].includes(sameGame.status))continue;
+        if(sameGame){
+          const query=new URLSearchParams({id:'eq.'+sameGame.id,user_id:'eq.'+userId,action:'eq.read_status'});
+          const patch=sameGame.status==='paused'
+            ? {status:'queued',enabled:true,next_run_at:new Date().toISOString()}
+            : {status:'queued',enabled:true,attempts:0,next_run_at:new Date().toISOString(),last_error:''};
+          const resumed=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks?'+query.toString(),{
+            method:'PATCH',
+            headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+            body:JSON.stringify(patch)
+          },true);
+          if(!resumed.ok)throw new Error('Could not resume '+game.game_name+' monitor.');
+        }else{
+          const idempotencyKey='public-monitor-'+userId+'-'+game.game_slug;
+          const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates,return=representation'},
+            body:JSON.stringify({user_id:userId,game_slug:game.game_slug,action:'read_status',status:'queued',enabled:true,user_approved:false,approved_at:null,idempotency_key:idempotencyKey,task_config:{}})
+          },true);
+          const raw=await response.text();
+          if(!response.ok)throw new Error('Could not enable '+game.game_name+' monitor (HTTP '+response.status+'). '+raw.slice(0,160));
+        }
+        created++;
+      }
+      $('nxGameAgentStatus').textContent=created+' public read-only monitor(s) enabled. No game account or wallet was connected.';
+      await loadGameAgentTasks();
+    }catch(error){
+      $('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);
+    }finally{if(button)button.disabled=false;}
+  }
   async function toggleGameAgentTask(id,nextStatus){
     try{
       const session=await NEXUS_AUTH.getValidSession();
       const userId=session?.user?.id;if(!userId)throw new Error('Sign in to manage your cloud monitor.');
       if(!['queued','paused'].includes(nextStatus))throw new Error('Unsupported monitor state.');
       const query=new URLSearchParams({id:'eq.'+id,user_id:'eq.'+userId,action:'eq.read_status'});
-      const pref=await NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username',user_id:'eq.'+userId,limit:'1'},true);
-      if(nextStatus==='paused'&&pref?.[0]?.public_username){
-        await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:pref[0].public_username,enabled:false,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
-      }else if(nextStatus==='queued'&&pref?.[0]?.public_username){
-        await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:pref[0].public_username,enabled:true,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
+      const selectedTask=agentTasks.find(task=>task.id===id);
+      if(selectedTask?.game_slug==='splinterlands-readonly'){
+        const pref=await NEXUS_DB.select('nexus_game_agent_preferences',{select:'game_slug,public_username',user_id:'eq.'+userId,limit:'1'},true);
+        if(nextStatus==='paused'&&pref?.[0]?.public_username){
+          await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:pref[0].public_username,enabled:false,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
+        }else if(nextStatus==='queued'&&pref?.[0]?.public_username){
+          await NEXUS_DB.upsert('nexus_game_agent_preferences',{user_id:userId,game_slug:'splinterlands-readonly',public_username:pref[0].public_username,enabled:true,updated_at:new Date().toISOString()},{on_conflict:'user_id'});
+        }
       }
       const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks?'+query.toString(),{
         method:'PATCH',
@@ -1374,6 +1439,7 @@ try{
   window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}else if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}});
   if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}
   $('nxGameAgentRefresh').addEventListener('click',loadGameAgentTasks);
+  $('nxGameAgentPublicStart').addEventListener('click',startPublicGameMonitors);
   $('nxGameAgentTasks').addEventListener('click',event=>{
     const button=event.target.closest('[data-toggle-game-agent]');if(!button)return;
     void toggleGameAgentTask(button.dataset.toggleGameAgent,button.dataset.nextStatus);

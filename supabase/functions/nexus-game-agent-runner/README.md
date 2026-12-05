@@ -1,37 +1,31 @@
 # NEXUS Game Agent Runner
 
-This Edge Function is a scheduled, read-only public-data monitor.
+Scheduled, lease-based game monitoring with fail-closed per-game registry checks.
 
 ## Runtime
-
 - Supabase Edge Function: `nexus-game-agent-runner`
-- Authentication: `withSupabase({ auth: ["secret"] })`; platform JWT verification is disabled so the wrapper can validate the Vault-managed server secret.
+- Authentication: server scheduler secret via `withSupabase({ auth: ["secret"] })`; platform JWT verification remains disabled because the wrapper validates the Vault-managed secret.
 - Schedule: `nexus-game-agent-runner-every-five-minutes`
-- Batch size: at most 3 due tasks per invocation.
-- Lease duration: 2 minutes.
-- Successful Splinterlands balance snapshots are rescheduled for 15 minutes later.
-- The task lease and completion RPCs are internal `nexus_private` functions. The public-schema invoker wrappers are executable only by `service_role`.
+- Batch size: at most 3 tasks per invocation; each task has a bounded lease and retry budget.
+- Global, game-level and per-user pause controls are checked before any adapter request.
+- Successful snapshots are rescheduled for 15 minutes later.
 
-## Current adapter
+## Read-only adapters
+- `splinterlands-readonly`: official public player balance endpoint. Requires the user's public username.
+- `clawcity-public-readonly`: documented public `GET /api/world/status` endpoint. No agent registration or authenticated actions.
+- `chainmmo-public-readonly`: documented public `GET /health` endpoint. No character, wallet, transaction-intent or signing calls.
 
-`splinterlands-readonly` calls only the official public GET endpoint:
+The two new adapters persist only aggregate metrics, collection counts, top-level status/version and object key names. They do not persist individual players, addresses, wallet values, event content, or credentials. Hosts and paths are fixed in source; requests are GET-only, redirect-rejecting, timeout-bounded and response-size-bounded.
 
-`https://api.splinterlands.com/players/balances?username=...`
-
-The username is validated and the API host/path are fixed in source. Redirects are rejected, requests time out, and response size is capped. The adapter stores only a compact public balance snapshot.
+## Activation gate
+A game remains unavailable until its registry row is explicitly active with `automation_status='read_only'`, `read_status` permission, the exact adapter version, and current official terms/API evidence. The adapter code alone does not activate a game. Missing or stale evidence fails closed.
 
 ## User workflow
-
-A signed-in user opens Web3 Games Center, enters their public Splinterlands username and explicitly starts a read-only monitor. The browser inserts only an owned `read_status` task. Users can pause or resume queued tasks. Supabase RLS isolates tasks by `auth.uid()`.
+A signed-in user may create only an owned `read_status` task after a game is activated in the registry. Supabase RLS isolates tasks by `auth.uid()`. No public account or agent is created automatically.
 
 ## Hard limits
+No game account registration, gameplay, farming, harvesting, reward claims, market orders, paid entries, wallet connection, transaction signing, transfers, CAPTCHA/anti-cheat/bot-detection bypass, or rate-limit evasion. ChainMMO's API supports unsigned transaction intents, but this NEXUS adapter does not call them.
 
-This runner never creates accounts, logs into game accounts, plays battles, farms, harvests, claims rewards, submits blockchain transactions, signs wallet actions, or bypasses CAPTCHA, anti-cheat, bot detection, rate limits, KYC or region restrictions.
-
-The Splinterlands adapter is not an automated player. It does not call active-battle endpoints. Any future gameplay adapter requires a separate review of the game's current official terms and a clearly documented permission scope; no permission is inferred from this read-only adapter.
-
-## Operations and rollback
-
-To pause the scheduler, deactivate the Cron job named `nexus-game-agent-runner-every-five-minutes` before changing the Edge Function. To remove it, unschedule that exact job. Keep the queue and registry tables intact until task data has been backed up and a separate rollback has been reviewed.
-
-Never print or copy Vault secrets, service-role credentials, game passwords, wallet keys or tokens into logs, source code, issue comments or user-visible output.
+## Rollback
+Disable the exact Cron job `nexus-game-agent-runner-every-five-minutes` before changing runtime code. Revert the runner deployment and the corresponding Git commit; retain queue/registry records until reviewed.
+Never log or expose Vault secrets, service-role credentials, game passwords, wallet keys or tokens.

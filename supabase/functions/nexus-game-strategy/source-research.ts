@@ -62,3 +62,7 @@ export function isSupportedOfficialSourceContentType(
     /\.(?:yaml|yml|json)$/i.test(String(pathname || "")) &&
     type === "application/octet-stream";
 }
+
+export function isLikelyTextDocument(raw: string): boolean {
+  return !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(String(raw || ""));
+}

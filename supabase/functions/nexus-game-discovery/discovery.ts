@@ -18,43 +18,65 @@ export type FeedSource = {
   query: string;
 };
 
-// These fixed queries produce unverified public leads; official API, Terms and reward checks remain a separate gate.
+// Every query is restricted to crypto/Web3 games and a positive AI-agent/autoplay
+// integration signal. News remains a lead only; official Terms/API review is mandatory.
 export const GAME_NEWS_SOURCES: FeedSource[] = [
   {
-    id: "gamefi-preregistration",
-    label: "Web3 game pre-registration",
-    query: '("web3 game" OR blockchain game OR GameFi) (pre-register OR preregistration OR sign-up OR playtest)',
+    id: "web3-official-agent-apis",
+    label: "Crypto/Web3 games with official AI-agent APIs",
+    query: '("web3 game" OR "blockchain game" OR GameFi OR "crypto game") ("official AI agent API" OR "game agent API" OR "autonomous agent gameplay")',
   },
   {
-    id: "gamefi-launches",
-    label: "Web3 game launches and releases",
-    query: '("web3 game" OR blockchain game OR GameFi) (launch OR release OR open beta OR early access)',
+    id: "web3-agent-mcp-games",
+    label: "Crypto/Web3 browser games with agent or MCP gameplay",
+    query: '("browser game" OR "web game" OR "web3 game") (blockchain OR crypto OR GameFi OR token) ("MCP server" OR "MCP gameplay" OR "agent interface" OR "AI agents supported")',
   },
   {
-    id: "gamefi-upcoming",
-    label: "Upcoming Web3 games and testnets",
-    query: '("web3 gaming" OR blockchain game OR GameFi) (upcoming OR roadmap OR testnet OR alpha OR beta)',
+    id: "crypto-bot-permission",
+    label: "Crypto games with explicit bot/automation permission",
+    query: '("crypto game" OR "blockchain game" OR GameFi OR "Web3 game") ("bots allowed" OR "automation allowed" OR "autoplay supported" OR "AI agents welcome")',
   },
   {
-    id: "agent-playable-games",
-    label: "Games with official AI-agent APIs and MCP interfaces",
-    query: '("AI agent game" OR "agent playable game" OR "game agent API" OR "MCP game server") (REST OR API OR MCP OR SDK OR autonomous)',
+    id: "web3-ai-autoplay-launches",
+    label: "Web3 AI-autoplay game launches and betas",
+    query: '("Web3 game" OR "blockchain game" OR GameFi) ("AI agent" OR "agent API" OR MCP) (launch OR release OR open beta OR testnet OR playtest)',
   },
   {
-    id: "free-play-crypto-games",
-    label: "Free-to-play crypto games and reward loops",
-    query: '("free to play" OR "no deposit" OR "zero deposit") (blockchain game OR Web3 game OR GameFi) (token OR rewards OR on-chain)',
+    id: "free-crypto-agent-games",
+    label: "Free-to-play/no-deposit crypto games with agent APIs",
+    query: '("free to play" OR "no deposit" OR "zero deposit") ("blockchain game" OR "Web3 game" OR GameFi OR "crypto browser game") ("AI agent API" OR "agent gameplay" OR "MCP server")',
   },
   {
-    id: "browser-game-automation",
-    label: "Browser games with documented automation interfaces",
-    query: '("browser game" OR web game) (official API OR SDK OR agent API OR MCP OR automation) (blockchain OR crypto OR token)',
+    id: "browser-crypto-autoplay",
+    label: "Browser crypto games that support autonomous gameplay",
+    query: '("browser game" OR "crypto browser game" OR "web game") (blockchain OR crypto OR token OR NFT OR GameFi) ("autonomous agents" OR "AI agent" OR "bot-friendly" OR "official agent API")',
   },
 ];
 
 const MAX_ITEMS_PER_FEED = 25;
 const MAX_FEED_BYTES = 850_000;
 const ALLOWED_HOST = "news.google.com";
+
+// Research filter only: crypto/Web3 game signal + positive AI-agent/autoplay
+// signal are both required. Explicit bot/automation prohibitions always win.
+// Passing this filter does NOT prove official permission or enable gameplay.
+const CRYPTO_SIGNAL = /\\b(web3|web\\s*3|blockchain|gamefi|crypto(?:currency)?|on[ -]?chain|nft|tokenized?)\\b/i;
+const GAME_SIGNAL = /\\b(game|gaming|playable|browser[ -]based|browser game|gameplay)\\b/i;
+const ACCEPTANCE_SIGNAL = /(?:official.{0,45}(?:ai[ -]?)?agent\\s*(?:api|sdk|interface)|game\\s*agent\\s*api|agent\\s*api|mcp\\s*(?:server|gameplay|interface|tools)|ai[ -]?agents?.{0,35}(?:supported|allowed|welcome|can play|playable)|autonomous\\s+agents?.{0,35}(?:supported|allowed|welcome|gameplay|play)|bots?.{0,25}(?:allowed|permitted|supported|welcome)|(?:automation|autoplay).{0,25}(?:allowed|permitted|supported)|(?:allowed|permitted|supported).{0,25}(?:automation|autoplay|bots?))/i;
+const DISALLOWED_SIGNAL = /(?:no|not|never|prohibit(?:ed|s)?|ban(?:ned|s)?|disallow(?:ed|s)?|forbid(?:den|s)?)\\s+(?:(?:third[ -]?party|external|automated|gameplay)\\s+){0,2}(?:ai[ -]?)?(?:bots?|agents?|automation|autoplay)|(?:bots?|agents?|automation|autoplay).{0,35}(?:prohibit(?:ed|s)?|banned|not allowed|not permitted|against the rules)|anti[ -]?bot|bot detection/i;
+
+export function cryptoAutoplayResearchSignal(title: string, snippet: string): string | null {
+  const text = (String(title || "") + " " + String(snippet || "")).replace(/\\s+/g, " ").trim();
+  if (!CRYPTO_SIGNAL.test(text) || !GAME_SIGNAL.test(text) || DISALLOWED_SIGNAL.test(text)) return null;
+  const match = text.match(ACCEPTANCE_SIGNAL);
+  if (!match) return null;
+  const signal = match[0].toLowerCase();
+  if (/mcp/.test(signal)) return "MCP/agent gameplay interface signal";
+  if (/official|agent api|game agent/.test(signal)) return "Official AI-agent API/SDK signal";
+  if (/bot/.test(signal)) return "Bot permission/support signal";
+  if (/autoplay|automation/.test(signal)) return "Autoplay/automation permission signal";
+  return "AI-agent gameplay support signal";
+}
 
 function decodeXml(value: string): string {
   return String(value || "")
@@ -147,6 +169,7 @@ export function parseGameNewsFeed(
       tagText(block, "summary") ||
       tagText(block, "content:encoded")
     ).slice(0, 900);
+    if (!cryptoAutoplayResearchSignal(title, snippet)) continue;
     const sourceMatch = block.match(/<source\b[^>]*>([\s\S]*?)<\/source>/i);
     const publisher = sourceMatch ? decodeXml(sourceMatch[1]).slice(0, 120) : "Google News publisher not supplied";
     const published = dateIso(tagText(block, "pubDate") || tagText(block, "published") || tagText(block, "updated"));

@@ -62,3 +62,72 @@ Deno.test("retryable provider status classification", () => {
     if (isRetryableProviderStatus(status)) throw new Error(`Unexpected retryable status ${status}`);
   }
 });
+
+
+Deno.test("free-only gateway requires explicit free-only opt-in and a free model id", () => {
+  const common = {
+    NEXUS_COMPAT_GATEWAY_API_KEY: "gateway-test",
+    NEXUS_COMPAT_GATEWAY_MODEL: "provider/model:free",
+    NEXUS_COMPAT_GATEWAY_TOOLS_ENABLED: "true",
+    NEXUS_COMPAT_GATEWAY_URL: "https://gateway.example/v1/chat/completions",
+    NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS: "gateway.example",
+  };
+  if (listConfiguredCompatibleProviders(common).some((item) => item.id === "nexus_gateway")) {
+    throw new Error("Gateway activated without FREE_ONLY opt-in");
+  }
+  const paid = listConfiguredCompatibleProviders({
+    ...common,
+    NEXUS_COMPAT_GATEWAY_MODEL: "provider/model",
+    NEXUS_COMPAT_GATEWAY_FREE_ONLY: "true",
+  });
+  if (paid.some((item) => item.id === "nexus_gateway")) throw new Error("Paid/unknown model activated in free-only mode");
+});
+
+Deno.test("free-only gateway requires HTTPS and an exact host allowlist", () => {
+  const common = {
+    NEXUS_COMPAT_GATEWAY_API_KEY: "gateway-test",
+    NEXUS_COMPAT_GATEWAY_MODEL: "openrouter/model:free",
+    NEXUS_COMPAT_GATEWAY_TOOLS_ENABLED: "true",
+    NEXUS_COMPAT_GATEWAY_FREE_ONLY: "true",
+  };
+  const valid = listConfiguredCompatibleProviders({
+    ...common,
+    NEXUS_COMPAT_GATEWAY_URL: "https://gateway.example/v1/chat/completions",
+    NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS: "gateway.example",
+  });
+  if (valid.length !== 1 || valid[0].id !== "nexus_gateway") throw new Error("Valid gateway was not enabled");
+  const wrongHost = listConfiguredCompatibleProviders({
+    ...common,
+    NEXUS_COMPAT_GATEWAY_URL: "https://other.example/v1/chat/completions",
+    NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS: "gateway.example",
+  });
+  if (wrongHost.some((item) => item.id === "nexus_gateway")) throw new Error("Unapproved host was accepted");
+  const insecure = listConfiguredCompatibleProviders({
+    ...common,
+    NEXUS_COMPAT_GATEWAY_URL: "http://gateway.example/v1/chat/completions",
+    NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS: "gateway.example",
+  });
+  if (insecure.some((item) => item.id === "nexus_gateway")) throw new Error("HTTP endpoint was accepted");
+});
+
+Deno.test("free-only gateway request uses the configured HTTPS endpoint and free model", async () => {
+  const provider = listConfiguredCompatibleProviders({
+    NEXUS_COMPAT_GATEWAY_API_KEY: "gateway-test",
+    NEXUS_COMPAT_GATEWAY_MODEL: "openrouter/model:free",
+    NEXUS_COMPAT_GATEWAY_TOOLS_ENABLED: "true",
+    NEXUS_COMPAT_GATEWAY_FREE_ONLY: "true",
+    NEXUS_COMPAT_GATEWAY_URL: "https://gateway.example/v1/chat/completions",
+    NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS: "gateway.example",
+  })[0];
+  let target = "";
+  let init: RequestInit | undefined;
+  const fakeFetch: typeof fetch = async (input, request) => {
+    target = String(input);
+    init = request;
+    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  };
+  const result = await requestCompatibleProvider(provider, { messages: [{ role: "user", content: "ping" }] }, fakeFetch);
+  if (target !== "https://gateway.example/v1/chat/completions") throw new Error("Unexpected endpoint");
+  if (JSON.parse(String(init?.body)).model !== "openrouter/model:free") throw new Error("Free model was not preserved");
+  if (result.provider !== "NEXUS Free-Only OpenAI-Compatible Gateway") throw new Error("Provider metadata missing");
+});

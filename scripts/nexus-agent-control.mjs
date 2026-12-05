@@ -41,6 +41,54 @@ function renderRoster() {
     root.append(row);
   });
 }
+function safeSourceHref(raw) {
+  if (typeof raw !== "string") return null;
+  try {
+    const url = new URL(raw);
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
+    return url.href;
+  } catch { return null; }
+}
+function renderTaskDetails(task) {
+  const details = element("details", undefined, "taskDetails");
+  details.append(element("summary", task.status === "failed" ? "View failure details" : "View result details"));
+  const panel = element("div", undefined, "taskDetailPanel");
+  const result = task.result_data && typeof task.result_data === "object" && !Array.isArray(task.result_data) ? task.result_data : {};
+  if (task.error_message) {
+    panel.append(element("strong", "Execution error"));
+    panel.append(element("p", String(task.error_message).slice(0, 1800), "tiny down"));
+  }
+  if (result.answer) {
+    panel.append(element("strong", "Research result"));
+    panel.append(element("p", String(result.answer).slice(0, 12000), "taskResultText"));
+  }
+  const meta = [result.provider, result.model, result.worker_name ? "Worker: " + result.worker_name : ""].filter(Boolean);
+  if (meta.length) panel.append(element("p", meta.join(" · "), "tiny"));
+  if (Array.isArray(result.sources) && result.sources.length) {
+    panel.append(element("strong", "Sources"));
+    const list = element("ul", undefined, "taskSourceList");
+    result.sources.slice(0, 12).forEach((source) => {
+      const href = safeSourceHref(source?.url);
+      if (!href) return;
+      const item = element("li");
+      const link = element("a", String(source.title || new URL(href).hostname).slice(0, 220));
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.append(link);
+      if (source.snippet) item.append(element("p", String(source.snippet).slice(0, 500), "tiny"));
+      list.append(item);
+    });
+    if (list.childNodes.length) panel.append(list);
+  }
+  if (Array.isArray(result.search_warnings) && result.search_warnings.length) {
+    panel.append(element("strong", "Research warnings"));
+    result.search_warnings.slice(0, 8).forEach((warning) => panel.append(element("p", String(warning).slice(0, 400), "tiny down")));
+  }
+  if (!panel.childNodes.length) panel.append(element("p", "No additional result or diagnostic details were saved.", "tiny"));
+  details.append(panel);
+  return details;
+}
 function renderTasks() {
   const root = $("nxAgentTaskList"); root.replaceChildren();
   const filter = $("nxAgentTaskFilter")?.value || "all";
@@ -70,6 +118,12 @@ function renderTasks() {
     const worker = state.workers.find((item) => item.id === task.worker_id);
     row.append(titleCell, element("td", worker?.worker_name || "Worker unavailable"), element("td", task.status || "unknown", "statepill " + (task.status === "completed" ? "ok" : task.status === "failed" ? "warn" : "")), element("td", (task.attempt_count ?? 0) + "/" + (task.max_attempts ?? 3)), element("td", dateLabel(task.created_at)), element("td", dateLabel(task.completed_at)));
     body.append(row);
+    const detailRow = element("tr", undefined, "taskDetailRow");
+    const detailCell = element("td");
+    detailCell.colSpan = 6;
+    detailCell.append(renderTaskDetails(task));
+    detailRow.append(detailCell);
+    body.append(detailRow);
   });
   table.append(body);
   const wrap = element("div", undefined, "scrollTable"); wrap.append(table); root.append(wrap);

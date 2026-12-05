@@ -111,3 +111,14 @@ Operational note: inspect structured Worker events by the `nexus_gateway_inferen
 - Four historical public-research tasks remain failed after OpenRouter daily free quota exhaustion or upstream timeouts. They were not replayed automatically.
 - Recent function logs included three ingestion/runtime TypeErrors for `.upsert(...).catch is not a function`; the function identity was not exposed by the available log query fields, so the source owner must be identified before changing a live ingestion function.
 - CI/HTTP smoke tests are not equivalent to signed-in end-to-end inference or a live Cloudflare Workers AI fallback inference. Those tests require the user's active browser session or a dedicated safe provider test path.
+
+
+## OpenRouter Google/Gemini availability note (checked 2026-12-05)
+
+OpenRouter's current Google catalogue documents many Google models, but its free-model FAQ currently names Gemma 4 26B A4B and Gemma 4 31B as the free Google models. Gemma is not Gemini. Its free-model collection also explains that `:free` models are rate-limited (20 RPM / 50 RPD by default, with a higher daily limit after a qualifying credit purchase). Do not assume a Gemini model is free merely because it is served by Google or through OpenRouter.
+
+Consequently, `NEXUS_OPENROUTER_MODEL` is a guarded, future-compatible free-Gemini override, not proof that an eligible Gemini `:free` model is currently available. The live free-only route remains on OpenRouter's generic free router and other verified free variants unless the user's exact Gemini slug is listed by OpenRouter with zero pricing and `:free`. A paid Gemini model must never be passed through the `free_only: true` route. A future paid-model mode would require separate explicit operator opt-in and an account budget decision; it is not enabled by this change.
+
+Official catalogue references:
+- https://openrouter.ai/google/
+- https://openrouter.ai/collections/free-models/

@@ -62,6 +62,8 @@ const checks = [
   ["monitor UI does not collect passwords, keys or wallet signing material", !/nxGameAgent.*(password|private.?key|seed phrase)/i.test(html)],
 
   ["discovery leads display publication freshness labels", source.includes('function leadFreshness(item)') && /Published today/.test(source)],
+  ["game discovery is restricted to crypto/Web3 AI-autoplay candidates", /Crypto\/Web3 AI-autoplay game discovery/.test(html) && /Non-crypto games and ordinary crypto news are excluded/.test(html) && /Official Terms\/API permission must still be verified/.test(html)],
+
   ["old discovery leads are clearly marked for official re-verification", /Older lead · /.test(source) && /re-check official status/.test(source)],
   ["unknown, invalid and future publication dates fail to a warning label", /Publication date unknown/.test(source) && /Publication date invalid/.test(source) && /Publication date is in the future/.test(source)],
   ["cached discovery responses are not misreported as zero healthy sources", source.includes('data.cached===true') && /Cached results · /.test(source)],

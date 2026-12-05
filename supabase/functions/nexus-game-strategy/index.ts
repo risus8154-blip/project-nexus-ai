@@ -160,8 +160,13 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
   const additionalDomains = Array.isArray(previousEvidence.official_source_domains)
     ? previousEvidence.official_source_domains.filter((value: unknown): value is string => typeof value === "string").slice(0, 10)
     : [];
+  // The legacy registry column is NOT proof that a URL is a legal Terms page.
+  // Candidate records may explicitly mark the old URL as an agent guide only.
+  const formalTermsUrl = previousEvidence.official_terms_verified === false
+    ? null
+    : registry.official_terms_url;
   const configured = [
-    { url: registry.official_terms_url, kind: "official_terms" as const },
+    { url: formalTermsUrl, kind: "official_terms" as const },
     { url: previousEvidence.official_agent_docs_url, kind: "official_docs" as const },
     { url: registry.official_api_docs_url, kind: "official_api" as const },
     { url: previousEvidence.official_reward_docs_url, kind: "official_rewards" as const },
@@ -194,7 +199,7 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
   const report = {
     checked_at: observedAt,
     official_domain: registry.official_domain,
-    terms_url: registry.official_terms_url || null,
+    terms_url: formalTermsUrl || null,
     agent_docs_url: previousEvidence.official_agent_docs_url || null,
     api_url: registry.official_api_docs_url || null,
     reward_docs_url: previousEvidence.official_reward_docs_url || null,
@@ -351,6 +356,26 @@ const handler = withSupabase(
       }
     }
 
+    if (body.action === "research_candidate") {
+      const gameSlug = safeSlug(body.game_slug);
+      if (!gameSlug) return json({ ok: false, error: "A valid lowercase game_slug is required." }, 400);
+      const { data: candidate, error: candidateError } = await admin
+        .from("nexus_game_agent_registry")
+        .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,active,automation_status,permitted_actions,evidence,evidence_expires_at")
+        .eq("game_slug", gameSlug).maybeSingle();
+      if (candidateError) return json({ ok: false, error: "Could not load the selected research candidate." }, 503);
+      if (!candidate || !isRecord(candidate.evidence) || candidate.evidence.ai_autoplay_candidate !== true) {
+        return json({ ok: false, error: "This game is not marked as a crypto/Web3 AI-autoplay research candidate." }, 403);
+      }
+      const result = await researchRegistryGame(admin, candidate as Record<string, any>, new Date().toISOString());
+      if (!result.ok) return json({ ...result, service: "NEXUS Official Game Candidate Research" }, 503);
+      return json({
+        ...result,
+        service: "NEXUS Official Game Candidate Research",
+        notice: "Read-only publisher-source research only. This does not approve gameplay, register a new account, connect OAuth, or execute a game action.",
+      });
+    }
+
     if (body.action === "research") {
       const gameSlug = safeSlug(body.game_slug);
       if (!gameSlug) return json({ ok: false, error: "A valid lowercase game_slug is required." }, 400);
@@ -392,7 +417,7 @@ const handler = withSupabase(
       if (error) return json({ ok: false, error: "Could not load saved strategy reports." }, 503);
       return json({ ok: true, reports: data || [] });
     }
-    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=research_all, action=research_candidates, action=analyze or action=list is supported." }, 400);
+    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=research_candidate, action=research_all, action=research_candidates, action=analyze or action=list is supported." }, 400);
     if (!userId || isServiceCall) return json({ ok: false, error: "A signed-in user is required for private strategy analysis." }, 401);
 
     const gameSlug = safeSlug(body.game_slug);

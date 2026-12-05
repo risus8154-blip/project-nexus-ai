@@ -52,3 +52,6 @@ These constraints rule out treating a five-minute Cron as a persistent always-on
 
 ## Deployment status
 This document and the Fractal public-state adapter describe the current safe increment. They do not activate Fractal Arena or enable gameplay. Full gameplay, account registration, reward claims and 24/7 hosting remain gated by the requirements above.
+
+
+Implementation note: This checklist is maintained alongside the code change report in PR #117; status labels are intentionally conservative and must not be interpreted as live gameplay capability.

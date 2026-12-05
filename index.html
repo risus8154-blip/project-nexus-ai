@@ -481,7 +481,21 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="game-status-line" id="nxGameAgentStatus" aria-live="polite">Sign in to your NEXUS account to start a read-only monitor. No game credentials or API keys are required.</div>
     <div class="game-list" id="nxGameAgentTasks"><div class="game-empty">No cloud game monitors loaded yet.</div></div>
   </div>
-  <div class="card" id="nxGameProgressDashboard" style="margin:13px 0">
+  <div class="card" id="nxPixelsReadOnlyMonitor" style="margin:13px 0">
+  <div class="cardhead"><span class="ctitle">Pixels · Read-only reward & activity monitor</span><button class="btn" id="nxPixelsRefresh" type="button">Refresh Pixels records</button></div>
+  <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Safe mode enabled:</b> NEXUS only reads Pixels-related records already verified and saved in your private ledger. No gameplay actions, bot clicks, account login, wallet connection, claims or transactions are performed. Pixels Game Assistant says it displays game data but does not submit game actions.</div></div>
+  <div class="grid stats" style="padding:0 13px 12px">
+    <div class="card"><div class="cardhead"><span class="ctitle">Recorded activity</span></div><div class="statbody"><div class="statvalue" id="nxPixelsActivityCount">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Publisher-confirmed rewards</span></div><div class="statbody"><div class="statvalue" id="nxPixelsRewardCount">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Confirmed PIXEL credits</span></div><div class="statbody"><div class="statvalue" id="nxPixelsCreditTotal">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Automation status</span></div><div class="statbody"><div class="statvalue" style="font-size:13px">Disabled</div></div></div>
+  </div>
+  <div class="cardhead"><span class="ctitle">Latest verified Pixels records</span></div>
+  <div class="game-automation-list" id="nxPixelsRecentRecords"><div class="game-empty">Sign in to load private Pixels records.</div></div>
+  <div class="game-status-line" id="nxPixelsMonitorStatus" aria-live="polite">Waiting for NEXUS sign-in.</div>
+  <div class="game-status-line"><a href="https://play.pixels.xyz/" target="_blank" rel="noopener noreferrer">Open official Pixels game ↗</a> · <a href="https://play.google.com/store/apps/details?id=com.atomrigs.pga_mobile" target="_blank" rel="noopener noreferrer">Pixels Game Assistant info ↗</a></div>
+</div>
+<div class="card" id="nxGameProgressDashboard" style="margin:13px 0">
   <div class="cardhead"><span class="ctitle">Live Game Progress & Earnings Dashboard</span><button class="btn" id="nxGameProgressRefresh" type="button">Refresh progress</button></div>
   <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>XP is progression only, not currency. Levels, claims and credits are counted only from publisher/API responses saved to your private NEXUS account. Locked in-game credits are not withdrawable cash. No deposits or withdrawals are enabled.</div></div>
   <div class="grid stats" style="padding:0 13px 12px">
@@ -2133,6 +2147,7 @@ try{
 <script type="module" src="/scripts/nexus-integrations-hub.mjs"></script>
 <script type="module" src="/scripts/nexus-game-automation-hub.mjs"></script>
 <script type="module" src="/scripts/nexus-game-progress-dashboard.mjs"></script>
+<script type="module" src="/scripts/nexus-pixels-readonly-monitor.mjs"></script>
 <script type="module" src="/scripts/nexus-agent-control.mjs"></script>
 
 <script>

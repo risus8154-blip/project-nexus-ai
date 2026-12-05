@@ -1,9 +1,9 @@
 /* NEXUS four-game research hub — read-only, no account automation. */
 const games = [
-  {name:"Cosmocadia",slug:"cosmocadia",status:"Built-in gathering automation only",mode:"Research / read-only",detail:"Some resource gathering is handled by native game mechanics. This is not permission for an external bot to control an account.",url:"https://cosmocadia.com",icon:"🌱"},
-  {name:"Robots.Farm",slug:"robots-farm",status:"Official gameplay automation not verified",mode:"Research / read-only",detail:"Quest, XP and reward mechanics can be researched. No approved external autoplay adapter is enabled.",url:"https://robots.farm",icon:"🤖"},
-  {name:"DeFi Kingdoms",slug:"defi-kingdoms",status:"Developer API exists; gameplay permission unverified",mode:"API research / read-only",detail:"Public developer/community APIs may support data integrations; they do not by themselves authorize automated gameplay.",url:"https://defikingdoms.com",icon:"⚔️"},
-  {name:"Heroes of Mavia",slug:"heroes-of-mavia",status:"Current gameplay API / bot permission unverified",mode:"Research / read-only",detail:"Older materials mentioned a planned public API. Current availability and permission need publisher confirmation.",url:"https://heroesofmavia.com",icon:"🏰"}
+  {name:"Cosmocadia",slug:"cosmocadia",status:"Native gathering actions; external bot not approved",mode:"Manual game access / read-only",detail:"The publisher described avatar auto-chopping/mining as a built-in mechanic. It does not authorize NEXUS to control your account.",url:"https://cosmocadia.io",icon:"🌱"},
+  {name:"Robots.Farm",slug:"robots-farm",status:"Invite-only beta; external bot permission unverified",mode:"Manual access / read-only",detail:"Official site currently asks users to connect a wallet to check beta access. NEXUS will not connect or sign for you.",url:"https://robots.farm/farm",icon:"🤖"},
+  {name:"DeFi Kingdoms",slug:"defi-kingdoms",status:"Public GraphQL data API available; gameplay bot permission unverified",mode:"Public data API / read-only",detail:"Official API exposes public game data (heroes, sales, rentals, equipment, pets, profiles, bazaar). It is not a gameplay-control or transaction authorization.",url:"https://game.defikingdoms.com",icon:"⚔️"},
+  {name:"Heroes of Mavia",slug:"heroes-of-mavia",status:"Game is live; public gameplay API / bot permission unverified",mode:"Manual mobile login / read-only",detail:"Official docs describe Google sign-in on Android and Apple/Google on iOS. NEXUS cannot sign in without your action; older API plans do not prove a current bot API.",url:"https://www.mavia.com",icon:"🏰"}
 ];
 (function(){
   const page=document.getElementById("page-games");

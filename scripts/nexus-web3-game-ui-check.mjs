@@ -93,17 +93,17 @@ const checks = [
 
 
 checks.push(
-  ["all-eligible official research button exists", /id="nxStrategyResearchAll"/.test(html) && /request\\(\\{action:\\x27research_all\\x27\\}\\)/.test(html)],
-  ["official research queries only active permitted AI-autoplay registry entries", /contains\\("permitted_actions", \\[\\\"gameplay\\\"\\]\\)/.test(strategySource) && /automation_status", "permitted"/.test(strategySource) && /evidence_expires_at/.test(strategySource)],
-  ["reward research never assumes withdrawability", /reward_withdrawability: "not_verified"/.test(eligibilityResearch) && /claimability_unverified/.test(eligibilityResearch)],
-  ["conflicting bot prohibition overrides gameplay API signals", /prohibited_or_conflicting_policy/.test(eligibilityResearch) && /PROHIBITED/.test(eligibilityResearch)],
-  ["OAuth account panel exists and connection requires a click", /id="nxGameAccountOAuthCard"/.test(html) && /data-game-oauth-connect/.test(html) && /window\\.location\\.assign\\(target\\.href\\)/.test(html)],
-  ["OAuth target hostname is checked against publisher allowlist", /hostMatches\\(target\\.hostname,provider\\.official_domains\\)/.test(html)],
-  ["OAuth provider discovery is limited to currently permitted AI-autoplay games", /registry\\.automation_status !== "permitted"/.test(oauthSource) && /registry\\.permitted_actions\\.includes\\("gameplay"\\)/.test(oauthSource)],
-  ["OAuth callback rechecks AI-autoplay permission before token storage", /async function handleCallback/.test(oauthSource) && /automation_status !== "permitted"/.test(oauthSource)],
-  ["OAuth callback binds authorization code to state and PKCE", /state_hash/.test(oauthSource) && /code_challenge_method/.test(oauthSource) && /code_verifier/.test(oauthSource)],
-  ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", /does not silently sign in/i.test(html) && /OTP, KYC or wallet-signature steps/.test(html)],
-  ["OAuth provider configuration absence is represented honestly", /No official OAuth provider is configured/.test(html) && /official OAuth client and callback configuration/.test(html)]
+  ["all-eligible official research button exists", html.includes('id="nxStrategyResearchAll"') && html.includes("request({action:'research_all'})")],
+  ["official research queries only active permitted AI-autoplay registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],
+  ["reward research never assumes withdrawability", eligibilityResearch.includes('reward_withdrawability: "not_verified"') && eligibilityResearch.includes("claimability_unverified")],
+  ["conflicting bot prohibition overrides gameplay API signals", eligibilityResearch.includes("prohibited_or_conflicting_policy") && eligibilityResearch.includes("PROHIBITED")],
+  ["OAuth account panel exists and connection requires a click", html.includes('id="nxGameAccountOAuthCard"') && html.includes("data-game-oauth-connect") && html.includes("window.location.assign(target.href)")],
+  ["OAuth target hostname is checked against publisher allowlist", html.includes("hostMatches(target.hostname,provider.official_domains)")],
+  ["OAuth provider discovery is limited to currently permitted AI-autoplay games", oauthSource.includes('registry.automation_status !== "permitted"') && oauthSource.includes('registry.permitted_actions.includes("gameplay")')],
+  ["OAuth callback rechecks AI-autoplay permission before token storage", oauthSource.includes("async function handleCallback") && oauthSource.includes('automation_status !== "permitted"')],
+  ["OAuth callback binds authorization code to state and PKCE", oauthSource.includes("state_hash") && oauthSource.includes("code_challenge_method") && oauthSource.includes("code_verifier")],
+  ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", html.includes("does not silently sign in") && html.includes("OTP, KYC or wallet-signature steps")],
+  ["OAuth provider configuration absence is represented honestly", html.includes("No official OAuth provider is configured") && html.includes("official OAuth client and callback configuration")]
 );
 for (const [name, passed] of checks) {
   console.log((passed ? "PASS " : "FAIL ") + name);

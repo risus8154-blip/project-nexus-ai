@@ -119,7 +119,7 @@ function nextUtcDayStart(now = new Date()): string {
 async function runFractalArenaFreeFosseDaily(
   admin: any,
   task: Record<string, unknown>,
-): Promise<{ result: Record<string, unknown>; nextRunAt: string }> {
+): Promise<{ result: Record<string, unknown>; nextRunAt: string; pauseReason?: string }> {
   const userId = typeof task.user_id === "string" ? task.user_id : "";
   const config = object(task.task_config);
   if (
@@ -196,15 +196,15 @@ async function runFractalArenaFreeFosseDaily(
   // provider request, not just once when the task lease is first acquired.
   const paused = await pauseReason(admin, task);
   if (paused) {
-    const released = await releasePausedTask(admin, task, paused);
     return {
       result: {
         game_slug: "fractal-arena-agent",
         adapter_version: FRACTAL_ARENA_GAMEPLAY_ADAPTER_VERSION,
         execution_mode: "official_free_fosse_only",
-        outcome: released.outcome,
+        outcome: "paused_by_safety_control",
       },
       nextRunAt: new Date(Date.now() + PAUSE_RECHECK_SECONDS * 1000).toISOString(),
+      pauseReason: paused,
     };
   }
 
@@ -279,6 +279,7 @@ async function runTask(admin: any, task: Record<string, unknown>) {
     }
     if (task.action === "gameplay") {
       const gameplay = await runFractalArenaFreeFosseDaily(admin, task);
+      if (gameplay.pauseReason) return await releasePausedTask(admin, task, gameplay.pauseReason);
       result = gameplay.result;
       success = true;
       nextRunAt = gameplay.nextRunAt;

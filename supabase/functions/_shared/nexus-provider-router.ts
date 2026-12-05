@@ -13,6 +13,9 @@ export interface CompatibleProvider {
   apiKeyEnv: string;
   modelEnv: string;
   toolsEnabledEnv: string;
+  endpointEnv?: string;
+  allowedHostsEnv?: string;
+  freeOnlyEnv?: string;
 }
 
 export interface ProviderRequestResult {
@@ -30,7 +33,41 @@ const PROVIDERS: CompatibleProvider[] = [
   { id: "fireworks", name: "Fireworks AI", endpoint: "https://api.fireworks.ai/inference/v1/chat/completions", apiKeyEnv: "FIREWORKS_API_KEY", modelEnv: "FIREWORKS_MODEL", toolsEnabledEnv: "FIREWORKS_TOOLS_ENABLED" },
   { id: "deepinfra", name: "DeepInfra", endpoint: "https://api.deepinfra.com/v1/openai/chat/completions", apiKeyEnv: "DEEPINFRA_API_KEY", modelEnv: "DEEPINFRA_MODEL", toolsEnabledEnv: "DEEPINFRA_TOOLS_ENABLED" },
   { id: "sambanova", name: "SambaNova", endpoint: "https://api.sambanova.ai/v1/chat/completions", apiKeyEnv: "SAMBANOVA_API_KEY", modelEnv: "SAMBANOVA_MODEL", toolsEnabledEnv: "SAMBANOVA_TOOLS_ENABLED" },
+  {
+    id: "nexus_gateway",
+    name: "NEXUS Free-Only OpenAI-Compatible Gateway",
+    endpoint: "",
+    apiKeyEnv: "NEXUS_COMPAT_GATEWAY_API_KEY",
+    modelEnv: "NEXUS_COMPAT_GATEWAY_MODEL",
+    toolsEnabledEnv: "NEXUS_COMPAT_GATEWAY_TOOLS_ENABLED",
+    endpointEnv: "NEXUS_COMPAT_GATEWAY_URL",
+    allowedHostsEnv: "NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS",
+    freeOnlyEnv: "NEXUS_COMPAT_GATEWAY_FREE_ONLY",
+  },
 ];
+
+function resolveProviderEndpoint(env: Record<string, string | undefined>, provider: CompatibleProvider): string {
+  if (!provider.endpointEnv) return provider.endpoint;
+  if (env[provider.freeOnlyEnv || ""]?.trim().toLowerCase() !== "true") return "";
+  const raw = env[provider.endpointEnv]?.trim() || "";
+  const allowedHosts = (env[provider.allowedHostsEnv || ""] || "")
+    .split(",").map((host) => host.trim().toLowerCase()).filter(Boolean);
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return "";
+    if (!url.pathname.replace(/\/$/, "").endsWith("/v1/chat/completions")) return "";
+    if (!allowedHosts.includes(url.hostname.toLowerCase())) return "";
+    if (url.hostname === "localhost" || url.hostname.endsWith(".local") || url.hostname.endsWith(".internal")) return "";
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
+function isExplicitFreeModel(model: string): boolean {
+  const value = model.trim().toLowerCase();
+  return value.endsWith(":free") || value.endsWith("/free") || value.endsWith("-free");
+}
 
 export function listConfiguredCompatibleProviders(
   env: Record<string, string | undefined>,
@@ -39,8 +76,10 @@ export function listConfiguredCompatibleProviders(
     const apiKey = env[provider.apiKeyEnv]?.trim() ?? "";
     const model = env[provider.modelEnv]?.trim() ?? "";
     const toolsEnabled = env[provider.toolsEnabledEnv]?.trim().toLowerCase() === "true";
-    if (!apiKey || !model || !toolsEnabled) return [];
-    return [{ ...provider, apiKey, model }];
+    const endpoint = resolveProviderEndpoint(env, provider);
+    if (!apiKey || !model || !toolsEnabled || !endpoint) return [];
+    if (provider.freeOnlyEnv && !isExplicitFreeModel(model)) return [];
+    return [{ ...provider, endpoint, apiKey, model }];
   });
 }
 

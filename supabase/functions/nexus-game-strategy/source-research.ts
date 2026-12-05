@@ -1,11 +1,18 @@
-export function isApprovedOfficialSourceUrl(value: unknown, officialDomain: string): value is string {
+export function isApprovedOfficialSourceUrl(
+  value: unknown,
+  officialDomain: string,
+  additionalDomains: string[] = [],
+): value is string {
   if (typeof value !== "string" || !value || typeof officialDomain !== "string" || !officialDomain) return false;
   try {
     const url = new URL(value);
-    const domain = officialDomain.toLowerCase();
     const host = url.hostname.toLowerCase();
-    return url.protocol === "https:" && !url.username && !url.password &&
-      (host === domain || host.endsWith("." + domain));
+    const domains = [officialDomain, ...additionalDomains]
+      .filter((domain): domain is string => typeof domain === "string")
+      .map(domain => domain.toLowerCase())
+      .filter(domain => /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(domain) && !domain.includes(".."));
+    return url.protocol === "https:" && !url.username && !url.password && !url.hash &&
+      domains.some(domain => host === domain || host.endsWith("." + domain));
   } catch {
     return false;
   }
@@ -24,5 +31,6 @@ export function extractOfficialSourceText(raw: string, contentType: string): str
       .replace(/&gt;/gi, ">").replace(/&quot;/gi, '"')
       .replace(/&#39;|&apos;/gi, "'");
   }
+  // YAML / OpenAPI source remains plain text. HTML/JS is never executed.
   return raw.replace(/\s+/g, " ").trim().slice(0, 12_000);
 }

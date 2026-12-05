@@ -466,8 +466,9 @@ async function failTask(
   const maxAttempts = Number(task.max_attempts || 3);
   const retryPlan = getWorkerRetryPlan(error, attemptCount, maxAttempts, permanent);
   const retry = retryPlan.retry;
+  const now = new Date();
   const nextRetry = retry
-    ? new Date(Date.now() + retryPlan.delaySeconds * 1000).toISOString()
+    ? new Date(now.getTime() + retryPlan.delaySeconds * 1000).toISOString()
     : null;
 
   const { data, error: updateError } = await admin

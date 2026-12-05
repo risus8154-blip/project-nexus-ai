@@ -384,7 +384,19 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="headright"><button class="btn primary" id="nxGameCloudSync" type="button">Sync now</button> <button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
   </div>
   <div class="notice"><span>ⓘ</span><div><b>Safe operations mode:</b> This first version is a discovery and planning workspace. It does not create accounts, bypass CAPTCHAs or anti-cheat, run game bots, claim rewards, sign transactions or promise earnings. Only official, game-permitted integrations can be considered for future automation, with your approval.</div></div>
-  <div class="grid stats">
+  <div class="card" id="nxGameAutomationHub" style="margin:13px 0">
+  <div class="cardhead"><span class="ctitle">NEXUS Multi-Game Agent Registry</span><span class="tiny">VERIFIED CAPABILITY LEVELS</span></div>
+  <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Honest automation status:</b> Listing a game does not mean it is connected or running. Native agent APIs, read-only access, unsigned blockchain intents, paid-entry games and research-only candidates are separated. NEXUS will automate only publisher-permitted actions through verified adapters. Wallet signing, paid entry, purchases, transfers and withdrawals remain approval-gated.</div></div>
+  <div class="grid stats" style="padding:0 13px 12px">
+    <div class="card"><div class="cardhead"><span class="ctitle">Games catalogued</span></div><div class="statbody"><div class="statvalue" id="nxGameAutomationTotal">—</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Native action APIs</span></div><div class="statbody"><div class="statvalue" id="nxGameAutomationNative">—</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Read-only / unsigned</span></div><div class="statbody"><div class="statvalue" id="nxGameAutomationRead">—</div></div></div>
+  </div>
+  <div class="game-toolbar"><input class="input" id="nxGameAutomationSearch" placeholder="Search game, API, rewards…" style="flex:1;min-width:170px"><select class="select" id="nxGameAutomationFilter"><option value="all">All capability levels</option><option value="native">Native agent API</option><option value="read">Read-only / unsigned</option><option value="paid">Paid-entry agent API</option><option value="agent">Agent playable · crypto unverified</option><option value="test">Testnet / benchmark</option><option value="research">Research only</option><option value="future">Future / upcoming</option><option value="restricted">Restricted / permission needed</option></select><span class="tiny" id="nxGameAutomationCount">Loading…</span></div>
+  <div class="game-agent-grid" id="nxGameAutomationCatalog"><div class="game-empty">Loading game registry…</div></div>
+  <div class="game-status-line" id="nxGameAutomationSummary" aria-live="polite">Loading capability summary…</div>
+</div>
+<div class="grid stats">
     <div class="card"><div class="cardhead"><span class="ctitle">Games tracked</span><span class="tiny">THIS BROWSER</span></div><div class="statbody"><div class="statvalue" id="nxGameTrackedCount">0</div><div class="statfoot">Your local watchlist</div></div></div>
     <div class="card"><div class="cardhead"><span class="ctitle">Pre-registration</span><span class="tiny">MANUALLY VERIFIED</span></div><div class="statbody"><div class="statvalue" id="nxGamePreRegCount">0</div><div class="statfoot">Tracked as pre-registration</div></div></div>
     <div class="card"><div class="cardhead"><span class="ctitle">Playing</span><span class="tiny">USER UPDATED</span></div><div class="statbody"><div class="statvalue" id="nxGamePlayingCount">0</div><div class="statfoot">Games you mark as playing</div></div></div>

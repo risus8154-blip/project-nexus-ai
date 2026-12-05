@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
 import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
-import { extractOfficialSourceText, isApprovedOfficialSourceUrl, isSupportedOfficialSourceContentType } from "./source-research.ts";
+import { extractOfficialSourceText, isApprovedOfficialSourceUrl, isSupportedOfficialSourceContentType, isLikelyTextDocument } from "./source-research.ts";
 import { assessOfficialGameEligibility } from "./eligibility-research.ts";
 
 const corsHeaders = {
@@ -142,6 +142,9 @@ async function fetchApprovedSource(
     throw new Error("Official source content type is not a supported text format.");
   }
   const raw = await readBoundedResponse(response, MAX_SOURCE_BYTES);
+  if (contentType.split(";")[0].trim().toLowerCase() === "application/octet-stream" && !isLikelyTextDocument(raw)) {
+    throw new Error("Publisher OpenAPI response was not readable text.");
+  }
   const excerpt = extractOfficialSourceText(raw, contentType);
   if (!excerpt) throw new Error("Official source returned no readable text.");
   const pathToken = url.pathname.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(-44) || "root";

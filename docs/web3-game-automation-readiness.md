@@ -34,19 +34,19 @@ Official publisher documentation:
 The publisher documents REST + MCP agent gameplay, `GET /agents/me`, `GET /agents/fosse/options` and `POST /agents/fosse/fight`. The agent API uses the corrected fixed host `https://fractal-arena-server-production.up.railway.app`; the older NEXUS integration omitted a hyphen and received HTTP 404.
 
 The new PR adds a narrowly scoped action adapter:
-- The only mutation is one Fosse fight request with `is_free: true` and a validated choice index 0–2. No `bet_tier`, stake, balance, wallet, signature or payment field is sent.
+- The only mutation is one Fosse fight request with `is_free: true` and a validated `chosen_index` 0–2. The selected option is chosen from the three publisher-provided teams by scoring the official six-type counter cycle. No `bet_tier`, stake, balance, wallet, signature or payment field is sent.
 - The daily free-fight quota is read from the publisher response and must be an integer between 0 and 5. If the response shape or quota is unknown, the adapter fails closed before sending a fight.
 - One task lease sends at most one fight; the next run is scheduled no sooner than 15 minutes later. Exhausted quota waits until the next UTC-day reset; energy below 1 waits before retrying.
 - Each task has a one-attempt mutation budget. If the network times out or the response is uncertain, the task fails without automatically replaying a potentially completed fight.
 - Runtime pause controls are checked once at task entry and again immediately before the Fosse POST. The owner can pause/resume only their own free-only task.
-- Any publisher-returned reward is recorded, if present, only as `observed`; NEXUS does not infer withdrawability, market value or confirmed income.
+- Free Fosse has no FA payout according to publisher MCP documentation. NEXUS records the fight result and publisher-reported XP/progression in task history, not as token income or a reward-ledger credit.
 - Paid/staked Fosse, ladder, forge, paid services, purchases, market, swap, tournaments, reward claims, wallet linking, deposits and withdrawals remain excluded.
 
 The dashboard requires a user click to enable the free daily Fosse task. That button appears only after the NEXUS account registration task has succeeded and the owner-scoped read-only `GET /agents/me` monitor has produced a valid energy snapshot. No game registration, gameplay or API key creation is triggered merely by page load.
 
 **Registration nuance:** the publisher says a no-wallet agent account can be registered, while its documented wallet-based registration example uses a signed challenge. NEXUS never signs a wallet challenge or requests private keys. If a no-wallet registration response is rejected by the provider, a human must complete the publisher's own registration flow; gameplay remains disabled until the API key is stored server-side in Vault.
 
-The publisher's free-path guide advertises five no-stake Fosse fights per UTC day. Third-party MCP tool documentation has contained differing reward descriptions over time, so NEXUS records only values actually returned by the API and does not promise FA earnings. A free fight is not a salary.
+The publisher's agent tool documentation specifies five no-stake Fosse fights per UTC day; free fights have no FA payout, while fight progression can grant XP. NEXUS does not report these XP events as token income.
 
 This work currently lives on branch `nexus/autoplay-game-adapters-20261205`; the PR, disposable PostgreSQL tests and CI validation are pending. No Supabase production schema/function has been changed, no account has been created, no live game fight has been sent, and no autoplay is running.
 

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "jsr:@supabase/server@^1";
 import { listConfiguredCompatibleProviders, requestCompatibleProvider } from "./_shared/nexus-provider-router.ts";
+import { extractOpenRouterAssistant, getOpenRouterModelCandidates } from "./_shared/nexus-openrouter-response.mjs";
 import { buildNexusIntegrationContext, matchNexusIntegrationSkills, NEXUS_INTEGRATION_SKILLS, NEXUS_INTEGRATION_POLICY } from "./_shared/nexus-integration-skills.mjs";
 
 /**
@@ -910,10 +911,11 @@ async function openRouterRequest(
   apiKey: string,
   requestBody: Record<string, unknown>,
   timeoutMs = 60000,
+  modelIds: readonly string[] = OPENROUTER_MODELS,
 ): Promise<{ response: Response; requestedModel: string }> {
   const failures: string[] = [];
 
-  for (const modelId of OPENROUTER_MODELS) {
+  for (const modelId of modelIds) {
     let response: Response;
     try {
       response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -959,66 +961,48 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
   ];
   const toolsUsed: string[] = [];
   let model: string = OPENROUTER_MODEL;
+  let lockedModel: string | null = null;
+  const candidates = getOpenRouterModelCandidates(Deno.env.get("NEXUS_OPENROUTER_MODEL"), OPENROUTER_MODELS);
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    // Keep the request limited to parameters required for function calling.
-    // Some providers do not accept parallel_tool_calls or strict parameter
-    // enforcement even though they support tools and tool_choice.
-    let routed: Awaited<ReturnType<typeof openRouterRequest>>;
-    try {
-      routed = await openRouterRequest(apiKey, {
-        messages,
-        tools: TOOL_DEFINITIONS,
-        tool_choice: "auto",
-        max_tokens: 1800,
-        temperature: 0.2,
-      }, 60000);
-    } catch (error) {
-      if (toolsUsed.length > 0) {
-        const wrapped = new Error(`OpenRouter failed after tool execution: ${error instanceof Error ? error.message : String(error)}`);
-        (wrapped as any).providerToolsExecuted = true;
-        throw wrapped;
-      }
-      throw error;
-    }
-    const response = routed.response;
-    model = routed.requestedModel;
+    let assistant: any = null;
+    let calls: any[] = [];
+    let answer = "";
+    let roundModel = lockedModel || "";
+    const failures: string[] = [];
+    const roundCandidates = lockedModel ? [lockedModel] : candidates;
 
-    let data: any;
-    try {
-      data = await response.json();
-    } catch (error) {
-      if (toolsUsed.length > 0) {
-        const wrapped = new Error(`OpenRouter returned invalid JSON after tool execution: ${error instanceof Error ? error.message : String(error)}`);
-        (wrapped as any).providerToolsExecuted = true;
-        throw wrapped;
+    // Empty or invalid responses may retry another free model only before tools run.
+    // After a model is selected, pin the conversation to prevent duplicate side effects.
+    for (const candidate of roundCandidates) {
+      try {
+        const routed = await openRouterRequest(apiKey, {
+          messages, tools: TOOL_DEFINITIONS, tool_choice: "auto", max_tokens: 1800, temperature: 0.2,
+        }, 60000, [candidate]);
+        const data = await routed.response.json();
+        const parsed = extractOpenRouterAssistant(data);
+        if (!parsed.assistant) throw new Error("OpenRouter returned no assistant message.");
+        if (!parsed.toolCalls.length && !parsed.text) throw new Error("OpenRouter returned an empty answer.");
+        assistant = parsed.assistant;
+        calls = parsed.toolCalls;
+        answer = parsed.text;
+        roundModel = typeof data.model === "string" && data.model ? data.model : routed.requestedModel;
+        lockedModel = routed.requestedModel;
+        break;
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        failures.push(candidate + ": " + detail.slice(0, 500));
+        if (lockedModel || toolsUsed.length > 0) {
+          const wrapped = new Error("OpenRouter failed after tool execution: " + detail);
+          (wrapped as any).providerToolsExecuted = true;
+          throw wrapped;
+        }
       }
-      throw error;
-    }
-    model = data.model || model;
-    const assistant = data.choices?.[0]?.message;
-    if (!assistant) {
-      const error = new Error("OpenRouter returned no assistant message.");
-      if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
-      throw error;
     }
 
-    const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
-    if (!calls.length) {
-      const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
-      if (!answer) {
-        const error = new Error("OpenRouter returned an empty answer.");
-        if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
-        throw error;
-      }
-      return {
-        success: true,
-        provider: "OpenRouter",
-        model,
-        answer,
-        tools_used: [...new Set(toolsUsed)],
-      };
-    }
+    if (!assistant) throw new Error("FREE_TOOL_MODELS_UNAVAILABLE: No configured free OpenRouter model returned a usable assistant response. " + failures.join(" | ").slice(0, 1400));
+    model = roundModel || model;
+    if (!calls.length) return { success: true, provider: "OpenRouter", model, answer, tools_used: [...new Set(toolsUsed)] };
 
     messages.push(assistant);
     for (const call of calls.slice(0, MAX_TOOL_CALLS_PER_ROUND)) {
@@ -1026,50 +1010,31 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
       const args = parseToolArgs(call.function?.arguments);
       toolsUsed.push(toolName || "unknown_tool");
       let result: unknown;
-      try {
-        result = await executeTool(toolName, args, ctx, user);
-      } catch (error) {
-        result = {
-          success: false,
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
-      messages.push({
-        role: "tool",
-        tool_call_id: call.id,
-        content: JSON.stringify(result).slice(0, 14000),
-      });
+      try { result = await executeTool(toolName, args, ctx, user); }
+      catch (error) { result = { success: false, error: error instanceof Error ? error.message : String(error) }; }
+      messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result).slice(0, 14000) });
     }
   }
 
-  // If the model exhausted its tool budget, summarize already-returned evidence.
   messages.push({ role: "user", content: "Summarize the tool results already returned. Do not call or claim any further actions." });
   let routed: Awaited<ReturnType<typeof openRouterRequest>>;
   let finalData: any;
   try {
-    routed = await openRouterRequest(apiKey, {
-      messages,
-      max_tokens: 1800,
-      temperature: 0.2,
-    }, 45000);
+    routed = await openRouterRequest(apiKey, { messages, max_tokens: 1800, temperature: 0.2 }, 45000, [lockedModel || OPENROUTER_MODEL]);
     finalData = await routed.response.json();
   } catch (error) {
-    const wrapped = new Error(`OpenRouter final summary failed after tool execution: ${error instanceof Error ? error.message : String(error)}`);
+    const wrapped = new Error("OpenRouter final summary failed after tool execution: " + (error instanceof Error ? error.message : String(error)));
     (wrapped as any).providerToolsExecuted = true;
     throw wrapped;
   }
-  const answer = finalData.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenRouter final summary was empty.");
-  return {
-    success: true,
-    provider: "OpenRouter",
-    model: finalData.model || routed.requestedModel || model,
-    answer,
-    tools_used: [...new Set(toolsUsed)],
-    tool_limit_reached: true,
-  };
+  const finalParsed = extractOpenRouterAssistant(finalData);
+  if (!finalParsed.text) {
+    const error = new Error("OpenRouter final summary was empty.");
+    (error as any).providerToolsExecuted = true;
+    throw error;
+  }
+  return { success: true, provider: "OpenRouter", model: finalData.model || lockedModel || routed.requestedModel || model, answer: finalParsed.text, tools_used: [...new Set(toolsUsed)], tool_limit_reached: true };
 }
-
 
 const COMPATIBLE_PROVIDER_ENV_KEYS = [
   "GROQ_API_KEY", "GROQ_MODEL", "GROQ_TOOLS_ENABLED", "GROQ_FREE_TIER_ENABLED",
@@ -1137,24 +1102,24 @@ async function callCompatibleProviderAgent(
       throw error;
     }
     model = data.model || routed.model;
-    const assistant = data.choices?.[0]?.message;
+    const parsed = extractOpenRouterAssistant(data);
+    const assistant = parsed.assistant;
     if (!assistant) {
-      const error = new Error(`${routed.provider} returned no assistant message.`);
+      const error = new Error(routed.provider + " returned no assistant message.");
       if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
       throw error;
     }
 
-    const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
+    const calls = parsed.toolCalls;
     if (!calls.length) {
-      const answer = typeof assistant.content === "string" ? assistant.content.trim() : "";
+      const answer = parsed.text;
       if (!answer) {
-        const error = new Error(`${routed.provider} returned an empty answer.`);
+        const error = new Error(routed.provider + " returned an empty answer.");
         if (toolsUsed.length > 0) (error as any).providerToolsExecuted = true;
         throw error;
       }
       return { success: true, provider: routed.provider, model, answer, tools_used: [...new Set(toolsUsed)] };
     }
-
     messages.push(assistant);
     for (const call of calls.slice(0, MAX_TOOL_CALLS_PER_ROUND)) {
       const toolName = String(call.function?.name || "");
@@ -1193,8 +1158,8 @@ async function callCompatibleProviderAgent(
     (wrapped as any).providerToolsExecuted = true;
     throw wrapped;
   }
-  const answer = data.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) {
+  const answer = extractOpenRouterAssistant(data).text;
+  if (!answer) {
     const error = new Error(`${routed.provider} final summary was empty after tool execution.`);
     (error as any).providerToolsExecuted = true;
     throw error;
@@ -1371,18 +1336,26 @@ async function callGeminiAgent(prompt: string, apiKey: string, ctx: any, user: a
 }
 
 async function callOpenRouterSimple(prompt: string, apiKey: string) {
-  const routed = await openRouterRequest(apiKey, {
-    messages: [
-      { role: "system", content: "You are NEXUS AI, a careful research assistant. Do not claim actions that were not performed." },
-      { role: "user", content: prompt },
-    ],
-    max_tokens: 1800,
-    temperature: 0.2,
-  }, 60000);
-  const data = await routed.response.json();
-  const answer = data.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenRouter returned empty response");
-  return { success: true, provider: "OpenRouter", model: data.model || routed.requestedModel, answer };
+  const candidates = getOpenRouterModelCandidates(Deno.env.get("NEXUS_OPENROUTER_MODEL"), OPENROUTER_MODELS);
+  const failures: string[] = [];
+  for (const candidate of candidates) {
+    try {
+      const routed = await openRouterRequest(apiKey, {
+        messages: [
+          { role: "system", content: "You are NEXUS AI, a careful research assistant. Do not claim actions that were not performed." },
+          { role: "user", content: prompt },
+        ],
+        max_tokens: 1800, temperature: 0.2,
+      }, 60000, [candidate]);
+      const data = await routed.response.json();
+      const parsed = extractOpenRouterAssistant(data);
+      if (!parsed.text) throw new Error("OpenRouter returned an empty answer.");
+      return { success: true, provider: "OpenRouter", model: data.model || routed.requestedModel, answer: parsed.text };
+    } catch (error) {
+      failures.push(candidate + ": " + (error instanceof Error ? error.message : String(error)).slice(0, 400));
+    }
+  }
+  throw new Error("FREE_TOOL_MODELS_UNAVAILABLE: " + failures.join(" | ").slice(0, 1500));
 }
 
 async function generateAnswer(prompt: string, ctx: any, user: any) {

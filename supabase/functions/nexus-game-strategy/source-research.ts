@@ -17,7 +17,8 @@ export function isApprovedOfficialSourceUrl(
       const separator = rule.indexOf("/");
       if (separator <= 0) return false;
       const allowedHost = rule.slice(0, separator).toLowerCase();
-      const allowedPath = rule.slice(separator).replace(/\\/+$/, "");
+      const rawAllowedPath = rule.slice(separator);
+      const allowedPath = rawAllowedPath.endsWith("/") ? rawAllowedPath.slice(0, -1) : rawAllowedPath;
       return host === allowedHost &&
         (url.pathname === allowedPath || url.pathname.startsWith(allowedPath + "/"));
     });

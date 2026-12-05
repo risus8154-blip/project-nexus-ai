@@ -129,10 +129,52 @@ function safeApiEndpoint(path: string): URL {
 }
 
 /** Read Fosse options. This is GET-only and never places a stake. */
+const FRACTAL_TYPE_ADVANTAGE: Record<string, { strong: string; weak: string }> = {
+  HASH: { strong: "MINING", weak: "GENESIS" },
+  MINING: { strong: "LEDGER", weak: "HASH" },
+  LEDGER: { strong: "NETWORK", weak: "MINING" },
+  NETWORK: { strong: "BLOCK", weak: "LEDGER" },
+  BLOCK: { strong: "GENESIS", weak: "NETWORK" },
+  GENESIS: { strong: "HASH", weak: "BLOCK" },
+};
+
+function teamTypes(value: unknown): string[] {
+  const record = value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+  const nested = record
+    ? [record.team, record.entities, record.enemy_team, record.opponent_team, record.enemies, record.roster]
+        .find(Array.isArray)
+    : null;
+  const list = Array.isArray(value) ? value : Array.isArray(nested) ? nested : [];
+  return list.slice(0, 3).flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const type = (item as Record<string, unknown>).type;
+    return typeof type === "string" && FRACTAL_TYPE_ADVANTAGE[type] ? [type] : [];
+  });
+}
+
+function typeMatchupScore(ownTypes: string[], enemyTypes: string[]): number {
+  if (!ownTypes.length || !enemyTypes.length) return Number.NEGATIVE_INFINITY;
+  let total = 0;
+  let pairs = 0;
+  for (const own of ownTypes) {
+    for (const enemy of enemyTypes) {
+      const advantage = FRACTAL_TYPE_ADVANTAGE[own];
+      total += advantage?.strong === enemy ? 1.25 : advantage?.weak === enemy ? 0.8 : 1;
+      pairs++;
+    }
+  }
+  return pairs ? total / pairs : Number.NEGATIVE_INFINITY;
+}
+
+/** Read the three publisher-provided Fosse options and choose the strongest
+ * type matchup. When roster/type metadata is absent, use the publisher's first
+ * option deterministically rather than inventing hidden battle stats. */
 export async function fetchFractalArenaFosseOptions(
   apiKey: string,
   fetcher: typeof fetch = fetch,
-): Promise<{ free_fights_remaining: number; option_count: number; observed_at: string }> {
+): Promise<{ free_fights_remaining: number; option_count: number; chosen_index: number; selection_reason: string; observed_at: string }> {
   validateAgentApiKey(apiKey);
   const endpoint = safeApiEndpoint("/agents/fosse/options");
   const response = await fetcher(endpoint, {
@@ -149,14 +191,25 @@ export async function fetchFractalArenaFosseOptions(
   if (remaining === null || !Number.isInteger(remaining) || remaining < 0 || remaining > 5) {
     throw new Error("Fractal Arena did not return a valid daily free-fight quota; no gameplay action was sent.");
   }
-  const candidates = [payload.options, payload.opponents, payload.fights, payload.enemy_teams]
+  const candidates = [payload.options, payload.enemy_teams, payload.opponents, payload.fights]
     .find(value => Array.isArray(value));
   if (!Array.isArray(candidates) || candidates.length < 3) {
     throw new Error("Fractal Arena did not return the three documented Fosse options; no gameplay action was sent.");
   }
+  const ownTypes = teamTypes(payload.team ?? payload.your_team ?? payload.my_team ?? payload.agent_team);
+  const scores = candidates.slice(0, 3).map(option => typeMatchupScore(ownTypes, teamTypes(option)));
+  let chosenIndex = 0;
+  let selectionReason = "first_option_fallback_missing_type_metadata";
+  if (scores.some(Number.isFinite)) {
+    chosenIndex = scores.reduce((best, score, index) =>
+      Number.isFinite(score) && (!Number.isFinite(scores[best]) || score > scores[best]) ? index : best, 0);
+    selectionReason = "highest_type_matchup_score";
+  }
   return {
     free_fights_remaining: remaining,
-    option_count: Math.min(candidates.length, 3),
+    option_count: 3,
+    chosen_index: chosenIndex,
+    selection_reason: selectionReason,
     observed_at: new Date().toISOString(),
   };
 }
@@ -200,7 +253,7 @@ export async function playFractalArenaFreeFosseFight(
     const value = payload[key];
     if (typeof value === "boolean" || (typeof value === "string" && value.length <= 80)) result[key] = value;
   }
-  for (const key of ["reward", "reward_locked", "reward_liquid", "xp_gained", "energy", "free_fights_remaining"]) {
+  for (const key of ["xp_gained", "energy", "free_fights_remaining"]) {
     const value = numeric(payload[key]);
     if (value !== null && value >= 0) result[key] = value;
   }

@@ -99,8 +99,8 @@ select set_config('request.jwt.claims','{"role":"service_role"}',false);
 do $$
 declare
   leased_count integer;
-  task_id uuid;
-  lease_token uuid;
+  v_task_id uuid;
+  v_lease_token uuid;
   finish_ok boolean;
   attempts_now integer;
   task_status text;
@@ -108,39 +108,39 @@ begin
   select count(*) into leased_count from nexus_private.nexus_claim_due_game_agent_tasks(5);
   if leased_count <> 1 then raise exception 'expected exactly one approved free gameplay task to be leased; got %', leased_count; end if;
 
-  select id, lease_token into task_id, lease_token
-    from public.nexus_game_agent_tasks
-   where idempotency_key='fractal-free-fosse-test-0001';
-  if task_id is null or lease_token is null then raise exception 'free gameplay task did not receive a lease'; end if;
+  select t.id, t.lease_token into v_task_id, v_lease_token
+    from public.nexus_game_agent_tasks as t
+   where t.idempotency_key='fractal-free-fosse-test-0001';
+  if v_task_id is null or v_lease_token is null then raise exception 'free gameplay task did not receive a lease'; end if;
 
   select nexus_private.nexus_finish_game_agent_task(
-    task_id, lease_token, true,
+    v_task_id, v_lease_token, true,
     '{"outcome":"free_fosse_fight_completed","is_free":true}'::jsonb,
     '', now()+interval '15 minutes', 300
   ) into finish_ok;
   if not finish_ok then raise exception 'valid free gameplay lease could not be finished'; end if;
 
   select status, attempts into task_status, attempts_now
-    from public.nexus_game_agent_tasks where id=task_id;
+    from public.nexus_game_agent_tasks where id=v_task_id;
   if task_status <> 'queued' or attempts_now <> 0 then
     raise exception 'successful recurring free gameplay task must reset attempts and requeue safely';
   end if;
-  if not exists (select 1 from public.nexus_game_agent_tasks where id=task_id and last_result->>'is_free'='true') then
+  if not exists (select 1 from public.nexus_game_agent_tasks where id=v_task_id and last_result->>'is_free'='true') then
     raise exception 'free-only result evidence was not stored';
   end if;
 
-  update public.nexus_game_agent_tasks set next_run_at=now() where id=task_id;
+  update public.nexus_game_agent_tasks set next_run_at=now() where id=v_task_id;
   select count(*) into leased_count from nexus_private.nexus_claim_due_game_agent_tasks(5);
   if leased_count <> 1 then raise exception 'recurring free gameplay task did not re-lease after a successful cycle'; end if;
 
-  select lease_token into lease_token from public.nexus_game_agent_tasks where id=task_id;
+  select lease_token into v_lease_token from public.nexus_game_agent_tasks where id=v_task_id;
   select nexus_private.nexus_finish_game_agent_task(
-    task_id, lease_token, false, '{}'::jsonb,
+    v_task_id, v_lease_token, false, '{}'::jsonb,
     'provider request outcome was uncertain; do not retry a state-changing match', null, 300
   ) into finish_ok;
   if not finish_ok then raise exception 'failed free gameplay lease was not recorded'; end if;
 
-  select status into task_status from public.nexus_game_agent_tasks where id=task_id;
+  select status into task_status from public.nexus_game_agent_tasks where id=v_task_id;
   if task_status <> 'failed' then raise exception 'one-attempt gameplay failure must fail closed without automatic replay'; end if;
 
   if has_function_privilege('authenticated','nexus_private.nexus_claim_due_game_agent_tasks(integer)','execute') then

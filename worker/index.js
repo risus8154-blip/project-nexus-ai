@@ -231,7 +231,7 @@ function gameAutomationReadiness() {
     },
     games: [
       { id: "cosmocadia", name: "Cosmocadia", website: "https://cosmocadia.io", status: "blocked_pending_publisher_permission", capability: "No verified external gameplay API or bot permission", allowedNow: ["manual_official_site_access"] },
-      { id: "robots-farm", name: "Robots.Farm", website: "https://robots.farm/farm", status: "wallet_login_available_oauth_not_verified", capability: "Official site currently exposes wallet connection; NEXUS OAuth/session delegation and gameplay API permission are not verified", allowedNow: ["manual_official_wallet_connection", "public_information_monitoring"] },
+      { id: "robots-farm", name: "Robots.Farm", website: "https://robots.farm/farm", status: "publisher_signin_flow_not_verified", capability: "Current official site has changed; a supported NEXUS OAuth or delegated account-auth flow is not documented", allowedNow: ["public_information_monitoring"] },
       { id: "defi-kingdoms", name: "DeFi Kingdoms", website: "https://game.defikingdoms.com", status: "read_only_api_only", capability: "Official Community GraphQL API documents public game-data queries, not account gameplay control", allowedNow: ["public_graphql_data_read"] },
       { id: "heroes-of-mavia", name: "Heroes of Mavia", website: "https://www.mavia.com", status: "blocked_pending_current_api_permission", capability: "Current external gameplay API and bot permission not verified", allowedNow: ["manual_official_app_access"] }
     ],

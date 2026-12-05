@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 import {
   GAME_NEWS_SOURCES,
+  cryptoAutoplayResearchSignal,
   parseGameNewsFeed,
   readBoundedFeed,
   withGameDiscoveryCors,
@@ -56,11 +57,15 @@ type AdminClient = {
 };
 
 function mapStoredItem(row: Record<string, unknown>) {
+  const title = String(row.title || "");
+  const snippet = String(row.snippet || "");
   return {
     id: String(row.id),
-    title: String(row.title || ""),
+    title,
     url: String(row.source_url || ""),
-    snippet: String(row.snippet || ""),
+    snippet,
+    autoplay_signal: cryptoAutoplayResearchSignal(title, snippet),
+    autoplay_policy_status: "official_review_required",
     publisher: String(row.publisher || ""),
     published_at: row.published_at ? String(row.published_at) : null,
     candidate_stage: String(row.candidate_stage || "news"),
@@ -79,7 +84,11 @@ async function loadStoredItems(admin: AdminClient) {
     .order("last_seen_at", { ascending: false })
     .limit(MAX_STORED_ITEMS);
   if (error) throw new Error("Could not load stored game discoveries: " + error.message);
-  return (data || []).map((row: Record<string, unknown>) => mapStoredItem(row));
+  return (data || [])
+    .filter((row: Record<string, unknown>) =>
+      cryptoAutoplayResearchSignal(String(row.title || ""), String(row.snippet || "")) !== null
+    )
+    .map((row: Record<string, unknown>) => mapStoredItem(row));
 }
 
 async function recordRun(

@@ -1,5 +1,5 @@
 export const FRACTAL_ARENA_AGENT_SLUG = "fractal-arena-agent";
-export const FRACTAL_ARENA_AGENT_ADAPTER_VERSION = "fractal-arena-agent-registration-v1";
+export const FRACTAL_ARENA_AGENT_ADAPTER_VERSION = "fractal-arena-agent-actions-v2";
 export const FRACTAL_ARENA_AGENT_API = "https://fractal-arena-server-production.up.railway.app";
 const MAX_RESPONSE_BYTES = 8_192;
 

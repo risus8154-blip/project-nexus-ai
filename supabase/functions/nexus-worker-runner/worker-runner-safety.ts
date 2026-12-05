@@ -151,24 +151,6 @@ export function sanitizeProviderDiagnostic(raw: unknown, apiKey = ""): string {
     .slice(0, MAX_PROVIDER_DIAGNOSTIC_LENGTH);
 }
 
-export function getWorkerRetryPlan(
-  error: unknown,
-  attemptCount: number,
-  maxAttempts: number,
-  permanent = false,
-): { retry: boolean; delaySeconds: number; resetAttempts: boolean; dailyFreeQuota: boolean } {
-  const rateLimited = error instanceof OpenRouterRateLimitError;
-  const message = error instanceof Error ? error.message : String(error ?? "");
-  const dailyFreeQuota = rateLimited &&
-    /free-models-per-day|free model(?:s)?[^.]{0,80}per day|daily[^.]{0,80}free[- ]model quota/i.test(message);
-  const providerDelay = rateLimited ? error.retryAfterSeconds : 0;
-  const delaySeconds = dailyFreeQuota
-    ? Math.max(86_400, providerDelay)
-    : providerDelay || Math.min(900, 15 * (2 ** Math.min(Math.max(attemptCount - 1, 0), 6)));
-  return {
-    retry: !permanent && (attemptCount < maxAttempts || dailyFreeQuota),
-    delaySeconds,
-    resetAttempts: dailyFreeQuota,
-    dailyFreeQuota,
-  };
-}
+
+import { getWorkerRetryPlan } from "./retry-policy.mjs";
+export { getWorkerRetryPlan };

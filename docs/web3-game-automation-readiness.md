@@ -15,11 +15,14 @@ The website has two distinct gates. Read-only official-source research may inspe
 - Search/news text is only a lead. `verification_status` remains `unverified`; official publisher Terms/API evidence must be checked separately. No candidate is added to the gameplay registry or auto-registered merely because it passes discovery.
 - Games whose official rules are silent or ambiguous about AI autoplay remain ineligible until explicit permission is verified.
 
+## Publisher source retrieval hardening
+
+The first production candidate research run successfully read Fractal Arena's AI-agent guide and reward guide, but the Agent Skill endpoint returned an unsupported media type and the machine OpenAPI file exceeded the original 256 KiB read cap. The follow-up source fix uses publisher-owned raw Markdown URLs scoped to exact GitHub repository paths, accepts Markdown, allows only .yaml/.yml/.json official API documents labelled application/octet-stream, and raises the bounded document cap to 1 MiB. Other binary sources remain rejected. This is a content-retrieval fix, not a change to gameplay permissions.
 ## Current scoped candidate inventory
 
-- Fractal Arena — official REST/MCP agent API, game-specific account registration adapter, but formal legal Terms URL not found and free Fosse reward sources conflict. Read-only until reviewed.
-- Project CPU — publisher-owned MCP game server, Paybox browser authorization, no separate legal Terms/API permission review yet. Research-only; no wallet or paid actions.
-- Lucille Protocol — publisher-owned MCP with $LUCILLE x402-paid attempts and a manual app/Farcaster `link_code`. Research-only; no paid calls.
+- Fractal Arena — publisher-owned REST/MCP API, Agent Skill raw Markdown, API OpenAPI and reward guide. Its game-specific registration adapter exists, but formal legal Terms URL was not found and free Fosse payout statements conflict. Read-only until reviewed.
+- Project CPU — publisher-owned MCP README and Paybox browser authorization. No separate legal Terms/no-spend API permission review yet. Research-only; no wallet or paid actions.
+- Lucille Protocol — publisher-owned MCP README, $LUCILLE x402-paid attempts and a manual app/Farcaster `link_code`. Research-only; no paid calls.
 - Gigaverse — current official page reports offline; not an active candidate.
 - Splinterlands and ClawCity — not eligible for NEXUS AI-autoplay research (read-only and archived, respectively).
 

@@ -208,6 +208,16 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-source-endpoint-fixes.test.sql
 
+      - name: Apply persistent official-source candidate intake queue
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205125743_nexus_game_candidate_intake_queue.sql
+
+      - name: Verify candidate intake service-only grants, RLS and idempotency
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-candidate-intake.test.sql
+
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |

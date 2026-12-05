@@ -138,9 +138,24 @@ Deno.test("Fosse options are read with authenticated GET and bounded free quota"
     throw new Error("Fosse options request is not isolated read-only GET.");
   }
   if (new Headers(request.headers).get("Authorization") !== "Bearer " + testApiKey) throw new Error("Fosse options API key missing.");
-  if (options.free_fights_remaining !== 5 || options.option_count !== 3) throw new Error("Fosse quota/options were not parsed.");
+  if (options.free_fights_remaining !== 5 || options.option_count !== 3 || options.chosen_index !== 0) throw new Error("Fosse quota/options were not parsed.");
   if (JSON.stringify(options).includes("bc1q") || JSON.stringify(options).includes("must-not-persist")) {
     throw new Error("Private values leaked from Fosse options.");
+  }
+});
+
+Deno.test("Fosse adapter chooses the strongest documented type matchup", async () => {
+  const options = await fetchFractalArenaFosseOptions(testApiKey, async () => Response.json({
+    free_fights_remaining: 4,
+    team: [{ type: "HASH" }, { type: "HASH" }, { type: "HASH" }],
+    options: [
+      { team: [{ type: "GENESIS" }, { type: "GENESIS" }, { type: "GENESIS" }] },
+      { team: [{ type: "MINING" }, { type: "MINING" }, { type: "MINING" }] },
+      { team: [{ type: "LEDGER" }, { type: "LEDGER" }, { type: "LEDGER" }] },
+    ],
+  }));
+  if (options.chosen_index !== 1 || options.selection_reason !== "highest_type_matchup_score") {
+    throw new Error("The free-Fosse adapter did not select the strongest type matchup.");
   }
 });
 
@@ -184,8 +199,8 @@ Deno.test("Free Fosse fight sends exactly is_free=true and no stake fields", asy
     if (forbidden in body) throw new Error("Forbidden paid/wallet field was sent: " + forbidden);
   }
   const encoded = JSON.stringify(result);
-  if (result.is_free !== true || result.reward !== 17 || result.reward_locked !== 17 || result.xp_gained !== 50) {
-    throw new Error("Expected allowlisted fight results were not captured.");
+  if (result.is_free !== true || result.xp_gained !== 50 || "reward" in result || "reward_locked" in result) {
+    throw new Error("Free Fosse response must retain XP while excluding token reward accounting.");
   }
   for (const privateValue of ["bc1q-private", "agent-secret-not-for-storage", "999"]) {
     if (encoded.includes(privateValue)) throw new Error("Private or unapproved field persisted: " + privateValue);

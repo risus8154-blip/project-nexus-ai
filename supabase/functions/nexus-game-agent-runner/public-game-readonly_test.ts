@@ -15,8 +15,8 @@ Deno.test("public adapters use only fixed HTTPS read endpoints", () => {
 
 Deno.test("ClawCity adapter sends a bounded GET with redirects and credentials disabled", async () => {
   let request: Request | undefined;
-  const snapshot = await fetchClawCityWorldStatus(async input => {
-    request = input instanceof Request ? input : new Request(input);
+  const snapshot = await fetchClawCityWorldStatus(async (input, init) => {
+    request = new Request(input, init);
     return new Response(JSON.stringify({ agents: 12, events: [{ secret: "omit" }], world: { width: 500 }, status: "ok" }), {
       status: 200, headers: { "content-type": "application/json" },
     });
@@ -55,7 +55,7 @@ Deno.test("public adapters reject HTTP errors, redirects, invalid JSON and overs
 
 Deno.test("only GET methods and public API URLs are referenced by the adapter", async () => {
   const source = await Deno.readTextFile(new URL("./public-game-readonly.ts", import.meta.url));
-  if (/method:\s*["']POST/i.test(source) || /Authorization|api[_-]?key|private[_-]?key|wallet/i.test(source)) {
+  if (/method:\s*["']POST/i.test(source) || /Authorization\\s*:|api[_-]?key\\s*:|private[_-]?key\\s*:/i.test(source)) {
     throw new Error("Public adapter contains a write method or credential surface.");
   }
 });

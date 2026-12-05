@@ -29,7 +29,7 @@ const checks = [
   ["strategy panel defaults to the registered crypto AI-autoplay game", /value="Fractal Arena"/.test(html) && /value="fractal-arena-agent"/.test(html)],
   ["strategy panel excludes the read-only SDK review feature", !/id="nxStrategyCodeReview"/.test(html) && !/reviewLicensedSdk/.test(source)],
   ["strategy panel clearly scopes research to officially permitted AI-autoplay games", /OFFICIAL PERMISSION GATED/.test(html) && /current AI-agent gameplay permission verified/.test(html)],
-  ["official source research uses the authenticated NEXUS endpoint", /request\(\{action:\x27research\x27,game_slug:gameSlug\}\)/.test(source)],
+  ["selected candidate research uses the authenticated NEXUS endpoint", /request\(\{action:\x27research_candidate\x27,game_slug:gameSlug\}\)/.test(source) && /request\(\{action:\x27research_candidates\x27\}\)/.test(source)],
   ["official source research prefills traceable evidence but preserves manual mechanic review", /knowledge\.evidence=data\.evidence/.test(source) && /Mechanics abhi manually verify karke add karo/.test(source)],
   ["official source excerpts render as text rather than executable HTML", /node\(\x27pre\x27,source\.excerpt/.test(source)],
   ["cloud sync requires an authenticated user session", /NEXUS_AUTH\.getValidSession\(\)/.test(source) && /session\?\.user\?\.id/.test(source)],

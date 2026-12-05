@@ -64,7 +64,7 @@
       "version": "20261205042315",
       "name": "nexus_game_agent_credentials_rewards_and_action_claims",
       "file": "20261205042315_nexus_game_agent_credentials_rewards_and_action_claims.sql",
-      "sha256": "efc6187b9dcd2b2c4170b8272c718ff037bd79f3cf844ac4da9913e82e9a4932",
+      "sha256": "2e414a7e08394bd22147d19c19c08985032337ab83b3f69ab96c66aa85f04a87",
       "statement_count": 1,
       "rollback_statement_count": 0
     },
@@ -72,7 +72,7 @@
       "version": "20261205042417",
       "name": "fractal_arena_agent_registration_permission",
       "file": "20261205042417_fractal_arena_agent_registration_permission.sql",
-      "sha256": "f49e85b3589da7747a025a24c67c8a9f97bacf68bf6442ff57153f85bfc44c7d",
+      "sha256": "3b363c757fc89ba869754bdb5946ff890a3b4eb15b3126f57c48e26bab2dfef0",
       "statement_count": 1,
       "rollback_statement_count": 0
     },
@@ -80,7 +80,7 @@
       "version": "20261205042441",
       "name": "fractal_arena_registration_task_rls",
       "file": "20261205042441_fractal_arena_registration_task_rls.sql",
-      "sha256": "83fb1892474cb62fd173dbf6224f7cc791a72e1c25f2ab4627f04ee7a96815b0",
+      "sha256": "eebb23f3bfd9f4a01dd404d95a05d9a071cf0cd2b14995d45fac8b01645b32f2",
       "statement_count": 1,
       "rollback_statement_count": 0
     }

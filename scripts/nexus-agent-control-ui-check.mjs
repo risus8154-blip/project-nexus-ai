@@ -20,6 +20,7 @@ assert.match(moduleSource, /nexus-paperclip-bridge/, "Paperclip bridge status in
 assert.doesNotMatch(moduleSource, /PAPERCLIP_BOARD_API_KEY|service_role/i, "Browser module must not contain privileged credentials");
 
 assert.match(moduleSource, /function safeSourceHref\(raw\)[\s\S]*https:[\s\S]*http:/, "Task source links must be restricted to HTTP(S)");
+assert.match(moduleSource, /link\.target\s*=\s*["']_blank["']/, "External task sources must open in a separate tab");
 assert.match(moduleSource, /link\.rel\s*=\s*["']noopener noreferrer["']/, "External task source links must be isolated from the opener");
 assert.match(moduleSource, /function renderTaskDetails\(task\)[\s\S]*result\.answer[\s\S]*result\.sources/, "Task history must expose full saved research results and sources");
 assert.match(moduleSource, /task\.error_message[\s\S]*Execution error/, "Task history must expose saved failure diagnostics");

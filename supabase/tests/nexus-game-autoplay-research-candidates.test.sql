@@ -47,4 +47,43 @@ begin
   ) then
     raise exception 'Queued autoplay task was not paused while formal Terms remain unverified';
   end if;
-end $$;
+
+do $
+declare
+  cpu_row record;
+  lucille_row record;
+begin
+  select game_slug, active, automation_status, permitted_actions, official_terms_url, evidence
+    into cpu_row
+    from public.nexus_game_agent_registry
+   where game_slug='project-cpu';
+  if not found then raise exception 'Project CPU AI-autoplay candidate missing'; end if;
+  if cpu_row.active is distinct from false
+     or cpu_row.automation_status <> 'unverified'
+     or cardinality(cpu_row.permitted_actions) <> 0
+     or cpu_row.official_terms_url is not null then
+    raise exception 'Project CPU must remain research-only until formal Terms and adapter policy are verified';
+  end if;
+  if coalesce((cpu_row.evidence->>'ai_autoplay_candidate')::boolean,false) is not true
+     or not (cpu_row.evidence->'official_source_paths' ? 'github.com/projectcpu/project-cpu-mcp') then
+    raise exception 'Project CPU official agent repo/path evidence is incomplete';
+  end if;
+
+  select game_slug, active, automation_status, permitted_actions, official_terms_url, evidence
+    into lucille_row
+    from public.nexus_game_agent_registry
+   where game_slug='lucille-protocol';
+  if not found then raise exception 'Lucille Protocol AI-autoplay candidate missing'; end if;
+  if lucille_row.active is distinct from false
+     or lucille_row.automation_status <> 'unverified'
+     or cardinality(lucille_row.permitted_actions) <> 0
+     or lucille_row.official_terms_url is not null then
+    raise exception 'Lucille Protocol must remain research-only with paid x402 actions disabled';
+  end if;
+  if coalesce((lucille_row.evidence->>'ai_autoplay_candidate')::boolean,false) is not true
+     or lucille_row.evidence->>'registration_adapter_status' <> 'manual_link_code_from_app_or_farcaster_required_no_auto_signup'
+     or not (lucille_row.evidence->'official_source_paths' ? 'github.com/lucille-protocol/lucille-mcp-server') then
+    raise exception 'Lucille publisher API, link-code or repository evidence is incomplete';
+  end if;
+end $;
+end $;

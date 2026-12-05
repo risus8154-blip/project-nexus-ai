@@ -5,6 +5,7 @@ const html = readFileSync("index.html", "utf8");
 const oauthSource = readFileSync("supabase/functions/nexus-game-account-link/index.ts", "utf8");
 const eligibilityResearch = readFileSync("supabase/functions/nexus-game-strategy/eligibility-research.ts", "utf8");
 const strategySource = readFileSync("supabase/functions/nexus-game-strategy/index.ts", "utf8");
+const sourceResearch = readFileSync("supabase/functions/nexus-game-strategy/source-research.ts", "utf8");
 const start = html.indexOf("/* Web3 Game Operations Center");
 assert.notEqual(start, -1, "Web3 Games Center module exists");
 const source = html.slice(start);
@@ -101,7 +102,10 @@ checks.push(
   ["reward triage is sentence scoped and reports payout/withdrawability separately", eligibilityResearch.includes("rewardEvidence.some(sentence => NO_PAYOUT.test(sentence))") && eligibilityResearch.includes("reward_withdrawability: rewardWithdrawability")],
   ["publisher free-Fosse payout conflict is explicitly detected and surfaced", eligibilityResearch.includes("free_fosse_reward_source_conflict") && html.includes("REWARD SOURCE CONFLICT") && html.includes("official_agent_skill")],
   ["unrelated no-human-loop wording cannot be classified as bot prohibition", eligibilityResearch.includes("AUTOMATION_TERM.test(sentence)") && eligibilityResearch.includes("PROHIBITION.test(sentence)")],
-  ["Fractal API OpenAPI alternate host is explicit allowlist-only", strategySource.includes("official_source_domains") && strategySource.includes("isApprovedOfficialSourceUrl(urlValue, officialDomain, additionalDomains)")],
+  ["Fractal API OpenAPI alternate host is explicit allowlist-only", strategySource.includes("official_source_domains") && strategySource.includes("isApprovedOfficialSourceUrl(urlValue, officialDomain, additionalDomains, additionalPathRules)")],
+  ["publisher GitHub docs are allowed only on exact owner/repository paths", sourceResearch.includes("additionalPathRules") && sourceResearch.includes("url.pathname.startsWith(allowedPath + \"/\")")],
+  ["Project CPU and Lucille are seeded as research-only candidates with no Terms placeholders", readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'project-cpu'") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'lucille-protocol'") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("alter column official_terms_url drop not null")],
+  ["Project CPU and Lucille candidates receive no gameplay or OAuth auto-enable", readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'paybox_browser_authorization_requires_user_action_no_nexus_adapter'") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'manual_link_code_from_app_or_farcaster_required_no_auto_signup'") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'unverified', array[]::text[]")],
   ["candidate research Cron targets read-only research_candidates action", html.includes("Research all crypto/Web3 AI-autoplay candidates") && strategySource.includes('body.action === "research_candidates"')],
   ["OAuth account panel exists and connection requires a click", html.includes('id="nxGameAccountOAuthCard"') && html.includes("data-game-oauth-connect") && html.includes("window.location.assign(target.href)")],
   ["OAuth target hostname is checked against publisher allowlist", html.includes("hostMatches(target.hostname,provider.official_domains)")],

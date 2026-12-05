@@ -1,29 +1,73 @@
 import { assertEquals, assert } from "jsr:@std/assert@1";
 import { assessOfficialGameEligibility } from "./eligibility-research.ts";
 
-Deno.test("explicit Terms prohibition takes priority over an API endpoint", () => {
+Deno.test("explicit formal Terms prohibition takes priority over an API endpoint", () => {
   const result = assessOfficialGameEligibility([
-    { kind: "official_docs", reference: "https://game.example/terms", excerpt: "Third-party bots are not allowed." },
+    { kind: "official_terms", reference: "https://game.example/terms", excerpt: "Third-party bots are not allowed." },
     { kind: "official_api", reference: "https://game.example/api", excerpt: "POST /agents/fight starts a battle." },
   ]);
-  assertEquals(result.eligibility_status, "prohibited_or_conflicting_policy");
+  assertEquals(result.eligibility_status, "prohibited_by_official_terms");
+  assertEquals(result.prohibition_confirmed_in_terms, true);
 });
 
-Deno.test("a gameplay API is not silently treated as permission", () => {
+Deno.test("an API gameplay path is not silently treated as permission", () => {
   const result = assessOfficialGameEligibility([
-    { kind: "official_docs", reference: "https://game.example/terms", excerpt: "These are the game terms." },
+    { kind: "official_terms", reference: "https://game.example/terms", excerpt: "These are the game terms." },
     { kind: "official_api", reference: "https://game.example/api", excerpt: "POST /agents/fight starts a battle." },
   ]);
   assertEquals(result.eligibility_status, "gameplay_api_documented_permission_not_explicit");
 });
 
+Deno.test("AI-agent marketing docs are not mislabelled as formal Terms", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_docs", reference: "https://game.example/ai-agents", excerpt: "AI agents play the game autonomously through the official REST API. No human in the loop." },
+    { kind: "official_api", reference: "https://game.example/openapi.yaml", excerpt: "POST /agents/register and POST /agents/fight are documented." },
+  ]);
+  assertEquals(result.terms_source_checked, false);
+  assertEquals(result.prohibition_confirmed_in_terms, false);
+  assertEquals(result.eligibility_status, "official_ai_agent_support_signal_terms_not_verified");
+  assertEquals(result.explicit_automation_support_signal, true);
+  assertEquals(result.registration_api_signal, true);
+});
+
+Deno.test("unrelated 'no human in the loop' wording never becomes a no-payout signal", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_docs", reference: "https://game.example/ai-agents", excerpt: "No human in the loop. AI agents play autonomously through the official game API." },
+  ]);
+  assertEquals(result.reward_status, "reward_terms_not_found_in_checked_sources");
+  assertEquals(result.conflicting_or_prohibited_signal, false);
+});
+
 Deno.test("reward wording is surfaced but claimability remains unverified", () => {
   const result = assessOfficialGameEligibility([
-    { kind: "official_docs", reference: "https://game.example/terms", excerpt: "Daily XP rewards are available; token payout is not guaranteed." },
+    { kind: "official_terms", reference: "https://game.example/terms", excerpt: "Daily XP rewards are available; token payout is not guaranteed." },
   ]);
   assertEquals(result.reward_status, "reward_terms_found_claimability_unverified");
   assertEquals(result.reward_withdrawability, "not_verified");
   assert(result.reward_evidence.length > 0);
+});
+
+Deno.test("a free-fight payout statement is collected from official reward docs", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_rewards", reference: "https://game.example/earn", excerpt: "Five fights each day are free in the Fosse. Each free win pays 17 FA." },
+  ]);
+  assertEquals(result.reward_status, "reward_terms_found_claimability_unverified");
+  assertEquals(result.reward_evidence_count, 1);
+  assertEquals(result.reward_withdrawability, "not_verified");
+});
+
+Deno.test("withdrawability conditions are not treated as unconditional access", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_rewards", reference: "https://game.example/earn", excerpt: "FA becomes withdrawable only after wallet ownership is verified." },
+  ]);
+  assertEquals(result.reward_withdrawability, "withdrawability_claimed_conditions_require_verification");
+});
+
+Deno.test("explicit no-payout wording is limited to the reward sentence", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_rewards", reference: "https://game.example/earn", excerpt: "No human is required in the loop. A free win pays 17 FA." },
+  ]);
+  assertEquals(result.reward_status, "reward_terms_found_claimability_unverified");
 });
 
 Deno.test("missing evidence remains manual review", () => {
@@ -45,7 +89,7 @@ Deno.test("OAuth and PKCE documentation is detected but still requires publisher
     { kind: "official_api", reference: "https://game.example/auth", excerpt: "The OAuth 2.0 authorization endpoint accepts PKCE S256 and returns tokens at the token endpoint." },
   ]);
   assertEquals(result.oauth_support_signal, true);
-  assertEquals(result.oauth_support_status, "oauth_or_oidc_signal_found_client_configuration_and_consent_required");
+  assertEquals(result.oauth_support_status, "oauth_or_oidc_signal_found_client_configuration_and_user_consent_required");
 });
 
 Deno.test("explicit absence of OAuth support is reported", () => {
@@ -55,4 +99,3 @@ Deno.test("explicit absence of OAuth support is reported", () => {
   assertEquals(result.oauth_prohibited_signal, true);
   assertEquals(result.oauth_support_status, "publisher_docs_signal_oauth_not_supported");
 });
-

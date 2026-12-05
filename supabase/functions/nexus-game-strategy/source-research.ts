@@ -2,6 +2,7 @@ export function isApprovedOfficialSourceUrl(
   value: unknown,
   officialDomain: string,
   additionalDomains: string[] = [],
+  additionalPathRules: string[] = [],
 ): value is string {
   if (typeof value !== "string" || !value || typeof officialDomain !== "string" || !officialDomain) return false;
   try {
@@ -11,8 +12,17 @@ export function isApprovedOfficialSourceUrl(
       .filter((domain): domain is string => typeof domain === "string")
       .map(domain => domain.toLowerCase())
       .filter(domain => /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(domain) && !domain.includes(".."));
+    const domainAllowed = domains.some(domain => host === domain || host.endsWith("." + domain));
+    const pathAllowed = additionalPathRules.some(rule => {
+      const separator = rule.indexOf("/");
+      if (separator <= 0) return false;
+      const allowedHost = rule.slice(0, separator).toLowerCase();
+      const allowedPath = rule.slice(separator).replace(/\\/+$/, "");
+      return host === allowedHost &&
+        (url.pathname === allowedPath || url.pathname.startsWith(allowedPath + "/"));
+    });
     return url.protocol === "https:" && !url.username && !url.password && !url.hash &&
-      domains.some(domain => host === domain || host.endsWith("." + domain));
+      (domainAllowed || pathAllowed);
   } catch {
     return false;
   }

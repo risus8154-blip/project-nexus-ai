@@ -51,7 +51,7 @@ const checks = [
   ["Sunflower Land connector handles 429 with manual backoff", /THROTTLE_BACKOFF_MS = 10000/.test(source) && /No automatic retry was made/.test(source)],
   ["Sunflower Land connector clears key on disconnect and pagehide", /clearConnection/.test(source) && /pagehide/.test(source)],
   ["cloud monitor task counter is derived from the user's own active read-only tasks", /agentTasks\.filter\(t=>t\.enabled&&\['queued','leased'\]\.includes\(t\.status\)\)\.length/.test(source)],
-  ["cloud monitor UI explicitly describes read-only behavior", /Cloud game monitor · 5-minute scheduler/.test(html) && /does not create accounts, play battles, farm, harvest, claim rewards/.test(html)],
+  ["cloud monitor UI explicitly describes read-only behavior", /Cloud game monitor · 5-minute scheduler/.test(html) && /do not create accounts or perform gameplay/.test(html)],
   ["monitor creation requires an authenticated NEXUS user", /async function startGameAgentMonitor/.test(source) && /NEXUS_AUTH\.getValidSession\(\)/.test(source) && /user_id:userId/.test(source)],
   ["monitor creation only inserts the read_status action", /game_slug:'splinterlands-readonly',[\s\S]{0,120}action:'read_status'/.test(source)],
   ["monitor username is validated before insertion", /\^\[a-z0-9\]\[a-z0-9\.\-\]\{2,15\}\$/.test(source)],

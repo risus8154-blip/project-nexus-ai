@@ -9,6 +9,7 @@ on:
       - "index.html"
       - "scripts/nexus-agent-control.mjs"
       - "wrangler.jsonc"
+      - "worker/**"
       - ".assetsignore"
       - ".github/workflows/deploy-cloudflare-workers.yml"
 

@@ -19,6 +19,7 @@ interface ReqPayload {
   prompt?: string;
   action?: string;
   task_id?: string;
+  free_only?: boolean;
 }
 
 // First let OpenRouter choose an available free model that supports this request.
@@ -1207,8 +1208,14 @@ async function callCompatibleProviderAgent(
   };
 }
 
-async function callConfiguredCompatibleAgent(prompt: string, ctx: any, user: any) {
-  const providers = getConfiguredCompatibleProviders();
+async function callConfiguredCompatibleAgent(prompt: string, ctx: any, user: any, freeOnly = false) {
+  const configuredProviders = getConfiguredCompatibleProviders();
+  const providers = freeOnly
+    ? configuredProviders.filter((provider) => {
+      const model = provider.model.trim().toLowerCase();
+      return model.endsWith(":free") || model.endsWith("/free") || model.endsWith("-free");
+    })
+    : configuredProviders;
   const failures: string[] = [];
   for (const provider of providers) {
     try {
@@ -1510,7 +1517,7 @@ export default {
         }
 
         try {
-          const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
+          const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user, body.free_only === true);
           if (compatibleResult) return jsonResponse(compatibleResult);
         } catch (providerError) {
           const detail = providerError instanceof Error ? providerError.message : String(providerError);
@@ -1521,7 +1528,7 @@ export default {
           console.error("NEXUS compatible provider fallback failed:", detail);
         }
 
-        if (geminiKey) {
+        if (geminiKey && body.free_only !== true) {
           try {
             const result = await callGeminiAgent(prompt, geminiKey, ctx, user);
             return jsonResponse(result);
@@ -1532,9 +1539,11 @@ export default {
           }
         }
 
-        const failureDetail = !openRouterKey && !geminiKey && getConfiguredCompatibleProviders().length === 0
-          ? "No AI provider keys are configured. Configure NEXUS_OPENROUTER_API_KEY, NEXUS_GEMINI_API_KEY, or a compatible provider key/model/tool opt-in in Supabase Edge Function secrets."
-          : "ALL_AI_PROVIDERS_FAILED: " + providerFailures.join(" | ").slice(0, 1800);
+        const failureDetail = body.free_only === true
+          ? "No verified free AI provider is currently available. Paid and unverified fallbacks are disabled. " + providerFailures.join(" | ").slice(0, 1400)
+          : (!openRouterKey && !geminiKey && getConfiguredCompatibleProviders().length === 0
+            ? "No AI provider keys are configured. Configure NEXUS_OPENROUTER_API_KEY, NEXUS_GEMINI_API_KEY, or a compatible provider key/model/tool opt-in in Supabase Edge Function secrets."
+            : "ALL_AI_PROVIDERS_FAILED: " + providerFailures.join(" | ").slice(0, 1800));
         return jsonResponse({ success: false, error: failureDetail, message: failureDetail, retryable: /HTTP 429|HTTP 503|HTTP 504|temporarily|capacity|busy|timeout|UNAVAILABLE/i.test(failureDetail) }, 503);
 
       } catch (error) {

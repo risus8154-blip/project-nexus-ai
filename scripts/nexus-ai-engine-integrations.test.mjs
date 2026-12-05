@@ -59,3 +59,13 @@ test("runtime status reports caller-scoped task recovery health", () => {
   assert.match(source, /exponential backoff and task leases/);
   assert.match(source, /5-minute task runner retained as fallback/);
 });
+
+
+test("OpenAI-compatible edge gateway requests cannot fall back to paid or unverified Gemini models", () => {
+  assert.match(source, /free_only\?: boolean/);
+  assert.match(source, /callConfiguredCompatibleAgent\(prompt, ctx, user, body\.free_only === true\)/);
+  assert.match(source, /configuredProviders\.filter\(\(provider\) =>/);
+  assert.match(source, /model\.endsWith\(":free"\).*model\.endsWith\("\/free"\).*model\.endsWith\("-free"\)/s);
+  assert.match(source, /if \(geminiKey && body\.free_only !== true\)/);
+  assert.match(source, /No verified free AI provider is currently available\. Paid and unverified fallbacks are disabled\./);
+});

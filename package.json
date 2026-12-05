@@ -27,7 +27,8 @@
     "check:paperclip-bridge": "node --check supabase/functions/nexus-paperclip-bridge/paperclip-bridge-policy.mjs && node scripts/nexus-paperclip-ui-check.mjs",
     "test:paperclip-bridge": "node --test scripts/nexus-paperclip-bridge.test.mjs",
     "check:agent-control": "node scripts/nexus-agent-control-ui-check.mjs && node --check scripts/nexus-agent-control.mjs",
-    "test:worker-retry": "node --test scripts/nexus-worker-retry.test.mjs"
+    "test:worker-retry": "node --test scripts/nexus-worker-retry.test.mjs",
+    "test:edge-gateway": "node --test scripts/nexus-edge-gateway.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

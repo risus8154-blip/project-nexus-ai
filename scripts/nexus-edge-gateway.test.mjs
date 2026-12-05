@@ -118,3 +118,69 @@ test("static NEXUS site routes continue through the assets binding", async () =>
   assert.equal(await response.text(), "site");
   assert.equal(assetRequest.url, "https://project-nexus-ai.example.workers.dev/");
 });
+
+
+test("uses the independent Cloudflare Workers AI free tier only when NEXUS has no free provider", async () => {
+  let model = "";
+  const envWithAI = {
+    ...env,
+    AI: {
+      run: async (selectedModel, options) => {
+        model = selectedModel;
+        assert.equal(options.max_tokens, 900);
+        assert.equal(options.messages[0].role, "system");
+        assert.match(options.messages[0].content, /no access to user accounts/i);
+        assert.equal(options.messages[1].content, "USER: use the free fallback");
+        return { response: "Cloudflare free fallback response" };
+      },
+    },
+  };
+  const response = await handleChatCompletions(request({
+    model: "nexus/free",
+    messages: [{ role: "user", content: "use the free fallback" }],
+  }), envWithAI, async () => Response.json({
+    success: false,
+    error: "No verified free AI provider is currently available. Paid and unverified fallbacks are disabled.",
+  }, { status: 503 }));
+
+  assert.equal(response.status, 200);
+  assert.equal(model, "@cf/zai-org/glm-4.7-flash");
+  const data = await response.json();
+  assert.equal(data.provider, "Cloudflare Workers AI");
+  assert.equal(data.provider_model, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(data.choices[0].message.content, "Cloudflare free fallback response");
+});
+
+test("never invokes Cloudflare fallback after a provider may have executed a tool", async () => {
+  let called = false;
+  const envWithAI = {
+    ...env,
+    AI: { run: async () => { called = true; return { response: "unsafe retry" }; } },
+  };
+  const response = await handleChatCompletions(request({
+    model: "nexus/free",
+    messages: [{ role: "user", content: "do a task" }],
+  }), envWithAI, async () => Response.json({
+    success: false,
+    error: "Provider failed after a tool action.",
+  }, { status: 502 }));
+  assert.equal(response.status, 502);
+  assert.equal(called, false);
+});
+
+test("does not use Cloudflare fallback for auth, validation, or unrelated provider errors", async () => {
+  let called = false;
+  const envWithAI = {
+    ...env,
+    AI: { run: async () => { called = true; return { response: "should not run" }; } },
+  };
+  const response = await handleChatCompletions(request({
+    model: "nexus/free",
+    messages: [{ role: "user", content: "hello" }],
+  }), envWithAI, async () => Response.json({
+    success: false,
+    error: "OpenRouter request rejected",
+  }, { status: 503 }));
+  assert.equal(response.status, 503);
+  assert.equal(called, false);
+});

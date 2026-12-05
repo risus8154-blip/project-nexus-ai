@@ -1072,7 +1072,7 @@ async function callOpenRouterAgent(prompt: string, apiKey: string, ctx: any, use
 
 
 const COMPATIBLE_PROVIDER_ENV_KEYS = [
-  "GROQ_API_KEY", "GROQ_MODEL", "GROQ_TOOLS_ENABLED",
+  "GROQ_API_KEY", "GROQ_MODEL", "GROQ_TOOLS_ENABLED", "GROQ_FREE_TIER_ENABLED",
   "CEREBRAS_API_KEY", "CEREBRAS_MODEL", "CEREBRAS_TOOLS_ENABLED",
   "NVIDIA_NIM_API_KEY", "NVIDIA_NIM_MODEL", "NVIDIA_NIM_TOOLS_ENABLED",
   "MISTRAL_API_KEY", "MISTRAL_MODEL", "MISTRAL_TOOLS_ENABLED",
@@ -1082,6 +1082,7 @@ const COMPATIBLE_PROVIDER_ENV_KEYS = [
   "SAMBANOVA_API_KEY", "SAMBANOVA_MODEL", "SAMBANOVA_TOOLS_ENABLED",
   "NEXUS_COMPAT_GATEWAY_API_KEY", "NEXUS_COMPAT_GATEWAY_MODEL", "NEXUS_COMPAT_GATEWAY_TOOLS_ENABLED",
   "NEXUS_COMPAT_GATEWAY_URL", "NEXUS_COMPAT_GATEWAY_ALLOWED_HOSTS", "NEXUS_COMPAT_GATEWAY_FREE_ONLY",
+  "NEXUS_GEMINI_FREE_TIER_ENABLED",
 ] as const;
 
 function getConfiguredCompatibleProviders() {
@@ -1213,7 +1214,8 @@ async function callConfiguredCompatibleAgent(prompt: string, ctx: any, user: any
   const providers = freeOnly
     ? configuredProviders.filter((provider) => {
       const model = provider.model.trim().toLowerCase();
-      return model.endsWith(":free") || model.endsWith("/free") || model.endsWith("-free");
+      return model.endsWith(":free") || model.endsWith("/free") || model.endsWith("-free") ||
+        provider.freeTierConfirmed === true;
     })
     : configuredProviders;
   const failures: string[] = [];
@@ -1528,7 +1530,8 @@ export default {
           console.error("NEXUS compatible provider fallback failed:", detail);
         }
 
-        if (geminiKey && body.free_only !== true) {
+        const geminiFreeTierEnabled = Deno.env.get("NEXUS_GEMINI_FREE_TIER_ENABLED")?.trim().toLowerCase() === "true";
+        if (geminiKey && (body.free_only !== true || geminiFreeTierEnabled)) {
           try {
             const result = await callGeminiAgent(prompt, geminiKey, ctx, user);
             return jsonResponse(result);

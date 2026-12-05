@@ -5,11 +5,16 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/v1/*"]
+    "run_worker_first": [
+      "/v1/*"
+    ]
   },
   "vars": {
     "SUPABASE_URL": "https://wqhtyceefghgubfagcym.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT"
   },
-  "previews": {}
+  "previews": {},
+  "ai": {
+    "binding": "AI"
+  }
 }

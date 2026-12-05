@@ -141,6 +141,51 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
     const message = typeof result?.error === "string"
       ? result.error.slice(0, 700)
       : "NEXUS AI could not complete this request.";
+
+    // Independent free-tier fallback. Only a clean "no free provider available"
+    // response may reach this branch; never retry after a tool may have run.
+    if (
+      upstream.status === 503 &&
+      /^No verified free AI provider is currently available\./i.test(message) &&
+      env.AI && typeof env.AI.run === "function"
+    ) {
+      try {
+        const fallback = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+          messages: [
+            {
+              role: "system",
+              content: "You are NEXUS AI's text-only fallback assistant. You have no access to user accounts, private data, databases, live web search, integrations, or tools. Never claim to have performed an action, saved data, checked an account, or verified live information. Do not request passwords, OTPs, API keys, wallet seed phrases, or private keys. For requests requiring NEXUS tools or current information, clearly say this fallback cannot perform that operation.",
+            },
+            { role: "user", content: prompt },
+          ],
+          max_tokens: 900,
+          temperature: 0.2,
+        });
+        const fallbackAnswer = typeof fallback?.response === "string"
+          ? fallback.response.trim()
+          : "";
+        if (fallbackAnswer) {
+          const completionId = `chatcmpl-nexus-${crypto.randomUUID()}`;
+          return json({
+            id: completionId,
+            object: "chat.completion",
+            created: Math.floor(Date.now() / 1000),
+            model: requestedModel,
+            choices: [{
+              index: 0,
+              message: { role: "assistant", content: fallbackAnswer },
+              finish_reason: "stop",
+            }],
+            provider: "Cloudflare Workers AI",
+            provider_model: "@cf/zai-org/glm-4.7-flash",
+            system_fingerprint: "nexus-edge-cloudflare-free-fallback",
+          }, 200, cors);
+        }
+      } catch {
+        // Do not expose provider internals or try any billable model.
+      }
+    }
+
     return json(errorBody(message, "server_error", "nexus_provider_unavailable"), upstream.ok ? 502 : upstream.status, cors);
   }
 

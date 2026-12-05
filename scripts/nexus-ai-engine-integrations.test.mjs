@@ -66,6 +66,22 @@ test("OpenAI-compatible edge gateway requests cannot fall back to paid or unveri
   assert.match(source, /callConfiguredCompatibleAgent\(prompt, ctx, user, body\.free_only === true\)/);
   assert.match(source, /configuredProviders\.filter\(\(provider\) =>/);
   assert.match(source, /model\.endsWith\(":free"\).*model\.endsWith\("\/free"\).*model\.endsWith\("-free"\)/s);
-  assert.match(source, /if \(geminiKey && body\.free_only !== true\)/);
+  assert.match(source, /geminiFreeTierEnabled = Deno\.env\.get\("NEXUS_GEMINI_FREE_TIER_ENABLED"\)/);
+  assert.match(source, /if \(geminiKey && \(body\.free_only !== true \|\| geminiFreeTierEnabled\)\)/);
+  assert.match(source, /GROQ_FREE_TIER_ENABLED/);
+  assert.match(source, /provider\.freeTierConfirmed === true/);
   assert.match(source, /No verified free AI provider is currently available\. Paid and unverified fallbacks are disabled\./);
+});
+
+
+test("free-only compatible routing permits only opt-in Groq free-tier model IDs", async () => {
+  const router = await readFile(new URL("../supabase/functions/nexus-ai-engine/_shared/nexus-provider-router.ts", import.meta.url), "utf8");
+  assert.match(router, /freeTierOptInEnv\?: string/);
+  assert.match(router, /freeTierModels\?: string\[\]/);
+  assert.match(router, /GROQ_FREE_TIER_ENABLED/);
+  assert.match(router, /"openai\/gpt-oss-120b"/);
+  assert.match(router, /"openai\/gpt-oss-20b"/);
+  assert.match(router, /"qwen\/qwen3\.8-27b"/);
+  assert.match(router, /env\[provider\.freeTierOptInEnv\].*=== "true"/);
+  assert.match(router, /\(provider\.freeTierModels \|\| \[\]\)\.includes\(model\)/);
 });

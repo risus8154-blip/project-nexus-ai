@@ -45,3 +45,20 @@ export function extractOfficialSourceText(raw: string, contentType: string): str
   // YAML / OpenAPI source remains plain text. HTML/JS is never executed.
   return raw.replace(/\s+/g, " ").trim().slice(0, 12_000);
 }
+
+
+export function isSupportedOfficialSourceContentType(
+  contentType: string,
+  kind: "official_terms" | "official_docs" | "official_agent_skill" | "official_api" | "official_rewards",
+  pathname: string,
+): boolean {
+  const type = String(contentType || "").split(";")[0].trim().toLowerCase();
+  if (/^text\/(?:html|plain|markdown|x-markdown|xml|yaml|x-yaml)$/.test(type)) return true;
+  if (/^application\/(?:json|xml|markdown|yaml|x-yaml|[^;]+\+json)$/.test(type)) return true;
+  // Some publisher OpenAPI hosts label a public .yaml/.yml/.json document as
+  // octet-stream. Accept that only for explicitly allowlisted API document URLs;
+  // all other binary formats remain rejected.
+  return kind === "official_api" &&
+    /\.(?:yaml|yml|json)$/i.test(String(pathname || "")) &&
+    type === "application/octet-stream";
+}

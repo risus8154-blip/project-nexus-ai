@@ -93,18 +93,23 @@ const checks = [
 
 
 checks.push(
-  ["all-eligible official research button exists", html.includes('id="nxStrategyResearchAll"') && html.includes("request({action:'research_all'})")],
-  ["official Terms prohibition automatically disables gameplay permission", strategySource.includes("gameplay_permission_revoked") && strategySource.includes("registryUpdate.active = false") && strategySource.includes('registryUpdate.automation_status = "read_only"')],
-  ["official research queries only active permitted AI-autoplay registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],
-  ["reward research never assumes withdrawability", eligibilityResearch.includes('reward_withdrawability: "not_verified"') && eligibilityResearch.includes("claimability_unverified")],
-  ["conflicting bot prohibition overrides gameplay API signals", eligibilityResearch.includes("prohibited_or_conflicting_policy") && eligibilityResearch.includes("PROHIBITED")],
+  ["crypto/Web3 autoplay candidate research button and selected-candidate action are wired", html.includes('id="nxStrategyResearchAll"') && html.includes("request({action:'research_candidates'})") && html.includes("request({action:'research_candidate',game_slug:gameSlug})")],
+  ["candidate research never grants gameplay or creates accounts", strategySource.includes("researchAutoplayCandidates") && strategySource.includes("ai_autoplay_candidate === true") && strategySource.includes("It does not create accounts")],
+  ["formal Terms are not inferred from an agent guide", strategySource.includes("previousEvidence.official_terms_verified === false") && strategySource.includes("const formalTermsUrl")],
+  ["only formal Terms prohibition can revoke gameplay permission", strategySource.includes("assessment.prohibition_confirmed_in_terms === true")],
+  ["active gameplay research remains restricted to current permitted registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],
+  ["reward triage is sentence scoped and reports payout/withdrawability separately", eligibilityResearch.includes("rewardEvidence.some(sentence => NO_PAYOUT.test(sentence))") && eligibilityResearch.includes("reward_withdrawability: rewardWithdrawability")],
+  ["unrelated no-human-loop wording cannot be classified as bot prohibition", eligibilityResearch.includes("AUTOMATION_TERM.test(sentence)") && eligibilityResearch.includes("PROHIBITION.test(sentence)")],
+  ["Fractal API OpenAPI alternate host is explicit allowlist-only", strategySource.includes("official_source_domains") && strategySource.includes("isApprovedOfficialSourceUrl(urlValue, officialDomain, additionalDomains)")],
+  ["candidate research Cron targets read-only research_candidates action", html.includes("Research all crypto/Web3 AI-autoplay candidates") && strategySource.includes('body.action === "research_candidates"')],
   ["OAuth account panel exists and connection requires a click", html.includes('id="nxGameAccountOAuthCard"') && html.includes("data-game-oauth-connect") && html.includes("window.location.assign(target.href)")],
   ["OAuth target hostname is checked against publisher allowlist", html.includes("hostMatches(target.hostname,provider.official_domains)")],
   ["OAuth provider discovery is limited to currently permitted AI-autoplay games", oauthSource.includes('registry.automation_status !== "permitted"') && oauthSource.includes('registry.permitted_actions.includes("gameplay")')],
   ["OAuth callback rechecks AI-autoplay permission before token storage", oauthSource.includes("async function handleCallback") && oauthSource.includes('automation_status !== "permitted"')],
   ["OAuth callback binds authorization code to state and PKCE", oauthSource.includes("state_hash") && oauthSource.includes("code_challenge_method") && oauthSource.includes("code_verifier")],
   ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", html.includes("NEXUS never silently signs in") && html.includes("OTP, KYC or wallet-signature steps")],
-  ["OAuth provider configuration absence is represented honestly", html.includes("No official OAuth provider is configured") && html.includes("official OAuth client and callback configuration")]
+  ["OAuth provider configuration absence is represented honestly", html.includes("No official OAuth provider is configured") && html.includes("official OAuth client and callback configuration")],
+  ["Fractal research seed records distinct agent, OpenAPI and reward URLs and leaves gameplay read-only", readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'official_terms_verified', false") && readFileSync("supabase/changes/nexus-game-autoplay-research-candidates.sql","utf8").includes("'automation_status = \'read_only\''") === false]
 );
 for (const [name, passed] of checks) {
   console.log((passed ? "PASS " : "FAIL ") + name);

@@ -31,3 +31,28 @@ Deno.test("missing evidence remains manual review", () => {
   assertEquals(result.eligibility_status, "manual_review_required");
   assertEquals(result.reward_status, "reward_terms_not_found_in_checked_sources");
 });
+
+Deno.test("official registration endpoint is detected but not auto-enabled", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_api", reference: "https://game.example/openapi", excerpt: "POST /agents/register creates a new agent account." },
+  ]);
+  assertEquals(result.registration_api_signal, true);
+  assertEquals(result.registration_support_status, "official_registration_endpoint_signal_requires_game_specific_adapter_test");
+});
+
+Deno.test("OAuth and PKCE documentation is detected but still requires publisher client configuration", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_api", reference: "https://game.example/auth", excerpt: "The OAuth 2.0 authorization endpoint accepts PKCE S256 and returns tokens at the token endpoint." },
+  ]);
+  assertEquals(result.oauth_support_signal, true);
+  assertEquals(result.oauth_support_status, "oauth_or_oidc_signal_found_client_configuration_and_consent_required");
+});
+
+Deno.test("explicit absence of OAuth support is reported", () => {
+  const result = assessOfficialGameEligibility([
+    { kind: "official_docs", reference: "https://game.example/faq", excerpt: "OAuth is not supported." },
+  ]);
+  assertEquals(result.oauth_prohibited_signal, true);
+  assertEquals(result.oauth_support_status, "publisher_docs_signal_oauth_not_supported");
+});
+

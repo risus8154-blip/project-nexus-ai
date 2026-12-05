@@ -10,9 +10,9 @@ Deno.test("public adapters use only fixed HTTPS read endpoints", () => {
   const claw = new URL(buildPublicGameReadUrl("clawcity-public-readonly"));
   const chain = new URL(buildPublicGameReadUrl("chainmmo-public-readonly"));
   const fractal = new URL(buildPublicGameReadUrl("fractal-arena-public-readonly"));
-  if (claw.origin !== "https://clawcity.app" || claw.pathname !== "/api/world/status") throw new Error("Unexpected ClawCity endpoint.");
+  if (claw.origin !== "https://www.clawcity.app" || claw.pathname !== "/api/world/status") throw new Error("Unexpected ClawCity endpoint.");
   if (chain.origin !== "https://chainmmo.com" || chain.pathname !== "/health") throw new Error("Unexpected ChainMMO endpoint.");
-  if (fractal.origin !== "https://fractalarena-server-production.up.railway.app" || fractal.pathname !== "/agents/state") throw new Error("Unexpected Fractal Arena endpoint.");
+  if (fractal.origin !== "https://fractal-arena-server-production.up.railway.app" || fractal.pathname !== "/agents/state") throw new Error("Unexpected Fractal Arena endpoint.");
   if (Object.keys(PUBLIC_GAME_ADAPTER_VERSIONS).length !== 3) throw new Error("Adapter versions are incomplete.");
 });
 

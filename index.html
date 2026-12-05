@@ -1124,6 +1124,24 @@ try{
       card.append(make('p',(isRegistration?'Registration task · ':isGameplay?'Free Fosse only · max 5 fights per UTC day · ':'Next check: ')+next+' · Updated: '+(task.updated_at?new Date(task.updated_at).toLocaleString():'—')));
       if(isRegistration&&task.last_result?.external_agent_id)card.append(make('p','Registered agent ID: '+String(task.last_result.external_agent_id).slice(0,100)));
       if(isRegistration&&task.last_result?.credential_stored===true)card.append(make('p','API credential saved in encrypted Supabase Vault. No wallet connected.'));
+      if(isGameplay&&task.last_result?.outcome){
+        const outcome=String(task.last_result.outcome);
+        if(outcome==='free_fosse_fight_completed'){
+          const fight=task.last_result.fight||{};
+          const verdict=typeof fight.won==='boolean'?(fight.won?'Win':'Loss'):(typeof fight.result==='string'?fight.result:'Fight completed');
+          const xp=Number(fight.xp_gained);
+          const used=Number(task.last_result.free_fights_remaining_before);
+          const remaining=Number.isFinite(Number(fight.free_fights_remaining))?Number(fight.free_fights_remaining):(Number.isFinite(used)?Math.max(0,used-1):null);
+          const details=[verdict,Number.isFinite(xp)?'XP +'+xp:null,'option '+String(task.last_result.selected_index??fight.chosen_index??0)];
+          if(remaining!==null)details.push(remaining+' free fight(s) remaining');
+          if(Number(fight.level_event_count)>0)details.push(String(fight.level_event_count)+' level/progression event(s)');
+          card.append(make('p','Latest free Fosse result: '+details.filter(Boolean).join(' · ')));
+        }else if(outcome==='waiting_for_energy'){
+          card.append(make('p','Waiting for free energy before the next no-stake Fosse fight.'));
+        }else if(outcome==='daily_free_quota_exhausted'){
+          card.append(make('p','Daily free Fosse quota exhausted. Next check: '+(task.last_result.next_reset?new Date(task.last_result.next_reset).toLocaleString():'next UTC reset')+'.'));
+        }
+      }
       if(task.last_error)card.append(make('p','Last issue: '+String(task.last_error).slice(0,220)));
       const snapshot=task.last_result?.snapshot;
       if(snapshot&&typeof snapshot==='object'){

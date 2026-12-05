@@ -102,7 +102,7 @@ checks.push(
   ["OAuth provider discovery is limited to currently permitted AI-autoplay games", oauthSource.includes('registry.automation_status !== "permitted"') && oauthSource.includes('registry.permitted_actions.includes("gameplay")')],
   ["OAuth callback rechecks AI-autoplay permission before token storage", oauthSource.includes("async function handleCallback") && oauthSource.includes('automation_status !== "permitted"')],
   ["OAuth callback binds authorization code to state and PKCE", oauthSource.includes("state_hash") && oauthSource.includes("code_challenge_method") && oauthSource.includes("code_verifier")],
-  ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", html.includes("does not silently sign in") && html.includes("OTP, KYC or wallet-signature steps")],
+  ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", html.includes("NEXUS never silently signs in") && html.includes("OTP, KYC or wallet-signature steps")],
   ["OAuth provider configuration absence is represented honestly", html.includes("No official OAuth provider is configured") && html.includes("official OAuth client and callback configuration")]
 );
 for (const [name, passed] of checks) {

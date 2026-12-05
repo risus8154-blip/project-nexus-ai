@@ -463,6 +463,12 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="game-status-line" id="nxGameAgentStatus" aria-live="polite">Sign in to your NEXUS account to start a read-only monitor. No game credentials or API keys are required.</div>
     <div class="game-list" id="nxGameAgentTasks"><div class="game-empty">No cloud game monitors loaded yet.</div></div>
   </div>
+  <div class="card" id="nxGameRewardCard" style="margin:13px 0">
+    <div class="cardhead"><span class="ctitle">Game balance & reward observations</span><button class="btn" id="nxGameRewardRefresh" type="button">Refresh ledger</button></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Accounting accuracy:</b> NEXUS records observed account-balance increases as unclassified observations. These are not automatically treated as confirmed rewards, withdrawable funds or market value.</div></div>
+    <div class="game-status-line" id="nxGameRewardStatus" aria-live="polite">Sign in to view your private game reward observations.</div>
+    <div class="game-list" id="nxGameRewardEvents"><div class="game-empty">No game balance observations yet.</div></div>
+  </div>
   <div class="card" style="margin:13px 0">
     <div class="cardhead"><span class="ctitle">Automatic public game discovery</span><button class="btn primary" id="nxGameDiscoverNow" type="button">↻ Discover latest leads</button></div>
     <div class="game-status-line" id="nxGameDiscoveryStatus">Sign in to scan public Web3 gaming news sources.</div>
@@ -1070,6 +1076,36 @@ try{
   let agentTasksBusy=false;
   const publicGameNames={'clawcity-public-readonly':'ClawCity · public world status','chainmmo-public-readonly':'ChainMMO · public API health','fractal-arena-agent':'Fractal Arena · agent registration'};
   const publicGameAdapterVersions={'clawcity-public-readonly':'clawcity-world-readonly-v1','chainmmo-public-readonly':'chainmmo-health-readonly-v1'};
+  async function loadGameRewardEvents(){
+    const button=$('nxGameRewardRefresh');if(button)button.disabled=true;
+    try{
+      const session=await NEXUS_AUTH.getValidSession();
+      const userId=session?.user?.id;if(!userId)throw new Error('Sign in to view your private game reward ledger.');
+      const rows=await NEXUS_DB.select('nexus_game_reward_events',{
+        select:'id,game_slug,asset_symbol,amount,reward_kind,reward_status,observed_at,evidence',
+        user_id:'eq.'+userId,order:'observed_at.desc',limit:'25'
+      },true);
+      if(!Array.isArray(rows))throw new Error('Reward ledger response was not a list.');
+      const root=$('nxGameRewardEvents');root.replaceChildren();
+      if(!rows.length){root.append(make('div','No balance changes have been observed yet. Register a game agent and allow its read-only balance monitor to run.','game-empty'));$('nxGameRewardStatus').textContent='0 observations · no confirmed earnings recorded.';return;}
+      let observedTotal=0;
+      rows.forEach(item=>{
+        const amount=Number(item.amount);
+        if(item.reward_status==='observed'&&Number.isFinite(amount))observedTotal+=amount;
+        const card=make('article',undefined,'game-card');
+        const tags=make('div',undefined,'game-tags');
+        tags.append(make('span',item.game_slug==='fractal-arena-agent'?'Fractal Arena':'Web3 game','game-tag'),make('span',String(item.reward_status||'observed').replace(/_/g,' '),'game-tag warn'));
+        card.append(tags,make('h3',(Number.isFinite(amount)?amount.toFixed(6):'—')+' '+String(item.asset_symbol||'')));
+        card.append(make('p',String(item.reward_kind||'balance observation').replace(/_/g,' ')+' · '+(item.observed_at?new Date(item.observed_at).toLocaleString():'time unknown')));
+        const classification=item.evidence?.classification;
+        if(classification)card.append(make('p',String(classification).slice(0,260),'tiny'));
+        root.append(card);
+      });
+      $('nxGameRewardStatus').textContent=rows.length+' balance observation(s) · '+observedTotal.toFixed(6)+' '+String(rows[0]?.asset_symbol||'FA')+' observed increase(s). This is not verified withdrawable income.';
+    }catch(error){
+      $('nxGameRewardStatus').textContent=String(error&&error.message||error).slice(0,300);
+    }finally{if(button)button.disabled=false;}
+  }
   function renderGameAgentTasks(){
     const root=$('nxGameAgentTasks');if(!root)return;root.replaceChildren();
     const active=agentTasks.filter(t=>t.enabled&&['queued','leased'].includes(t.status)).length;
@@ -1081,7 +1117,7 @@ try{
       const gameName=task.game_slug==='splinterlands-readonly'?'Splinterlands · public balances':(publicGameNames[task.game_slug]||String(task.game_slug||'Unknown game'));
       tags.append(make('span',gameName,'game-tag'),make('span',String(task.status||'unknown').replace(/_/g,' '),task.status==='leased'?'game-tag good':task.status==='queued'?'game-tag warn':'game-tag'));
       const isRegistration=task.action==='account_registration';
-      const accountLabel=isRegistration?'Fractal Arena agent registration':task.game_slug==='splinterlands-readonly'?'Account: '+String(task.last_result?.snapshot?.username||task.task_config?.username||'Public player'):'Public monitor: '+gameName;
+      const accountLabel=isRegistration?'Fractal Arena agent registration':task.game_slug==='fractal-arena-agent'?'Fractal Arena · private account balance':task.game_slug==='splinterlands-readonly'?'Account: '+String(task.last_result?.snapshot?.username||task.task_config?.username||'Public player'):'Public monitor: '+gameName;
       card.append(tags,make('h3',accountLabel));
       const next=task.next_run_at?new Date(task.next_run_at).toLocaleString():'Not scheduled';
       card.append(make('p',(isRegistration?'Registration task · ':'Next check: ')+next+' · Updated: '+(task.updated_at?new Date(task.updated_at).toLocaleString():'—')));
@@ -1154,6 +1190,7 @@ try{
         $('nxGameAgentStatus').textContent='Sign in and complete the one-time setup below. After that, NEXUS will restore your read-only monitor automatically.';
       }
       renderGameAgentTasks();
+      void loadGameRewardEvents();
     }catch(error){
       $('nxGameAgentStatus').textContent=String(error&&error.message||error).slice(0,320);
       if(/nexus_game_agent_tasks|nexus_game_agent_preferences|404|Could not find the table|schema cache/i.test(String(error&&error.message||error)))$('nxGameAgentStatus').textContent='Automatic monitor settings are not available yet. Please retry after the cloud settings service is enabled.';
@@ -1483,9 +1520,10 @@ try{
   $('nxGameSearch').addEventListener('input',render);
   $('nxGameFilter').addEventListener('change',render);
   $('nxGameAgentForm').addEventListener('submit',startGameAgentMonitor);
-  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}else if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}});
-  if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void syncCloudWatchlist({automatic:true});}
+  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn){void loadGameAgentTasks();void loadGameRewardEvents();void syncCloudWatchlist({automatic:true});}else if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}});
+  if(localStorage.getItem('nexus_auth_session')){void loadGameAgentTasks();void loadGameRewardEvents();void syncCloudWatchlist({automatic:true});}
   $('nxGameAgentRefresh').addEventListener('click',loadGameAgentTasks);
+  $('nxGameRewardRefresh').addEventListener('click',loadGameRewardEvents);
   $('nxGameAgentPublicStart').addEventListener('click',startPublicGameMonitors);
   $('nxFractalArenaRegister').addEventListener('click',startFractalArenaRegistration);
   $('nxGameAgentTasks').addEventListener('click',event=>{

@@ -1,5 +1,5 @@
 export type OfficialResearchSource = {
-  kind: "official_terms" | "official_docs" | "official_api" | "official_rewards";
+  kind: "official_terms" | "official_docs" | "official_agent_skill" | "official_api" | "official_rewards";
   reference: string;
   excerpt: string;
 };
@@ -47,7 +47,9 @@ function hasAutomationSupport(text: string): boolean {
 /** Conservative evidence triage. API paths and marketing copy never grant gameplay permission. */
 export function assessOfficialGameEligibility(sources: OfficialResearchSource[]) {
   const termsText = sources.filter(source => source.kind === "official_terms").map(source => source.excerpt).join("\n");
-  const docsText = sources.filter(source => source.kind === "official_docs").map(source => source.excerpt).join("\n");
+  const docsText = sources.filter(source => source.kind === "official_docs" || source.kind === "official_agent_skill").map(source => source.excerpt).join("\n");
+  const agentSkillText = sources.filter(source => source.kind === "official_agent_skill").map(source => source.excerpt).join("\n");
+  const publicRewardText = sources.filter(source => source.kind === "official_rewards").map(source => source.excerpt).join("\n");
   const apiText = sources.filter(source => source.kind === "official_api").map(source => source.excerpt).join("\n");
   const allText = sources.map(source => source.excerpt).join("\n");
   const termsProhibitionFound = hasAutomationProhibition(termsText);
@@ -60,6 +62,10 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
   const oauthProhibitedSentences = sentenceFragments(allText, OAUTH_PROHIBITED);
   const rewardEvidence = sentenceFragments(allText, REWARD_SIGNAL, 8);
   const noPayoutFound = rewardEvidence.some(sentence => NO_PAYOUT.test(sentence));
+  const publicFreeFossePayoutEvidence = sentenceFragments(publicRewardText, /free.{0,60}(?:fosse|win)|(?:fosse|win).{0,60}free/i, 6)
+    .filter(sentence => /\\b(?:\\d+(?:\\.\\d+)?\\s*(?:FA|FRACTALARENA)|pays?|payout)\\b/i.test(sentence));
+  const agentSkillFreeFosseNoPayoutEvidence = sentenceFragments(agentSkillText, /no stake.{0,40}no payout|free.{0,80}no payout|no payout.{0,60}free/i, 6);
+  const freeFosseRewardConflict = publicFreeFossePayoutEvidence.length > 0 && agentSkillFreeFosseNoPayoutEvidence.length > 0;
   const nonWithdrawableFound = rewardEvidence.some(sentence => NON_WITHDRAWABLE.test(sentence));
   const withdrawabilityEvidence = rewardEvidence.filter(sentence => WITHDRAWABLE.test(sentence));
 
@@ -72,7 +78,8 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
   else eligibilityStatus = "manual_review_required";
 
   let rewardStatus: string;
-  if (noPayoutFound) rewardStatus = "no_payout_signal_found";
+  if (freeFosseRewardConflict) rewardStatus = "free_fosse_reward_sources_conflict_requires_api_receipt_verification";
+  else if (noPayoutFound) rewardStatus = "no_payout_signal_found";
   else if (rewardEvidence.length) rewardStatus = "reward_terms_found_claimability_unverified";
   else rewardStatus = "reward_terms_not_found_in_checked_sources";
 
@@ -95,6 +102,7 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
     eligibility_status: eligibilityStatus,
     terms_source_checked: sources.some(source => source.kind === "official_terms"),
     official_agent_docs_source_checked: sources.some(source => source.kind === "official_docs"),
+    official_agent_skill_source_checked: sources.some(source => source.kind === "official_agent_skill"),
     api_source_checked: sources.some(source => source.kind === "official_api"),
     rewards_source_checked: sources.some(source => source.kind === "official_rewards"),
     gameplay_api_signal: gameplayApiFound,
@@ -111,8 +119,11 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
     reward_status: rewardStatus,
     reward_evidence: rewardEvidence,
     reward_evidence_count: rewardEvidence.length,
+    free_fosse_reward_source_conflict: freeFosseRewardConflict,
+    public_free_fosse_payout_evidence: publicFreeFossePayoutEvidence,
+    agent_skill_free_fosse_no_payout_evidence: agentSkillFreeFosseNoPayoutEvidence,
     reward_withdrawability: rewardWithdrawability,
     withdrawability_evidence: withdrawabilityEvidence,
-    note: "Automated text triage is evidence discovery only. An API endpoint, AI-agent marketing page or reward statement never grants gameplay, account creation, reward-claim or wallet permission. Formal current Terms, exact API scope, payout semantics and withdrawal conditions require separate confirmation.",
+    note: "Automated text triage is evidence discovery only. An API endpoint, AI-agent marketing page or reward statement never grants gameplay, account creation, reward-claim or wallet permission. Where the public reward guide and agent skill disagree about free-Fosse payouts, NEXUS reports a source conflict and requires an exact live API receipt before crediting an FA reward.",
   };
 }

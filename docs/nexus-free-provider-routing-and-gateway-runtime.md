@@ -94,3 +94,6 @@ When the Workers AI daily free allocation/capacity is exhausted, the fallback fa
 ## Rollback
 
 Revert the Worker fallback and remove the `ai` binding from `wrangler.jsonc`. Remove the Groq/Gemini free-tier opt-in flags from Supabase secrets if they were configured. No database schema change is required.
+
+
+Operational note: inspect structured Worker events by the `nexus_gateway_inference` event name. The event intentionally excludes prompts, user identifiers, bearer tokens and upstream response bodies. Do not force live quota exhaustion as a test; validate that guard with the deterministic automated test.

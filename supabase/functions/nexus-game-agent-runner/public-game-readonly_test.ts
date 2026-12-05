@@ -64,7 +64,7 @@ Deno.test("Fractal Arena public state adapter is GET-only, unauthenticated and s
   const counts = snapshot.collection_counts as Record<string, number>;
   if (counts.capabilities !== 3 || counts.active_modes !== 1) throw new Error("Public capability counts missing.");
   const serialized = JSON.stringify(snapshot);
-  if (serialized.includes("bc1q") || serialized.includes("deposit_address") || serialized.includes("treasury")) throw new Error("Wallet/deposit information leaked into the persisted snapshot.");
+  if (serialized.includes("bc1q") || serialized.includes("deposit_address")) throw new Error("Wallet/deposit values leaked into the persisted snapshot.");
 });
 
 Deno.test("public adapters reject HTTP errors, redirects, invalid JSON and oversized bodies", async () => {

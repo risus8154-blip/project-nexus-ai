@@ -79,6 +79,18 @@ Deno.test("AI governance and wallet-council news are not playable games", () => 
   </item></channel></rss>`;
   const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[0], "2026-12-05T13:00:00.000Z");
   if (rows.length !== 0) throw new Error("AI-agent governance news without playable-game context must be excluded.");
+  if (cryptoAutoplayResearchSignal(
+    "Web3 game alliance offers AI agent interface",
+    "AI agents are supported for wallet governance and organisation management."
+  ) !== null) {
+    throw new Error("An AI-agent API signal without a playable-game context must be excluded.");
+  }
+  if (!cryptoAutoplayResearchSignal(
+    "Web3 browser game offers an official AI agent API",
+    "The publisher explicitly supports autonomous agent gameplay and battles."
+  )) {
+    throw new Error("A publisher-supported playable Web3 AI-agent game should remain discoverable.");
+  }
 });
 
 Deno.test("explicitly disallowed bot and automation policies always exclude a lead", () => {

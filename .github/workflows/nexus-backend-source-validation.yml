@@ -72,6 +72,9 @@ jobs:
       - name: Test Sunflower Land read-only farm connector
         run: node --test scripts/test-sunflower-land-readonly-adapter.mjs
 
+      - name: Test crypto/Web3 AI-autoplay-only game discovery filters
+        run: deno test --no-check supabase/functions/nexus-game-discovery/discovery_test.ts
+
       - name: Test autonomous game agent permission and scheduler policy
         run: npm run test:game-agent
 

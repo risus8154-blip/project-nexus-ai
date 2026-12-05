@@ -94,6 +94,7 @@ const checks = [
 
 checks.push(
   ["all-eligible official research button exists", html.includes('id="nxStrategyResearchAll"') && html.includes("request({action:'research_all'})")],
+  ["official Terms prohibition automatically disables gameplay permission", strategySource.includes("gameplay_permission_revoked") && strategySource.includes("registryUpdate.active = false") && strategySource.includes('registryUpdate.automation_status = "read_only"')],
   ["official research queries only active permitted AI-autoplay registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],
   ["reward research never assumes withdrawability", eligibilityResearch.includes('reward_withdrawability: "not_verified"') && eligibilityResearch.includes("claimability_unverified")],
   ["conflicting bot prohibition overrides gameplay API signals", eligibilityResearch.includes("prohibited_or_conflicting_policy") && eligibilityResearch.includes("PROHIBITED")],

@@ -56,9 +56,9 @@
       });
     });
     const uniqueTeam = [...new Map(team.map((member) => [String(member.entity_id || member.id || ""), member]).filter(([id]) => id)).values()];
-    const claimed = rewards.filter((event) => event.reward_kind === "expedition_claim_confirmed" && event.reward_status === "confirmed").length;
+    const claimed = rewards.filter((event) => event.reward_kind === "expedition_claim_confirmed" && event.reward_status === "claimed").length;
     const locked = rewards.filter((event) => event.reward_status === "locked");
-    const confirmed = rewards.filter((event) => event.asset_symbol !== "XP" && event.asset_symbol !== "CLAIM" && ["confirmed", "credited", "locked"].includes(event.reward_status));
+    const confirmed = rewards.filter((event) => event.asset_symbol !== "XP" && event.asset_symbol !== "CLAIM" && ["withdrawable", "claimed", "locked"].includes(event.reward_status));
     const totalLocked = locked.reduce((sum, event) => sum + Number(event.amount || 0), 0);
     const totalConfirmed = confirmed.reduce((sum, event) => sum + Number(event.amount || 0), 0);
     const activeRegistry = registry.filter((item) => item.active === true);

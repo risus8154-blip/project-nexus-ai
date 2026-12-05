@@ -173,6 +173,7 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
   const configured = [
     { url: formalTermsUrl, kind: "official_terms" as const },
     { url: previousEvidence.official_agent_docs_url, kind: "official_docs" as const },
+    { url: previousEvidence.official_agent_repo_url, kind: "official_docs" as const },
     { url: previousEvidence.official_agent_skill_url, kind: "official_agent_skill" as const },
     { url: registry.official_api_docs_url, kind: "official_api" as const },
     { url: previousEvidence.official_reward_docs_url, kind: "official_rewards" as const },
@@ -207,6 +208,7 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
     official_domain: registry.official_domain,
     terms_url: formalTermsUrl || null,
     agent_docs_url: previousEvidence.official_agent_docs_url || null,
+    agent_repo_url: previousEvidence.official_agent_repo_url || null,
     agent_skill_url: previousEvidence.official_agent_skill_url || null,
     api_url: registry.official_api_docs_url || null,
     reward_docs_url: previousEvidence.official_reward_docs_url || null,

@@ -1,11 +1,13 @@
 export const PUBLIC_GAME_ADAPTER_VERSIONS = {
   "clawcity-public-readonly": "clawcity-world-readonly-v1",
   "chainmmo-public-readonly": "chainmmo-health-readonly-v1",
+  "fractal-arena-public-readonly": "fractal-arena-state-readonly-v1",
 } as const;
 
 const ENDPOINTS = {
   "clawcity-public-readonly": "https://clawcity.app/api/world/status",
   "chainmmo-public-readonly": "https://chainmmo.com/health",
+  "fractal-arena-public-readonly": "https://fractalarena-server-production.up.railway.app/agents/state",
 } as const;
 
 const MAX_RESPONSE_BYTES = 32_768;
@@ -75,7 +77,7 @@ function summarize(payload: Record<string, unknown>, game: string, endpoint: str
     collection_counts: collectionCounts,
     object_keys: objectKeys,
     mode: "public_read_only",
-    privacy: "No player profile, wallet, credentials, or individual agent data is persisted.",
+    privacy: "No player profile, wallet, credentials, API keys, or individual agent data is persisted.",
   };
 }
 
@@ -106,6 +108,10 @@ export function fetchClawCityWorldStatus(fetcher: typeof fetch = fetch) {
 
 export function fetchChainMMOHealth(fetcher: typeof fetch = fetch) {
   return fetchFixed("chainmmo-public-readonly", fetcher);
+}
+
+export function fetchFractalArenaPublicState(fetcher: typeof fetch = fetch) {
+  return fetchFixed("fractal-arena-public-readonly", fetcher);
 }
 
 export function buildPublicGameReadUrl(game: keyof typeof ENDPOINTS): string {

@@ -9,9 +9,9 @@ const EXPLICIT_SUPPORT = /(?:ai[ -]?agents?|autonomous agents?|bots?|automation|
 const GAMEPLAY_API = /(?:\b(?:fight|battle|gameplay|play|match|turn|fosse|arena)\b|\/agents?\/(?:play|fight|battle|gameplay))/i;
 const REWARD_SIGNAL = /\b(reward|payout|earn(?:ing|s)?|token|coin|xp|experience|prize|withdraw(?:al|able)?|claim|distribution|points?)\b/i;
 const NO_PAYOUT = /(?:no|without|zero)\s+(?:token\s+)?(?:payout|reward|prize)|(?:does not|do not|will not)\s+(?:pay|payout|reward)|non[ -]?withdrawable|not withdrawable/i;
-const REGISTRATION_SIGNAL = /(?:POST\\s+\\/(?:agents?|accounts?)\\/(?:register|signup)|(?:agent|account|player)\\s+registration|register\\s+(?:an?\\s+)?(?:agent|account|player)|create\\s+(?:an?\\s+)?(?:agent|player)\\s+account|account\\s+creation\\s+(?:api|endpoint))/i;
-const OAUTH_SIGNAL = /OAuth(?:\\s?2(?:\\.0)?)?|OpenID Connect|\\bOIDC\\b|authorization[_ -]endpoint|token[_ -]endpoint|code_challenge_method|\\bPKCE\\b|authorization code grant/i;
-const OAUTH_PROHIBITED = /(?:no|not|never|does not|do not)\\s+(?:support|provide|use|offer)?\\s*(?:OAuth|OpenID Connect|OIDC)|OAuth.{0,40}(?:unsupported|not supported|unavailable)/i;
+const REGISTRATION_SIGNAL = /(?:POST\s+\/(?:agents?|accounts?)\/(?:register|signup)|(?:agent|account|player)\s+registration|register\s+(?:an?\s+)?(?:agent|account|player)|create\s+(?:an?\s+)?(?:agent|player)\s+account|account\s+creation\s+(?:api|endpoint))/i;
+const OAUTH_SIGNAL = /OAuth(?:\s?2(?:\.0)?)?|OpenID Connect|\bOIDC\b|authorization[_ -]endpoint|token[_ -]endpoint|code_challenge_method|\bPKCE\b|authorization code grant/i;
+const OAUTH_PROHIBITED = /(?:no|not|never|does not|do not)\s+(?:support|provide|use|offer)?\s*(?:OAuth|OpenID Connect|OIDC)|OAuth.{0,40}(?:unsupported|not supported|unavailable)/i;
 
 function sentenceFragments(text: string, pattern: RegExp, limit = 5): string[] {
   const sentences = String(text || "")

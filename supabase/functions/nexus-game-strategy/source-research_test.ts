@@ -47,3 +47,25 @@ Deno.test("JSON and OpenAPI YAML remain readable as bounded text", () => {
   assertEquals(yaml.includes("openapi:"), true);
   assertEquals(yaml.includes("/agents/fosse/fight"), true);
 });
+
+Deno.test("official GitHub repository source requires an exact owner/repo path allowlist", () => {
+  const rules = ["github.com/projectcpu/project-cpu-mcp", "github.com/lucille-protocol/lucille-mcp-server"];
+  assertEquals(isApprovedOfficialSourceUrl(
+    "https://github.com/projectcpu/project-cpu-mcp",
+    "projectcpu.cc",
+    [],
+    rules,
+  ), true);
+  assertEquals(isApprovedOfficialSourceUrl(
+    "https://github.com/projectcpu/another-project",
+    "projectcpu.cc",
+    [],
+    rules,
+  ), false);
+  assertEquals(isApprovedOfficialSourceUrl(
+    "https://github.com/attacker/project-cpu-mcp",
+    "projectcpu.cc",
+    [],
+    rules,
+  ), false);
+});

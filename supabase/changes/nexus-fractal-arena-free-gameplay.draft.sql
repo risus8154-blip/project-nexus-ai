@@ -82,6 +82,35 @@ update public.nexus_game_agent_tasks
  where game_slug = 'clawcity-public-readonly'
    and status = 'queued';
 
+-- Keep the no-wallet registration task policy aligned with the corrected API adapter version.
+drop policy if exists "Users can create own Fractal Arena registration tasks"
+  on public.nexus_game_agent_tasks;
+create policy "Users can create own Fractal Arena registration tasks"
+  on public.nexus_game_agent_tasks
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and game_slug = 'fractal-arena-agent'
+    and action = 'account_registration'
+    and status = 'queued'
+    and enabled = true
+    and user_approved = true
+    and approved_at is not null
+    and attempts = 0
+    and max_attempts = 1
+    and lease_token is null
+    and lease_expires_at is null
+    and exists (
+      select 1 from public.nexus_game_agent_registry r
+      where r.game_slug = 'fractal-arena-agent'
+        and r.active = true
+        and r.automation_status = 'permitted'
+        and 'account_registration' = any(r.permitted_actions)
+        and r.adapter_version = 'fractal-arena-agent-actions-v2'
+        and r.evidence_expires_at > now()
+    )
+  );
+
 -- Allow a signed-in owner to enqueue only this exact approved free-Fosse loop.
 drop policy if exists "Users can create own approved Fractal Arena free gameplay tasks"
   on public.nexus_game_agent_tasks;
@@ -140,12 +169,86 @@ create policy "Users can manage own Fractal Arena free gameplay tasks"
     and approved_at is not null
     and status in ('queued','paused','cancelled')
     and enabled = (status = 'queued')
+    and attempts = 0
+    and max_attempts = 1
     and lease_token is null
     and lease_expires_at is null
     and task_config ->> 'mode' = 'free_fosse_daily_autoplay'
     and task_config ->> 'max_fights_per_utc_day' = '5'
     and task_config ->> 'is_free' = 'true'
   );
+
+-- Allow the service scheduler to lease approved gameplay tasks only when
+-- the registry explicitly grants gameplay and the owner approval is recorded.
+create or replace function nexus_private.nexus_claim_due_game_agent_tasks(p_limit integer default 5)
+returns setof public.nexus_game_agent_tasks
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+
+  update public.nexus_game_agent_tasks as t
+     set status = case when t.attempts >= t.max_attempts then 'failed' else 'queued' end,
+         lease_expires_at = null,
+         lease_token = null,
+         next_run_at = greatest(t.next_run_at, clock_timestamp()),
+         last_error = 'Previous worker lease expired.',
+         updated_at = clock_timestamp()
+   where t.status = 'leased'
+     and t.lease_expires_at <= clock_timestamp();
+
+  return query
+  with due as (
+    select t.id
+      from public.nexus_game_agent_tasks as t
+      join public.nexus_game_agent_registry as r on r.game_slug = t.game_slug
+     where t.enabled = true
+       and t.status = 'queued'
+       and t.action = any(r.permitted_actions)
+       and t.next_run_at <= clock_timestamp()
+       and t.attempts < t.max_attempts
+       and r.active = true
+       and r.automation_status in ('read_only','permitted')
+       and r.official_api_docs_url is not null
+       and r.evidence_checked_at is not null
+       and r.evidence_expires_at > clock_timestamp()
+       and r.adapter_version is not null
+       and (
+         t.action = 'read_status'
+         or (t.user_approved = true and t.approved_at is not null and r.automation_status = 'permitted')
+       )
+       and not exists (
+         select 1 from public.nexus_game_runtime_controls c
+          where c.paused = true and c.scope in ('global', t.game_slug)
+       )
+       and not exists (
+         select 1 from public.nexus_game_user_controls c
+          where c.user_id = t.user_id and c.paused = true and c.game_slug in ('*', t.game_slug)
+       )
+     order by t.next_run_at, t.created_at
+     for update of t skip locked
+     limit least(greatest(coalesce(p_limit, 5), 1), 10)
+  )
+  update public.nexus_game_agent_tasks as t
+     set status = 'leased',
+         lease_expires_at = clock_timestamp() + interval '2 minutes',
+         lease_token = gen_random_uuid(),
+         attempts = t.attempts + 1,
+         updated_at = clock_timestamp()
+    from due
+   where t.id = due.id
+  returning t.*;
+end;
+$function$;
+
+revoke all on function nexus_private.nexus_claim_due_game_agent_tasks(integer)
+  from public, anon, authenticated;
+grant execute on function nexus_private.nexus_claim_due_game_agent_tasks(integer)
+  to service_role;
 
 -- A successful recurring task must reset its bounded attempt counter before
 -- being re-queued; otherwise existing monitors stop after max_attempts.

@@ -55,7 +55,7 @@ Deno.test("public adapters reject HTTP errors, redirects, invalid JSON and overs
 
 Deno.test("only GET methods and public API URLs are referenced by the adapter", async () => {
   const source = await Deno.readTextFile(new URL("./public-game-readonly.ts", import.meta.url));
-  if (/method:\s*["']POST/i.test(source) || /Authorization\\s*:|api[_-]?key\\s*:|private[_-]?key\\s*:/i.test(source)) {
+  if (/method:\s*["']POST/i.test(source) || /Authorization\\s*:|api[_-]?key\\s*:|private[_-]?key\\s*:|Authorization\\s*:|api[_-]?key\\s*:|private[_-]?key\\s*:|Authorization\\s*:|api[_-]?key\\s*:|private[_-]?key\\s*:/i.test(source)) {
     throw new Error("Public adapter contains a write method or credential surface.");
   }
 });

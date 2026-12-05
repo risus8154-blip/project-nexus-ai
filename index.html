@@ -1196,16 +1196,29 @@ try{
       }
       let created=0;
       for(const game of approved){
-        const existing=agentTasks.find(task=>task.game_slug===game.game_slug&&task.action==='read_status'&&task.enabled&&['queued','leased'].includes(task.status));
-        if(existing)continue;
-        const idempotencyKey='public-monitor-'+userId+'-'+game.game_slug;
-        const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks',{
-          method:'POST',
-          headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates,return=representation'},
-          body:JSON.stringify({user_id:userId,game_slug:game.game_slug,action:'read_status',status:'queued',enabled:true,user_approved:false,approved_at:null,idempotency_key:idempotencyKey,task_config:{}})
-        },true);
-        const raw=await response.text();
-        if(!response.ok)throw new Error('Could not enable '+game.game_name+' monitor (HTTP '+response.status+'). '+raw.slice(0,160));
+        const sameGame=agentTasks.find(task=>task.game_slug===game.game_slug&&task.action==='read_status');
+        if(sameGame?.enabled&&['queued','leased'].includes(sameGame.status))continue;
+        if(sameGame){
+          const query=new URLSearchParams({id:'eq.'+sameGame.id,user_id:'eq.'+userId,action:'eq.read_status'});
+          const patch=sameGame.status==='paused'
+            ? {status:'queued',enabled:true,next_run_at:new Date().toISOString()}
+            : {status:'queued',enabled:true,attempts:0,next_run_at:new Date().toISOString(),last_error:''};
+          const resumed=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks?'+query.toString(),{
+            method:'PATCH',
+            headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+            body:JSON.stringify(patch)
+          },true);
+          if(!resumed.ok)throw new Error('Could not resume '+game.game_name+' monitor.');
+        }else{
+          const idempotencyKey='public-monitor-'+userId+'-'+game.game_slug;
+          const response=await NEXUS_AUTH.fetch('/rest/v1/nexus_game_agent_tasks',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','Prefer':'resolution=ignore-duplicates,return=representation'},
+            body:JSON.stringify({user_id:userId,game_slug:game.game_slug,action:'read_status',status:'queued',enabled:true,user_approved:false,approved_at:null,idempotency_key:idempotencyKey,task_config:{}})
+          },true);
+          const raw=await response.text();
+          if(!response.ok)throw new Error('Could not enable '+game.game_name+' monitor (HTTP '+response.status+'). '+raw.slice(0,160));
+        }
         created++;
       }
       $('nxGameAgentStatus').textContent=created+' public read-only monitor(s) enabled. No game account or wallet was connected.';

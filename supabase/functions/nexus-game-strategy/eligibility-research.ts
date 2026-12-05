@@ -9,6 +9,9 @@ const EXPLICIT_SUPPORT = /(?:ai[ -]?agents?|autonomous agents?|bots?|automation|
 const GAMEPLAY_API = /(?:\b(?:fight|battle|gameplay|play|match|turn|fosse|arena)\b|\/agents?\/(?:play|fight|battle|gameplay))/i;
 const REWARD_SIGNAL = /\b(reward|payout|earn(?:ing|s)?|token|coin|xp|experience|prize|withdraw(?:al|able)?|claim|distribution|points?)\b/i;
 const NO_PAYOUT = /(?:no|without|zero)\s+(?:token\s+)?(?:payout|reward|prize)|(?:does not|do not|will not)\s+(?:pay|payout|reward)|non[ -]?withdrawable|not withdrawable/i;
+const REGISTRATION_SIGNAL = /(?:POST\\s+\\/(?:agents?|accounts?)\\/(?:register|signup)|(?:agent|account|player)\\s+registration|register\\s+(?:an?\\s+)?(?:agent|account|player)|create\\s+(?:an?\\s+)?(?:agent|player)\\s+account|account\\s+creation\\s+(?:api|endpoint))/i;
+const OAUTH_SIGNAL = /OAuth(?:\\s?2(?:\\.0)?)?|OpenID Connect|\\bOIDC\\b|authorization[_ -]endpoint|token[_ -]endpoint|code_challenge_method|\\bPKCE\\b|authorization code grant/i;
+const OAUTH_PROHIBITED = /(?:no|not|never|does not|do not)\\s+(?:support|provide|use|offer)?\\s*(?:OAuth|OpenID Connect|OIDC)|OAuth.{0,40}(?:unsupported|not supported|unavailable)/i;
 
 function sentenceFragments(text: string, pattern: RegExp, limit = 5): string[] {
   const sentences = String(text || "")
@@ -27,6 +30,9 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
   const prohibitionFound = PROHIBITED.test(termsText || allText);
   const explicitSupportFound = EXPLICIT_SUPPORT.test(termsText || allText);
   const gameplayApiFound = GAMEPLAY_API.test(apiText);
+  const registrationApiFound = REGISTRATION_SIGNAL.test(apiText);
+  const oauthSupportFound = OAUTH_SIGNAL.test(allText);
+  const oauthProhibitedFound = OAUTH_PROHIBITED.test(allText);
   const rewardEvidence = sentenceFragments(allText, REWARD_SIGNAL);
   const noPayoutFound = NO_PAYOUT.test(allText);
 
@@ -41,11 +47,25 @@ export function assessOfficialGameEligibility(sources: OfficialResearchSource[])
   else if (rewardEvidence.length) rewardStatus = "reward_terms_found_claimability_unverified";
   else rewardStatus = "reward_terms_not_found_in_checked_sources";
 
+  let registrationStatus = registrationApiFound
+    ? "official_registration_endpoint_signal_requires_game_specific_adapter_test"
+    : "no_registration_endpoint_signal_in_checked_api_docs";
+  let oauthStatus = oauthProhibitedFound
+    ? "publisher_docs_signal_oauth_not_supported"
+    : oauthSupportFound
+      ? "oauth_or_oidc_signal_found_client_configuration_and_consent_required"
+      : "no_oauth_oidc_signal_in_checked_sources";
+
   return {
     eligibility_status: eligibilityStatus,
     terms_source_checked: sources.some(source => source.kind === "official_docs"),
     api_source_checked: sources.some(source => source.kind === "official_api"),
     gameplay_api_signal: gameplayApiFound,
+    registration_api_signal: registrationApiFound,
+    registration_support_status: registrationStatus,
+    oauth_support_signal: oauthSupportFound,
+    oauth_prohibited_signal: oauthProhibitedFound,
+    oauth_support_status: oauthStatus,
     explicit_automation_support_signal: explicitSupportFound,
     conflicting_or_prohibited_signal: prohibitionFound,
     reward_status: rewardStatus,

@@ -3,7 +3,6 @@ import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
 import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
 import { extractOfficialSourceText, isApprovedOfficialSourceUrl } from "./source-research.ts";
-import { researchPinnedSplinterlandsSdk } from "./sdk-source-review.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,6 +26,16 @@ function safeSlug(value: unknown): string {
 }
 function safeGameName(value: unknown): string {
   return typeof value === "string" ? value.trim().slice(0, 120) : "";
+}
+
+function registryAllowsAiAutoplay(registry: Record<string, unknown> | null): boolean {
+  return !!registry &&
+    registry.active === true &&
+    registry.automation_status === "permitted" &&
+    Array.isArray(registry.permitted_actions) &&
+    registry.permitted_actions.includes("gameplay") &&
+    typeof registry.evidence_expires_at === "string" &&
+    Date.parse(registry.evidence_expires_at) > Date.now();
 }
 function sanitizeEvidence(value: unknown): Array<Record<string, unknown>> {
   if (!Array.isArray(value)) return [];
@@ -176,22 +185,10 @@ const handler = withSupabase(
 
 
     if (body.action === "code_review") {
-      try {
-        const review = await researchPinnedSplinterlandsSdk();
-        return json({
-          ok: true,
-          service: "NEXUS Licensed SDK Static Review",
-          game_slug: "splinterlands-readonly",
-          review,
-          notice: "Static, read-only analysis of one pinned MIT-licensed third-party SDK file. This is not official game source and does not inspect active battles or execute gameplay.",
-        });
-      } catch (error) {
-        return json({
-          ok: false,
-          error: "The pinned licensed SDK snapshot could not be verified or reviewed.",
-          detail: String(error instanceof Error ? error.message : "Source review unavailable").slice(0, 180),
-        }, 503);
-      }
+      return json({
+        ok: false,
+        error: "Out of scope: SDK research for games without verified AI-autoplay gameplay permission is disabled.",
+      }, 403);
     }
 
     if (body.action === "research") {
@@ -199,11 +196,14 @@ const handler = withSupabase(
       if (!gameSlug) return json({ ok: false, error: "A valid lowercase game_slug is required." }, 400);
       const { data: registry, error: registryError } = await admin
         .from("nexus_game_agent_registry")
-        .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,active")
-        .eq("game_slug", gameSlug).eq("active", true).maybeSingle();
+        .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,active,automation_status,permitted_actions,evidence_expires_at")
+        .eq("game_slug", gameSlug).maybeSingle();
       if (registryError) return json({ ok: false, error: "Could not load approved game source configuration." }, 503);
       if (!registry || typeof registry.official_domain !== "string") {
         return json({ ok: false, error: "No active, reviewed official-source configuration exists for this game yet." }, 404);
+      }
+      if (!registryAllowsAiAutoplay(registry as Record<string, unknown>)) {
+        return json({ ok: false, error: "This game is outside the NEXUS research scope: current official AI-agent gameplay permission is not verified." }, 403);
       }
       const observedAt = new Date().toISOString();
       const configured = [
@@ -240,18 +240,42 @@ const handler = withSupabase(
     }
 
     if (body.action === "list") {
+      const { data: allowedGames, error: allowedError } = await admin.from("nexus_game_agent_registry")
+        .select("game_slug")
+        .eq("active", true)
+        .eq("automation_status", "permitted")
+        .contains("permitted_actions", ["gameplay"])
+        .gt("evidence_expires_at", new Date().toISOString());
+      if (allowedError) return json({ ok: false, error: "Could not load AI-autoplay-eligible games." }, 503);
+      const allowedSlugs = (allowedGames || []).map((row: Record<string, unknown>) => String(row.game_slug || "")).filter(Boolean);
+      if (!allowedSlugs.length) return json({ ok: true, reports: [] });
       const { data, error } = await admin.from("nexus_game_strategy_reports")
         .select("id,game_slug,game_name,strategy_report,created_at,updated_at")
-        .eq("user_id", userId).order("updated_at", { ascending: false }).limit(50);
+        .eq("user_id", userId).in("game_slug", allowedSlugs)
+        .order("updated_at", { ascending: false }).limit(50);
       if (error) return json({ ok: false, error: "Could not load saved strategy reports." }, 503);
       return json({ ok: true, reports: data || [] });
     }
-    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=code_review, action=analyze or action=list is supported." }, 400);
+    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=analyze or action=list is supported." }, 400);
 
     const gameSlug = safeSlug(body.game_slug);
     const gameName = safeGameName(body.game_name);
     if (!gameSlug || !gameName) return json({ ok: false, error: "A valid game_name and lowercase game_slug are required." }, 400);
+    const { data: eligibleRegistry, error: eligibleError } = await admin.from("nexus_game_agent_registry")
+      .select("game_slug,official_domain,active,automation_status,permitted_actions,evidence_expires_at")
+      .eq("game_slug", gameSlug).maybeSingle();
+    if (eligibleError) return json({ ok: false, error: "Could not verify AI-autoplay game eligibility." }, 503);
+    if (!registryAllowsAiAutoplay(eligibleRegistry as Record<string, unknown> | null)) {
+      return json({ ok: false, error: "This game is outside the NEXUS research scope: current official AI-agent gameplay permission is not verified." }, 403);
+    }
     const sourceEvidence = sanitizeEvidence(body.evidence);
+    const hasOfficialEvidence = sourceEvidence.some(item =>
+      ["official_docs", "official_api"].includes(String(item.source)) &&
+      isApprovedOfficialSourceUrl(item.reference, String(eligibleRegistry?.official_domain || ""))
+    );
+    if (!hasOfficialEvidence) {
+      return json({ ok: false, error: "Strategy analysis requires current official game Terms/API evidence from the registered publisher domain." }, 403);
+    }
     const mechanics = Array.isArray(body.mechanics) ? body.mechanics.slice(0, 500) : [];
     const observations = Array.isArray(body.observations) ? body.observations.slice(0, 1000) : [];
     if (!sourceEvidence.length || !mechanics.length) {

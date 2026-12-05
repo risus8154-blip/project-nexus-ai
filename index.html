@@ -1040,10 +1040,10 @@ try{
       const card=make('article',undefined,'game-card'),tags=make('div',undefined,'game-tags');
       const verified=String(item.verification_status||'unverified').toLowerCase(),freshness=leadFreshness(item);tags.append(make('span',stageLabel(item.candidate_stage),'game-tag'),make('span',verified.toUpperCase(),'game-tag '+(verified==='verified'?'good':'warn')),make('span',freshness.label,'game-tag '+freshness.tone));
       if(reviewedLeads.has(item.id))tags.append(make('span','Reviewed by you','game-tag good'));
-      card.append(tags,make('h3',item.title||'Untitled gaming news'));
+      card.append(tags,make('h3',item.title||'Untitled crypto/Web3 game'));
       card.append(make('p','Publisher: '+(item.publisher||'Not supplied')+' · Published: '+(item.published_at?new Date(item.published_at).toLocaleString():'Date not supplied')));
       if(item.snippet)card.append(make('p',item.snippet));
-      card.append(make('p','AI-autoplay research filter: crypto/Web3 + AI-agent signal required. Official permission: NOT VERIFIED until publisher Terms/API review.'));
+      card.append(make('p','AI-autoplay signal: '+(item.autoplay_signal||'detected')+' · Official permission: '+(item.autoplay_policy_status||'official_review_required')+'. This lead cannot trigger registration or gameplay.'));
       if(Array.isArray(item.evidence_terms)&&item.evidence_terms.length)card.append(make('p','Classification clues: '+item.evidence_terms.join(', ')));
       card.append(make('p','Source scan: '+(item.source_name||'Public news feed')+' · observed '+(item.observed_at?new Date(item.observed_at).toLocaleString():'time unknown')));
       const actions=make('div',undefined,'game-card-actions'),link=safeUrl(item.url);

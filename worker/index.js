@@ -166,6 +166,7 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
           : "";
         if (fallbackAnswer) {
           const completionId = `chatcmpl-nexus-${crypto.randomUUID()}`;
+          console.log(JSON.stringify({ event: "nexus_gateway_inference", provider: "Cloudflare Workers AI", model: "@cf/zai-org/glm-4.7-flash", route: "free_fallback", outcome: "success" }));
           return json({
             id: completionId,
             object: "chat.completion",
@@ -179,9 +180,11 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
             provider: "Cloudflare Workers AI",
             provider_model: "@cf/zai-org/glm-4.7-flash",
             system_fingerprint: "nexus-edge-cloudflare-free-fallback",
-          }, 200, cors);
+          }, 200, { ...cors, "x-nexus-provider": "Cloudflare Workers AI", "x-nexus-provider-model": "@cf/zai-org/glm-4.7-flash" });
         }
-      } catch {
+        console.warn(JSON.stringify({ event: "nexus_gateway_inference", provider: "Cloudflare Workers AI", model: "@cf/zai-org/glm-4.7-flash", route: "free_fallback", outcome: "empty_response" }));
+      } catch (fallbackError) {
+        console.warn(JSON.stringify({ event: "nexus_gateway_inference", provider: "Cloudflare Workers AI", model: "@cf/zai-org/glm-4.7-flash", route: "free_fallback", outcome: "failed", error_type: fallbackError instanceof Error ? fallbackError.name : "unknown" }));
         // Do not expose provider internals or try any billable model.
       }
     }
@@ -191,18 +194,23 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
 
   const completionId = `chatcmpl-nexus-${crypto.randomUUID()}`;
   const created = Math.floor(Date.now() / 1000);
+  const provider = typeof result.provider === "string" ? result.provider.slice(0, 80) : "NEXUS AI Engine";
+  const providerModel = typeof result.model === "string" ? result.model.slice(0, 120) : "provider_model_unreported";
+  console.log(JSON.stringify({ event: "nexus_gateway_inference", provider, model: providerModel, route: "ai_engine", outcome: "success" }));
   return json({
     id: completionId,
     object: "chat.completion",
     created,
     model: requestedModel,
+    provider,
+    provider_model: providerModel,
     choices: [{
       index: 0,
       message: { role: "assistant", content: result.answer },
       finish_reason: "stop",
     }],
     system_fingerprint: "nexus-edge",
-  }, 200, cors);
+  }, 200, { ...cors, "x-nexus-provider": provider, "x-nexus-provider-model": providerModel });
 }
 
 export default {

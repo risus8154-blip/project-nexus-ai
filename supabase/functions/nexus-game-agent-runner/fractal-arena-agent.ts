@@ -87,12 +87,32 @@ export async function fetchFractalArenaAgentStatus(
     const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
     if (Number.isFinite(parsed) && parsed >= 0) numericMetrics[key] = parsed;
   }
+  const teamProgress = Array.isArray(payload.team) ? payload.team.slice(0, 3).flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const row = item as Record<string, unknown>;
+    const id = row.id ?? row.beast_id;
+    const level = numeric(row.level), xp = numeric(row.xp), xpNext = numeric(row.xp_next);
+    if (typeof id !== "string" || id.length > 100 || level === null || !Number.isInteger(level) || level < 1 || xp === null || xp < 0 || xpNext === null || xpNext < 0) return [];
+    const progress: Record<string, unknown> = { entity_id: id, level, xp, xp_next: xpNext };
+    if (typeof row.rarity === "string" && row.rarity.length <= 24) progress.rarity = row.rarity;
+    return [progress];
+  }) : [];
+  const levelEvents = Array.isArray(payload.level_events) ? payload.level_events.slice(0, 12).flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const row = item as Record<string, unknown>;
+    const level = numeric(row.level);
+    if (typeof row.id !== "string" || row.id.length > 100 || typeof row.type !== "string" || row.type.length > 40 || level === null || !Number.isInteger(level) || level < 1) return [];
+    return [{ entity_id: row.id, type: row.type, level }];
+  }) : [];
   return {
     game: "fractal-arena-agent",
     endpoint: endpoint.href,
     observed_at: new Date().toISOString(),
     status: "authenticated_read_only",
     numeric_metrics: numericMetrics,
+    team_progress: teamProgress,
+    level_events: levelEvents,
+    progression_priority: "level_up",
     mode: "account_status_read_only",
     privacy: "Only allowlisted numeric balance, energy and progression metrics are retained. API keys, wallet data, identity and private profile fields are discarded.",
   };

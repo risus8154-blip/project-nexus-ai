@@ -36,15 +36,9 @@
   function render(tasks, rewards, registry) {
     const fights = tasks.filter((task) => task.action === "gameplay");
     const claims = tasks.filter((task) => task.action === "claim_rewards");
-    const xpTotal = fights.reduce((sum, task) => {
-      const fight = resultOf(task).fight || {};
-      const xp = Number(fight.xp_gained);
-      return sum + (Number.isFinite(xp) && xp >= 0 ? xp : 0);
-    }, 0) + claims.reduce((sum, task) => {
-      const claim = resultOf(task).claim || {};
-      const xp = Number(claim.xp);
-      return sum + (Number.isFinite(xp) && xp >= 0 ? xp : 0);
-    }, 0);
+    const xpEvents = rewards.filter((event) => event.asset_symbol === "XP" && event.reward_kind === "gameplay_experience");
+    const xpTotal = xpEvents.reduce((sum, event) => sum + Math.max(0, Number(event.amount) || 0), 0);
+    const completedFightCount = xpEvents.filter((event) => event.evidence && event.evidence.source === "POST /agents/fosse/fight").length;
     const levelEvents = [];
     const team = [];
     tasks.forEach((task) => {
@@ -62,14 +56,14 @@
       });
     });
     const uniqueTeam = [...new Map(team.map((member) => [String(member.entity_id || member.id || ""), member]).filter(([id]) => id)).values()];
-    const claimed = claims.reduce((sum, task) => sum + Number(resultOf(task).claimed_count || 0), 0);
+    const claimed = rewards.filter((event) => event.reward_kind === "expedition_claim_confirmed" && event.reward_status === "confirmed").length;
     const locked = rewards.filter((event) => event.reward_status === "locked");
-    const confirmed = rewards.filter((event) => ["confirmed", "credited", "locked"].includes(event.reward_status));
+    const confirmed = rewards.filter((event) => event.asset_symbol !== "XP" && event.asset_symbol !== "CLAIM" && ["confirmed", "credited", "locked"].includes(event.reward_status));
     const totalLocked = locked.reduce((sum, event) => sum + Number(event.amount || 0), 0);
     const totalConfirmed = confirmed.reduce((sum, event) => sum + Number(event.amount || 0), 0);
     const activeRegistry = registry.filter((item) => item.active === true);
     $("nxGameProgressXp").textContent = fmt(xpTotal);
-    $("nxGameProgressFights").textContent = fmt(fights.reduce((n, task) => n + (resultOf(task).outcome === "free_fosse_fight_completed" ? 1 : 0), 0));
+    $("nxGameProgressFights").textContent = fmt(completedFightCount);
     $("nxGameProgressClaims").textContent = fmt(claimed);
     $("nxGameProgressCredit").textContent = fmt(totalConfirmed);
     $("nxGameProgressLocked").textContent = fmt(totalLocked);
@@ -119,7 +113,7 @@
       await window.NEXUS_AUTH.getValidSession();
       const [tasks, rewards, registry] = await Promise.all([
         rest("nexus_game_agent_tasks", { select: "game_slug,action,status,enabled,user_approved,next_run_at,last_result,updated_at", order: "updated_at.desc", limit: "100" }),
-        rest("nexus_game_reward_events", { select: "game_slug,asset_symbol,amount,reward_kind,reward_status,observed_at", order: "observed_at.desc", limit: "100" }),
+        rest("nexus_game_reward_events", { select: "game_slug,asset_symbol,amount,reward_kind,reward_status,evidence,observed_at", order: "observed_at.desc", limit: "500" }),
         rest("nexus_game_agent_registry", { select: "game_slug,active,automation_status,adapter_version", order: "game_slug.asc" })
       ]);
       render(tasks, rewards, registry);

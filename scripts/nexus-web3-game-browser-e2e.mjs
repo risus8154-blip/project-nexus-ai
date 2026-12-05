@@ -292,7 +292,8 @@ try {
   const brokenCard = page.locator("#nxGameList .game-card").filter({
     has: page.getByRole("heading", { name: "Broken Cover Game" })
   });
-  await brokenCard.getByText("Cover image unavailable").waitFor();
+  await brokenCard.scrollIntoViewIfNeeded();
+  await brokenCard.getByText("Cover image unavailable").waitFor({ timeout: 15000 });
   check("Broken cover image displays the safe fallback",
     await brokenCard.getByText("Cover image unavailable").count() === 1);
 

@@ -150,3 +150,7 @@ export function sanitizeProviderDiagnostic(raw: unknown, apiKey = ""): string {
     .replace(/[^\x20-\x7E]/g, "")
     .slice(0, MAX_PROVIDER_DIAGNOSTIC_LENGTH);
 }
+
+
+import { getWorkerRetryPlan } from "./retry-policy.mjs";
+export { getWorkerRetryPlan };

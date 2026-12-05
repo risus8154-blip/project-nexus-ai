@@ -41,6 +41,8 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test NEXUS worker retry and free-quota backoff policy
+        run: npm run test:worker-retry
       - name: Check Agent Control Center task history filters and security
         run: npm run check:agent-control
       - name: Check and test the fail-closed Paperclip read-only bridge

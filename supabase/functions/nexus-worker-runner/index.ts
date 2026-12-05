@@ -1,6 +1,6 @@
 
 import { withSupabase } from "npm:@supabase/server@1";
-import { OPENROUTER_FREE_MODELS, OpenRouterRateLimitError, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
+import { OPENROUTER_FREE_MODELS, OpenRouterRateLimitError, getWorkerRetryPlan, parseOpenRouterResponse, sanitizeProviderDiagnostic } from "./worker-runner-safety.ts";
 import { fetchOfficialResearchFeeds } from "./research-feed.ts";
 import { isNexusWorkerWakeup } from "./queue-wakeup.ts";
 
@@ -464,19 +464,11 @@ async function failTask(
   const permanent = error instanceof PermanentTaskError;
   const attemptCount = Number(task.attempt_count || 1);
   const maxAttempts = Number(task.max_attempts || 3);
-  const retry = !permanent && attemptCount < maxAttempts;
-
-  const rateLimitDelay = error instanceof OpenRouterRateLimitError
-    ? error.retryAfterSeconds
-    : 0;
-  const delay = rateLimitDelay || Math.min(
-    900,
-    15 * (2 ** Math.min(Math.max(attemptCount - 1, 0), 6)),
-  );
-
+  const retryPlan = getWorkerRetryPlan(error, attemptCount, maxAttempts, permanent);
+  const retry = retryPlan.retry;
   const now = new Date();
   const nextRetry = retry
-    ? new Date(now.getTime() + delay * 1000).toISOString()
+    ? new Date(now.getTime() + retryPlan.delaySeconds * 1000).toISOString()
     : null;
 
   const { data, error: updateError } = await admin
@@ -486,6 +478,7 @@ async function failTask(
       error_message: message,
       last_error_at: now.toISOString(),
       next_retry_at: nextRetry,
+      ...(retryPlan.resetAttempts ? { attempt_count: 0 } : {}),
       lease_owner: null,
       lease_expires_at: null,
       heartbeat_at: now.toISOString(),
@@ -508,7 +501,9 @@ async function failTask(
       next_retry_at: nextRetry,
       attempt_count: attemptCount,
       max_attempts: maxAttempts,
-      rate_limit_backoff_seconds: rateLimitDelay || null,
+      rate_limit_backoff_seconds: retryPlan.delaySeconds || null,
+      daily_free_quota_pause: retryPlan.dailyFreeQuota,
+      attempt_count_reset: retryPlan.resetAttempts,
       permanent,
     },
   );

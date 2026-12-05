@@ -1,6 +1,7 @@
 -- Refresh official Terms, gameplay API and configured reward evidence daily.
--- This job only researches registry entries that are active, currently permitted,
--- and explicitly allow the gameplay action. It never creates accounts or plays games.
+-- This job researches only pre-marked crypto/Web3 AI-autoplay candidates, including
+-- candidates still awaiting formal Terms review. It never creates accounts, grants
+-- gameplay permission, links OAuth, signs wallets or performs game actions.
 select cron.schedule(
   'nexus-game-eligibility-research-daily',
   '17 2 * * *',
@@ -14,7 +15,7 @@ select cron.schedule(
           where name = 'nexus_ingest_secret' limit 1
         )
       ),
-      body := '{"action":"research_all","trigger":"scheduled"}'::jsonb,
+      body := '{"action":"research_candidates","trigger":"scheduled"}'::jsonb,
       timeout_milliseconds := 45000
     );
   $job$

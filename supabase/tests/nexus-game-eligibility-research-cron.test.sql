@@ -14,8 +14,8 @@ begin
     raise exception 'Unexpected official game research Cron schedule: %', job_row.schedule;
   end if;
   if position('nexus-game-strategy' in job_row.command) = 0
-     or position('research_all' in job_row.command) = 0 then
-    raise exception 'Daily job does not call the official research_all action.';
+     or position('research_candidates' in job_row.command) = 0 then
+    raise exception 'Daily job does not call the read-only research_candidates action.';
   end if;
 end;
 $$;

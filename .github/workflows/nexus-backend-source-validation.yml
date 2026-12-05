@@ -188,6 +188,16 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-fractal-arena-gameplay.test.sql
 
+      - name: Apply scoped official game research candidate registry
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/changes/nexus-game-autoplay-research-candidates.sql
+
+      - name: Verify AI-autoplay candidate research scope and fail-closed gameplay state
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-autoplay-research-candidates.test.sql
+
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |

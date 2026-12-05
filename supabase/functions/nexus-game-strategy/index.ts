@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
 import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
-import { extractOfficialSourceText, isApprovedOfficialSourceUrl } from "./source-research.ts";
+import { extractOfficialSourceText, isApprovedOfficialSourceUrl, isSupportedOfficialSourceContentType } from "./source-research.ts";
 import { assessOfficialGameEligibility } from "./eligibility-research.ts";
 
 const corsHeaders = {
@@ -83,8 +83,8 @@ async function readBoundedText(req: Request, limit: number): Promise<string> {
 }
 
 
-const MAX_SOURCE_BYTES = 256 * 1024;
-const SOURCE_TIMEOUT_MS = 8_000;
+const MAX_SOURCE_BYTES = 1024 * 1024;
+const SOURCE_TIMEOUT_MS = 12_000;
 
 async function readBoundedResponse(response: Response, limit: number): Promise<string> {
   if (!response.body) return "";
@@ -99,7 +99,7 @@ async function readBoundedResponse(response: Response, limit: number): Promise<s
       total += value.byteLength;
       if (total > limit) {
         await reader.cancel("Official source exceeds response limit.");
-        throw new Error("Official source exceeded the 256 KB response limit.");
+        throw new Error("Official source exceeded the 1 MB response limit.");
       }
       chunks.push(value);
     }
@@ -138,7 +138,7 @@ async function fetchApprovedSource(
   });
   if (!response.ok) throw new Error("Official source returned HTTP " + response.status);
   const contentType = response.headers.get("content-type") || "";
-  if (!/^(?:text\/(?:html|plain|xml|yaml|x-yaml)|application\/(?:json|xml|yaml|x-yaml|[^;]+\+json))/i.test(contentType)) {
+  if (!isSupportedOfficialSourceContentType(contentType, kind, url.pathname)) {
     throw new Error("Official source content type is not a supported text format.");
   }
   const raw = await readBoundedResponse(response, MAX_SOURCE_BYTES);

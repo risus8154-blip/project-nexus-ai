@@ -217,7 +217,7 @@ async function runFractalArenaFreeFosseDaily(
     const eventId = Number.isInteger(serial) && serial > 0 ? "free-fosse-xp-" + serial : "free-fosse-xp-" + String(fight.observed_at || new Date().toISOString());
     const xpLedger = await admin.from("nexus_game_reward_events").upsert({
       user_id: userId, game_slug: "fractal-arena-agent", external_event_id: eventId.slice(0, 180),
-      asset_symbol: "XP", amount: xpGained, reward_kind: "gameplay_experience", reward_status: "confirmed",
+      asset_symbol: "XP", amount: xpGained, reward_kind: "gameplay_experience", reward_status: "observed",
       evidence: { source: "POST /agents/fosse/fight", result: String(fight.result || "unknown"), serial: Number.isInteger(serial) ? serial : null, is_free: true, monetary_value: 0, team_progress: Array.isArray(fight.team_progress) ? fight.team_progress : [], level_events: Array.isArray(fight.level_events) ? fight.level_events : [] },
       observed_at: fight.observed_at,
     }, { onConflict: "user_id,game_slug,external_event_id", ignoreDuplicates: true });
@@ -333,7 +333,7 @@ async function runFractalArenaExpeditionClaims(
     const claimEventId = "expedition-claim-" + String(available[0].id);
     const claimLedger = await admin.from("nexus_game_reward_events").upsert({
       user_id: userId, game_slug: "fractal-arena-agent", external_event_id: (claimEventId + "-confirmed").slice(0, 180),
-      asset_symbol: "CLAIM", amount: 1, reward_kind: "expedition_claim_confirmed", reward_status: "confirmed",
+      asset_symbol: "CLAIM", amount: 1, reward_kind: "expedition_claim_confirmed", reward_status: "claimed",
       evidence: { source: "POST /agents/expeditions/claim", expedition_id: String(available[0].id), xp: Number(claimed.xp || 0), locked_fa: Number(claimed.locked_fa || 0), dust_sent: false },
       observed_at: claimed.observed_at,
     }, { onConflict: "user_id,game_slug,external_event_id", ignoreDuplicates: true });
@@ -342,7 +342,7 @@ async function runFractalArenaExpeditionClaims(
     if (Number.isInteger(claimXp) && claimXp > 0) {
       const xpLedger = await admin.from("nexus_game_reward_events").upsert({
         user_id: userId, game_slug: "fractal-arena-agent", external_event_id: (claimEventId + "-xp").slice(0, 180),
-        asset_symbol: "XP", amount: claimXp, reward_kind: "gameplay_experience", reward_status: "confirmed",
+        asset_symbol: "XP", amount: claimXp, reward_kind: "gameplay_experience", reward_status: "observed",
         evidence: { source: "POST /agents/expeditions/claim", expedition_id: String(available[0].id), monetary_value: 0, level_events: Array.isArray(claimed.level_events) ? claimed.level_events : [] },
         observed_at: claimed.observed_at,
       }, { onConflict: "user_id,game_slug,external_event_id", ignoreDuplicates: true });

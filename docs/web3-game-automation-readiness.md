@@ -15,6 +15,14 @@ The website has two distinct gates. Read-only official-source research may inspe
 - Search/news text is only a lead. `verification_status` remains `unverified`; official publisher Terms/API evidence must be checked separately. No candidate is added to the gameplay registry or auto-registered merely because it passes discovery.
 - Games whose official rules are silent or ambiguous about AI autoplay remain ineligible until explicit permission is verified.
 
+## Current scoped candidate inventory
+
+- Fractal Arena — official REST/MCP agent API, game-specific account registration adapter, but formal legal Terms URL not found and free Fosse reward sources conflict. Read-only until reviewed.
+- Project CPU — publisher-owned MCP game server, Paybox browser authorization, no separate legal Terms/API permission review yet. Research-only; no wallet or paid actions.
+- Lucille Protocol — publisher-owned MCP with $LUCILLE x402-paid attempts and a manual app/Farcaster `link_code`. Research-only; no paid calls.
+- Gigaverse — current official page reports offline; not an active candidate.
+- Splinterlands and ClawCity — not eligible for NEXUS AI-autoplay research (read-only and archived, respectively).
+
 ## Existing foundations already in production
 - 44-project catalogue and Web3 Games Center. Discovery/research is restricted to crypto/Web3 games with AI-agent/autoplay support; the general local watchlist is not used as a discovery source.
 - Public-news discovery via six Google News RSS queries; scheduled discovery runs are stored in `nexus_game_discovery_runs`.
@@ -26,14 +34,16 @@ The website has two distinct gates. Read-only official-source research may inspe
 
 ## Current operational state (2026-12-05)
 
-- Fractal Arena has one completed NEXUS-specific API-agent registration task and a Vault-stored credential. Its official agent registration adapter is implemented and tested.
-- One historical free Fosse fight is recorded as a loss with 10 XP and four free fights remaining. This is a historical API task receipt, not proof of ongoing autoplay.
-- Fractal Arena is now a research candidate, not currently gameplay-approved. A formal legal Terms URL was not located separately from the AI-agent guide. Research code must not treat the AI-agent guide as formal Terms.
-- The next deployment migration deliberately keeps Fractal Arena inactive/read-only and pauses any queued gameplay task until the formal Terms and exact allowed action scope have been confirmed.
-- Splinterlands remains read-only. Its API documentation does not override its Terms restrictions on automated play. ClawCity remains archived/offline.
-- The generic OAuth/PKCE account-link endpoint is implemented, with encrypted server-side token storage and a user-click consent handoff. It does not create OAuth clients or invent provider settings. A provider appears only when its own publisher-issued client configuration, callback URI, scopes and host allowlist are present.
-- Automatic signup is not a universal protocol. Fractal Arena has a game-specific agent-registration adapter; each additional game requires its own official endpoint, policy review, input schema, idempotency controls and tested adapter.
-- No wallet signing, OTP/CAPTCHA/KYC bypass, deposit, payment, stake, paid fight, reward claim or withdrawal is included in this upgrade.
+- Fractal Arena has one completed NEXUS-specific API-agent registration task and a Vault-stored credential. Its official agent registration adapter is implemented and tested. One historical free Fosse fight is recorded as a loss with 10 XP and four free fights remaining; this is not evidence of continuing autoplay.
+- Fractal Arena's formal legal Terms URL has not been located separately from the AI-agent guide. The new research migration sets `official_terms_url=null`, `official_terms_verified=false`, and keeps the registry inactive/read-only. Any queued free-gameplay task is paused until formal Terms and exact action scope are confirmed.
+- Fractal Arena's public reward guide claims a 17 FA payout for each free Fosse win, while the publisher Agent Skill says free Fosse has no payout and gives XP only on wins. NEXUS now fetches both publisher sources separately and reports a reward-source conflict. No FA reward will be credited without a verified API receipt and account-balance reconciliation.
+- Project CPU is a second crypto/browser-game research candidate. Its publisher-owned MCP repo describes AI gameplay and Paybox device authorization. The flow requires a user-controlled browser authorization/signing step, and the MCP exposes paid/on-chain state-changing actions. Formal Terms and exact NEXUS-safe permissions are not verified; registry remains `unverified`, inactive, with no allowed actions.
+- Lucille Protocol is a third research-only candidate. Its publisher site and MCP repository describe autonomous AI-agent play on Base. Registration requires a `link_code` from the app/Farcaster, and each attempt uses paid $LUCILLE x402 payment plus wallet/Permit2 authorization. No signup adapter, OAuth provider, payment automation or game action is enabled.
+- Gigaverse's current official page says the game is offline. It is excluded from active autoplay candidates, despite older Terms that allowed approved automated agents.
+- Splinterlands remains read-only; its API documentation does not override its Terms restrictions on automated play. ClawCity remains archived/offline.
+- The generic OAuth/PKCE endpoint is implemented with encrypted server-side token storage and a user-click consent flow. It requires publisher-issued client ID, endpoints, exact callback URI, scopes and domain allowlist. No game OAuth provider is currently configured. Project CPU's Paybox flow and Lucille's wallet/link-code flow are not generic OAuth.
+- Automatic signup is provider-specific. Fractal Arena has one tested agent-registration adapter. Project CPU requires user Paybox authorization. Lucille requires a manual link code. No universal signup/login shortcut exists.
+- No wallet signing, deposits, payment, stakes, paid gameplay, reward claims, withdrawals, private-key entry or OTP/CAPTCHA/KYC bypass are included.
 
 ## Fractal Arena — current research candidate, gameplay disabled
 
@@ -62,15 +72,20 @@ The publisher states that ClawCity is archived, the live world and realtime surf
 
 ## Crypto/Web3 AI-autoplay research and account connection
 
-The discovery feeds are restricted to crypto/Web3 games with a positive official AI-agent, MCP, agent-API or bot/autoplay gameplay signal. Ordinary games, non-gaming crypto projects, and sources with explicit bot prohibitions are filtered out. A news lead remains unverified until an official game domain and current Terms/API evidence are established.
+Discovery is restricted to crypto/Web3 games and crypto browser games with explicit AI-agent, MCP, agent-API or permitted bot/autoplay signals. Ordinary games, unrelated crypto projects and explicit bot-prohibition leads are excluded. A news lead is never permission evidence.
 
-The NEXUS Game Strategy edge function supports `research_all`. It reads only registry rows that are active, currently permitted, and explicitly include `gameplay`; it fetches publisher-domain Terms, gameplay API docs, and an optional `evidence.official_reward_docs_url`. A conservative assessment is persisted under `evidence.latest_official_research`. It reports conflicting terms, explicit support signals, documented gameplay endpoints, account-registration API and OAuth/OIDC signals, reward excerpts, and a separate withdrawability status. It does not auto-promote a game or widen its permitted actions. An explicit current publisher prohibition automatically disables the registry's gameplay permission; positive text signals never grant permission. Daily Cron invokes the same read-only research action.
+The strategy edge function separates:
+- `research_candidates`: publisher-source research for records explicitly marked `ai_autoplay_candidate=true`, even when gameplay is not yet approved;
+- `research_candidate`: one candidate's official sources;
+- `research_all`: the separate set of active, current, gameplay-permitted registry rows.
 
-OAuth account linking is a separate user-initiated official OAuth/PKCE flow. The account-link endpoint only returns providers whose current registry permits `gameplay`, whose official domains match the provider, and whose publisher-issued client ID, endpoints, scopes and exact callback URI are configured server-side. Access/refresh tokens are encrypted at rest; the browser receives no provider secret or token. A provider appearing in the list is the signal that its configuration is ready. The user must complete the publisher's official sign-in/consent page; CAPTCHA, OTP, KYC and wallet-signature steps are not bypassed.
+Candidate research fetches formal Terms (only if separately verified as a Terms URL), official agent guides, exact publisher-owned API/OpenAPI documents, official Agent Skills, optional reward guides and repo links restricted by an exact `github.com/owner/repository` path allowlist. It stores bounded excerpts, URLs, evidence timestamps, registration/OAuth capability signals, reward evidence and a separate withdrawability assessment. GitHub is not trusted as a blanket source domain.
 
-Account creation is not a generic protocol. It uses only a game-specific official registration adapter when the publisher documents and permits one. Fractal Arena currently has an official agent API registration adapter. Other games remain disabled until their individual registration API and tests are added. OAuth links an existing account; it is not a universal signup substitute.
+Only a separately configured formal Terms page can establish a formal Terms prohibition in the automated assessment or revoke an existing gameplay permission. An agent marketing guide, public news lead or API example never grants gameplay permission. Ambiguous or missing legal Terms remain a manual review condition.
 
-Current account inventory: Fractal Arena is a registered game-agent account but is not currently gameplay-permitted; it remains read-only while formal Terms review is pending. Splinterlands remains read-only; ClawCity is inactive. No OAuth-linked game accounts are recorded. Automatic signup currently has one tested game-specific adapter (Fractal Arena); other games require individual adapters. OAuth infrastructure exists, but no connected provider/account is currently verified as live.
+OAuth account linking remains a distinct, user-clicked official OAuth/PKCE flow. The server lists only providers that have a publisher-issued OAuth client, exact callback URI, official endpoints, allowlisted domains and scopes, and whose game is already explicitly gameplay-permitted. The browser never receives OAuth client secrets or access/refresh tokens. CAPTCHA, OTP, KYC and wallet signatures remain user-controlled.
+
+Signup is not a universal protocol. NEXUS uses a provider-specific registration adapter only when the publisher documents a suitable endpoint and the adapter has its own tests, idempotency and secret-storage controls. A wallet-connect flow, Paybox device authorization, one-time link code or Farcaster Mini App login is not generic OAuth and must not be labelled automatic signup.
 
 ## Current runtime limits
 Supabase Edge Functions: https://supabase.com/docs/guides/functions/limits

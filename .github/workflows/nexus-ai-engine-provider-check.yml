@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "supabase/functions/nexus-ai-engine/**"
+      - "scripts/nexus-openrouter-adapter.test.mjs"
+      - "package.json"
       - "supabase/functions/_shared/nexus-provider-router.ts"
       - ".github/workflows/nexus-ai-engine-provider-check.yml"
   push:
@@ -26,3 +28,5 @@ jobs:
         run: deno check supabase/functions/nexus-ai-engine/index.ts
       - name: Run provider router offline tests
         run: deno test supabase/functions/_shared/nexus-provider-router_test.ts
+      - name: Test OpenRouter Gemini response adapter and free-only model policy
+        run: npm run test:openrouter-adapter

@@ -14,6 +14,8 @@ Public endpoint:
 
 All requests must carry a valid signed-in NEXUS Supabase access token. The gateway sends `free_only: true` to the AI Engine. Paid or unverified model fallbacks are not permitted.
 
+The AI Engine accepts an optional server-side `NEXUS_OPENROUTER_MODEL` secret. To prioritize a Gemini model through OpenRouter, set it to the exact OpenRouter model ID ending in `:free` (use the actual free Gemini slug shown in the OpenRouter model catalogue). The adapter accepts only `google/gemini-...:free` IDs, places that model first, and retains the existing free-only fallback list. Paid Gemini slugs are rejected before any provider request. The model slug is intentionally not guessed or hard-coded.
+
 ## Free inference providers
 
 ### 1. Cloudflare Workers AI — integrated, no separate provider key
@@ -70,6 +72,8 @@ NEXUS's Cloudflare Worker already supplies the OpenAI-compatible public API. Ins
 
 ## Signed-in production verification
 
+OpenRouter response parsing accepts plain-string and structured text-part content, preserves tool calls when content is null, and does not expose reasoning fields as a final answer. Before any NEXUS tool has executed, an empty or malformed model response can try the next allowlisted free model; after tool execution begins, the request stays pinned to the selected model and does not replay the task on another provider.
+
 The AI Chat page contains a **Test signed-in gateway** action. It obtains the current NEXUS session locally, sends one short test prompt to the same-origin gateway, retries once after a 401 using the existing refresh-token flow, and displays the provider/model result. It never prints or transmits the access token to GitHub or a third-party test runner.
 
 A public unauthenticated smoke test cannot replace this signed-in test. The signed-in test must be initiated from an active NEXUS browser session; CI does not have a user's session and must not create fake users or collect passwords/OTPs.
@@ -86,7 +90,7 @@ When the Workers AI daily free allocation/capacity is exhausted, the fallback fa
 
 - No paid model fallback.
 - Cloudflare Workers AI Free allocation is limited to 10,000 Neurons/day.
-- Groq and Gemini require separate provider API keys and their free-tier opt-in flags.
+- Groq and direct Google Gemini require separate provider API keys and their free-tier opt-in flags. Gemini via OpenRouter uses the existing OpenRouter key and requires an exact Google Gemini `:free` model ID in `NEXUS_OPENROUTER_MODEL`.
 - Free-tier quotas, regional availability, model availability and provider terms may change.
 - Cloudflare fallback is text-only and does not execute NEXUS tools. Tool-enabled NEXUS tasks stay on the authenticated AI Engine provider loop.
 - No inference provider offers guaranteed unlimited free usage.
@@ -97,3 +101,13 @@ Revert the Worker fallback and remove the `ai` binding from `wrangler.jsonc`. Re
 
 
 Operational note: inspect structured Worker events by the `nexus_gateway_inference` event name. The event intentionally excludes prompts, user identifiers, bearer tokens and upstream response bodies. Do not force live quota exhaustion as a test; validate that guard with the deterministic automated test.
+
+
+## Current combined verification notes (2026-12-05)
+
+- Supabase reports 80/80 public tables with RLS enabled. Core user-owned task, agent, department, worker mapping, semantic memory, and Paperclip mapping policies are scoped to `auth.uid() = user_id`; worker logs additionally require ownership of the linked task. This is a policy audit, not a real two-user browser isolation test.
+- The project health check reports one warning: Supabase Auth leaked-password protection is disabled. The available Supabase management connection does not expose an Auth password-security setting action; enable this in Supabase Dashboard → Authentication → Settings → Password Security. Do not claim it is fixed until the dashboard setting is confirmed.
+- 22 active Cron jobs were visible, including the five-minute worker runner, six-hour task seeder, and minute queue wakeup. The Paperclip company mapping table has zero rows, and no Paperclip host/token/company is configured.
+- Four historical public-research tasks remain failed after OpenRouter daily free quota exhaustion or upstream timeouts. They were not replayed automatically.
+- Recent function logs included three ingestion/runtime TypeErrors for `.upsert(...).catch is not a function`; the function identity was not exposed by the available log query fields, so the source owner must be identified before changing a live ingestion function.
+- CI/HTTP smoke tests are not equivalent to signed-in end-to-end inference or a live Cloudflare Workers AI fallback inference. Those tests require the user's active browser session or a dedicated safe provider test path.

@@ -256,6 +256,8 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
     game_name: registry.game_name,
     observed_at: observedAt,
     assessment,
+    registration_adapter_status: report.registration_adapter_status,
+    oauth_client_status: report.oauth_client_status,
     gameplay_permission_revoked: gameplayPermissionRevoked,
     evidence,
     sources: sources.map((source: any) => ({ ...source, excerpt: String(source.excerpt || "").slice(0, 4000) })),

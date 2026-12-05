@@ -69,6 +69,13 @@ function render(){
  $("nxGameAutomationRead").textContent=String(GAMES.filter(g=>g[2]==="read").length);
  $("nxGameAutomationSummary").textContent="Only "+GAMES.filter(g=>["native","read","paid","agent","test"].includes(g[2])).length+" projects have a documented agent/read interface or benchmark path in this catalogue. This is not a live connection count. No external agent was registered, no wallet was connected and no transaction was signed.";
 }
-function init(){if(!$("nxGameAutomationCatalog"))return;$("nxGameAutomationSearch")?.addEventListener("input",render);$("nxGameAutomationFilter")?.addEventListener("change",render);render();}
+
+function addStyles(){
+ if(document.getElementById("nxGameAutomationStyles"))return;
+ const style=document.createElement("style");style.id="nxGameAutomationStyles";
+ style.textContent=".game-agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:0 13px 12px}.game-agent-card{min-width:0;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:11px}.game-agent-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.game-agent-head strong{font-size:11px;line-height:1.4}.game-agent-status{font-size:8px;border:1px solid var(--line);border-radius:30px;padding:4px 7px;white-space:normal;text-align:center}.game-agent-status.success{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.game-agent-status.warn{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 35%,var(--line))}.game-agent-status.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,var(--line))}.game-agent-card p{line-height:1.5}.game-agent-note{font-size:9px;color:var(--muted);min-height:48px}.game-agent-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.game-agent-foot a{font-size:9px;font-weight:750}";
+ document.head.append(style);
+}
+function init(){addStyles();if(!$("nxGameAutomationCatalog"))return;$("nxGameAutomationSearch")?.addEventListener("input",render);$("nxGameAutomationFilter")?.addEventListener("change",render);render();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 window.addEventListener("nexus-auth-change",render);

@@ -22,8 +22,9 @@ const checks = [
   ["strategy prompt is prepared for user review", /Prepare AI strategy prompt/.test(source) && /Review it and press Send/.test(source)],
   ["strategy prompt does not auto-submit chat", !/chatForm\.requestSubmit\(|chatForm\.submit\(/.test(source)],
   ["official source research button exists", /id="nxStrategyResearch"/.test(html)],
-  ["licensed SDK static review button exists", /id="nxStrategyCodeReview"/.test(html)],
-  ["licensed SDK review uses the authenticated fixed-snapshot action", /request\(\{action:\x27code_review\x27\}\)/.test(source) && /gameSlug!==\x27splinterlands-readonly\x27/.test(source)],
+  ["strategy panel defaults to the registered crypto AI-autoplay game", /value="Fractal Arena"/.test(html) && /value="fractal-arena-agent"/.test(html)],
+  ["strategy panel excludes the read-only SDK review feature", !/id="nxStrategyCodeReview"/.test(html) && !/reviewLicensedSdk/.test(source)],
+  ["strategy panel clearly scopes research to officially permitted AI-autoplay games", /OFFICIAL PERMISSION GATED/.test(html) && /current AI-agent gameplay permission verified/.test(html)],
   ["official source research uses the authenticated NEXUS endpoint", /request\(\{action:\x27research\x27,game_slug:gameSlug\}\)/.test(source)],
   ["official source research prefills traceable evidence but preserves manual mechanic review", /knowledge\.evidence=data\.evidence/.test(source) && /Mechanics abhi manually verify karke add karo/.test(source)],
   ["official source excerpts render as text rather than executable HTML", /node\(\x27pre\x27,source\.excerpt/.test(source)],
@@ -62,6 +63,8 @@ const checks = [
   ["monitor UI does not collect passwords, keys or wallet signing material", !/nxGameAgent.*(password|private.?key|seed phrase)/i.test(html)],
 
   ["discovery leads display publication freshness labels", source.includes('function leadFreshness(item)') && /Published today/.test(source)],
+  ["game discovery is restricted to crypto/Web3 AI-autoplay candidates", /Crypto\/Web3 AI-autoplay game discovery/.test(html) && /Non-crypto games and ordinary crypto news are excluded/.test(html) && /Official Terms\/API permission must still be verified/.test(html)],
+
   ["old discovery leads are clearly marked for official re-verification", /Older lead · /.test(source) && /re-check official status/.test(source)],
   ["unknown, invalid and future publication dates fail to a warning label", /Publication date unknown/.test(source) && /Publication date invalid/.test(source) && /Publication date is in the future/.test(source)],
   ["cached discovery responses are not misreported as zero healthy sources", source.includes('data.cached===true') && /Cached results · /.test(source)],

@@ -103,6 +103,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Test crypto/Web3 AI-autoplay-only game discovery filters
+        run: deno test --no-check supabase/functions/nexus-game-discovery/discovery_test.ts
+
       - name: Test worker-runner provider safety
         run: deno test supabase/functions/nexus-worker-runner/worker-runner-safety_test.ts
       - name: Test PGMQ worker wake-up message validation

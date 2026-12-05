@@ -212,6 +212,9 @@ async function handleProviders(request: Request, origin?: string): Promise<Respo
   const user = await authenticatedUser(request);
   if (!user) return json({ ok: false, error: "A valid NEXUS sign-in is required." }, 401, origin);
   const config = providersConfig();
+  try { await encryptionKey(); } catch {
+    return json({ ok: true, providers: [], notice: "Secure server-side OAuth token encryption is not configured." }, 200, origin);
+  }
   const admin = adminClient();
   const providers: Array<{ game_slug: string; display_name: string }> = [];
   for (const slug of Object.keys(config).slice(0, 50)) {

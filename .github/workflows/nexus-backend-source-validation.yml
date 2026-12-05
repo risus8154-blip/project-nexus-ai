@@ -117,6 +117,8 @@ jobs:
         run: deno test supabase/functions/nexus-game-discovery/discovery_test.ts
       - name: Test cloud game strategy analysis endpoint logic
         run: deno test supabase/functions/nexus-game-strategy/index_test.ts
+      - name: Test official AI-autoplay eligibility and reward evidence triage
+        run: deno test supabase/functions/nexus-game-strategy/eligibility-research_test.ts
       - name: Test official game source research URL and text safeguards
         run: deno test supabase/functions/nexus-game-strategy/source-research_test.ts
       - name: Test allowlisted licensed SDK static source review
@@ -182,8 +184,8 @@ jobs:
         shell: bash
         run: |
           mapfile -t all_files < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          if [ "${#all_files[@]}" -ne 28 ]; then
-            echo "Expected 28 Edge Function entrypoints (including source-only candidates); found ${#all_files[@]}."
+          if [ "${#all_files[@]}" -ne 29 ]; then
+            echo "Expected 29 Edge Function entrypoints (including source-only candidates); found ${#all_files[@]}."
             exit 1
           fi
           mapfile -t files < <(printf '%s\n' "${all_files[@]}" | grep -v '^supabase/functions/nexus-mcp-server/index.ts$')

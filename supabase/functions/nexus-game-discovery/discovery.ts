@@ -44,7 +44,7 @@ export const GAME_NEWS_SOURCES: FeedSource[] = [
   {
     id: "free-crypto-agent-games",
     label: "Free-to-play/no-deposit crypto games with agent APIs",
-    query: '("free to play" OR "no deposit" OR "zero deposit") ("blockchain game" OR "Web3 game" OR GameFi OR "crypto browser game") ("AI agent API" OR "agent gameplay" OR "MCP server")',
+    query: '("free to play" OR "no deposit" OR "zero deposit") ("blockchain game" OR "Web3 game" OR GameFi OR "crypto browser game") ("AI agent API" OR "agent SDK" OR "agent gameplay" OR "MCP server")',
   },
   {
     id: "browser-crypto-autoplay",
@@ -60,10 +60,10 @@ const ALLOWED_HOST = "news.google.com";
 // Research filter only: crypto/Web3 game signal + positive AI-agent/autoplay
 // signal are both required. Explicit bot/automation prohibitions always win.
 // Passing this filter does NOT prove official permission or enable gameplay.
-const CRYPTO_SIGNAL = /\\b(web3|web\\s*3|blockchain|gamefi|crypto(?:currency)?|on[ -]?chain|nft|tokenized?)\\b/i;
-const GAME_SIGNAL = /\\b(game|gaming|playable|browser[ -]based|browser game|gameplay)\\b/i;
-const ACCEPTANCE_SIGNAL = /(?:official.{0,45}(?:ai[ -]?)?agent\\s*(?:api|sdk|interface)|game\\s*agent\\s*api|agent\\s*api|mcp\\s*(?:server|gameplay|interface|tools)|ai[ -]?agents?.{0,35}(?:supported|allowed|welcome|can play|playable)|autonomous\\s+agents?.{0,35}(?:supported|allowed|welcome|gameplay|play)|bots?.{0,25}(?:allowed|permitted|supported|welcome)|(?:automation|autoplay).{0,25}(?:allowed|permitted|supported)|(?:allowed|permitted|supported).{0,25}(?:automation|autoplay|bots?))/i;
-const DISALLOWED_SIGNAL = /(?:no|not|never|prohibit(?:ed|s)?|ban(?:ned|s)?|disallow(?:ed|s)?|forbid(?:den|s)?)\\s+(?:(?:third[ -]?party|external|automated|gameplay)\\s+){0,2}(?:ai[ -]?)?(?:bots?|agents?|automation|autoplay)|(?:bots?|agents?|automation|autoplay).{0,35}(?:prohibit(?:ed|s)?|banned|not allowed|not permitted|against the rules)|anti[ -]?bot|bot detection/i;
+const CRYPTO_SIGNAL = /\b(web3|web\s*3|blockchain|gamefi|crypto(?:currency)?|on[ -]?chain|nft|tokenized?)\b/i;
+const GAME_SIGNAL = /\b(game|gaming|playable|browser[ -]based|browser game|gameplay)\b/i;
+const ACCEPTANCE_SIGNAL = /(?:official.{0,45}(?:ai[ -]?)?agent\s*(?:api|sdk|interface)|game\s*agent\s*api|agent\s*api|mcp\s*(?:server|gameplay|interface|tools)|ai[ -]?agents?.{0,35}(?:supported|allowed|welcome|can play|playable)|autonomous\s+agents?.{0,35}(?:supported|allowed|welcome|gameplay|play)|bots?.{0,25}(?:allowed|permitted|supported|welcome)|(?:automation|autoplay).{0,25}(?:allowed|permitted|supported)|(?:allowed|permitted|supported).{0,25}(?:automation|autoplay|bots?))/i;
+const DISALLOWED_SIGNAL = /(?:no|not|never|prohibit(?:ed|s)?|ban(?:ned|s)?|disallow(?:ed|s)?|forbid(?:den|s)?)\s+(?:(?:third[ -]?party|external|automated|gameplay)\s+){0,2}(?:ai[ -]?)?(?:bots?|agents?|automation|autoplay)|(?:bots?|agents?|automation|autoplay).{0,35}(?:prohibit(?:ed|s)?|banned|not allowed|not permitted|against the rules)|anti[ -]?bot|bot detection/i;
 
 export function cryptoAutoplayResearchSignal(title: string, snippet: string): string | null {
   const text = (String(title || "") + " " + String(snippet || "")).replace(/\\s+/g, " ").trim();

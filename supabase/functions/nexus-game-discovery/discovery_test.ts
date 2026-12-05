@@ -89,7 +89,7 @@ Deno.test("AI-autoplay research signal requires crypto gaming and positive agent
 Deno.test("RSS parser drops external article links and malformed dates", () => {
   const xml = `<rss><channel>
     <item><title>Unsafe</title><link>https://evil.example/story</link></item>
-    <item><title>Bad date</title><link>https://news.google.com/rss/articles/ok</link><pubDate>not-a-date</pubDate></item>
+    <item><title>Web3 game official AI agent API</title><link>https://news.google.com/rss/articles/ok</link><description>AI agent gameplay is supported.</description><pubDate>not-a-date</pubDate></item>
   </channel></rss>`;
   const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[1], "2026-12-03T10:10:00.000Z");
   if (rows.length !== 1) throw new Error("Unapproved article link was not dropped.");

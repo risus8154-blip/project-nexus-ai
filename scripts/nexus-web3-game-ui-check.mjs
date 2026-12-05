@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
+const oauthSource = readFileSync("supabase/functions/nexus-game-account-link/index.ts", "utf8");
+const eligibilityResearch = readFileSync("supabase/functions/nexus-game-strategy/eligibility-research.ts", "utf8");
+const strategySource = readFileSync("supabase/functions/nexus-game-strategy/index.ts", "utf8");
 const start = html.indexOf("/* Web3 Game Operations Center");
 assert.notEqual(start, -1, "Web3 Games Center module exists");
 const source = html.slice(start);
@@ -48,13 +51,13 @@ const checks = [
   ["Sunflower Land connector handles 429 with manual backoff", /THROTTLE_BACKOFF_MS = 10000/.test(source) && /No automatic retry was made/.test(source)],
   ["Sunflower Land connector clears key on disconnect and pagehide", /clearConnection/.test(source) && /pagehide/.test(source)],
   ["cloud monitor task counter is derived from the user's own active read-only tasks", /agentTasks\.filter\(t=>t\.enabled&&\['queued','leased'\]\.includes\(t\.status\)\)\.length/.test(source)],
-  ["cloud monitor UI explicitly describes read-only behavior", /Cloud game monitor · 24×7 scheduler/.test(html) && /does not create accounts, play battles, farm, harvest, claim rewards/.test(html)],
+  ["cloud monitor UI explicitly describes read-only behavior", /Cloud game monitor · 5-minute scheduler/.test(html) && /do not create accounts or perform gameplay/.test(html)],
   ["monitor creation requires an authenticated NEXUS user", /async function startGameAgentMonitor/.test(source) && /NEXUS_AUTH\.getValidSession\(\)/.test(source) && /user_id:userId/.test(source)],
   ["monitor creation only inserts the read_status action", /game_slug:'splinterlands-readonly',[\s\S]{0,120}action:'read_status'/.test(source)],
   ["monitor username is validated before insertion", /\^\[a-z0-9\]\[a-z0-9\.\-\]\{2,15\}\$/.test(source)],
   ["monitor status reads are scoped to the signed-in user", /NEXUS_DB\.select\('nexus_game_agent_tasks'[\s\S]{0,300}user_id:'eq\.'\+userId/.test(source)],
   ["monitor pause and resume are limited to read-only tasks", /action:'eq\.read_status'/.test(source) && /status:nextStatus,enabled:nextStatus==='queued'/.test(source)],
-  ["one-time setup explicitly explains future automatic restoration", /One-time setup:/.test(html) && /future sign-ins/.test(html)],
+  ["one-time setup explicitly explains future automatic restoration", /Read-only public monitors:/.test(html) && /future sign-ins/.test(html)],
   ["monitor preference is saved only after the signed-in user submits setup", /NEXUS_DB\.upsert\('nexus_game_agent_preferences'/.test(source) && /consented_at:new Date\(\)\.toISOString\(\)/.test(source)],
   ["future sign-ins automatically restore an enabled monitor", /window\.addEventListener\('nexus-auth-change'/.test(source) && /if\s*\(\s*localStorage\.getItem\('nexus_auth_session'\)\s*\)\s*\{\s*void\s+loadGameAgentTasks\(\);/.test(source) && /if\(preference\?\.enabled===true\)/.test(source)],
   ["automatic restoration only creates read-only monitoring tasks", /createGameAgentTask\(userId,username\)/.test(source) && /action:'read_status'/.test(source)],
@@ -88,6 +91,21 @@ const checks = [
   ["free-only autoplay UI excludes paid matches, wallet actions and withdrawal", /never supplies a stake tier/.test(html) && /wallet actions are excluded/.test(html) && /Paid matches, wallet actions, purchases, claims and withdrawals stay disabled/.test(html)],
 ];
 
+
+checks.push(
+  ["all-eligible official research button exists", html.includes('id="nxStrategyResearchAll"') && html.includes("request({action:'research_all'})")],
+  ["official Terms prohibition automatically disables gameplay permission", strategySource.includes("gameplay_permission_revoked") && strategySource.includes("registryUpdate.active = false") && strategySource.includes('registryUpdate.automation_status = "read_only"')],
+  ["official research queries only active permitted AI-autoplay registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],
+  ["reward research never assumes withdrawability", eligibilityResearch.includes('reward_withdrawability: "not_verified"') && eligibilityResearch.includes("claimability_unverified")],
+  ["conflicting bot prohibition overrides gameplay API signals", eligibilityResearch.includes("prohibited_or_conflicting_policy") && eligibilityResearch.includes("PROHIBITED")],
+  ["OAuth account panel exists and connection requires a click", html.includes('id="nxGameAccountOAuthCard"') && html.includes("data-game-oauth-connect") && html.includes("window.location.assign(target.href)")],
+  ["OAuth target hostname is checked against publisher allowlist", html.includes("hostMatches(target.hostname,provider.official_domains)")],
+  ["OAuth provider discovery is limited to currently permitted AI-autoplay games", oauthSource.includes('registry.automation_status !== "permitted"') && oauthSource.includes('registry.permitted_actions.includes("gameplay")')],
+  ["OAuth callback rechecks AI-autoplay permission before token storage", oauthSource.includes("async function handleCallback") && oauthSource.includes('automation_status !== "permitted"')],
+  ["OAuth callback binds authorization code to state and PKCE", oauthSource.includes("state_hash") && oauthSource.includes("code_challenge_method") && oauthSource.includes("code_verifier")],
+  ["OAuth UI explains manual CAPTCHA OTP KYC and wallet-signature steps", html.includes("NEXUS never silently signs in") && html.includes("OTP, KYC or wallet-signature steps")],
+  ["OAuth provider configuration absence is represented honestly", html.includes("No official OAuth provider is configured") && html.includes("official OAuth client and callback configuration")]
+);
 for (const [name, passed] of checks) {
   console.log((passed ? "PASS " : "FAIL ") + name);
   assert.ok(passed, name);

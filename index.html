@@ -383,7 +383,7 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div><div class="eyebrow">Web3 gaming intelligence</div><h1>Web3 Game Operations Center</h1><p>Discover games, track launches and pre-registration, plan progression and monitor approved integrations.</p></div>
     <div class="headright"><button class="btn primary" id="nxGameCloudSync" type="button">Sync now</button> <button class="btn" id="nxGameWalletConnect" type="button">Connect read-only wallet</button></div>
   </div>
-  <div class="notice"><span>ⓘ</span><div><b>Safe operations mode:</b> This first version is a discovery and planning workspace. It does not create accounts, bypass CAPTCHAs or anti-cheat, run game bots, claim rewards, sign transactions or promise earnings. Only official, game-permitted integrations can be considered for future automation, with your approval.</div></div>
+  <div class="notice"><span>ⓘ</span><div><b>Crypto/Web3 AI-autoplay only:</b> NEXUS researches only crypto/browser games with a positive AI-agent gameplay signal, then checks publisher Terms/API evidence before enabling any game-specific adapter. Fractal Arena free Fosse is currently the only live gameplay adapter. Registration requires the supported official API flow; OAuth requires your click and the game's sign-in/consent. No CAPTCHA or anti-cheat bypass, paid entry, wallet signing, reward claims, transfers or withdrawals.</div></div>
   <div class="card" id="nxGameAutomationHub" style="margin:13px 0">
   <div class="cardhead"><span class="ctitle">NEXUS Multi-Game Agent Registry</span><span class="tiny">VERIFIED CAPABILITY LEVELS</span></div>
   <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Honest automation status:</b> Listing a game does not mean it is connected or running. Native agent APIs, read-only access, unsigned blockchain intents, paid-entry games and research-only candidates are separated. NEXUS will automate only publisher-permitted actions through verified adapters. Wallet signing, paid entry, purchases, transfers and withdrawals remain approval-gated.</div></div>
@@ -395,6 +395,14 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
   <div class="game-toolbar"><input class="input" id="nxGameAutomationSearch" placeholder="Search game, API, rewards…" style="flex:1;min-width:170px"><select class="select" id="nxGameAutomationFilter"><option value="all">All capability levels</option><option value="native">Native agent API</option><option value="read">Read-only / unsigned</option><option value="paid">Paid-entry agent API</option><option value="agent">Agent playable · crypto unverified</option><option value="test">Testnet / benchmark</option><option value="research">Research only</option><option value="future">Future / upcoming</option><option value="restricted">Restricted / permission needed</option></select><span class="tiny" id="nxGameAutomationCount">Loading…</span></div>
   <div class="game-agent-grid" id="nxGameAutomationCatalog"><div class="game-empty">Loading game registry…</div></div>
   <div class="game-status-line" id="nxGameAutomationSummary" aria-live="polite">Loading capability summary…</div>
+</div>
+<div class="card" id="nxGameAccountOAuthCard" style="margin:13px 0">
+  <div class="cardhead"><span class="ctitle">Verified Crypto/Web3 Game Accounts · OAuth Sign In</span><button class="btn" id="nxGameAccountOAuthRefresh" type="button">Refresh connections</button></div>
+  <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Official account connection only:</b> This list includes games with current AI-autoplay permission and an explicitly configured official OAuth provider. Connect opens the game's official sign-in/consent page; NEXUS never silently signs in, stores passwords or bypasses CAPTCHA, OTP, KYC or wallet-signature steps. Access/refresh tokens remain server-side encrypted.</div></div>
+  <div class="game-status-line" id="nxGameAccountOAuthStatus" aria-live="polite">Sign in to NEXUS to check verified game OAuth providers and connected accounts.</div>
+  <div class="game-list" id="nxGameOAuthProviderList"><div class="game-empty">No OAuth providers loaded yet.</div></div>
+  <div class="game-list" id="nxGameOAuthLinkedAccounts"></div>
+  <div class="notice" style="margin:12px 13px"><span>ⓘ</span><div><b>Automatic registration readiness:</b> Fractal Arena currently has a publisher API registration adapter. Other games need their own documented registration endpoint and tested adapter before NEXUS can create accounts. OAuth connection is for official account linking, not a universal game-signup bypass.</div></div>
 </div>
 <div class="grid stats">
     <div class="card"><div class="cardhead"><span class="ctitle">Games tracked</span><span class="tiny">THIS BROWSER</span></div><div class="statbody"><div class="statvalue" id="nxGameTrackedCount">0</div><div class="statfoot">Your local watchlist</div></div></div>
@@ -421,10 +429,11 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="card">
       <div class="cardhead"><span class="ctitle">Automation readiness</span><span class="game-tag warn">PARTIAL · DISCOVERY ACTIVE</span></div>
       <div class="game-automation-list">
-        <div class="game-automation-row"><span>Public game-news discovery</span><b class="up">3 sources · every 6 hours</b></div>
-        <div class="game-automation-row"><span>Official game API adapters</span><b class="up">2 read-only · Sunflower Land browser + Splinterlands cloud</b></div>
-        <div class="game-automation-row"><span>Account creation / login automation</span><b class="gold">Disabled</b></div>
-        <div class="game-automation-row"><span>Autonomous gameplay / reward claims</span><b class="gold">Disabled</b></div>
+        <div class="game-automation-row"><span>Crypto/Web3 AI-autoplay discovery</span><b class="up">6 targeted feeds · every 6 hours</b></div>
+        <div class="game-automation-row"><span>Official API adapters</span><b class="up">1 free gameplay · read-only monitors separate</b></div>
+        <div class="game-automation-row"><span>Supported account registration</span><b class="up">Fractal Arena official agent API</b></div>
+        <div class="game-automation-row"><span>OAuth account linking</span><b class="gold">Only after provider client is configured</b></div>
+        <div class="game-automation-row"><span>Paid gameplay / reward claims</span><b class="gold">Disabled</b></div>
         <div class="game-automation-row"><span>Wallet signing / token transfers</span><b class="gold">Approval required</b></div>
       </div>
       <div class="game-status-line">NEXUS can later monitor approved public APIs and prepare user-reviewed plans. It will not evade anti-bot controls or operate accounts contrary to a game's rules.</div>
@@ -452,8 +461,8 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     </details>
   </div>
   <div class="card" id="nxGameAgentCard" style="margin:13px 0">
-    <div class="cardhead"><span class="ctitle">Cloud game monitor · 24×7 scheduler</span><span class="tiny">READ ONLY</span></div>
-    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>One-time setup:</b> Sign in once. You can enable the Splinterlands public balance monitor or any currently approved public world monitors. Each monitor uses a bounded read-only API and can be paused independently. NEXUS restores saved monitors automatically on future sign-ins. It does not create accounts, play battles, farm, harvest, claim rewards, sign transactions or bypass game restrictions. The cloud scheduler runs without your PC.</div></div>
+    <div class="cardhead"><span class="ctitle">Cloud game monitor · 5-minute scheduler</span><span class="tiny">READ ONLY</span></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Read-only public monitors:</b> Splinterlands balance and public world-health monitors only read the published data and can be paused independently. They do not create accounts or perform gameplay. The separate Fractal Arena agent registration and free-Fosse gameplay controls are shown below. NEXUS restores saved read-only monitors automatically on future sign-ins. The cloud scheduler checks every five minutes; it is not a persistent 24×7 browser session.</div></div>
     <form class="game-form" id="nxGameAgentForm">
       <div class="game-field"><label for="nxGameAgentUsername">SPLINTERLANDS USERNAME</label><input class="input" id="nxGameAgentUsername" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your public game username" required></div>
       <div class="game-field"><label>MONITOR INTERVAL</label><input class="input" value="Every 15 minutes (cloud scheduler checks every 5 minutes)" disabled></div>
@@ -488,7 +497,7 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
       <div class="game-field"><label for="nxStrategyGameName">ELIGIBLE CRYPTO GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" value="Fractal Arena" placeholder="Approved crypto/Web3 game name" required></div>
       <div class="game-field"><label for="nxStrategyGameSlug">VERIFIED GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" value="fractal-arena-agent" placeholder="Registered AI-autoplay game ID" required></div>
       <div class="game-field full"><label for="nxStrategyKnowledge">EVIDENCE + GAME MECHANICS JSON</label><textarea class="input" id="nxStrategyKnowledge" rows="8" spellcheck="false" style="min-height:150px;font-family:ui-monospace,monospace" placeholder='{"evidence":[{"id":"official-1","source":"official_docs","reference":"https://official-game.example/rules","observedAt":"2026-12-03T00:00:00Z","licenseStatus":"official"}],"mechanics":[{"id":"daily-quest","name":"Daily quest","minutes":15,"xp":100,"rewardValue":10,"costValue":0,"risk":0.05,"permitted":true,"evidenceId":"official-1"}],"observations":[]}'></textarea></div>
-      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research eligible game's official sources</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load eligible-game reports</button></div>
+      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research selected eligible game's sources</button> <button class="btn primary" id="nxStrategyResearchAll" type="button">Research all eligible games</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load eligible-game reports</button></div>
     </div>
     <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to research official sources and save private strategy reports to your NEXUS account.</div>
     <div class="game-list" id="nxStrategySources" aria-live="polite"></div>
@@ -1847,6 +1856,121 @@ try{
   });
 })();
 </script>
+<script id="nexus-verified-game-oauth">
+(function(){
+  'use strict';
+  const endpoint='/functions/v1/nexus-game-account-link';
+  const $=id=>document.getElementById(id);
+  const status=$('nxGameAccountOAuthStatus');
+  const providersRoot=$('nxGameOAuthProviderList');
+  const accountsRoot=$('nxGameOAuthLinkedAccounts');
+  if(!status||!providersRoot||!accountsRoot||!window.NEXUS_AUTH)return;
+  let providers=[],accounts=[],busy=false;
+  function node(tag,text,className){
+    const el=document.createElement(tag);
+    if(text!==undefined)el.textContent=String(text);
+    if(className)el.className=className;
+    return el;
+  }
+  async function request(route,options={}){
+    const response=await window.NEXUS_AUTH.fetch(endpoint+'?route='+encodeURIComponent(route),{
+      method:options.method||'GET',
+      headers:{'Accept':'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})},
+      ...(options.body?{body:JSON.stringify(options.body)}:{})
+    },true);
+    let data={};try{data=await response.json();}catch(_){throw new Error('Game account-link service returned unreadable data.');}
+    if(!response.ok||data.ok!==true)throw new Error(data.error||('Game account-link service HTTP '+response.status));
+    return data;
+  }
+  function hostMatches(host,domains){
+    return Array.isArray(domains)&&domains.some(domain=>typeof domain==='string'&&(host===domain||host.endsWith('.'+domain)));
+  }
+  function render(){
+    providersRoot.replaceChildren();
+    accountsRoot.replaceChildren();
+    if(!providers.length){
+      providersRoot.append(node('div','No official OAuth provider is configured for a currently eligible crypto/Web3 AI-autoplay game yet. Once the game publisher’s official OAuth client and callback configuration are installed server-side, its Connect option will appear here.','game-empty'));
+    }else{
+      providers.forEach(provider=>{
+        const linked=accounts.find(item=>item.game_slug===provider.game_slug&&item.link_status==='linked');
+        const card=node('article',undefined,'game-card');
+        card.append(node('div',provider.display_name||provider.game_slug,'game-card-title'));
+        card.append(node('p',linked?'Connected as '+(linked.display_name||'game account')+'. Token is held server-side.':'Official OAuth/PKCE connection available.','game-status-line'));
+        const actions=node('div',undefined,'game-card-actions');
+        const connect=node('button',linked?'Reconnect':'Connect via official OAuth');
+        connect.type='button';connect.className='btn primary';connect.dataset.gameOauthConnect=provider.game_slug;
+        actions.append(connect);
+        if(linked){
+          const disconnect=node('button','Disconnect');disconnect.type='button';disconnect.className='btn';disconnect.dataset.gameOauthDisconnect=provider.game_slug;actions.append(disconnect);
+        }
+        card.append(actions);providersRoot.append(card);
+      });
+    }
+    if(accounts.length){
+      const heading=node('div','Linked game accounts','game-card-title');accountsRoot.append(heading);
+      accounts.forEach(account=>{
+        const card=node('article',undefined,'game-card');
+        card.append(node('strong',account.display_name||account.game_slug));
+        card.append(node('p',account.game_slug+' · '+String(account.link_status||'unknown').replace(/_/g,' ')+' · verified '+(account.last_verified_at?new Date(account.last_verified_at).toLocaleString():'not yet verified'),'tiny'));
+        accountsRoot.append(card);
+      });
+    }else{
+      accountsRoot.append(node('div','No linked eligible game accounts yet.','game-empty'));
+    }
+  }
+  async function refresh(){
+    if(busy)return;
+    busy=true;
+    const button=$('nxGameAccountOAuthRefresh');if(button)button.disabled=true;
+    try{
+      const session=await window.NEXUS_AUTH.getValidSession();
+      if(!session?.user?.id)throw new Error('Sign in to your NEXUS account first.');
+      const [providerData,accountData]=await Promise.all([request('providers'),request('status')]);
+      providers=Array.isArray(providerData.providers)?providerData.providers:[];
+      accounts=Array.isArray(accountData.accounts)?accountData.accounts:[];
+      render();
+      status.textContent=providers.length+' eligible OAuth provider(s) · '+accounts.filter(x=>x.link_status==='linked').length+' linked account(s). Only publisher-approved AI-autoplay games are listed.';
+    }catch(error){
+      status.textContent=String(error&&error.message||error).slice(0,360);
+      providers=[];accounts=[];render();
+    }finally{busy=false;if(button)button.disabled=false;}
+  }
+  async function connect(slug,button){
+    if(button)button.disabled=true;
+    try{
+      const provider=providers.find(item=>item.game_slug===slug);
+      if(!provider)throw new Error('This game is not in the current verified OAuth provider list.');
+      const data=await request('start',{method:'POST',body:{action:'start_link',game_slug:slug}});
+      const target=new URL(data.authorization_url);
+      if(target.protocol!=='https:'||!hostMatches(target.hostname,provider.official_domains))throw new Error('The authorization URL did not match the publisher allowlist. Connection stopped.');
+      status.textContent='Opening '+(provider.display_name||slug)+' official sign-in and consent page…';
+      window.location.assign(target.href);
+    }catch(error){status.textContent=String(error&&error.message||error).slice(0,320);if(button)button.disabled=false;}
+  }
+  async function disconnect(slug,button){
+    if(button)button.disabled=true;
+    try{
+      await request('disconnect',{method:'POST',body:{game_slug:slug}});
+      status.textContent='Game account disconnected and stored OAuth token removed.';
+      await refresh();
+    }catch(error){status.textContent=String(error&&error.message||error).slice(0,320);if(button)button.disabled=false;}
+  }
+  providersRoot.addEventListener('click',event=>{
+    const connectButton=event.target.closest('[data-game-oauth-connect]');
+    if(connectButton){void connect(connectButton.dataset.gameOauthConnect,connectButton);return;}
+    const disconnectButton=event.target.closest('[data-game-oauth-disconnect]');
+    if(disconnectButton)void disconnect(disconnectButton.dataset.gameOauthDisconnect,disconnectButton);
+  });
+  $('nxGameAccountOAuthRefresh')?.addEventListener('click',refresh);
+  const callback=new URLSearchParams(window.location.search).get('game_link');
+  if(callback==='success'||callback==='failed'){
+    status.textContent=callback==='success'?'Official game account connection completed. Refreshing linked-account status…':'Official game sign-in or consent did not complete. No game token was linked.';
+    window.history.replaceState({},document.title,window.location.pathname+window.location.hash);
+  }
+  window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)void refresh();});
+  if(localStorage.getItem('nexus_auth_session'))void refresh();
+})();
+</script>
 <script>
 /* Cloud-backed, account-scoped game strategy reports. No gameplay execution. */
 (function(){
@@ -1908,6 +2032,41 @@ try{
     }catch(error){status.textContent=String(error.message||error).slice(0,300);}
     finally{button.disabled=false;}
   }
+  async function researchAll(){
+    const button=$('nxStrategyResearchAll');button.disabled=true;
+    try{
+      status.textContent='Scanning official Terms, API and configured reward documentation for every currently eligible AI-autoplay game…';
+      const data=await request({action:'research_all'});
+      const sourceBox=$('nxStrategySources');sourceBox.replaceChildren();
+      const reports=Array.isArray(data.reports)?data.reports:[];
+      if(!reports.length)sourceBox.append(node('div','No active game currently has fresh, verified crypto/Web3 AI-autoplay permission in the registry. News leads are not treated as eligible games.','game-empty'));
+      reports.forEach(report=>{
+        const card=node('article',undefined,'game-card');
+        card.append(node('strong',report.game_name||report.game_slug));
+        const assessment=report.assessment||{};
+        card.append(node('p','Eligibility triage: '+String(assessment.eligibility_status||'unknown').replace(/_/g,' ')+' · Reward review: '+String(assessment.reward_status||'unknown').replace(/_/g,' '),'game-status-line'));
+        if(report.gameplay_permission_revoked)card.append(node('p','Explicit publisher prohibition found: gameplay permission has been disabled in the NEXUS registry. Manual review is required before any reactivation.','game-status-line'));
+        card.append(node('p','Explicit support signal: '+Boolean(assessment.explicit_automation_support_signal)+' · Gameplay API signal: '+Boolean(assessment.gameplay_api_signal)+' · Conflicting policy signal: '+Boolean(assessment.conflicting_or_prohibited_signal),'tiny'));
+        card.append(node('p','Automatic Sign Up: '+String(assessment.registration_support_status||'not checked').replace(/_/g,' ')+' · Official registration endpoints still need a game-specific adapter and test.','tiny'));
+        card.append(node('p','OAuth Sign In: '+String(assessment.oauth_support_status||'not checked').replace(/_/g,' ')+' · A publisher-issued OAuth client and user consent are still required.','tiny'));
+        if(Array.isArray(assessment.reward_evidence)&&assessment.reward_evidence.length){
+          assessment.reward_evidence.forEach(line=>card.append(node('p','Reward evidence: '+line,'tiny')));
+        }
+        (report.sources||[]).forEach(source=>{
+          const section=node('div',undefined,'game-source-excerpt');
+          section.append(node('strong',source.kind==='official_api'?'Official API documentation':source.kind==='official_rewards'?'Official reward documentation':'Official Terms / publisher docs'));
+          const link=node('a',source.reference);link.href=source.reference;link.target='_blank';link.rel='noopener noreferrer';link.className='tiny';section.append(link);
+          const excerpt=node('pre',source.excerpt||'No readable excerpt');excerpt.style.whiteSpace='pre-wrap';excerpt.style.overflowWrap='anywhere';excerpt.style.maxHeight='180px';excerpt.style.overflow='auto';section.append(excerpt);
+          card.append(section);
+        });
+        if(report.failures?.length)card.append(node('p','Source fetch warnings: '+report.failures.join('; '),'tiny'));
+        card.append(node('p','Checked '+(report.observed_at?new Date(report.observed_at).toLocaleString():'now')+' · permission status was not auto-changed.','tiny'));
+        sourceBox.append(card);
+      });
+      status.textContent='Official research finished for '+reports.length+' eligible game(s). Each assessment is evidence triage only; unknown permission, reward value and withdrawability remain unverified.';
+    }catch(error){status.textContent=String(error.message||error).slice(0,300);}
+    finally{button.disabled=false;}
+  }
   async function load(){
     status.textContent='Loading your private saved strategy reports…';
     try{const data=await request({action:'list'});showReports(data.reports||[]);status.textContent='Loaded '+(data.reports||[]).length+' saved report(s) from your NEXUS account.';}
@@ -1929,6 +2088,7 @@ try{
     finally{button.disabled=false;}
   });
   $('nxStrategyResearch').addEventListener('click',research);
+  $('nxStrategyResearchAll').addEventListener('click',researchAll);
   $('nxStrategyRefresh').addEventListener('click',load);
   window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)load();});
 })();

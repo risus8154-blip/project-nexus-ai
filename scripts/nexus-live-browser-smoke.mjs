@@ -137,7 +137,7 @@ try {
     assert.match(strategyPanelText || "", /Crypto\/Web3 AI-autoplay Game Research & Strategy/i, viewport.name + ": crypto AI-autoplay research panel is rendered");
     checks.push(viewport.name + ": Game Strategy Intelligence panel and analyze control rendered");
     await page.locator("#nxStrategyResearch").waitFor({ state: "attached", timeout: 15000 });
-    assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research official sources/i, viewport.name + ": official source research control is rendered");
+    assert.match(await page.locator("#nxStrategyResearch").innerText(), /Research eligible game's official sources/i, viewport.name + ": eligible crypto game's official source research control is rendered");
     checks.push(viewport.name + ": official source research control rendered");
     if (expectCryptoAiAutoplayScope) {
       assert.equal(await page.locator("#nxStrategyGameName").inputValue(), "Fractal Arena", viewport.name + ": strategy research defaults to the registered AI-autoplay game");

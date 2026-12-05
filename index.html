@@ -497,7 +497,7 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
       <div class="game-field"><label for="nxStrategyGameName">ELIGIBLE CRYPTO GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" value="Fractal Arena" placeholder="Approved crypto/Web3 game name" required></div>
       <div class="game-field"><label for="nxStrategyGameSlug">VERIFIED GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" value="fractal-arena-agent" placeholder="Registered AI-autoplay game ID" required></div>
       <div class="game-field full"><label for="nxStrategyKnowledge">EVIDENCE + GAME MECHANICS JSON</label><textarea class="input" id="nxStrategyKnowledge" rows="8" spellcheck="false" style="min-height:150px;font-family:ui-monospace,monospace" placeholder='{"evidence":[{"id":"official-1","source":"official_docs","reference":"https://official-game.example/rules","observedAt":"2026-12-03T00:00:00Z","licenseStatus":"official"}],"mechanics":[{"id":"daily-quest","name":"Daily quest","minutes":15,"xp":100,"rewardValue":10,"costValue":0,"risk":0.05,"permitted":true,"evidenceId":"official-1"}],"observations":[]}'></textarea></div>
-      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research selected eligible game's sources</button> <button class="btn primary" id="nxStrategyResearchAll" type="button">Research all eligible games</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load eligible-game reports</button></div>
+      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research selected candidate's official sources</button> <button class="btn primary" id="nxStrategyResearchAll" type="button">Research all crypto/Web3 AI-autoplay candidates</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load currently eligible-game reports</button></div>
     </div>
     <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to research official sources and save private strategy reports to your NEXUS account.</div>
     <div class="game-list" id="nxStrategySources" aria-live="polite"></div>
@@ -2012,8 +2012,8 @@ try{
     try{
       const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
       if(!gameSlug)throw new Error('Pehle registered game ka lowercase ID dalo. Sirf verified crypto/Web3 AI-autoplay game ID use karo.');
-      status.textContent='Approved official terms aur API documentation ko read-only scan kar rahe hain…';
-      const data=await request({action:'research',game_slug:gameSlug});
+      status.textContent='Selected crypto/Web3 AI-autoplay candidate ke publisher Terms status, agent docs, OpenAPI aur reward guide ko read-only scan kar rahe hain…';
+      const data=await request({action:'research_candidate',game_slug:gameSlug});
       let knowledge={};try{knowledge=JSON.parse($('nxStrategyKnowledge').value)}catch(_){}
       knowledge.evidence=data.evidence||[];
       if(!Array.isArray(knowledge.mechanics))knowledge.mechanics=[];
@@ -2035,26 +2035,27 @@ try{
   async function researchAll(){
     const button=$('nxStrategyResearchAll');button.disabled=true;
     try{
-      status.textContent='Scanning official Terms, API and configured reward documentation for every currently eligible AI-autoplay game…';
-      const data=await request({action:'research_all'});
+      status.textContent='Scanning registered crypto/Web3 AI-autoplay candidates: formal Terms, agent docs, machine OpenAPI and reward terms…';
+      const data=await request({action:'research_candidates'});
       const sourceBox=$('nxStrategySources');sourceBox.replaceChildren();
       const reports=Array.isArray(data.reports)?data.reports:[];
-      if(!reports.length)sourceBox.append(node('div','No active game currently has fresh, verified crypto/Web3 AI-autoplay permission in the registry. News leads are not treated as eligible games.','game-empty'));
+      if(!reports.length)sourceBox.append(node('div','No registered crypto/Web3 AI-autoplay research candidates are configured yet. News leads stay unverified until the publisher domain and official source URLs are checked.','game-empty'));
       reports.forEach(report=>{
         const card=node('article',undefined,'game-card');
         card.append(node('strong',report.game_name||report.game_slug));
         const assessment=report.assessment||{};
         card.append(node('p','Eligibility triage: '+String(assessment.eligibility_status||'unknown').replace(/_/g,' ')+' · Reward review: '+String(assessment.reward_status||'unknown').replace(/_/g,' '),'game-status-line'));
+        card.append(node('p','Formal Terms checked: '+Boolean(assessment.terms_source_checked)+' · Agent/API docs checked: '+Boolean(assessment.official_agent_docs_source_checked)+' · OpenAPI checked: '+Boolean(assessment.api_source_checked)+' · Reward docs checked: '+Boolean(assessment.rewards_source_checked),'tiny'));
         if(report.gameplay_permission_revoked)card.append(node('p','Explicit publisher prohibition found: gameplay permission has been disabled in the NEXUS registry. Manual review is required before any reactivation.','game-status-line'));
         card.append(node('p','Explicit support signal: '+Boolean(assessment.explicit_automation_support_signal)+' · Gameplay API signal: '+Boolean(assessment.gameplay_api_signal)+' · Conflicting policy signal: '+Boolean(assessment.conflicting_or_prohibited_signal),'tiny'));
-        card.append(node('p','Automatic Sign Up: '+String(assessment.registration_support_status||'not checked').replace(/_/g,' ')+' · Official registration endpoints still need a game-specific adapter and test.','tiny'));
-        card.append(node('p','OAuth Sign In: '+String(assessment.oauth_support_status||'not checked').replace(/_/g,' ')+' · A publisher-issued OAuth client and user consent are still required.','tiny'));
+        card.append(node('p','Automatic Sign Up API signal: '+String(assessment.registration_support_status||'not checked').replace(/_/g,' ')+' · Installed adapter: '+String(report.registration_adapter_status||'not installed').replace(/_/g,' '),'tiny'));
+        card.append(node('p','OAuth Sign In: '+String(assessment.oauth_support_status||'not checked').replace(/_/g,' ')+' · Client status: '+String(report.oauth_client_status||'publisher client configuration required').replace(/_/g,' '),'tiny'));
         if(Array.isArray(assessment.reward_evidence)&&assessment.reward_evidence.length){
           assessment.reward_evidence.forEach(line=>card.append(node('p','Reward evidence: '+line,'tiny')));
         }
         (report.sources||[]).forEach(source=>{
           const section=node('div',undefined,'game-source-excerpt');
-          section.append(node('strong',source.kind==='official_api'?'Official API documentation':source.kind==='official_rewards'?'Official reward documentation':'Official Terms / publisher docs'));
+          section.append(node('strong',source.kind==='official_terms'?'Formal Terms':source.kind==='official_docs'?'Official AI-agent guide':source.kind==='official_api'?'Machine-readable OpenAPI':source.kind==='official_rewards'?'Official reward guide':'Official publisher source'));
           const link=node('a',source.reference);link.href=source.reference;link.target='_blank';link.rel='noopener noreferrer';link.className='tiny';section.append(link);
           const excerpt=node('pre',source.excerpt||'No readable excerpt');excerpt.style.whiteSpace='pre-wrap';excerpt.style.overflowWrap='anywhere';excerpt.style.maxHeight='180px';excerpt.style.overflow='auto';section.append(excerpt);
           card.append(section);
@@ -2063,7 +2064,7 @@ try{
         card.append(node('p','Checked '+(report.observed_at?new Date(report.observed_at).toLocaleString():'now')+' · permission status was not auto-changed.','tiny'));
         sourceBox.append(card);
       });
-      status.textContent='Official research finished for '+reports.length+' eligible game(s). Each assessment is evidence triage only; unknown permission, reward value and withdrawability remain unverified.';
+      status.textContent='Official research finished for '+reports.length+' crypto/Web3 AI-autoplay candidate(s). Research does not grant gameplay permission, create accounts or connect OAuth; unknown rewards and withdrawability remain unverified.';
     }catch(error){status.textContent=String(error.message||error).slice(0,300);}
     finally{button.disabled=false;}
   }

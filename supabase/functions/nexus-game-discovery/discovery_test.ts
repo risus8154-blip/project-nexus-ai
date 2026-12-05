@@ -71,6 +71,16 @@ Deno.test("discovery rejects ordinary games and crypto projects without AI-autop
   if (rows.length !== 0) throw new Error("Non-qualifying discovery leads must be excluded.");
 });
 
+Deno.test("AI governance and wallet-council news are not playable games", () => {
+  const xml = `<rss><channel><item>
+    <title>Deloitte, DMCC and the Blockchain Game Alliance form a council to govern AI agents that control wallets</title>
+    <link>https://news.google.com/rss/articles/wallet-governance-council</link>
+    <description>AI agents will have wallet permissions and governance oversight.</description>
+  </item></channel></rss>`;
+  const rows = parseGameNewsFeed(xml, GAME_NEWS_SOURCES[0], "2026-12-05T13:00:00.000Z");
+  if (rows.length !== 0) throw new Error("AI-agent governance news without playable-game context must be excluded.");
+});
+
 Deno.test("explicitly disallowed bot and automation policies always exclude a lead", () => {
   const xml = `<rss><channel>
     <item><title>Web3 browser game has an AI agent API</title><link>https://news.google.com/rss/articles/disallowed-bot</link><description>Third-party bots are not allowed and automated gameplay is prohibited.</description></item>

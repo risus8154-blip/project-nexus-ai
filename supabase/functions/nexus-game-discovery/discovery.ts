@@ -18,6 +18,7 @@ export type FeedSource = {
   query: string;
 };
 
+// These fixed queries produce unverified public leads; official API, Terms and reward checks remain a separate gate.
 export const GAME_NEWS_SOURCES: FeedSource[] = [
   {
     id: "gamefi-preregistration",
@@ -33,6 +34,21 @@ export const GAME_NEWS_SOURCES: FeedSource[] = [
     id: "gamefi-upcoming",
     label: "Upcoming Web3 games and testnets",
     query: '("web3 gaming" OR blockchain game OR GameFi) (upcoming OR roadmap OR testnet OR alpha OR beta)',
+  },
+  {
+    id: "agent-playable-games",
+    label: "Games with official AI-agent APIs and MCP interfaces",
+    query: '("AI agent game" OR "agent playable game" OR "game agent API" OR "MCP game server") (REST OR API OR MCP OR SDK OR autonomous)',
+  },
+  {
+    id: "free-play-crypto-games",
+    label: "Free-to-play crypto games and reward loops",
+    query: '("free to play" OR "no deposit" OR "zero deposit") (blockchain game OR Web3 game OR GameFi) (token OR rewards OR on-chain)',
+  },
+  {
+    id: "browser-game-automation",
+    label: "Browser games with documented automation interfaces",
+    query: '("browser game" OR web game) (official API OR SDK OR agent API OR MCP OR automation) (blockchain OR crypto OR token)',
   },
 ];
 

@@ -8,7 +8,7 @@ import {
 } from "./discovery.ts";
 
 Deno.test("game discovery uses fixed public Google News RSS queries", () => {
-  if (GAME_NEWS_SOURCES.length !== 3) throw new Error("Expected three fixed public news queries.");
+  if (GAME_NEWS_SOURCES.length !== 6) throw new Error("Expected six fixed public discovery queries.");
   for (const source of GAME_NEWS_SOURCES) {
     if (!source.id || !source.label || !source.query) throw new Error("Source metadata is incomplete.");
   }
@@ -95,4 +95,16 @@ Deno.test("normal discovery responses also receive CORS headers", async () => {
   const response = await fetchHandler(new Request("https://example.test", { method: "POST" }));
   if (response.headers.get("Access-Control-Allow-Origin") !== "*") throw new Error("CORS header missing from POST response.");
   if ((await response.json()).ok !== true) throw new Error("Normal response body was not preserved.");
+});
+
+Deno.test("discovery coverage includes agent APIs, MCP, free-play and browser automation", () => {
+  const ids = new Set(GAME_NEWS_SOURCES.map(source => source.id));
+  if (ids.size !== GAME_NEWS_SOURCES.length) throw new Error("Discovery source IDs must be unique.");
+  const all = GAME_NEWS_SOURCES.map(source => source.query.toLowerCase()).join(" ");
+  for (const term of ["agent api", "mcp", "free to play", "no deposit", "browser game", "sdk"]) {
+    if (!all.includes(term)) throw new Error("Discovery query coverage missing: " + term);
+  }
+  for (const source of GAME_NEWS_SOURCES) {
+    if (source.query.length > 500) throw new Error("Discovery query exceeds the bounded search length.");
+  }
 });

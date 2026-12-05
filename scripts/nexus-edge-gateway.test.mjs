@@ -49,6 +49,7 @@ test("converts OpenAI chat messages to authenticated NEXUS AI Engine requests", 
   assert.equal(upstreamInit.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
   assert.deepEqual(JSON.parse(upstreamInit.body), {
     prompt: "SYSTEM: Be concise.\n\nUSER: Hello NEXUS",
+    free_only: true,
   });
   const result = await response.json();
   assert.equal(result.object, "chat.completion");

@@ -152,8 +152,13 @@ async function enqueueCandidateIntake(admin: AdminClient, sourceUrls: string[], 
 async function countCandidateIntake(admin: AdminClient): Promise<number> {
   const { count, error } = await admin
     .from("nexus_game_candidate_intake")
-    .select("id", { count: "exact", head: true });
-  if (error) throw new Error("Could not count candidate intake queue: " + error.message);
+    .select("id", { count: "exact", head: true })
+    .in("intake_state", [
+      "awaiting_official_source_verification",
+      "official_sources_found",
+      "research_in_progress",
+    ]);
+  if (error) throw new Error("Could not count open candidate intake work: " + error.message);
   return Number(count || 0);
 }
 

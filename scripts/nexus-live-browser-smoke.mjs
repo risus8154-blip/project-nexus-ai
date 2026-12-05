@@ -133,6 +133,10 @@ try {
     }
     await page.locator("#nxGameStrategyCard").waitFor({ state: "attached", timeout: 15000 });
     assert.ok(await page.locator("#nxStrategyAnalyze").count() === 1, viewport.name + ": game strategy analyze control exists");
+    assert.equal(await page.locator("#nxStrategyResearchAll").count(), 1, viewport.name + ": all-eligible official research control is deployed");
+    assert.equal(await page.locator("#nxGameAccountOAuthCard").count(), 1, viewport.name + ": verified game OAuth connection panel is deployed");
+    assert.equal(await page.locator("#nxGameAccountOAuthRefresh").count(), 1, viewport.name + ": OAuth provider refresh control is rendered");
+    checks.push(viewport.name + ": all-eligible official research and verified OAuth account panel rendered");
     const strategyPanelText = await page.locator("#nxGameStrategyCard").textContent();
     assert.match(strategyPanelText || "", /Crypto\/Web3 AI-autoplay Game Research & Strategy/i, viewport.name + ": crypto AI-autoplay research panel is rendered");
     checks.push(viewport.name + ": Game Strategy Intelligence panel and analyze control rendered");

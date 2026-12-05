@@ -6,6 +6,7 @@ on:
     paths:
       - "config/universal-game-agent-policy.json"
       - "config/game-adapter-manifest.schema.json"
+      - "supabase/functions/nexus-game-agent-runner/**"
       - "scripts/nexus-game-agent-policy.mjs"
       - "scripts/nexus-game-agent-policy.test.mjs"
       - "scripts/nexus-game-agent-manifest.mjs"

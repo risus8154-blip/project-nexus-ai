@@ -2,15 +2,18 @@ import {
   buildPublicGameReadUrl,
   fetchClawCityWorldStatus,
   fetchChainMMOHealth,
+  fetchFractalArenaPublicState,
   PUBLIC_GAME_ADAPTER_VERSIONS,
 } from "./public-game-readonly.ts";
 
 Deno.test("public adapters use only fixed HTTPS read endpoints", () => {
   const claw = new URL(buildPublicGameReadUrl("clawcity-public-readonly"));
   const chain = new URL(buildPublicGameReadUrl("chainmmo-public-readonly"));
+  const fractal = new URL(buildPublicGameReadUrl("fractal-arena-public-readonly"));
   if (claw.origin !== "https://clawcity.app" || claw.pathname !== "/api/world/status") throw new Error("Unexpected ClawCity endpoint.");
   if (chain.origin !== "https://chainmmo.com" || chain.pathname !== "/health") throw new Error("Unexpected ChainMMO endpoint.");
-  if (Object.keys(PUBLIC_GAME_ADAPTER_VERSIONS).length !== 2) throw new Error("Adapter versions are incomplete.");
+  if (fractal.origin !== "https://fractalarena-server-production.up.railway.app" || fractal.pathname !== "/agents/state") throw new Error("Unexpected Fractal Arena endpoint.");
+  if (Object.keys(PUBLIC_GAME_ADAPTER_VERSIONS).length !== 3) throw new Error("Adapter versions are incomplete.");
 });
 
 Deno.test("ClawCity adapter sends a bounded GET with redirects and credentials disabled", async () => {
@@ -42,6 +45,28 @@ Deno.test("ChainMMO adapter uses unauthenticated GET health only and persists no
   if (JSON.stringify(snapshot).includes("0x1234") || JSON.stringify(snapshot).includes("0xabcd")) throw new Error("Sensitive account data was persisted.");
 });
 
+Deno.test("Fractal Arena public state adapter is GET-only, unauthenticated and strips wallet/deposit details", async () => {
+  let request: Request | undefined;
+  const snapshot = await fetchFractalArenaPublicState(async (input, init) => {
+    request = new Request(input, init);
+    return new Response(JSON.stringify({
+      status: "ok",
+      version: "agent-api-v1",
+      capabilities: ["ladder", "fosse", "campaign"],
+      deposit_address: "bc1qprivate-looking",
+      treasury: { address: "bc1qtreasury" },
+      active_modes: ["free_fosse"],
+    }), { status: 200 });
+  });
+  if (request?.method !== "GET" || request.redirect !== "error" || request.credentials !== "omit") throw new Error("Fractal request was not isolated.");
+  if (request.headers.has("authorization")) throw new Error("Public state must not carry an agent API key.");
+  if (snapshot.status !== "ok" || snapshot.version !== "agent-api-v1") throw new Error("Public state metadata missing.");
+  const counts = snapshot.collection_counts as Record<string, number>;
+  if (counts.capabilities !== 3 || counts.active_modes !== 1) throw new Error("Public capability counts missing.");
+  const serialized = JSON.stringify(snapshot);
+  if (serialized.includes("bc1q") || serialized.includes("deposit_address") || serialized.includes("treasury")) throw new Error("Wallet/deposit information leaked into the persisted snapshot.");
+});
+
 Deno.test("public adapters reject HTTP errors, redirects, invalid JSON and oversized bodies", async () => {
   for (const fetcher of [
     async () => new Response("no", { status: 503 }),
@@ -58,4 +83,3 @@ Deno.test("public adapters reject HTTP errors, redirects, invalid JSON and overs
   } catch { redirectRejected = true; }
   if (!redirectRejected) throw new Error("Redirect response was accepted.");
 });
-

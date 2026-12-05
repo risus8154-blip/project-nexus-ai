@@ -298,3 +298,29 @@ export async function playFractalArenaFreeFosseFight(
   if (Array.isArray(events)) result.event_count = Math.min(events.length, 20);
   return result;
 }
+
+
+/**
+ * Expedition claims are intentionally fail-closed. No publisher-documented,
+ * verified endpoint is implemented in this adapter, so the runner must not
+ * attempt a claim or infer a successful reward.
+ */
+export type FractalArenaExpedition = {
+  id: string;
+  claimable: boolean;
+  ends_in_s?: number;
+  ends_at?: string;
+};
+
+export async function fetchFractalArenaExpeditionsState(
+  _apiKey: string,
+): Promise<{ expeditions: FractalArenaExpedition[]; observed_at: string }> {
+  throw new Error("Fractal Arena expedition-state endpoint is not verified; claims are disabled.");
+}
+
+export async function claimFractalArenaExpedition(
+  _apiKey: string,
+  _expeditionId: string,
+): Promise<{ outcome: "unsupported"; observed_at: string }> {
+  throw new Error("Fractal Arena expedition-claim endpoint is not verified; no claim was sent.");
+}

@@ -74,6 +74,14 @@ The AI Chat page contains a **Test signed-in gateway** action. It obtains the cu
 
 A public unauthenticated smoke test cannot replace this signed-in test. The signed-in test must be initiated from an active NEXUS browser session; CI does not have a user's session and must not create fake users or collect passwords/OTPs.
 
+## Provider observability
+
+Successful OpenAI-compatible gateway responses expose the selected upstream in the `provider` and `provider_model` JSON fields and the `x-nexus-provider` / `x-nexus-provider-model` response headers. If an upstream does not report its model, the gateway labels it `provider_model_unreported` rather than guessing.
+
+Cloudflare Worker logs emit structured `nexus_gateway_inference` events for successful AI Engine routing and Cloudflare fallback success, empty output, or failure. Events contain only provider, model, route, outcome and a bounded error class; they never contain prompts, bearer tokens, user IDs or provider payloads.
+
+When the Workers AI daily free allocation/capacity is exhausted, the fallback fails closed with the original no-free-provider error. It never retries a paid model. This behavior is covered by a deterministic unit test; the actual production quota-exhaustion scenario is not forced against the live account.
+
 ## Free-only guarantees and limitations
 
 - No paid model fallback.
@@ -86,3 +94,6 @@ A public unauthenticated smoke test cannot replace this signed-in test. The sign
 ## Rollback
 
 Revert the Worker fallback and remove the `ai` binding from `wrangler.jsonc`. Remove the Groq/Gemini free-tier opt-in flags from Supabase secrets if they were configured. No database schema change is required.
+
+
+Operational note: inspect structured Worker events by the `nexus_gateway_inference` event name. The event intentionally excludes prompts, user identifiers, bearer tokens and upstream response bodies. Do not force live quota exhaustion as a test; validate that guard with the deterministic automated test.

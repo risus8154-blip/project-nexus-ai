@@ -96,6 +96,8 @@ const checks = [
 checks.push(
   ["crypto/Web3 autoplay candidate research button and selected-candidate action are wired", html.includes('id="nxStrategyResearchAll"') && html.includes("request({action:'research_candidates'})") && html.includes("request({action:'research_candidate',game_slug:gameSlug})")],
   ["candidate research never grants gameplay or creates accounts", strategySource.includes("researchAutoplayCandidates") && strategySource.includes("ai_autoplay_candidate === true") && strategySource.includes("It does not create accounts")],
+  ["research API returns provider-specific signup adapter and OAuth client readiness", strategySource.includes("registration_adapter_status: report.registration_adapter_status") && strategySource.includes("oauth_client_status: report.oauth_client_status")],
+  ["Games Center renders provider-specific signup and OAuth readiness", html.includes("Installed adapter:") && html.includes("Client status:")],
   ["formal Terms are not inferred from an agent guide", strategySource.includes("previousEvidence.official_terms_verified === false") && strategySource.includes("const formalTermsUrl")],
   ["only formal Terms prohibition can revoke gameplay permission", strategySource.includes("assessment.prohibition_confirmed_in_terms === true")],
   ["active gameplay research remains restricted to current permitted registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],

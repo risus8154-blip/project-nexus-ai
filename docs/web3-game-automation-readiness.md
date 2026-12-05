@@ -7,6 +7,8 @@ NEXUS must research only crypto/Web3 and crypto browser games that have a credib
 
 ## Research scope lock
 
+The live website's strategy endpoint and Games Center are subject to the same gate: only registry entries currently marked permitted, with gameplay in the action allowlist and unexpired evidence, may be researched or analyzed. Saved strategy reports from read-only/out-of-scope games are hidden. The currently eligible entry is Fractal Arena; Splinterlands remains read-only and cannot enter the AI-autoplay research flow.
+
 - Discovery feeds are crypto/Web3-game-only and include AI-agent API, MCP, autonomous gameplay, bot permission or autoplay-support terms in every query.
 - Ingestion requires crypto/Web3 + game signals and explicit gameplay-level AI-agent/automation-support language. A read-only API mention alone is not enough. Ordinary browser games, generic crypto projects and explicit anti-bot/prohibition references are discarded before persistence.
 - The official strategy endpoint independently requires an active, unexpired registry row with `automation_status=permitted` and `permitted_actions` containing `gameplay`; analysis also requires official Terms/API evidence from the registered publisher domain. The static Splinterlands SDK research path is disabled because that registry entry is read-only.

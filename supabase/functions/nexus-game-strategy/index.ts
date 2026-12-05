@@ -196,12 +196,21 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
     evidence,
     failures,
   };
+  // An explicit publisher-side automation prohibition revokes gameplay permission immediately.
+  // This is fail-closed; positive text signals never grant permission automatically.
+  const gameplayPermissionRevoked = assessment.conflicting_or_prohibited_signal === true;
+  const registryUpdate: Record<string, unknown> = {
+    evidence: { ...previousEvidence, latest_official_research: report },
+    evidence_checked_at: observedAt,
+    updated_at: observedAt,
+  };
+  if (gameplayPermissionRevoked) {
+    registryUpdate.active = false;
+    registryUpdate.automation_status = "read_only";
+    registryUpdate.permitted_actions = ["read_status"];
+  }
   const { error: saveError } = await admin.from("nexus_game_agent_registry")
-    .update({
-      evidence: { ...previousEvidence, latest_official_research: report },
-      evidence_checked_at: observedAt,
-      updated_at: observedAt,
-    })
+    .update(registryUpdate)
     .eq("game_slug", registry.game_slug);
   return {
     ok: !saveError,
@@ -209,6 +218,7 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
     game_name: registry.game_name,
     observed_at: observedAt,
     assessment,
+    gameplay_permission_revoked: gameplayPermissionRevoked,
     evidence,
     sources: sources.map((source: any) => ({ ...source, excerpt: String(source.excerpt || "").slice(0, 5000) })),
     failures,

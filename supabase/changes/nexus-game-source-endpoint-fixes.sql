@@ -17,6 +17,7 @@ update public.nexus_game_agent_registry
 
 update public.nexus_game_agent_registry
    set evidence = coalesce(evidence, '{}'::jsonb) || jsonb_build_object(
+     'official_agent_docs_url', 'https://projectcpu.cc/',
      'official_agent_repo_url', 'https://raw.githubusercontent.com/projectcpu/project-cpu-mcp/main/README.md',
      'official_source_paths', jsonb_build_array(
        'github.com/projectcpu/project-cpu-mcp',

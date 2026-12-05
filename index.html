@@ -472,7 +472,23 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="game-status-line" id="nxGameAgentStatus" aria-live="polite">Sign in to your NEXUS account to start a read-only monitor. No game credentials or API keys are required.</div>
     <div class="game-list" id="nxGameAgentTasks"><div class="game-empty">No cloud game monitors loaded yet.</div></div>
   </div>
-  <div class="card" id="nxGameRewardCard" style="margin:13px 0">
+  <div class="card" id="nxGameProgressDashboard" style="margin:13px 0">
+  <div class="cardhead"><span class="ctitle">Live Game Progress & Earnings Dashboard</span><button class="btn" id="nxGameProgressRefresh" type="button">Refresh progress</button></div>
+  <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>XP, levels, claims and credits are counted only from publisher/API responses saved to your private NEXUS account. Locked in-game credits are not withdrawable cash. No deposits or withdrawals are enabled.</div></div>
+  <div class="grid stats" style="padding:0 13px 12px">
+    <div class="card"><div class="cardhead"><span class="ctitle">Verified XP earned</span></div><div class="statbody"><div class="statvalue" id="nxGameProgressXp">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Free fights completed</span></div><div class="statbody"><div class="statvalue" id="nxGameProgressFights">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Reward claims confirmed</span></div><div class="statbody"><div class="statvalue" id="nxGameProgressClaims">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Confirmed credits</span></div><div class="statbody"><div class="statvalue" id="nxGameProgressCredit">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Locked credits</span></div><div class="statbody"><div class="statvalue" id="nxGameProgressLocked">0</div></div></div>
+    <div class="card"><div class="cardhead"><span class="ctitle">Active adapters</span></div><div class="statbody"><div class="statvalue" id="nxGameProgressAdapters">0</div></div></div>
+  </div>
+  <div class="cardhead"><span class="ctitle">Current level & XP progress</span></div><div class="game-automation-list" id="nxGameProgressLevels"><div class="game-empty">Waiting for verified publisher level data…</div></div>
+  <div class="cardhead"><span class="ctitle">Recent gameplay and claim activity</span></div><div class="game-automation-list" id="nxGameProgressTasks"><div class="game-empty">Loading…</div></div>
+  <div class="cardhead"><span class="ctitle">Reward ledger</span></div><div class="game-automation-list" id="nxGameProgressRewards"><div class="game-empty">Loading…</div></div>
+  <div class="game-status-line" id="nxGameProgressStatus" aria-live="polite">Sign in to load your private progress dashboard.</div>
+</div>
+<div class="card" id="nxGameRewardCard" style="margin:13px 0">
     <div class="cardhead"><span class="ctitle">Game balance & reward observations</span><button class="btn" id="nxGameRewardRefresh" type="button">Refresh ledger</button></div>
     <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div><b>Accounting accuracy:</b> NEXUS records observed account-balance increases as unclassified observations. These are not automatically treated as confirmed rewards, withdrawable funds or market value.</div></div>
     <div class="game-status-line" id="nxGameRewardStatus" aria-live="polite">Sign in to view your private game reward observations.</div>
@@ -2107,6 +2123,7 @@ try{
 
 <script type="module" src="/scripts/nexus-integrations-hub.mjs"></script>
 <script type="module" src="/scripts/nexus-game-automation-hub.mjs"></script>
+<script type="module" src="/scripts/nexus-game-progress-dashboard.mjs"></script>
 <script type="module" src="/scripts/nexus-agent-control.mjs"></script>
 
 <script>

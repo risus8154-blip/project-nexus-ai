@@ -65,7 +65,7 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
   }
 
   const authorization = request.headers.get("Authorization") || "";
-  const bearer = authorization.match(/^Bearer\\s+([A-Za-z0-9._~-]+)$/i)?.[1] || "";
+  const bearer = authorization.match(/^Bearer\s+([A-Za-z0-9._~-]+)$/i)?.[1] || "";
   if (bearer.split(".").length !== 3 || bearer.length < 40 || bearer.length > 8192) {
     return json(errorBody("A valid signed-in NEXUS Supabase access token is required.", "authentication_error", "invalid_api_key"), 401, cors);
   }
@@ -104,9 +104,9 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
     return json(errorBody(error instanceof Error ? error.message : "Invalid messages."), 400, cors);
   }
 
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
-  if (!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(supabaseUrl) || !publishableKey.startsWith("sb_publishable_")) {
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) || !publishableKey.startsWith("sb_publishable_")) {
     return json(errorBody("NEXUS gateway backend is not configured.", "server_error", "backend_not_configured"), 503, cors);
   }
 

@@ -177,14 +177,23 @@ Deno.test("Free Fosse fight sends exactly is_free=true and no stake fields", asy
   const result = await playFractalArenaFreeFosseFight(testApiKey, 2, async (input, init) => {
     request = new Request(input, init);
     return Response.json({
-      won: true,
-      reward: 17,
-      reward_locked: 17,
+      result: "win",
+      is_free: true,
+      bet_tier: "free",
+      bet_tier_requested: "free",
+      bet_amount: 0,
+      payout: 0,
+      chosen: { index: 2 },
       xp_gained: 50,
-      battle_id: "fight-12345678",
+      balance_fractalarena: "999",
+      free_fights_remaining: 4,
+      energy: 99,
+      serial: 7,
+      level_events: [],
+      events: [{ type: "turn" }],
       wallet_address: "bc1q-private",
       api_key: "agent-secret-not-for-storage",
-      balance_fractalarena: "999",
+      private_key: "must-never-be-saved",
     });
   });
   if (request?.url !== FRACTAL_ARENA_AGENT_API + "/agents/fosse/fight") throw new Error("Unexpected Fosse fight endpoint.");
@@ -199,10 +208,14 @@ Deno.test("Free Fosse fight sends exactly is_free=true and no stake fields", asy
     if (forbidden in body) throw new Error("Forbidden paid/wallet field was sent: " + forbidden);
   }
   const encoded = JSON.stringify(result);
-  if (result.is_free !== true || result.xp_gained !== 50 || "reward" in result || "reward_locked" in result) {
-    throw new Error("Free Fosse response must retain XP while excluding token reward accounting.");
+  if (
+    result.is_free !== true || result.result !== "win" || result.xp_gained !== 50 ||
+    result.bet_amount !== 0 || result.payout !== 0 || result.free_fights_remaining !== 4 ||
+    result.chosen_index !== 2 || "reward" in result || "reward_locked" in result
+  ) {
+    throw new Error("Free Fosse response must prove zero-stake settlement and retain only XP/progression.");
   }
-  for (const privateValue of ["bc1q-private", "agent-secret-not-for-storage", "999"]) {
+  for (const privateValue of ["bc1q-private", "agent-secret-not-for-storage", "must-never-be-saved", "999"]) {
     if (encoded.includes(privateValue)) throw new Error("Private or unapproved field persisted: " + privateValue);
   }
 });

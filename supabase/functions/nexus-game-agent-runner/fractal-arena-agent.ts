@@ -253,7 +253,8 @@ export async function playFractalArenaFreeFosseFight(
     numeric(payload.bet_amount) !== 0 ||
     numeric(payload.payout) !== 0 ||
     !["win", "loss"].includes(String(payload.result)) ||
-    (chosen && chosen.index !== chosenIndex)
+    !chosen ||
+    chosen.index !== chosenIndex
   ) {
     throw new Error("Fractal Arena response did not prove a zero-stake, zero-payout free Fosse result; the task must not be replayed automatically.");
   }

@@ -66,7 +66,7 @@ const ACCEPTANCE_SIGNAL = /(?:official.{0,45}(?:ai[ -]?)?agent\s*(?:api|sdk|inte
 const DISALLOWED_SIGNAL = /(?:no|not|never|prohibit(?:ed|s)?|ban(?:ned|s)?|disallow(?:ed|s)?|forbid(?:den|s)?)\s+(?:(?:third[ -]?party|external|automated|gameplay)\s+){0,2}(?:ai[ -]?)?(?:bots?|agents?|automation|autoplay)|(?:bots?|agents?|automation|autoplay).{0,35}(?:prohibit(?:ed|s)?|banned|not allowed|not permitted|against the rules)|anti[ -]?bot|bot detection/i;
 
 export function cryptoAutoplayResearchSignal(title: string, snippet: string): string | null {
-  const text = (String(title || "") + " " + String(snippet || "")).replace(/\\s+/g, " ").trim();
+  const text = (String(title || "") + " " + String(snippet || "")).replace(/\s+/g, " ").trim();
   if (!CRYPTO_SIGNAL.test(text) || !GAME_SIGNAL.test(text) || DISALLOWED_SIGNAL.test(text)) return null;
   const match = text.match(ACCEPTANCE_SIGNAL);
   if (!match) return null;

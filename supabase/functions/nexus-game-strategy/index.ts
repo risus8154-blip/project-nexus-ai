@@ -12,7 +12,7 @@ const corsHeaders = {
 };
 const MAX_BODY_BYTES = 64 * 1024;
 const SOURCES = new Set([
-  "official_terms", "official_docs", "official_api", "official_rewards",
+  "official_terms", "official_docs", "official_agent_skill", "official_api", "official_rewards",
   "public_source_code", "licensed_dataset", "public_leaderboard", "community_research", "user_observation",
 ]);
 

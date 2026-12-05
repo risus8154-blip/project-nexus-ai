@@ -1,7 +1,7 @@
 /* NEXUS four-game hub — autonomous compliance monitoring; gameplay stays gated. */
 const games = [
   {name:"Cosmocadia",slug:"cosmocadia",status:"Publisher permission/API not verified",mode:"Manual access only",detail:"No verified external gameplay-control API or bot permission. Built-in game gathering is not NEXUS authorization.",url:"https://cosmocadia.io",icon:"🌱"},
-  {name:"Robots.Farm",slug:"robots-farm",status:"Wallet login available; NEXUS OAuth not verified",mode:"Official wallet connection only",detail:"The current official page presents wallet connection and a live robot-farming experience. NEXUS cannot reuse the site wallet session or sign for you; gameplay API permission is not verified.",url:"https://robots.farm/farm",icon:"🤖"},
+  {name:"Robots.Farm",slug:"robots-farm",status:"Current sign-in flow not verified",mode:"Public information monitoring",detail:"The official site has changed to a new season/version. NEXUS has not verified a supported OAuth or delegated account-auth flow, and gameplay API permission remains unverified.",url:"https://robots.farm/farm",icon:"🤖"},
   {name:"DeFi Kingdoms",slug:"defi-kingdoms",status:"Public GraphQL data API; gameplay control not approved",mode:"Read-only API",detail:"Official API documents public Heroes, sales, rentals, equipment, pets, profiles and Bazaar data. It is not a gameplay-control authorization.",url:"https://game.defikingdoms.com",icon:"⚔️"},
   {name:"Heroes of Mavia",slug:"heroes-of-mavia",status:"Current gameplay API/bot permission not verified",mode:"Manual app access only",detail:"The game is available on Android and Windows; a current public API does not establish permission for external gameplay bots.",url:"https://www.mavia.com",icon:"🏰"}
 ];

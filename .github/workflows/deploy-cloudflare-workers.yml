@@ -8,6 +8,8 @@ on:
     paths:
       - "index.html"
       - "scripts/nexus-agent-control.mjs"
+      - "scripts/nexus-integrations-hub.mjs"
+      - "scripts/nexus-game-automation-hub.mjs"
       - "wrangler.jsonc"
       - "worker/**"
       - ".assetsignore"

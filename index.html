@@ -2045,6 +2045,7 @@ try{
         card.append(node('strong',report.game_name||report.game_slug));
         const assessment=report.assessment||{};
         card.append(node('p','Eligibility triage: '+String(assessment.eligibility_status||'unknown').replace(/_/g,' ')+' · Reward review: '+String(assessment.reward_status||'unknown').replace(/_/g,' '),'game-status-line'));
+        if(report.gameplay_permission_revoked)card.append(node('p','Explicit publisher prohibition found: gameplay permission has been disabled in the NEXUS registry. Manual review is required before any reactivation.','game-status-line'));
         card.append(node('p','Explicit support signal: '+Boolean(assessment.explicit_automation_support_signal)+' · Gameplay API signal: '+Boolean(assessment.gameplay_api_signal)+' · Conflicting policy signal: '+Boolean(assessment.conflicting_or_prohibited_signal),'tiny'));
         card.append(node('p','Automatic Sign Up: '+String(assessment.registration_support_status||'not checked').replace(/_/g,' ')+' · Official registration endpoints still need a game-specific adapter and test.','tiny'));
         card.append(node('p','OAuth Sign In: '+String(assessment.oauth_support_status||'not checked').replace(/_/g,' ')+' · A publisher-issued OAuth client and user consent are still required.','tiny'));

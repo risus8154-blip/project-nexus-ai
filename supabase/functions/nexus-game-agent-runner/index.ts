@@ -108,7 +108,7 @@ async function runFractalArenaRegistration(admin: any, task: Record<string, unkn
     user_id: userId, game_slug: "fractal-arena-agent", action: "read_status",
     status: "queued", enabled: true, user_approved: false, approved_at: null,
     idempotency_key: "fractal-agent-status-" + userId, task_config: {},
-  }, { onConflict: "idempotency_key", ignoreDuplicates: true });
+  }, { onConflict: "user_id,idempotency_key", ignoreDuplicates: true });
   return { external_agent_id: registered.external_agent_id, agent_name: name, credential_stored: true, balance_monitor_queued: !monitor.error };
 }
 

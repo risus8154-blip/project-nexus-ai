@@ -198,6 +198,16 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-autoplay-research-candidates.test.sql
 
+      - name: Update publisher raw Markdown research sources
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/changes/nexus-game-source-endpoint-fixes.sql
+
+      - name: Verify exact publisher raw Markdown source allowlists
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-source-endpoint-fixes.test.sql
+
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |

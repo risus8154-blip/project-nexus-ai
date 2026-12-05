@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { extractOfficialSourceText, isApprovedOfficialSourceUrl } from "./source-research.ts";
+import { extractOfficialSourceText, isApprovedOfficialSourceUrl, isSupportedOfficialSourceContentType, isLikelyTextDocument } from "./source-research.ts";
 
 Deno.test("official source URL allowlist accepts exact domain and its subdomains only", () => {
   assertEquals(isApprovedOfficialSourceUrl("https://splinterlands.com/rules", "splinterlands.com"), true);
@@ -68,4 +68,30 @@ Deno.test("official GitHub repository source requires an exact owner/repo path a
     [],
     rules,
   ), false);
+});
+
+
+Deno.test("publisher Markdown Agent Skills and exact OpenAPI octet-stream documents are accepted", () => {
+  assertEquals(isSupportedOfficialSourceContentType(
+    "text/markdown; charset=utf-8", "official_agent_skill", "/fractal-arena/SKILL.md"
+  ), true);
+  assertEquals(isSupportedOfficialSourceContentType(
+    "application/octet-stream", "official_api", "/agents/openapi.yaml"
+  ), true);
+  assertEquals(isSupportedOfficialSourceContentType(
+    "application/octet-stream", "official_docs", "/agents/skill"
+  ), false);
+  assertEquals(isSupportedOfficialSourceContentType(
+    "application/pdf", "official_api", "/agents/openapi.yaml"
+  ), false);
+});
+
+Deno.test("ordinary publisher HTML and YAML remain supported as bounded text", () => {
+  assertEquals(isSupportedOfficialSourceContentType("text/html", "official_terms", "/terms"), true);
+  assertEquals(isSupportedOfficialSourceContentType("application/yaml", "official_api", "/openapi.yaml"), true);
+});
+
+Deno.test("OpenAPI octet-stream bodies must decode as readable text", () => {
+  assertEquals(isLikelyTextDocument("openapi: 3.1.0\npaths:\n  /agents/fight:"), true);
+  assertEquals(isLikelyTextDocument("openapi: \u0000\u0001binary"), false);
 });

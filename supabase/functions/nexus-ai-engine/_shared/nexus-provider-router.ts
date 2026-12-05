@@ -16,6 +16,8 @@ export interface CompatibleProvider {
   endpointEnv?: string;
   allowedHostsEnv?: string;
   freeOnlyEnv?: string;
+  freeTierOptInEnv?: string;
+  freeTierModels?: string[];
 }
 
 export interface ProviderRequestResult {
@@ -25,7 +27,7 @@ export interface ProviderRequestResult {
 }
 
 const PROVIDERS: CompatibleProvider[] = [
-  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", apiKeyEnv: "GROQ_API_KEY", modelEnv: "GROQ_MODEL", toolsEnabledEnv: "GROQ_TOOLS_ENABLED" },
+  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", apiKeyEnv: "GROQ_API_KEY", modelEnv: "GROQ_MODEL", toolsEnabledEnv: "GROQ_TOOLS_ENABLED", freeTierOptInEnv: "GROQ_FREE_TIER_ENABLED", freeTierModels: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"] },
   { id: "cerebras", name: "Cerebras", endpoint: "https://api.cerebras.ai/v1/chat/completions", apiKeyEnv: "CEREBRAS_API_KEY", modelEnv: "CEREBRAS_MODEL", toolsEnabledEnv: "CEREBRAS_TOOLS_ENABLED" },
   { id: "nvidia_nim", name: "NVIDIA NIM", endpoint: "https://integrate.api.nvidia.com/v1/chat/completions", apiKeyEnv: "NVIDIA_NIM_API_KEY", modelEnv: "NVIDIA_NIM_MODEL", toolsEnabledEnv: "NVIDIA_NIM_TOOLS_ENABLED" },
   { id: "mistral", name: "Mistral", endpoint: "https://api.mistral.ai/v1/chat/completions", apiKeyEnv: "MISTRAL_API_KEY", modelEnv: "MISTRAL_MODEL", toolsEnabledEnv: "MISTRAL_TOOLS_ENABLED" },
@@ -79,7 +81,10 @@ export function listConfiguredCompatibleProviders(
     const endpoint = resolveProviderEndpoint(env, provider);
     if (!apiKey || !model || !toolsEnabled || !endpoint) return [];
     if (provider.freeOnlyEnv && !isExplicitFreeModel(model)) return [];
-    return [{ ...provider, endpoint, apiKey, model }];
+    const freeTierConfirmed = provider.freeTierOptInEnv
+      ? env[provider.freeTierOptInEnv]?.trim().toLowerCase() === "true" && (provider.freeTierModels || []).includes(model)
+      : false;
+    return [{ ...provider, endpoint, apiKey, model, freeTierConfirmed }];
   });
 }
 

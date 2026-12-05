@@ -213,9 +213,40 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
   }, 200, { ...cors, "x-nexus-provider": provider, "x-nexus-provider-model": providerModel });
 }
 
+
+function gameAutomationReadiness() {
+  return {
+    service: "NEXUS Game Automation Readiness",
+    mode: "read-only-compliance-gate",
+    checkedAt: new Date().toISOString(),
+    automationEnabled: false,
+    policy: {
+      requireExplicitPublisherPermission: true,
+      requireOfficialDocumentedApi: true,
+      requireUserApprovedOAuth: true,
+      requireSafeTestEnvironment: true,
+      neverBypassCaptchaOrAntiCheat: true,
+      neverStoreWalletSecrets: true,
+      requireHumanApprovalForTransactions: true
+    },
+    games: [
+      { id: "cosmocadia", name: "Cosmocadia", website: "https://cosmocadia.io", status: "blocked_pending_publisher_permission", capability: "No verified external gameplay API or bot permission", allowedNow: ["manual_official_site_access"] },
+      { id: "robots-farm", name: "Robots.Farm", website: "https://robots.farm/farm", status: "blocked_pending_beta_and_api_permission", capability: "Invite-only beta; no verified external gameplay-control API", allowedNow: ["public_information_monitoring"] },
+      { id: "defi-kingdoms", name: "DeFi Kingdoms", website: "https://game.defikingdoms.com", status: "read_only_api_only", capability: "Official Community GraphQL API documents public game-data queries, not account gameplay control", allowedNow: ["public_graphql_data_read"] },
+      { id: "heroes-of-mavia", name: "Heroes of Mavia", website: "https://www.mavia.com", status: "blocked_pending_current_api_permission", capability: "Current external gameplay API and bot permission not verified", allowedNow: ["manual_official_app_access"] }
+    ],
+    activationGate: ["publisher_permission", "documented_supported_api", "user_approved_oauth", "safe_test_account", "verified_reward_rules"],
+    note: "This endpoint never logs in, clicks gameplay controls, signs transactions, claims rewards, or withdraws funds."
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/game-automation-readiness") {
+      if (request.method !== "GET") return json(errorBody("GET method required.", "invalid_request_error", "method_not_allowed"), 405);
+      return json(gameAutomationReadiness());
+    }
     if (url.pathname === "/v1/chat/completions") {
       return handleChatCompletions(request, env);
     }

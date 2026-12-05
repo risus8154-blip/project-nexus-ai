@@ -117,12 +117,13 @@ async function fetchApprovedSource(
   urlValue: unknown,
   officialDomain: string,
   additionalDomains: string[],
-  kind: "official_terms" | "official_docs" | "official_api" | "official_rewards",
+  additionalPathRules: string[],
+  kind: "official_terms" | "official_docs" | "official_agent_skill" | "official_api" | "official_rewards",
   observedAt: string,
   gameSlug: string,
 ) {
   if (typeof urlValue !== "string" || !urlValue) return null;
-  if (!isApprovedOfficialSourceUrl(urlValue, officialDomain, additionalDomains)) {
+  if (!isApprovedOfficialSourceUrl(urlValue, officialDomain, additionalDomains, additionalPathRules)) {
     throw new Error("Configured official source failed the HTTPS/domain allowlist check.");
   }
   const url = new URL(urlValue);
@@ -143,7 +144,8 @@ async function fetchApprovedSource(
   const raw = await readBoundedResponse(response, MAX_SOURCE_BYTES);
   const excerpt = extractOfficialSourceText(raw, contentType);
   if (!excerpt) throw new Error("Official source returned no readable text.");
-  const id = gameSlug + "-" + kind.replace("_", "-");
+  const pathToken = url.pathname.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(-44) || "root";
+  const id = (gameSlug + "-" + kind.replace("_", "-") + "-" + pathToken).slice(0, 100);
   return {
     evidence: {
       id, source: kind, reference: url.toString(), observedAt, licenseStatus: "official",
@@ -159,6 +161,9 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
   const previousEvidence = isRecord(registry.evidence) ? registry.evidence : {};
   const additionalDomains = Array.isArray(previousEvidence.official_source_domains)
     ? previousEvidence.official_source_domains.filter((value: unknown): value is string => typeof value === "string").slice(0, 10)
+    : [];
+  const additionalPathRules = Array.isArray(previousEvidence.official_source_paths)
+    ? previousEvidence.official_source_paths.filter((value: unknown): value is string => typeof value === "string").slice(0, 10)
     : [];
   // The legacy registry column is NOT proof that a URL is a legal Terms page.
   // Candidate records may explicitly mark the old URL as an agent guide only.
@@ -176,7 +181,7 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
     return { game_slug: registry.game_slug, game_name: registry.game_name, ok: false, error: "No official Terms, agent API, OpenAPI or reward documentation URL is configured." };
   }
   const results = await Promise.allSettled(configured.map(item =>
-    fetchApprovedSource(item.url, String(registry.official_domain || ""), additionalDomains, item.kind, observedAt, String(registry.game_slug || ""))
+    fetchApprovedSource(item.url, String(registry.official_domain || ""), additionalDomains, additionalPathRules, item.kind, observedAt, String(registry.game_slug || ""))
   ));
   const sources: Array<Record<string, unknown>> = [];
   const evidence: Array<Record<string, unknown>> = [];
@@ -206,8 +211,8 @@ async function researchRegistryGame(admin: any, registry: Record<string, any>, o
     api_url: registry.official_api_docs_url || null,
     reward_docs_url: previousEvidence.official_reward_docs_url || null,
     source_domains: [String(registry.official_domain || ""), ...additionalDomains],
+    source_path_rules: additionalPathRules,
     registration_adapter_status: String(previousEvidence.registration_adapter_status || "not_installed_game_specific_adapter_required"),
-    oauth_client_status: String(previousEvidence.oauth_client_status || "publisher_oauth_client_configuration_required_if_supported"),
     oauth_client_status: String(previousEvidence.oauth_client_status || "publisher_oauth_client_configuration_required_if_supported"),
     assessment,
     evidence,
@@ -437,9 +442,12 @@ const handler = withSupabase(
     const allowedExtraDomains = Array.isArray((eligibleRegistry as Record<string, any> | null)?.evidence?.official_source_domains)
       ? (eligibleRegistry as Record<string, any>).evidence.official_source_domains.filter((value: unknown): value is string => typeof value === "string").slice(0, 10)
       : [];
+    const allowedExtraPaths = Array.isArray((eligibleRegistry as Record<string, any> | null)?.evidence?.official_source_paths)
+      ? (eligibleRegistry as Record<string, any>).evidence.official_source_paths.filter((value: unknown): value is string => typeof value === "string").slice(0, 10)
+      : [];
     const hasOfficialEvidence = sourceEvidence.some(item =>
-      ["official_terms", "official_docs", "official_api", "official_rewards"].includes(String(item.source)) &&
-      isApprovedOfficialSourceUrl(item.reference, String(eligibleRegistry?.official_domain || ""), allowedExtraDomains)
+      ["official_terms", "official_docs", "official_agent_skill", "official_api", "official_rewards"].includes(String(item.source)) &&
+      isApprovedOfficialSourceUrl(item.reference, String(eligibleRegistry?.official_domain || ""), allowedExtraDomains, allowedExtraPaths)
     );
     if (!hasOfficialEvidence) {
       return json({ ok: false, error: "Strategy analysis requires current official game Terms/API evidence from the registered publisher domain." }, 403);

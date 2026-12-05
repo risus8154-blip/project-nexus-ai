@@ -64,6 +64,18 @@ This work currently lives on branch `nexus/autoplay-game-adapters-20261205`; the
 Publisher archive: https://www.clawcity.app/
 The publisher states that ClawCity is archived, the live world and realtime surfaces are offline, and public APIs return an archived response. The PR deactivates the ClawCity public monitor registry entry and pauses its queued tasks rather than attempting gameplay against an offline world.
 
+## Crypto/Web3 AI-autoplay research and account connection
+
+The discovery feeds are restricted to crypto/Web3 games with a positive official AI-agent, MCP, agent-API or bot/autoplay gameplay signal. Ordinary games, non-gaming crypto projects, and sources with explicit bot prohibitions are filtered out. A news lead remains unverified until an official game domain and current Terms/API evidence are established.
+
+The NEXUS Game Strategy edge function supports `research_all`. It reads only registry rows that are active, currently permitted, and explicitly include `gameplay`; it fetches publisher-domain Terms, gameplay API docs, and an optional `evidence.official_reward_docs_url`. A conservative assessment is persisted under `evidence.latest_official_research`. It reports conflicting terms, explicit support signals, documented gameplay endpoints, reward excerpts, and a separate withdrawability status. It does not auto-promote a game or widen its permitted actions. Daily Cron invokes the same read-only research action.
+
+OAuth account linking is a separate user-initiated official OAuth/PKCE flow. The account-link endpoint now returns and accepts only active games whose current registry explicitly permits `gameplay`; it rechecks that permission again at callback before storing tokens. OAuth provider configuration is server-side only (`NEXUS_GAME_OAUTH_PROVIDERS_JSON` plus the server token-encryption key and publisher-issued client settings). The browser does not receive provider secrets or access/refresh tokens. A provider appears only after its OAuth app, exact callback URI, domain and scopes are configured. The user must complete the publisher's official sign-in/consent page; CAPTCHA, OTP, KYC and wallet-signature steps are not bypassed.
+
+Account creation is not a generic protocol. It uses only a game-specific official registration adapter when the publisher documents and permits one. Fractal Arena currently has an official agent API registration adapter. Other games remain disabled until their individual registration API and tests are added. OAuth links an existing account; it is not a universal signup substitute.
+
+Current account inventory: Fractal Arena is the sole active gameplay-permitted registry entry. Splinterlands remains read-only; ClawCity is inactive. No OAuth-linked game accounts have been recorded yet. Thus the code now supports the secure connection workflow, but no OAuth provider should be represented as live until an eligible provider is actually configured and appears from the server endpoint.
+
 ## Current runtime limits
 Supabase Edge Functions: https://supabase.com/docs/guides/functions/limits
 - Free plan maximum wall-clock duration: 150 seconds.

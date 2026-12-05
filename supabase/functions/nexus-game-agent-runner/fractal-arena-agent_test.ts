@@ -1,5 +1,12 @@
 import { registerFractalArenaAgent, fetchFractalArenaAgentStatus, FRACTAL_ARENA_AGENT_API } from "./fractal-arena-agent.ts";
 
+Deno.test("Fractal Arena adapter uses the publisher-documented fixed API hostname", () => {
+  const api = new URL(FRACTAL_ARENA_AGENT_API);
+  if (api.protocol !== "https:" || api.hostname !== "fractal-arena-server-production.up.railway.app") {
+    throw new Error("Fractal Arena API host does not match the official agent API documentation.");
+  }
+});
+
 Deno.test("Fractal Arena registration uses the fixed HTTPS API and sends no wallet data", async () => {
   let capturedUrl = "";
   let capturedInit: RequestInit | undefined;

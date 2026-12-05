@@ -485,6 +485,7 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
       <div class="card"><div class="cardhead"><span class="ctitle">Recent leads</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadCount">0</div></div></div>
       <div class="card"><div class="cardhead"><span class="ctitle">Pre-reg candidates</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadPrereg">0</div></div></div>
       <div class="card"><div class="cardhead"><span class="ctitle">Upcoming candidates</span></div><div class="statbody"><div class="statvalue" id="nxGameLeadUpcoming">0</div></div></div>
+      <div class="card"><div class="cardhead"><span class="ctitle">Official review queue</span></div><div class="statbody"><div class="statvalue" id="nxGameIntakeCount">0</div></div></div>
       <div class="card"><div class="cardhead"><span class="ctitle">Last scan</span></div><div class="statbody"><div class="statvalue" id="nxGameDiscoveryLastScan" style="font-size:12px">—</div></div></div>
     </div>
     <div class="game-list" id="nxGameDiscoveryList"><div class="game-empty">No discovery scan yet. Open this page and run a scan to collect public news leads. Every lead requires official-source verification.</div></div>
@@ -1019,6 +1020,7 @@ try{
   function saveCoverLookupUsage(row){try{localStorage.setItem(COVER_LOOKUP_STORE,JSON.stringify(row));}catch(_){}}
   function make(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(className)e.className=className;return e;}
   let discoveryItems=[];
+  let discoveryIntakeCount=0;
   let discoveryBusy=false;
   function readReviewed(){
     try{const rows=JSON.parse(localStorage.getItem(REVIEWED_STORE)||'[]');return new Set(Array.isArray(rows)?rows.filter(x=>typeof x==='string'):[]);}catch(_){return new Set();}
@@ -1043,6 +1045,7 @@ try{
     $('nxGameLeadCount').textContent=String(discoveryItems.length);
     $('nxGameLeadPrereg').textContent=String(discoveryItems.filter(x=>x.candidate_stage==='prereg_candidate').length);
     $('nxGameLeadUpcoming').textContent=String(discoveryItems.filter(x=>['upcoming_candidate','live_beta_candidate'].includes(x.candidate_stage)).length);
+    $('nxGameIntakeCount').textContent=String(discoveryIntakeCount);
     const root=$('nxGameDiscoveryList');root.replaceChildren();
     if(!discoveryItems.length){root.append(make('div','No current public leads returned. Try another scan later; no game availability is assumed.','game-empty'));return;}
     discoveryItems.forEach(item=>{
@@ -1055,6 +1058,8 @@ try{
       card.append(make('p','AI-autoplay signal: '+(item.autoplay_signal||'detected')+' · Official permission: '+(item.autoplay_policy_status||'official_review_required')+'. This lead cannot trigger registration or gameplay.'));
       if(Array.isArray(item.evidence_terms)&&item.evidence_terms.length)card.append(make('p','Classification clues: '+item.evidence_terms.join(', ')));
       card.append(make('p','Source scan: '+(item.source_name||'Public news feed')+' · observed '+(item.observed_at?new Date(item.observed_at).toLocaleString():'time unknown')));
+      const intakeState=String(item.candidate_intake_status||'pending_queue_sync');
+      card.append(make('p','Pipeline status: '+(intakeState==='awaiting_official_source_verification'?'Queued for official publisher Terms, API, rewards and signup/login verification':intakeState==='pending_queue_sync'?'Queue sync pending':intakeState.replaceAll('_',' '))+'. A queue entry is not permission to register or play.'));
       const actions=make('div',undefined,'game-card-actions'),link=safeUrl(item.url);
       if(link){const a=make('a','Open news source ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';actions.append(a);}
       const review=make('button',reviewedLeads.has(item.id)?'Undo reviewed':'Mark reviewed');review.type='button';review.dataset.reviewLead=item.id;actions.append(review);card.append(actions);root.append(card);
@@ -1070,12 +1075,13 @@ try{
       const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){throw new Error('Discovery service returned an unreadable response.');}
       if(!response.ok||data.ok!==true)throw new Error(data.error||('Discovery service HTTP '+response.status));
       discoveryItems=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.title==='string'&&safeUrl(x.url)): [];
+      discoveryIntakeCount=Math.max(0,Number(data.candidate_intake_count)||0);
       $('nxGameDiscoveryLastScan').textContent=data.observed_at?new Date(data.observed_at).toLocaleTimeString():'Just now';
       const scanTime=data.observed_at?new Date(data.observed_at).toLocaleString():'time unavailable';
       const leadCount=Number.isFinite(Number(data.items_count))?Number(data.items_count):discoveryItems.length;
       $('nxGameDiscoveryStatus').textContent=data.cached===true
-        ? 'Cached results · '+leadCount+' leads · last completed scan '+scanTime+'. '+(data.notice||'').slice(0,180)
-        : (data.sources_healthy||0)+' / '+(data.sources_total||0)+' sources healthy · '+leadCount+' leads · '+(Number(data.items_upserted)||0)+' new leads stored · '+(data.notice||'').slice(0,180);
+        ? 'Cached results · '+leadCount+' leads · '+discoveryIntakeCount+' in official-source queue · last completed scan '+scanTime+'. '+(data.notice||'').slice(0,180)
+        : (data.sources_healthy||0)+' / '+(data.sources_total||0)+' sources healthy · '+leadCount+' leads · '+(Number(data.items_upserted)||0)+' new leads stored · '+discoveryIntakeCount+' in official-source queue · '+(data.notice||'').slice(0,180);
       renderDiscoveries();
     }catch(error){
       $('nxGameDiscoveryStatus').textContent=String(error&&error.message||error).slice(0,420);

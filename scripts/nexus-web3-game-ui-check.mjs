@@ -74,6 +74,15 @@ const checks = [
   ["multi-game monitor controls do not request game credentials or wallet access", /Enable available public game monitors/.test(html) && !/nxGameAgentPublicStart[\s\S]{0,600}(password|private.?key|seed phrase)/i.test(html)],
   ["completed, failed and cancelled monitors can be safely re-queued on future sign-in", source.includes("['completed','failed','cancelled'].includes(t.status)") && source.includes("attempts:0,next_run_at:new Date().toISOString(),last_error:''")],
   ["wallet connect is only a user-click handoff", /nxGameWalletConnect'\)\.addEventListener\('click',connectWallet\)/.test(source)],
+  ["Fractal Arena free-play button is a separate explicit user opt-in", /id="nxFractalArenaFreeAutoplay"/.test(html) && /free daily Fosse autoplay/i.test(html)],
+  ["Fractal Arena free-play requires a signed-in owner", /async function startFractalArenaFreeAutoplay/.test(source) && /NEXUS_AUTH\.getValidSession\(\)/.test(source) && /user_id:userId/.test(source)],
+  ["Fractal Arena free-play requires the current official adapter permission and unexpired evidence", /game\.adapter_version!==\x27fractal-arena-agent-actions-v2\x27/.test(source) && /game\.permitted_actions\.includes\(\x27gameplay\x27\)/.test(source) && /Date\.parse\(game\.evidence_expires_at\)<=Date\.now\(\)/.test(source)],
+  ["Fractal Arena free-play requires a completed registration and private balance snapshot", /registration\.status!==\x27completed\x27/.test(source) && /credential_stored!==true/.test(source) && /account_status_read_only/.test(source)],
+  ["Fractal Arena task is explicitly approved and capped at five free fights per UTC day", /action:\x27gameplay\x27/.test(source) && /user_approved:true/.test(source) && /max_fights_per_utc_day:5/.test(source) && /is_free:true/.test(source) && /max_attempts:1/.test(source)],
+  ["Fractal Arena autoplay uses an owner-scoped stable idempotency key", /fractal-free-fosse-daily-\x27\+userId/.test(source) && /user_id:userId/.test(source)],
+  ["gameplay tasks are included in the private monitor list and have separate pause controls", /\[\x27read_status\x27,\x27account_registration\x27,\x27gameplay\x27\]/.test(source) && /action:\x27eq\.\x27\+selectedTask\.action/.test(source) && /Pause autoplay/.test(source) && /Resume autoplay/.test(source)],
+  ["Fractal Arena registration retry is limited to the prior known wrong-host 404", /existing\.last_error!==\x27Fractal Arena registration returned HTTP 404\.\x27/.test(source) && /fractal-register-v2-\x27\+userId/.test(source)],
+  ["free-only autoplay UI excludes paid matches, wallet actions and withdrawal", /never supplies a stake tier/.test(html) && /wallet actions are excluded/.test(html) && /Paid matches, wallet actions, purchases, claims and withdrawals stay disabled/.test(html)],
 ];
 
 for (const [name, passed] of checks) {

@@ -165,6 +165,16 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-game-agent-queue.test.sql
 
+      - name: Apply Fractal Arena free-gameplay policy in disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/changes/nexus-fractal-arena-free-gameplay.draft.sql
+
+      - name: Verify Fractal Arena free-only gameplay, user isolation and scheduler recovery
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/nexus-fractal-arena-gameplay.test.sql
+
       - name: Type-check all recovered Edge Functions
         shell: bash
         run: |

@@ -6,6 +6,27 @@ create role service_role nologin bypassrls;
 
 create schema auth;
 create table auth.users (id uuid primary key);
+
+-- Minimal test mirrors of the production game-agent emergency pause controls.
+-- The production tables already exist; these definitions keep disposable SQL
+-- integration tests aligned with the worker's fail-closed pause lookups.
+create table public.nexus_game_runtime_controls (
+  scope text primary key,
+  paused boolean not null default false,
+  pause_reason text not null default '',
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id) on delete set null
+);
+
+create table public.nexus_game_user_controls (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  game_slug text not null,
+  paused boolean not null default false,
+  pause_reason text not null default '',
+  updated_at timestamptz not null default now(),
+  primary key (user_id, game_slug)
+);
+
 create function auth.uid()
 returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid; $$;

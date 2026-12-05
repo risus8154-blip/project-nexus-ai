@@ -3,6 +3,7 @@ import { withSupabase } from "npm:@supabase/server@1";
 // @ts-ignore Shared deterministic analysis module is maintained and Node-tested in /scripts.
 import { normalizeGameKnowledge, rankGameStrategies } from "./game-intelligence.mjs";
 import { extractOfficialSourceText, isApprovedOfficialSourceUrl } from "./source-research.ts";
+import { assessOfficialGameEligibility } from "./eligibility-research.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,7 +12,7 @@ const corsHeaders = {
 };
 const MAX_BODY_BYTES = 64 * 1024;
 const SOURCES = new Set([
-  "official_docs", "official_api", "public_source_code", "licensed_dataset",
+  "official_docs", "official_api", "official_rewards", "public_source_code", "licensed_dataset",
   "public_leaderboard", "community_research", "user_observation",
 ]);
 
@@ -115,7 +116,7 @@ async function readBoundedResponse(response: Response, limit: number): Promise<s
 async function fetchApprovedSource(
   urlValue: unknown,
   officialDomain: string,
-  kind: "official_docs" | "official_api",
+  kind: "official_docs" | "official_api" | "official_rewards",
   observedAt: string,
   gameSlug: string,
 ) {
@@ -153,6 +154,92 @@ async function fetchApprovedSource(
   };
 }
 
+async function researchRegistryGame(admin: any, registry: Record<string, any>, observedAt: string) {
+  const previousEvidence = isRecord(registry.evidence) ? registry.evidence : {};
+  const configured = [
+    { url: registry.official_terms_url, kind: "official_docs" as const },
+    { url: registry.official_api_docs_url, kind: "official_api" as const },
+    { url: previousEvidence.official_reward_docs_url, kind: "official_rewards" as const },
+  ].filter(item => typeof item.url === "string" && item.url);
+  if (!configured.length) {
+    return { game_slug: registry.game_slug, game_name: registry.game_name, ok: false, error: "No official Terms/API/reward documentation URL is configured." };
+  }
+  const results = await Promise.allSettled(configured.map(item =>
+    fetchApprovedSource(item.url, String(registry.official_domain || ""), item.kind, observedAt, String(registry.game_slug || ""))
+  ));
+  const sources: Array<Record<string, unknown>> = [];
+  const evidence: Array<Record<string, unknown>> = [];
+  const failures: string[] = [];
+  for (const result of results) {
+    if (result.status === "fulfilled" && result.value) {
+      sources.push(result.value.source);
+      evidence.push(result.value.evidence);
+    } else if (result.status === "rejected") {
+      failures.push(String(result.reason instanceof Error ? result.reason.message : "Official source unavailable").slice(0, 180));
+    }
+  }
+  if (!sources.length) {
+    return { game_slug: registry.game_slug, game_name: registry.game_name, ok: false, error: "No configured official source could be read.", failures };
+  }
+  const assessment = assessOfficialGameEligibility(sources.map((source: any) => ({
+    kind: source.kind,
+    reference: source.reference,
+    excerpt: source.excerpt,
+  })));
+  const report = {
+    checked_at: observedAt,
+    official_domain: registry.official_domain,
+    terms_url: registry.official_terms_url || null,
+    api_url: registry.official_api_docs_url || null,
+    reward_docs_url: previousEvidence.official_reward_docs_url || null,
+    assessment,
+    evidence,
+    failures,
+  };
+  const { error: saveError } = await admin.from("nexus_game_agent_registry")
+    .update({
+      evidence: { ...previousEvidence, latest_official_research: report },
+      evidence_checked_at: observedAt,
+      updated_at: observedAt,
+    })
+    .eq("game_slug", registry.game_slug);
+  return {
+    ok: !saveError,
+    game_slug: registry.game_slug,
+    game_name: registry.game_name,
+    observed_at: observedAt,
+    assessment,
+    evidence,
+    sources: sources.map((source: any) => ({ ...source, excerpt: String(source.excerpt || "").slice(0, 5000) })),
+    failures,
+    persistence_error: saveError ? "Official research could not be persisted to the registry." : null,
+  };
+}
+
+async function researchAllEligibleGames(admin: any) {
+  const now = new Date().toISOString();
+  const { data: games, error } = await admin.from("nexus_game_agent_registry")
+    .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,automation_status,permitted_actions,active,evidence,evidence_expires_at")
+    .eq("active", true)
+    .eq("automation_status", "permitted")
+    .contains("permitted_actions", ["gameplay"])
+    .gt("evidence_expires_at", now)
+    .order("game_name", { ascending: true })
+    .limit(10);
+  if (error) throw new Error("Could not load currently eligible AI-autoplay game registry.");
+  const rows = Array.isArray(games) ? games : [];
+  const reports = await Promise.all(rows.map((game: Record<string, any>) =>
+    researchRegistryGame(admin, game, new Date().toISOString())
+  ));
+  return {
+    ok: true,
+    checked_at: new Date().toISOString(),
+    eligible_games_found: rows.length,
+    reports,
+    note: "Only active crypto/Web3 games with current, explicit NEXUS AI-gameplay permission are researched. News leads, read-only games and unknown bot policies are excluded. Research results never change permission status automatically.",
+  };
+}
+
 function withCors(handler: (req: Request) => Promise<Response>) {
   return async (req: Request) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -161,13 +248,17 @@ function withCors(handler: (req: Request) => Promise<Response>) {
 }
 
 const handler = withSupabase(
-  { auth: ["user"] },
+  { auth: ["user", "secret"] },
   async (req, ctx) => {
     if (req.method !== "POST") return json({ ok: false, error: "POST method required." }, 405);
-    if (ctx.authMode !== "user") return json({ ok: false, error: "Sign in is required." }, 401);
-    const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
-    const userId = authData?.user?.id;
-    if (authError || !userId) return json({ ok: false, error: "A valid signed-in user is required." }, 401);
+    const isServiceCall = ctx.authMode === "secret";
+    if (!isServiceCall && ctx.authMode !== "user") return json({ ok: false, error: "Sign in is required." }, 401);
+    let userId: string | null = null;
+    if (!isServiceCall) {
+      const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
+      userId = authData?.user?.id || null;
+      if (authError || !userId) return json({ ok: false, error: "A valid signed-in user is required." }, 401);
+    }
     const admin = ctx.supabaseAdmin;
     if (!admin) return json({ ok: false, error: "Server database context is unavailable." }, 503);
 
@@ -191,12 +282,21 @@ const handler = withSupabase(
       }, 403);
     }
 
+    if (body.action === "research_all") {
+      try {
+        const result = await researchAllEligibleGames(admin);
+        return json({ ...result, service: "NEXUS Official Crypto/Web3 AI-autoplay Research" });
+      } catch (error) {
+        return json({ ok: false, error: error instanceof Error ? error.message : "Eligible-game research failed." }, 503);
+      }
+    }
+
     if (body.action === "research") {
       const gameSlug = safeSlug(body.game_slug);
       if (!gameSlug) return json({ ok: false, error: "A valid lowercase game_slug is required." }, 400);
       const { data: registry, error: registryError } = await admin
         .from("nexus_game_agent_registry")
-        .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,active,automation_status,permitted_actions,evidence_expires_at")
+        .select("game_slug,game_name,official_domain,official_terms_url,official_api_docs_url,active,automation_status,permitted_actions,evidence,evidence_expires_at")
         .eq("game_slug", gameSlug).maybeSingle();
       if (registryError) return json({ ok: false, error: "Could not load approved game source configuration." }, 503);
       if (!registry || typeof registry.official_domain !== "string") {
@@ -205,41 +305,17 @@ const handler = withSupabase(
       if (!registryAllowsAiAutoplay(registry as Record<string, unknown>)) {
         return json({ ok: false, error: "This game is outside the NEXUS research scope: current official AI-agent gameplay permission is not verified." }, 403);
       }
-      const observedAt = new Date().toISOString();
-      const configured = [
-        { url: registry.official_terms_url, kind: "official_docs" as const },
-        { url: registry.official_api_docs_url, kind: "official_api" as const },
-      ].filter(item => typeof item.url === "string" && item.url);
-      if (!configured.length) return json({ ok: false, error: "No official terms or API documentation URL is configured for this game." }, 404);
-      const results = await Promise.allSettled(configured.map(item =>
-        fetchApprovedSource(item.url, registry.official_domain, item.kind, observedAt, gameSlug)
-      ));
-      const sources: Array<Record<string, unknown>> = [];
-      const evidence: Array<Record<string, unknown>> = [];
-      const failures: string[] = [];
-      for (const result of results) {
-        if (result.status === "fulfilled" && result.value) {
-          sources.push(result.value.source);
-          evidence.push(result.value.evidence);
-        } else if (result.status === "rejected") {
-          failures.push(String(result.reason instanceof Error ? result.reason.message : "Source unavailable").slice(0, 180));
-        }
-      }
-      if (!sources.length) return json({ ok: false, error: "No configured official sources could be read.", failures }, 503);
+      const result = await researchRegistryGame(admin, registry as Record<string, any>, new Date().toISOString());
+      if (!result.ok) return json({ ...result, service: "NEXUS Official Game Source Research" }, 503);
       return json({
-        ok: true,
+        ...result,
         service: "NEXUS Official Game Source Research",
-        game_slug: gameSlug,
-        game_name: registry.game_name,
-        observed_at: observedAt,
-        evidence,
-        sources,
-        failures,
-        notice: "Read-only official-source excerpts. This does not inspect private game code or player records. Mechanics and permission scope still require explicit review before being marked permitted.",
+        notice: "Read-only publisher-domain research. Eligibility triage is conservative; rewards, withdrawability and exact allowed actions are never assumed from a news lead.",
       });
     }
 
     if (body.action === "list") {
+      if (!userId) return json({ ok: false, error: "A signed-in user is required to load private reports." }, 401);
       const { data: allowedGames, error: allowedError } = await admin.from("nexus_game_agent_registry")
         .select("game_slug")
         .eq("active", true)
@@ -256,7 +332,8 @@ const handler = withSupabase(
       if (error) return json({ ok: false, error: "Could not load saved strategy reports." }, 503);
       return json({ ok: true, reports: data || [] });
     }
-    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=analyze or action=list is supported." }, 400);
+    if (body.action !== "analyze") return json({ ok: false, error: "Only action=research, action=research_all, action=analyze or action=list is supported." }, 400);
+    if (!userId || isServiceCall) return json({ ok: false, error: "A signed-in user is required for private strategy analysis." }, 401);
 
     const gameSlug = safeSlug(body.game_slug);
     const gameName = safeGameName(body.game_name);
@@ -270,7 +347,7 @@ const handler = withSupabase(
     }
     const sourceEvidence = sanitizeEvidence(body.evidence);
     const hasOfficialEvidence = sourceEvidence.some(item =>
-      ["official_docs", "official_api"].includes(String(item.source)) &&
+      ["official_docs", "official_api", "official_rewards"].includes(String(item.source)) &&
       isApprovedOfficialSourceUrl(item.reference, String(eligibleRegistry?.official_domain || ""))
     );
     if (!hasOfficialEvidence) {

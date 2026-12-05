@@ -213,6 +213,11 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205125743_nexus_game_candidate_intake_queue.sql
 
+      - name: Apply candidate intake sequence privilege hardening
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205131500_nexus_game_candidate_intake_sequence_hardening.sql
+
       - name: Verify candidate intake service-only grants, RLS and idempotency
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres

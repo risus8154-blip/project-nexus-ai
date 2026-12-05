@@ -207,6 +207,19 @@ Deno.test("Free Fosse fight sends exactly is_free=true and no stake fields", asy
   }
 });
 
+Deno.test("Free Fosse adapter rejects contradictory or unrecognized successful responses", async () => {
+  for (const body of [
+    { is_free: false, won: true },
+    {},
+  ]) {
+    let failed = false;
+    try {
+      await playFractalArenaFreeFosseFight(testApiKey, 0, async () => Response.json(body));
+    } catch { failed = true; }
+    if (!failed) throw new Error("Unverified or contradictory Fosse response was accepted as a completed fight.");
+  }
+});
+
 Deno.test("Free Fosse adapter rejects invalid option indices before network access", async () => {
   for (const index of [-1, 3, 1.5, Number.NaN]) {
     let called = false;

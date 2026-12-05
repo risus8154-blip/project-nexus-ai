@@ -18,6 +18,7 @@ export type FeedSource = {
   query: string;
 };
 
+// These fixed queries produce unverified public leads; official API, Terms and reward checks remain a separate gate.
 export const GAME_NEWS_SOURCES: FeedSource[] = [
   {
     id: "gamefi-preregistration",

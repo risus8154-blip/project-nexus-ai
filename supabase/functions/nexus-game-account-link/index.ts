@@ -39,7 +39,11 @@ function fromB64(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
   const binary = atob(padded);
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let index = 0; index < binary.length; index++) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
 }
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
@@ -216,7 +220,7 @@ async function handleProviders(request: Request, origin?: string): Promise<Respo
     return json({ ok: true, providers: [], notice: "Secure server-side OAuth token encryption is not configured." }, 200, origin);
   }
   const admin = adminClient();
-  const providers: Array<{ game_slug: string; display_name: string }> = [];
+  const providers: Array<{ game_slug: string; display_name: string; official_domains: string[] }> = [];
   for (const slug of Object.keys(config).slice(0, 50)) {
     if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(slug)) continue;
     try {

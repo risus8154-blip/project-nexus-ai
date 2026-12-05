@@ -4,3 +4,5 @@
 scripts/*
 !scripts/nexus-integrations-hub.mjs
 !scripts/nexus-agent-control.mjs
+
+!scripts/nexus-four-game-research-hub.mjs

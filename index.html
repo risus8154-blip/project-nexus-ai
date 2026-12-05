@@ -481,14 +481,14 @@ html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystem
     <div class="game-list" id="nxGameDiscoveryList"><div class="game-empty">No discovery scan yet. Open this page and run a scan to collect public news leads. Every lead requires official-source verification.</div></div>
   </div>
   <div class="card" id="nxGameStrategyCard" style="margin:13px 0">
-    <div class="cardhead"><span class="ctitle">AI Game Strategy Intelligence</span><span class="tiny">EVIDENCE-BASED · PRE-PLAY</span></div>
-    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>Official terms aur API docs ko approved domain se read-only scan karke evidence JSON mein add karega. Abhi registered games ke sources hi scan honge; mechanics aur player statistics ko strategy mein use karne se pehle verify karna hoga. Private code, private player records aur hidden endpoints access nahi honge.</div></div>
-    <!-- Registered adapter default: splinterlands-readonly. Keep this ID aligned with the fail-closed SDK review registry. -->
+    <div class="cardhead"><span class="ctitle">Crypto/Web3 AI-autoplay Game Research & Strategy</span><span class="tiny">OFFICIAL PERMISSION GATED</span></div>
+    <div class="notice blue" style="margin:12px 13px"><span>ⓘ</span><div>Ye panel sirf un crypto/Web3 games ke official Terms/API sources scan aur strategy analyze karega jinke registry mein current AI-agent gameplay permission verified hai. Read-only games, ordinary games aur unclear bot policies reject honge. Private code, player records aur hidden endpoints access nahi honge.</div></div>
+    <!-- Default is the only currently registered game with permitted AI-agent gameplay. -->
     <div class="game-form">
-      <div class="game-field"><label for="nxStrategyGameName">GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" value="Splinterlands" placeholder="e.g. Splinterlands" required></div>
-      <div class="game-field"><label for="nxStrategyGameSlug">GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" value="splinterlands-readonly" placeholder="e.g. splinterlands-readonly" required></div>
+      <div class="game-field"><label for="nxStrategyGameName">ELIGIBLE CRYPTO GAME NAME</label><input class="input" id="nxStrategyGameName" maxlength="120" value="Fractal Arena" placeholder="Approved crypto/Web3 game name" required></div>
+      <div class="game-field"><label for="nxStrategyGameSlug">VERIFIED GAME ID (LOWERCASE)</label><input class="input" id="nxStrategyGameSlug" maxlength="80" value="fractal-arena-agent" placeholder="Registered AI-autoplay game ID" required></div>
       <div class="game-field full"><label for="nxStrategyKnowledge">EVIDENCE + GAME MECHANICS JSON</label><textarea class="input" id="nxStrategyKnowledge" rows="8" spellcheck="false" style="min-height:150px;font-family:ui-monospace,monospace" placeholder='{"evidence":[{"id":"official-1","source":"official_docs","reference":"https://official-game.example/rules","observedAt":"2026-12-03T00:00:00Z","licenseStatus":"official"}],"mechanics":[{"id":"daily-quest","name":"Daily quest","minutes":15,"xp":100,"rewardValue":10,"costValue":0,"risk":0.05,"permitted":true,"evidenceId":"official-1"}],"observations":[]}'></textarea></div>
-      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research official sources</button> <button class="btn" id="nxStrategyCodeReview" type="button">Review licensed SDK code</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load saved reports</button></div>
+      <div class="game-field full"><button class="btn" id="nxStrategyResearch" type="button">Research eligible game's official sources</button> <button class="btn primary" id="nxStrategyAnalyze" type="button">Analyze & save strategy</button> <button class="btn" id="nxStrategyRefresh" type="button">Load eligible-game reports</button></div>
     </div>
     <div class="game-status-line" id="nxStrategyStatus" aria-live="polite">Sign in to research official sources and save private strategy reports to your NEXUS account.</div>
     <div class="game-list" id="nxStrategySources" aria-live="polite"></div>
@@ -1887,7 +1887,7 @@ try{
     const button=$('nxStrategyResearch');button.disabled=true;
     try{
       const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
-      if(!gameSlug)throw new Error('Pehle registered game ka lowercase ID dalo. Splinterlands ke liye splinterlands-readonly use karo.');
+      if(!gameSlug)throw new Error('Pehle registered game ka lowercase ID dalo. Sirf verified crypto/Web3 AI-autoplay game ID use karo.');
       status.textContent='Approved official terms aur API documentation ko read-only scan kar rahe hain…';
       const data=await request({action:'research',game_slug:gameSlug});
       let knowledge={};try{knowledge=JSON.parse($('nxStrategyKnowledge').value)}catch(_){}
@@ -1918,8 +1918,8 @@ try{
     try{
       const gameName=$('nxStrategyGameName').value.trim();
       const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
-      if(!/^[a-z0-9][a-z0-9-]{1,79}$/.test(gameSlug))throw new Error('Pehle registered game ka lowercase ID dalo. Splinterlands ke liye splinterlands-readonly use karo.');
-      if(!gameName)throw new Error('Game name dalo. Splinterlands ke liye Splinterlands use karo.');
+      if(!/^[a-z0-9][a-z0-9-]{1,79}$/.test(gameSlug))throw new Error('Pehle registered game ka lowercase ID dalo. Sirf verified crypto/Web3 AI-autoplay game ID use karo.');
+      if(!gameName)throw new Error('Game name dalo. Sirf verified crypto/Web3 AI-autoplay game name use karo.');
       let knowledge;try{knowledge=JSON.parse($('nxStrategyKnowledge').value)}catch(_){throw new Error('Evidence + Mechanics box mein valid JSON object dalo. Research official sources button pehle use kar sakte ho.')}
       status.textContent='Evidence validate karke strategy calculate aur account mein save kar rahe hain…';
       const data=await request({action:'analyze',game_name:gameName,game_slug:gameSlug,evidence:knowledge.evidence,mechanics:knowledge.mechanics,observations:knowledge.observations});
@@ -1928,28 +1928,7 @@ try{
     }catch(error){status.textContent=String(error.message||error).slice(0,260);}
     finally{button.disabled=false;}
   });
-  async function reviewLicensedSdk(){
-    const button=$('nxStrategyCodeReview');button.disabled=true;
-    try{
-      const gameSlug=$('nxStrategyGameSlug').value.trim().toLowerCase();
-      if(gameSlug!=='splinterlands-readonly')throw new Error('Ye pinned MIT SDK review abhi sirf splinterlands-readonly ke liye enabled hai.');
-      status.textContent='Pinned MIT SDK snapshot ka license aur static source review verify kar rahe hain…';
-      const data=await request({action:'code_review'});
-      const review=data.review||{};
-      const sourceBox=$('nxStrategySources');sourceBox.replaceChildren();
-      const card=node('article',undefined,'game-card');
-      card.append(node('strong','Licensed SDK static review · '+(review.license||'license unknown')));
-      card.append(node('p','Repository: '+(review.repository||'unknown')+' · Executed: '+String(review.executed)+' · Mode: '+(review.reviewMode||'unknown'),'tiny'));
-      (review.findings||[]).forEach(finding=>card.append(node('p',finding.summary+' · '+finding.confidence,'game-status-line')));
-      card.append(node('p','Reviewed file: '+((review.filesReviewed||[])[0]?.path||'unknown')+' · Blob: '+((review.filesReviewed||[])[0]?.blobSha||'unknown'),'tiny'));
-      (review.limitations||[]).forEach(note=>card.append(node('p',note,'tiny')));
-      sourceBox.append(card);
-      status.textContent='Static SDK review complete. Ye third-party SDK hai, official game source nahi; koi gameplay ya wallet action execute nahi hua.';
-    }catch(error){status.textContent=String(error.message||error).slice(0,300);}
-    finally{button.disabled=false;}
-  }
   $('nxStrategyResearch').addEventListener('click',research);
-  $('nxStrategyCodeReview').addEventListener('click',reviewLicensedSdk);
   $('nxStrategyRefresh').addEventListener('click',load);
   window.addEventListener('nexus-auth-change',event=>{if(event.detail?.signedIn)load();});
 })();

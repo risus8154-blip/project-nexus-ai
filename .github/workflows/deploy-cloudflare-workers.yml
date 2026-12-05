@@ -10,6 +10,7 @@ on:
       - "scripts/nexus-agent-control.mjs"
       - "scripts/nexus-integrations-hub.mjs"
       - "scripts/nexus-game-automation-hub.mjs"
+      - "scripts/nexus-four-game-research-hub.mjs"
       - "wrangler.jsonc"
       - "worker/**"
       - ".assetsignore"

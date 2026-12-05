@@ -55,6 +55,10 @@ test("converts OpenAI chat messages to authenticated NEXUS AI Engine requests", 
   assert.equal(result.object, "chat.completion");
   assert.equal(result.model, "nexus/free");
   assert.equal(result.choices[0].message.content, "Hello from NEXUS");
+  assert.equal(result.provider, "test");
+  assert.equal(result.provider_model, "test-free-model");
+  assert.equal(response.headers.get("x-nexus-provider"), "test");
+  assert.equal(response.headers.get("x-nexus-provider-model"), "test-free-model");
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
 
@@ -149,6 +153,8 @@ test("uses the independent Cloudflare Workers AI free tier only when NEXUS has n
   assert.equal(data.provider, "Cloudflare Workers AI");
   assert.equal(data.provider_model, "@cf/zai-org/glm-4.7-flash");
   assert.equal(data.choices[0].message.content, "Cloudflare free fallback response");
+  assert.equal(response.headers.get("x-nexus-provider"), "Cloudflare Workers AI");
+  assert.equal(response.headers.get("x-nexus-provider-model"), "@cf/zai-org/glm-4.7-flash");
 });
 
 test("never invokes Cloudflare fallback after a provider may have executed a tool", async () => {
@@ -183,4 +189,15 @@ test("does not use Cloudflare fallback for auth, validation, or unrelated provid
   }, { status: 503 }));
   assert.equal(response.status, 503);
   assert.equal(called, false);
+});
+
+test("fails closed when Cloudflare free fallback quota or capacity is exhausted", async () => {
+  let fallbackCalls = 0;
+  const envWithAI = { ...env, AI: { run: async () => { fallbackCalls += 1; throw new Error("Workers AI daily free allocation exhausted"); } } };
+  const response = await handleChatCompletions(request({ model: "nexus/free", messages: [{ role: "user", content: "verify free-only quota behavior" }] }), envWithAI, async () => Response.json({ success: false, error: "No verified free AI provider is currently available. Paid and unverified fallbacks are disabled." }, { status: 503 }));
+  assert.equal(fallbackCalls, 1);
+  assert.equal(response.status, 503);
+  const data = await response.json();
+  assert.match(data.error.message, /No verified free AI provider/i);
+  assert.equal(data.provider, undefined);
 });

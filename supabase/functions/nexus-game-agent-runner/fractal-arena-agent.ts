@@ -3,9 +3,9 @@ export const FRACTAL_ARENA_AGENT_ADAPTER_VERSION = "fractal-arena-agent-actions-
 export const FRACTAL_ARENA_AGENT_API = "https://fractal-arena-server-production.up.railway.app";
 const MAX_RESPONSE_BYTES = 8_192;
 
-async function readObject(response: Response): Promise<Record<string, unknown>> {
+async function readObject(response: Response, maxBytes = MAX_RESPONSE_BYTES): Promise<Record<string, unknown>> {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > MAX_RESPONSE_BYTES) throw new Error("Fractal Arena response exceeded the size limit.");
+  if (declared > maxBytes) throw new Error("Fractal Arena response exceeded the size limit.");
   if (!response.body) throw new Error("Fractal Arena returned an empty response.");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -15,7 +15,7 @@ async function readObject(response: Response): Promise<Record<string, unknown>> 
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > MAX_RESPONSE_BYTES) {
+      if (total > maxBytes) {
         await reader.cancel();
         throw new Error("Fractal Arena response exceeded the size limit.");
       }
@@ -193,7 +193,7 @@ export async function fetchFractalArenaFosseOptions(
   }
   const candidates = [payload.options, payload.enemy_teams, payload.opponents, payload.fights]
     .find(value => Array.isArray(value));
-  if (!Array.isArray(candidates) || candidates.length < 3) {
+  if (!Array.isArray(candidates) || candidates.length !== 3) {
     throw new Error("Fractal Arena did not return the three documented Fosse options; no gameplay action was sent.");
   }
   const ownTypes = teamTypes(payload.team ?? payload.your_team ?? payload.my_team ?? payload.agent_team);
@@ -242,43 +242,38 @@ export async function playFractalArenaFreeFosseFight(
     signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) throw new Error("Fractal Arena free Fosse fight returned HTTP " + response.status + ".");
-  const payload = apiPayload(await readObject(response));
-  if (payload.is_free === false) {
-    throw new Error("Fractal Arena response contradicted the requested free-fight mode; the outcome is uncertain and must not be replayed.");
+  const payload = apiPayload(await readObject(response, 65_536));
+  const chosen = payload.chosen && typeof payload.chosen === "object" && !Array.isArray(payload.chosen)
+    ? payload.chosen as Record<string, unknown>
+    : null;
+  if (
+    payload.is_free !== true ||
+    payload.bet_tier !== "free" ||
+    payload.bet_tier_requested !== "free" ||
+    numeric(payload.bet_amount) !== 0 ||
+    numeric(payload.payout) !== 0 ||
+    !["win", "loss"].includes(String(payload.result)) ||
+    (chosen && chosen.index !== chosenIndex)
+  ) {
+    throw new Error("Fractal Arena response did not prove a zero-stake, zero-payout free Fosse result; the task must not be replayed automatically.");
   }
   const result: Record<string, unknown> = {
     mode: "free_fosse",
     is_free: true,
+    bet_tier: "free",
+    bet_amount: 0,
+    payout: 0,
+    result: payload.result,
     chosen_index: chosenIndex,
     observed_at: new Date().toISOString(),
   };
-  let outcomeEvidence = false;
-  for (const key of ["won", "victory", "result", "outcome", "battle_id", "fight_id", "stage"]) {
-    const value = payload[key];
-    if (typeof value === "boolean" || (typeof value === "string" && value.length <= 80)) {
-      result[key] = value;
-      outcomeEvidence = true;
-    }
-  }
-  for (const key of ["xp_gained", "energy", "free_fights_remaining"]) {
+  for (const key of ["balance_fractalarena", "free_fights_remaining", "xp_gained", "energy", "xp_multiplier", "xp_boost_charges", "serial"]) {
     const value = numeric(payload[key]);
-    if (value !== null && value >= 0) {
-      result[key] = value;
-      if (key === "xp_gained" || key === "free_fights_remaining") outcomeEvidence = true;
-    }
+    if (value !== null && value >= 0) result[key] = value;
   }
   const levels = payload.level_events;
-  if (Array.isArray(levels)) {
-    result.level_event_count = Math.min(levels.length, 12);
-    outcomeEvidence = true;
-  }
+  if (Array.isArray(levels)) result.level_event_count = Math.min(levels.length, 12);
   const events = payload.events;
-  if (Array.isArray(events)) {
-    result.event_count = Math.min(events.length, 20);
-    outcomeEvidence = true;
-  }
-  if (!outcomeEvidence) {
-    throw new Error("Fractal Arena returned HTTP success without a recognized fight outcome; the task must not be replayed automatically.");
-  }
+  if (Array.isArray(events)) result.event_count = Math.min(events.length, 20);
   return result;
 }

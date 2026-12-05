@@ -243,22 +243,42 @@ export async function playFractalArenaFreeFosseFight(
   });
   if (!response.ok) throw new Error("Fractal Arena free Fosse fight returned HTTP " + response.status + ".");
   const payload = apiPayload(await readObject(response));
+  if (payload.is_free === false) {
+    throw new Error("Fractal Arena response contradicted the requested free-fight mode; the outcome is uncertain and must not be replayed.");
+  }
   const result: Record<string, unknown> = {
     mode: "free_fosse",
     is_free: true,
     chosen_index: chosenIndex,
     observed_at: new Date().toISOString(),
   };
+  let outcomeEvidence = false;
   for (const key of ["won", "victory", "result", "outcome", "battle_id", "fight_id", "stage"]) {
     const value = payload[key];
-    if (typeof value === "boolean" || (typeof value === "string" && value.length <= 80)) result[key] = value;
+    if (typeof value === "boolean" || (typeof value === "string" && value.length <= 80)) {
+      result[key] = value;
+      outcomeEvidence = true;
+    }
   }
   for (const key of ["xp_gained", "energy", "free_fights_remaining"]) {
     const value = numeric(payload[key]);
-    if (value !== null && value >= 0) result[key] = value;
+    if (value !== null && value >= 0) {
+      result[key] = value;
+      if (key === "xp_gained" || key === "free_fights_remaining") outcomeEvidence = true;
+    }
   }
   const levels = payload.level_events;
-  if (Array.isArray(levels)) result.level_event_count = Math.min(levels.length, 12);
-  if (result.is_free !== true) throw new Error("Fractal Arena did not confirm the free-fight mode.");
+  if (Array.isArray(levels)) {
+    result.level_event_count = Math.min(levels.length, 12);
+    outcomeEvidence = true;
+  }
+  const events = payload.events;
+  if (Array.isArray(events)) {
+    result.event_count = Math.min(events.length, 20);
+    outcomeEvidence = true;
+  }
+  if (!outcomeEvidence) {
+    throw new Error("Fractal Arena returned HTTP success without a recognized fight outcome; the task must not be replayed automatically.");
+  }
   return result;
 }

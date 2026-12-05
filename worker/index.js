@@ -82,6 +82,9 @@ export async function handleChatCompletions(request, env, fetchImpl = fetch) {
       return json(errorBody("Request body is too large."), 413, cors);
     }
     body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json(errorBody("The request body must be a JSON object."), 400, cors);
+    }
   } catch {
     return json(errorBody("A valid JSON request body is required."), 400, cors);
   }

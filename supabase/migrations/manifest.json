@@ -1,8 +1,8 @@
 {
   "snapshot_source": "supabase_migrations.schema_migrations",
-  "recovered_at": "2026-12-05T04:37:30.000Z",
+  "recovered_at": "2026-12-05T13:15:00.000Z",
   "project_ref": "wqhtyceefghgubfagcym",
-  "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history.",
+  "note": "These exact SQL statements are already recorded as applied on the remote project. This manifest is a local source-integrity check only; it does not execute or apply SQL. This is a recovered subset, not the complete production schema or full migration history. The candidate-intake migration was applied to the connected production project on 2026-12-05 and added to this source-integrity snapshot; earlier production history remains only partially recovered. A follow-up applied migration revokes anon/authenticated access to the candidate intake identity sequence and is captured in this checksum snapshot.",
   "migrations": [
     {
       "version": "20261202235757",
@@ -99,12 +99,28 @@
       "sha256": "93a38ef4d69ddce69617c55d530fb57a433799b7d93b58aeaaf50f5024bd02f8",
       "statement_count": 1,
       "rollback_statement_count": 0
+    },
+    {
+      "version": "20261205125743",
+      "name": "nexus_game_candidate_intake_queue",
+      "file": "20261205125743_nexus_game_candidate_intake_queue.sql",
+      "sha256": "51e5a29cdb404d71c98f6e0ce3878ac1166a2a4d3bba9ce07de323c816b42061",
+      "statement_count": 1,
+      "rollback_statement_count": 0
+    },
+    {
+      "version": "20261205131500",
+      "name": "nexus_game_candidate_intake_sequence_hardening",
+      "file": "20261205131500_nexus_game_candidate_intake_sequence_hardening.sql",
+      "sha256": "7d1e1c922b68c91044d5cc9971fa795f68b77c1b9800b323fdfd699ec0edf75d",
+      "statement_count": 1,
+      "rollback_statement_count": 0
     }
   ],
   "history_complete": false,
   "history_scope": "recovered-applied-migrations-only",
   "remote_ledger_verification": {
-    "verified_at": "2026-12-05T04:37:30.000Z",
+    "verified_at": "2026-12-05T13:15:00.000Z",
     "source": "Read-only query of supabase_migrations.schema_migrations after revoking anon and PUBLIC access to the private game reward ledger.",
     "applied_versions": [
       "20261202235757",
@@ -118,7 +134,9 @@
       "20261205042417",
       "20261205042441",
       "20261205043052",
-      "20261205043730"
+      "20261205043730",
+      "20261205125743",
+      "20261205131500"
     ],
     "applied_versions_match_manifest": true,
     "public_schema_inventory": {

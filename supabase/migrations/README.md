@@ -15,6 +15,12 @@ These files are exact source snapshots of migrations already recorded as applied
 
 ## Latest production change
 
+The follow-up migration `20261205131500` revokes `USAGE` on the candidate-intake identity sequence from `PUBLIC`, `anon` and `authenticated`; `service_role` retains the required access. This closes the residual sequence-permission path while preserving service-side inserts.
+
+
+The 2026-12-05 migration `20261205125743` adds the service-only official-source candidate intake queue. It backfills only filtered unverified crypto/Web3 AI-game leads and does not grant gameplay permission, enable signup or configure OAuth. Its local checksum is recorded in `manifest.json`.
+
+
 The 2026-12-04 migration updates 36 existing RLS policy expressions to wrap row-independent `auth.uid()` calls in scalar `SELECT` expressions. This lets PostgreSQL plan the identity value once per statement rather than reevaluating it for every candidate row.
 
 Only the expression form changed. Table grants, enabled RLS, policy names, policy commands, ownership predicates, and insert/update constraints were preserved. The cross-account isolation checks were rerun after the change.

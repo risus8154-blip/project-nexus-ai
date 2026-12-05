@@ -67,6 +67,9 @@ const checks = [
   ["monitor UI does not collect passwords, keys or wallet signing material", !/nxGameAgent.*(password|private.?key|seed phrase)/i.test(html)],
 
   ["discovery leads display publication freshness labels", source.includes('function leadFreshness(item)') && /Published today/.test(source)],
+  ["discovery includes a persistent official-source intake queue counter", html.includes('id="nxGameIntakeCount"') && source.includes("discoveryIntakeCount=Math.max(0,Number(data.candidate_intake_count)||0)")],
+  ["each discovery lead displays its non-authorizing intake state", source.includes("candidate_intake_status") && source.includes("Queued for official publisher Terms, API, rewards and signup/login verification") && source.includes("A queue entry is not permission to register or play")],
+  ["discovery status reports persistent candidate intake", source.includes("in official-source queue") && source.includes("data.candidate_intake_count")],
   ["game discovery is restricted to crypto/Web3 AI-autoplay candidates", /Crypto\/Web3 AI-autoplay game discovery/.test(html) && /Non-crypto games and ordinary crypto news are excluded/.test(html) && /Official Terms\/API permission must still be verified/.test(html)],
 
   ["old discovery leads are clearly marked for official re-verification", /Older lead · /.test(source) && /re-check official status/.test(source)],

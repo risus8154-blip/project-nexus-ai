@@ -4,6 +4,8 @@ Last reviewed: 2026-12-05
 
 ## Current architecture
 
+This document accompanies PR #110's complete change report, including rationale, expected effect, risk tier, test evidence, deployment status, and rollback plan.
+
 NEXUS uses its existing Cloudflare Worker as the public, serverless OpenAI-compatible gateway and Supabase Edge Functions as the authenticated AI orchestration layer. Do not deploy a second always-on gateway merely to duplicate the same API surface.
 
 Public endpoint:

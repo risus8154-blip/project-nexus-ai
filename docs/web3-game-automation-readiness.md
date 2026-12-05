@@ -3,7 +3,14 @@
 Reviewed: 2026-12-05
 
 ## Objective
-NEXUS should discover Web3/browser games, verify official automation permission, connect only through documented interfaces, run permitted gameplay, track rewards, recover safely and expose status in the dashboard. This is not a promise of profit or guaranteed 24/7 operation.
+NEXUS must research only crypto/Web3 and crypto browser games that have a credible, explicit AI-agent/autoplay support signal. Ordinary non-crypto games, generic crypto news and games with prohibited or unclear bot permission are outside scope. A news lead is never proof of permission: official publisher Terms/API evidence must be reviewed before account linking or gameplay is enabled. This is not a promise of profit or guaranteed 24/7 operation.
+
+## Research scope lock
+
+- Discovery feeds are crypto/Web3-game-only and include AI-agent API, MCP, autonomous gameplay, bot permission or autoplay-support terms in every query.
+- Ingestion requires crypto/Web3 + game signals and a positive AI-agent/automation-support signal. Ordinary browser games, generic crypto projects and explicit anti-bot/prohibition references are discarded before persistence.
+- Search/news text is only a lead. `verification_status` remains `unverified`; official publisher Terms/API evidence must be checked separately. No candidate is added to the gameplay registry or auto-registered merely because it passes discovery.
+- Games whose official rules are silent or ambiguous about AI autoplay remain ineligible until explicit permission is verified.
 
 ## Existing foundations already in production
 - 44-project game catalogue and Web3 Games Center.

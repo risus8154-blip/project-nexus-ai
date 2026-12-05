@@ -7,6 +7,7 @@ import {
 import {
   fetchClawCityWorldStatus,
   fetchChainMMOHealth,
+  fetchFractalArenaPublicState,
   PUBLIC_GAME_ADAPTER_VERSIONS,
 } from "./public-game-readonly.ts";
 
@@ -113,6 +114,8 @@ async function runTask(admin: any, task: Record<string, unknown>) {
       snapshot = await fetchClawCityWorldStatus();
     } else if (gameSlug === "chainmmo-public-readonly") {
       snapshot = await fetchChainMMOHealth();
+    } else if (gameSlug === "fractal-arena-public-readonly") {
+      snapshot = await fetchFractalArenaPublicState();
     } else {
       throw new Error("The selected game adapter is not available.");
     }
@@ -176,7 +179,7 @@ const handler = withSupabase(
       claimed: outcomes.length,
       outcomes,
       safety_controls: "Global, game-level and user-level pause controls are checked before each adapter request; paused leases are released without consuming a retry.",
-      notice: "This runner reads public account balance data only. It does not register accounts, play battles, claim rewards, submit transactions, sign wallets or bypass game restrictions.",
+      notice: "This runner performs approved public read-only game monitoring only. It does not register accounts, play battles, claim rewards, submit transactions, sign wallets or bypass game restrictions.",
       observed_at: new Date().toISOString(),
     });
   },

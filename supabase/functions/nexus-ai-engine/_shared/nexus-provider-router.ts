@@ -18,6 +18,7 @@ export interface CompatibleProvider {
   freeOnlyEnv?: string;
   freeTierOptInEnv?: string;
   freeTierModels?: string[];
+  freeTierConfirmed?: boolean;
 }
 
 export interface ProviderRequestResult {

@@ -1,0 +1,47 @@
+name: NEXUS Live Edge Gateway Smoke Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/nexus-edge-gateway-live-smoke.yml"
+  workflow_run:
+    workflows: ["Deploy NEXUS AI to Cloudflare Workers"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify production website and gateway guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://project-nexus-ai.risus8154.workers.dev"
+
+          ROOT_STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 3 --retry-all-errors --retry-delay 2 "$BASE/")"
+          test "$ROOT_STATUS" = "200"
+
+          GET_STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 3 --retry-all-errors --retry-delay 2 "$BASE/v1/chat/completions")"
+          test "$GET_STATUS" = "405"
+
+          POST_STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 3 --retry-all-errors --retry-delay 2 \
+            --request POST "$BASE/v1/chat/completions" \
+            --header 'Content-Type: application/json' \
+            --data '{"model":"nexus/free","messages":[{"role":"user","content":"smoke test"}]}')"
+          test "$POST_STATUS" = "401"
+
+          OPTIONS_STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 3 --retry-all-errors --retry-delay 2 \
+            --request OPTIONS "$BASE/v1/chat/completions" \
+            --header "Origin: $BASE")"
+          test "$OPTIONS_STATUS" = "204"
+
+          echo "Production NEXUS site: HTTP $ROOT_STATUS"
+          echo "Gateway GET guard: HTTP $GET_STATUS"
+          echo "Gateway unauthenticated POST guard: HTTP $POST_STATUS"
+          echo "Same-origin OPTIONS: HTTP $OPTIONS_STATUS"

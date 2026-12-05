@@ -1400,7 +1400,7 @@ async function generateAnswer(prompt: string, ctx: any, user: any) {
   }
 
   try {
-    const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user, body.free_only === true);
+    const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
     if (compatibleResult) return compatibleResult;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -1517,7 +1517,7 @@ export default {
         }
 
         try {
-          const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user);
+          const compatibleResult = await callConfiguredCompatibleAgent(prompt, ctx, user, body.free_only === true);
           if (compatibleResult) return jsonResponse(compatibleResult);
         } catch (providerError) {
           const detail = providerError instanceof Error ? providerError.message : String(providerError);

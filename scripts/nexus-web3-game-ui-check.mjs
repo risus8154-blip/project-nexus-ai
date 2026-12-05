@@ -99,6 +99,7 @@ checks.push(
   ["only formal Terms prohibition can revoke gameplay permission", strategySource.includes("assessment.prohibition_confirmed_in_terms === true")],
   ["active gameplay research remains restricted to current permitted registry entries", strategySource.includes('.contains("permitted_actions", ["gameplay"])') && strategySource.includes('.eq("automation_status", "permitted")') && strategySource.includes("evidence_expires_at")],
   ["reward triage is sentence scoped and reports payout/withdrawability separately", eligibilityResearch.includes("rewardEvidence.some(sentence => NO_PAYOUT.test(sentence))") && eligibilityResearch.includes("reward_withdrawability: rewardWithdrawability")],
+  ["publisher free-Fosse payout conflict is explicitly detected and surfaced", eligibilityResearch.includes("free_fosse_reward_source_conflict") && html.includes("REWARD SOURCE CONFLICT") && html.includes("official_agent_skill")],
   ["unrelated no-human-loop wording cannot be classified as bot prohibition", eligibilityResearch.includes("AUTOMATION_TERM.test(sentence)") && eligibilityResearch.includes("PROHIBITION.test(sentence)")],
   ["Fractal API OpenAPI alternate host is explicit allowlist-only", strategySource.includes("official_source_domains") && strategySource.includes("isApprovedOfficialSourceUrl(urlValue, officialDomain, additionalDomains)")],
   ["candidate research Cron targets read-only research_candidates action", html.includes("Research all crypto/Web3 AI-autoplay candidates") && strategySource.includes('body.action === "research_candidates"')],

@@ -18,4 +18,10 @@ assert.match(moduleSource, /nxAgentTaskSearch["']\)\?\.addEventListener\(["']inp
 assert.match(moduleSource, /textContent/, "Task output must be rendered as text, not injected HTML");
 assert.match(moduleSource, /nexus-paperclip-bridge/, "Paperclip bridge status integration must remain present");
 assert.doesNotMatch(moduleSource, /PAPERCLIP_BOARD_API_KEY|service_role/i, "Browser module must not contain privileged credentials");
-console.log("Agent Control Center task filters, live summary, safe rendering and credential boundaries verified.");
+
+assert.match(moduleSource, /function safeSourceHref\(raw\)[\s\S]*https:[\s\S]*http:/, "Task source links must be restricted to HTTP(S)");
+assert.match(moduleSource, /link\.rel\s*=\s*["']noopener noreferrer["']/, "External task source links must be isolated from the opener");
+assert.match(moduleSource, /function renderTaskDetails\(task\)[\s\S]*result\.answer[\s\S]*result\.sources/, "Task history must expose full saved research results and sources");
+assert.match(moduleSource, /task\.error_message[\s\S]*Execution error/, "Task history must expose saved failure diagnostics");
+assert.match(moduleSource, /detailCell\.colSpan\s*=\s*6/, "Task details must render in an accessible full-width row");
+console.log("Agent Control Center filters, result inspector, safe source links, diagnostics and credential boundaries verified.");

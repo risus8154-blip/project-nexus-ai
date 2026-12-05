@@ -28,8 +28,12 @@ begin
     raise exception 'AI-agent documentation must not be represented as verified formal Terms';
   end if;
   if game_row.evidence->>'official_agent_docs_url' <> 'https://fractalarena.com/ai-agents/'
+     or game_row.evidence->>'official_agent_skill_url' <> 'https://fractal-arena-server-production.up.railway.app/agents/skill'
      or game_row.evidence->>'official_reward_docs_url' <> 'https://fractalarena.com/earn/' then
-    raise exception 'Publisher agent and reward sources must remain distinct';
+    raise exception 'Publisher agent guide, Agent Skill, and reward guide must remain distinct';
+  end if;
+  if game_row.evidence->>'reward_verification_status' <> 'official_sources_conflict_free_fosse_payout_unverified' then
+    raise exception 'Conflicting Fosse reward documentation must remain unverified';
   end if;
   if not (game_row.evidence->'official_source_domains' ? 'fractal-arena-server-production.up.railway.app') then
     raise exception 'Publisher-owned API host is missing from explicit source allowlist';

@@ -114,6 +114,12 @@ create policy "Users can create own Fractal Arena registration tasks"
     )
   );
 
+-- A user may have only one queued, leased or paused gameplay task for a game.
+-- This closes duplicate-tab/manual idempotency-key variations at the database layer.
+create unique index if not exists nexus_game_agent_one_active_gameplay_per_user_idx
+  on public.nexus_game_agent_tasks(user_id, game_slug)
+  where action = 'gameplay' and status in ('queued','leased','paused');
+
 -- Allow a signed-in owner to enqueue only this exact approved free-Fosse loop.
 drop policy if exists "Users can create own approved Fractal Arena free gameplay tasks"
   on public.nexus_game_agent_tasks;

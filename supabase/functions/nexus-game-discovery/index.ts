@@ -56,7 +56,7 @@ type AdminClient = {
   from: (table: string) => any;
 };
 
-function mapStoredItem(row: Record<string, unknown>) {
+function mapStoredItem(row: Record<string, unknown>, intake?: Record<string, unknown>) {
   const title = String(row.title || "");
   const snippet = String(row.snippet || "");
   return {
@@ -66,6 +66,9 @@ function mapStoredItem(row: Record<string, unknown>) {
     snippet,
     autoplay_signal: cryptoAutoplayResearchSignal(title, snippet),
     autoplay_policy_status: "official_review_required",
+    candidate_intake_status: typeof intake?.intake_state === "string"
+      ? intake.intake_state
+      : "pending_queue_sync",
     publisher: String(row.publisher || ""),
     published_at: row.published_at ? String(row.published_at) : null,
     candidate_stage: String(row.candidate_stage || "news"),
@@ -84,11 +87,74 @@ async function loadStoredItems(admin: AdminClient) {
     .order("last_seen_at", { ascending: false })
     .limit(MAX_STORED_ITEMS);
   if (error) throw new Error("Could not load stored game discoveries: " + error.message);
-  return (data || [])
-    .filter((row: Record<string, unknown>) =>
-      cryptoAutoplayResearchSignal(String(row.title || ""), String(row.snippet || "")) !== null
-    )
-    .map((row: Record<string, unknown>) => mapStoredItem(row));
+  const filtered = (data || []).filter((row: Record<string, unknown>) =>
+    cryptoAutoplayResearchSignal(String(row.title || ""), String(row.snippet || "")) !== null
+  );
+  if (!filtered.length) return [];
+  const ids = filtered.map((row: Record<string, unknown>) => Number(row.id))
+    .filter((id: number) => Number.isSafeInteger(id) && id > 0);
+  const { data: intakeRows, error: intakeError } = await admin
+    .from("nexus_game_candidate_intake")
+    .select("discovery_id,intake_state")
+    .in("discovery_id", ids);
+  if (intakeError) throw new Error("Could not load official-source candidate intake status: " + intakeError.message);
+  const intakeById = new Map<number, Record<string, unknown>>();
+  for (const intake of intakeRows || []) {
+    const id = Number(intake.discovery_id);
+    if (Number.isSafeInteger(id)) intakeById.set(id, intake);
+  }
+  return filtered.map((row: Record<string, unknown>) =>
+    mapStoredItem(row, intakeById.get(Number(row.id)))
+  );
+}
+
+async function enqueueCandidateIntake(admin: AdminClient, sourceUrls: string[], observedAt: string): Promise<number> {
+  const urls = [...new Set(sourceUrls)].filter((value) => typeof value === "string" && value.startsWith("https://")).slice(0, MAX_STORED_ITEMS);
+  if (!urls.length) return 0;
+  const { data: leads, error: readError } = await admin
+    .from("nexus_game_discoveries")
+    .select("id,title,source_url,snippet,publisher,candidate_stage,source_name,created_at")
+    .in("source_url", urls);
+  if (readError) throw new Error("Could not load discovery leads for official-source intake: " + readError.message);
+  const rows = (leads || []).flatMap((lead: Record<string, unknown>) => {
+    const title = String(lead.title || "");
+    const snippet = String(lead.snippet || "");
+    const signal = cryptoAutoplayResearchSignal(title, snippet);
+    const discoveryId = Number(lead.id);
+    if (!signal || !Number.isSafeInteger(discoveryId) || discoveryId <= 0) return [];
+    return [{
+      discovery_id: discoveryId,
+      lead_title: title.slice(0, 260),
+      publisher: String(lead.publisher || "").slice(0, 120),
+      news_source_url: String(lead.source_url || ""),
+      snippet: snippet.slice(0, 2000),
+      source_feed: String(lead.source_name || "").slice(0, 160),
+      candidate_stage: ["prereg_candidate", "upcoming_candidate", "live_beta_candidate"].includes(String(lead.candidate_stage))
+        ? String(lead.candidate_stage) : "news",
+      autoplay_signal: signal,
+      first_seen_at: typeof lead.created_at === "string" ? lead.created_at : observedAt,
+      last_seen_at: observedAt,
+    }];
+  });
+  if (!rows.length) return 0;
+  const { error: insertError } = await admin
+    .from("nexus_game_candidate_intake")
+    .upsert(rows, { onConflict: "discovery_id", ignoreDuplicates: true });
+  if (insertError) throw new Error("Could not enqueue candidate leads for official-source verification: " + insertError.message);
+  const { error: refreshError } = await admin
+    .from("nexus_game_candidate_intake")
+    .update({ last_seen_at: observedAt })
+    .in("discovery_id", rows.map((row: Record<string, unknown>) => row.discovery_id));
+  if (refreshError) throw new Error("Could not refresh candidate intake timestamps: " + refreshError.message);
+  return rows.length;
+}
+
+async function countCandidateIntake(admin: AdminClient): Promise<number> {
+  const { count, error } = await admin
+    .from("nexus_game_candidate_intake")
+    .select("id", { count: "exact", head: true });
+  if (error) throw new Error("Could not count candidate intake queue: " + error.message);
+  return Number(count || 0);
 }
 
 async function recordRun(
@@ -176,6 +242,7 @@ const authenticatedHandler = withSupabase(
         if (recent.data) {
           try {
             const cachedItems = await loadStoredItems(admin);
+            const candidateIntakeCount = await countCandidateIntake(admin);
             return json({
               ok: true,
               service: "NEXUS Web3 Game Discovery",
@@ -183,8 +250,9 @@ const authenticatedHandler = withSupabase(
               cooldown_seconds: Math.ceil(USER_SCAN_COOLDOWN_MS / 1000),
               observed_at: recent.data.completed_at,
               items_count: cachedItems.length,
+              candidate_intake_count: candidateIntakeCount,
               items: cachedItems,
-              notice: "Cached public news leads. Candidate labels are not official game-status verification.",
+              notice: "Cached public news leads are now tracked in a persistent official-source verification queue. Queue status is not publisher permission and never enables signup or gameplay.",
             });
           } catch (error) {
             return json({ ok: false, error: error instanceof Error ? error.message : "Could not load cached game leads." }, 503);
@@ -268,6 +336,18 @@ const authenticatedHandler = withSupabase(
         }
       }
 
+      let candidatesQueued = 0;
+      if (discovered.length > 0) {
+        try {
+          candidatesQueued = await enqueueCandidateIntake(admin, discovered.map(item => item.url), startedAt);
+        } catch (error) {
+          return json({
+            ok: false,
+            error: error instanceof Error ? error.message.slice(0, 300) : "Could not persist official-source candidate intake.",
+          }, 503);
+        }
+      }
+
       const completedAt = new Date().toISOString();
       try {
         await recordRun(admin, {
@@ -283,6 +363,7 @@ const authenticatedHandler = withSupabase(
           sourceResults,
         });
         const storedItems = await loadStoredItems(admin);
+        const candidateIntakeCount = await countCandidateIntake(admin);
         if (sourcesHealthy === 0 && storedItems.length === 0) {
           return json({
             ok: false,
@@ -298,12 +379,14 @@ const authenticatedHandler = withSupabase(
           trigger_type: triggerType,
           observed_at: completedAt,
           items_count: storedItems.length,
+          candidate_intake_count: candidateIntakeCount,
+          candidates_queued_this_scan: candidatesQueued,
           sources_healthy: sourcesHealthy,
           sources_total: GAME_NEWS_SOURCES.length,
           items_upserted: itemsUpserted,
           sources: sourceResults,
           items: storedItems,
-          notice: "Public news leads only. Game status, launch date, pre-registration, eligibility and reward terms remain unverified until confirmed on the official game website. This endpoint does not create accounts, play games or sign transactions.",
+          notice: "Public news leads are automatically placed in a persistent official-source verification queue. News signals do not prove publisher permission, rewards, signup/login support or gameplay eligibility. No account is created and no game action is executed from a news lead.",
         });
       } catch (error) {
         return json({

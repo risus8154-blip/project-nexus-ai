@@ -11,6 +11,7 @@ on:
       - "scripts/nexus-integrations-hub.mjs"
       - "scripts/nexus-game-automation-hub.mjs"
       - "scripts/nexus-four-game-research-hub.mjs"
+      - "scripts/nexus-game-account-connectors.mjs"
       - "wrangler.jsonc"
       - "worker/**"
       - ".assetsignore"

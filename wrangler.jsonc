@@ -10,7 +10,8 @@
     ]
   },
   "vars": {
-    "SUPABASE_URL": "https://wqhtyceefghgubfagcym.supabase.co"
+    "SUPABASE_URL": "https://gpohkluapbxgwwaiauit.supabase.co",
+    "SUPABASE_AUDIT_URL": "https://bcocyuwlcwgewtpeiitp.supabase.co"
   },
   "previews": {},
   "ai": {

@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const required = [
+  "README.md", "AGENTS.md", "index.html", "worker/index.js",
+  "scripts/novara-miniapp.js", "config/novara-security-team.json",
+  "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
+  "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md",
+  "supabase/changes/novara_core_schema_preview.sql"
+];
+const failures = [];
+for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
+function read(file) { return fs.readFileSync(path.join(root, file), "utf8"); }
+
+if (fs.existsSync(path.join(root, "index.html"))) {
+  const html = read("index.html");
+  for (const forbidden of [/Airdrop/i, /Trading/i, /Backtesting/i, /Web3 Games Center/i, /Game Research/i, /crypto market/i]) {
+    if (forbidden.test(html)) failures.push("Unrelated feature is still present in the Mini App shell.");
+  }
+  if (!/NOVARA/i.test(html) || !/fingerprint/i.test(html)) failures.push("Mini App shell must identify NOVARA and fingerprint-only access.");
+}
+if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
+  const app = read("scripts/novara-miniapp.js");
+  for (const requiredText of ['manager.biometricType !== "finger"', "tg.initData", '"/api/session"', '"/api/tap"']) {
+    if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
+  }
+  if (/initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not trust initDataUnsafe or persist session tokens in browser storage.");
+}
+if (fs.existsSync(path.join(root, "worker/index.js"))) {
+  const worker = read("worker/index.js");
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/]) {
+    if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
+  }
+  if (/sb_secret_|service_role\\s*[:=]\\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
+}
+if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
+  const config = JSON.parse(read("config/novara-security-team.json"));
+  if (config.purpose !== "security_review_only" || config.execution_mode !== "read_only") failures.push("AI team must be security-only and read-only.");
+  for (const [key, value] of Object.entries(config.permissions || {})) {
+    if (/(production|ban_users|wallet|merge|deploy)/i.test(key) && value === true) failures.push("Forbidden AI permission enabled: " + key);
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.sql"))) {
+  const sql = read("supabase/changes/novara_core_schema_preview.sql").toLowerCase();
+  for (const pattern of [/enable row level security/, /revoke all on table/, /to service_role/, /security definer/, /set search_path = ''/, /novara_award_tap/, /idempotency_key/, /800 milliseconds/, /v_today >= 500/]) {
+    if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/migrations"))) {
+  const migrations = fs.readdirSync(path.join(root, "supabase/migrations"));
+  if (!migrations.some((name) => name.endsWith(".sql"))) failures.push("Historical migration files must be retained.");
+}
+if (failures.length) {
+  failures.forEach((failure) => console.error("FAIL: " + failure));
+  process.exit(1);
+}
+console.log("NOVARA scope and security policy checks passed.");

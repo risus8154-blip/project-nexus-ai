@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+test("AI security team has no production or user-punishment permissions", () => {
+  const config = JSON.parse(fs.readFileSync("config/novara-security-team.json", "utf8"));
+  assert.equal(config.purpose, "security_review_only");
+  assert.equal(config.execution_mode, "read_only");
+  assert.equal(config.permissions.modify_production_database, false);
+  assert.equal(config.permissions.ban_users, false);
+  assert.equal(config.permissions.merge_pull_requests, false);
+  assert.equal(config.permissions.deploy_production, false);
+});
+
+test("frontend requires the Telegram fingerprint biometric", () => {
+  const js = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  assert.match(js, /manager\.biometricType !== "finger"/);
+  assert.match(js, /tg\.initData/);
+  assert.doesNotMatch(js, /initDataUnsafe|localStorage|sessionStorage/);
+});
+
+test("database preview contains server-only points and human challenge invariants", () => {
+  const sql = fs.readFileSync("supabase/changes/novara_core_schema_preview.sql", "utf8").toLowerCase();
+  assert.match(sql, /enable row level security/);
+  assert.match(sql, /revoke all on table/);
+  assert.match(sql, /grant execute on function public\.novara_award_tap/);
+  assert.match(sql, /idempotency_key/);
+  assert.match(sql, /800 milliseconds/);
+  assert.match(sql, /v_today >= 500/);
+  assert.match(sql, /mod\(v_today, 20\) = 0/);
+  assert.match(sql, /90 seconds/);
+  assert.match(sql, /v_remaining >= 3/);
+});

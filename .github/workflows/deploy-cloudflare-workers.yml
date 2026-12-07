@@ -1,5 +1,5 @@
-name: Deploy NEXUS AI to Cloudflare Workers
-# Production deployment is gated on repository-scoped Cloudflare credentials.
+name: Deploy NOVARA to Cloudflare Workers
+# Production deployment runs only from main after its CI has passed.
 
 on:
   workflow_dispatch:
@@ -7,26 +7,48 @@ on:
     branches: [main]
     paths:
       - "index.html"
-      - "scripts/nexus-agent-control.mjs"
-      - "scripts/nexus-integrations-hub.mjs"
-      - "scripts/nexus-game-automation-hub.mjs"
-      - "scripts/nexus-four-game-research-hub.mjs"
-      - "scripts/nexus-game-account-connectors.mjs"
-      - "wrangler.jsonc"
+      - "scripts/novara-miniapp.js"
       - "worker/**"
+      - "wrangler.jsonc"
       - ".assetsignore"
+      - "package.json"
+      - "scripts/validate-html.mjs"
+      - "scripts/novara-policy-check.mjs"
       - ".github/workflows/deploy-cloudflare-workers.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: nexus-cloudflare-production-deploy
+  group: novara-cloudflare-production-deploy
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate NOVARA before deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify project scope and security invariants
+        run: npm run check:novara
+      - name: Run unit tests
+        run: npm run test:novara
+      - name: Check JavaScript syntax
+        run: npm run check:worker
+      - name: Validate Mini App HTML
+        run: npm run check:html
+
   deploy:
-    name: Deploy static NEXUS site to Cloudflare Workers
+    name: Deploy NOVARA Worker
+    needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -39,24 +61,22 @@ jobs:
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Cloudflare deployment was not run. Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets."
+            echo "::warning::Cloudflare deployment skipped. Configure credentials only after confirming the production target."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Checkout main source
+      - name: Checkout source
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-
       - name: Set up Node.js
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Deploy validated static assets
+      - name: Deploy production Worker
         if: steps.credentials.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

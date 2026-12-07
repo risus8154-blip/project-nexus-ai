@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "product": "NOVARA",
+  "purpose": "security_review_only",
+  "execution_mode": "read_only",
+  "agents": [
+    { "id": "telegram-auth-reviewer", "focus": "Telegram initData HMAC, auth_date freshness, user ID parsing, replay and session validation", "evidence_required": true },
+    { "id": "fingerprint-device-reviewer", "focus": "Fingerprint-only gate, BiometricManager status, device binding, token handling and recovery abuse", "evidence_required": true },
+    { "id": "tap-abuse-reviewer", "focus": "Auto-tap patterns, cooldown bypass, replay, request bursts, random challenge, race conditions and daily cap integrity", "evidence_required": true },
+    { "id": "points-ledger-reviewer", "focus": "Server-authoritative point calculation, idempotency, duplicate writes, transaction locking and balance consistency", "evidence_required": true },
+    { "id": "database-rls-reviewer", "focus": "RLS, grants, SECURITY DEFINER search_path, service-role minimization and tenant isolation", "evidence_required": true },
+    { "id": "edge-api-reviewer", "focus": "Cloudflare Worker request validation, same-origin policy, CSP, rate limiting and error leakage", "evidence_required": true },
+    { "id": "privacy-supply-chain-reviewer", "focus": "Biometric privacy, secrets, dependency provenance, licenses and vulnerable packages", "evidence_required": true },
+    { "id": "independent-security-adjudicator", "focus": "Cross-check agent findings, remove unsupported claims, identify false positives and assign severity", "evidence_required": true }
+  ],
+  "permissions": {
+    "read_scoped_source_and_test_artifacts": true,
+    "write_security_findings_to_ci_artifacts": true,
+    "propose_patch_on_isolated_branch": true,
+    "read_production_secrets": false,
+    "read_production_user_data": false,
+    "run_arbitrary_sql": false,
+    "modify_production_database": false,
+    "change_account_status": false,
+    "ban_users": false,
+    "wallet_or_payment_actions": false,
+    "merge_pull_requests": false,
+    "deploy_production": false
+  },
+  "review_rules": {
+    "require_file_line_or_test_evidence": true,
+    "ai_suspicion_is_not_proof": true,
+    "permanent_ban_requires_human_review": true,
+    "critical_findings_block_release": true,
+    "all_patches_require_tests": true,
+    "independent_adjudication_required": true
+  }
+}

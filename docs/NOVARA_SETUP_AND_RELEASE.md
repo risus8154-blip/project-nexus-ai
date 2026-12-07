@@ -1,50 +1,66 @@
 # NOVARA setup and release checklist
 
-## Required Cloudflare Worker secrets
+## Supabase projects
 
-Set secrets in the existing Worker settings; do not place values in wrangler.jsonc:
-- TELEGRAM_BOT_TOKEN: token from BotFather.
-- SUPABASE_SERVICE_ROLE_KEY: service key for Primary project `gpohkluapbxgwwaiauit` only.
-- SUPABASE_AUDIT_SERVICE_ROLE_KEY: service key for RISUS1 project `bcocyuwlcwgewtpeiitp` only.
-- NOVARA_SESSION_SECRET: cryptographically random value with at least 32 characters.
+Use these current projects (the project IDs below supersede earlier setup notes):
 
-Keep SUPABASE_URL and SUPABASE_AUDIT_URL as non-secret Worker variables. Primary stores player/device bindings, points and challenges; RISUS1 stores security events and AI findings. The repository configuration now points to the two connected projects.
+- **NOVARA-PRODUCTION** (Primary): `elsgnfjsvrbrkbakojno`, Singapore — `https://elsgnfjsvrbrkbakojno.supabase.co`
+- **NOVARA-AUDIT-PRODUCTION**: `pnhdychwvhbbdcrfxvny`, India South — `https://pnhdychwvhbbdcrfxvny.supabase.co`
+- **NOVARA-STAGING**: `hzritlnejleigokmrimy`, Singapore — `https://hzritlnejleigokmrimy.supabase.co`
 
-## Production deployment gate
+The staging project is intentionally a single combined database containing both the gameplay schema/RPCs and the audit tables. Production keeps gameplay and audit in separate projects.
 
-The GitHub deployment workflow is restricted to main. A manual dispatch also requires the explicit YES input. Deployments are skipped unless the repository variable NOVARA_PRODUCTION_READY is exactly true, and Cloudflare deployment credentials are configured.
+## Cloudflare Production secrets
 
-Set NOVARA_PRODUCTION_READY=true only after a restore-capable backup is available, all four Worker secrets and both project URLs are configured, the Worker health endpoint reports configured:true and auditConfigured:true, and Telegram fingerprint/device-binding tests pass on a real supported device. The two schemas are already applied. The read-only `/api/health` (also available at `/health`) endpoint reports `configured`, `auditConfigured`, `primaryReachable`, and `auditReachable`; all four must be true. The first two check secret/config presence; the latter two perform bounded, read-only requests to the Primary RPC and RISUS1 audit table. Until backup/rollback and physical Telegram fingerprint checks pass, leave the variable unset or set to false.
+In Cloudflare Dashboard → Workers & Pages → `project-nexus-ai` → Settings → Variables and Secrets → Production, store these as **Secret** values (never in `wrangler.jsonc` or browser code):
 
-## Database state (2026-12-07)
+- `TELEGRAM_BOT_TOKEN` — the token for the NOVARA Telegram bot.
+- `SUPABASE_SERVICE_ROLE_KEY` — preferably the new Supabase `sb_secret_...` key from NOVARA-PRODUCTION. The Worker also supports the legacy `service_role` JWT while migrating.
+- `SUPABASE_AUDIT_SERVICE_ROLE_KEY` — preferably the new Supabase `sb_secret_...` key from NOVARA-AUDIT-PRODUCTION. The Worker also supports the legacy `service_role` JWT.
+- `NOVARA_SESSION_SECRET` — a unique random value of at least 32 characters.
 
-- Primary project `gpohkluapbxgwwaiauit`: NOVARA player, device-binding, points-ledger and challenge tables plus four restricted server RPCs are applied.
-- The five legacy NEXUS Games Center tables were all verified empty, locked and rechecked inside the cleanup migration, then removed.
-- RISUS1 project `bcocyuwlcwgewtpeiitp`: security-event and AI-finding tables are applied with RLS enabled and no public/anon/authenticated table grants.
-- `supabase/backups/primary_legacy_games_snapshot_2026-12-07.md` records the removed schema metadata and policies. It is a reconstruction snapshot, not a provider-managed full backup or PITR restore point.
-- Do not delete Supabase-managed schemas, Auth users, storage data, or secrets as part of application cleanup.
+Keep these non-secret Production variables in `wrangler.jsonc`:
+- `SUPABASE_URL=https://elsgnfjsvrbrkbakojno.supabase.co`
+- `SUPABASE_AUDIT_URL=https://pnhdychwvhbbdcrfxvny.supabase.co`
 
-## Telegram setup
+Do not paste any key or bot token into chat, GitHub files, or browser code. Supabase recommends new `sb_secret_...` keys for server-side components; legacy `service_role` keys remain supported during migration. The Worker now sends modern secret keys only in the `apikey` header (not as a Bearer JWT), and sends legacy JWT keys in both headers.
 
-1. Create or select the NOVARA bot in BotFather.
-2. Set the Mini App URL to the HTTPS NOVARA Worker domain only after the backend and schema are ready.
-3. Store the bot token as a Cloudflare secret.
-4. Test in a supported Telegram client with a fingerprint sensor and Telegram BiometricManager enabled.
-5. Confirm face/unknown biometric types and browsers outside Telegram are rejected.
+## Isolated Cloudflare Previews
 
-## Release tests
+The `previews.vars` block in `wrangler.jsonc` points both Primary and Audit URLs to the combined **NOVARA-STAGING** project. This is intentional: that one staging project contains the gameplay RPCs and audit tables.
 
-- Telegram initData valid signature, invalid signature, missing user and stale/future auth_date.
-- Fingerprint type exactly finger; face, unknown, unsupported and denied access rejected.
-- One user cannot bind a second device without review.
-- One device cannot bind to a second Telegram user.
-- Replayed tap UUID does not add points twice.
-- Cooldown, daily cap, simultaneous requests and UTC day rollover.
-- Random challenge creation every 20 accepted points, expiry and 3-attempt lockout.
-- RLS and RPC grants deny anonymous/authenticated direct access.
-- AI team outputs evidence-based findings and cannot change production.
-- Security headers, request size, origin and error handling.
+Previews do **not** inherit Production settings. Configure the following under Cloudflare → Worker → Settings → Variables and Secrets → **Previews** (or Previews Base):
+- `SUPABASE_SERVICE_ROLE_KEY`: staging project's server-side key.
+- `SUPABASE_AUDIT_SERVICE_ROLE_KEY`: the same staging key, because both schemas are in the same staging project.
+- `TELEGRAM_BOT_TOKEN`: preferably a separate test bot token.
+- `NOVARA_SESSION_SECRET`: a different random value from Production, at least 32 characters.
+
+Do not copy Production keys into Previews. The old Version URLs are not isolated and can run against Production resources; this config disables Version URLs. Use a Cloudflare **Worker Preview** for branch testing, not a Version URL. Cloudflare's Preview configuration is maintained separately from Production. See https://developers.cloudflare.com/workers/previews/configuration/ and https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/.
+
+## Database and health checks
+
+- NOVARA-PRODUCTION has four gameplay tables and four restricted server RPCs; all gameplay tables have RLS enabled.
+- NOVARA-AUDIT-PRODUCTION has `novara_security_events` and `novara_ai_findings`; RLS is enabled and direct `anon`/`authenticated` table access is revoked.
+- NOVARA-STAGING has all six NOVARA tables and the four gameplay RPCs; RLS is enabled.
+- The latest Supabase issue checks completed with no warning-or-higher findings for all three projects.
+
+The read-only Worker endpoints `/api/health` and `/health` report `ok`, `configured`, `auditConfigured`, `primaryReachable`, and `auditReachable`. All five must be true on the intended environment. The database tests use a bounded read-only RPC and an audit-table read.
+
+## Backup and release gate
+
+The encrypted production backup workflow requires GitHub Actions secrets:
+- `NOVARA_PRIMARY_DB_URL` — session-pooler PostgreSQL URI for NOVARA-PRODUCTION.
+- `NOVARA_AUDIT_DB_URL` — session-pooler PostgreSQL URI for NOVARA-AUDIT-PRODUCTION.
+- `NOVARA_BACKUP_PASSPHRASE` — unique, random passphrase of at least 32 characters.
+
+A backup is **not complete** until the workflow succeeds, the encrypted artifact is downloaded, checksum verification passes, and the archive is restored into a disposable isolated database with tables, RPCs, RLS, grants, and row counts verified. The artifact expires after three days. The workflow excludes Supabase-managed Auth/Storage schemas and Storage objects.
+
+The user has asked to pause fingerprint/physical-device verification. That task remains explicitly paused. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the user resumes fingerprint testing and it passes, and the backup/restore, secrets, and live health gates are complete. The existing production deploy workflow enforces the `main` branch and readiness variable.
+
+## Telegram tests still outstanding
+
+After the user resumes the paused physical-device work, test the official Telegram client and fingerprint sensor, Telegram `initData` signature/freshness, exact biometric type, device binding, replayed taps, cooldown, daily cap, challenge expiry, and lockout. Fingerprint verification is a client-side platform gate and cannot prove that one human worldwide has only one account.
 
 ## Rollback
 
-Do not delete legacy migration history. If the preview schema is later applied, use a separately reviewed forward-fix/rollback plan and restore point. Do not roll back by deleting point history or player records.
+Keep the previous Worker deployment/version available for rollback. Do not delete legacy migration history, production player records, points history, or Supabase-managed schemas as a rollback method.

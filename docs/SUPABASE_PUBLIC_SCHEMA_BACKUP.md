@@ -19,14 +19,15 @@ Get each connection URI from the matching Supabase project's **Connect** panel. 
 
 ## Run it
 
-Once this workflow is present on `main` and the three secrets are configured:
+The workflow can be manually run from the `novara-branding` branch or `main` after the three secrets are configured. It asks for an explicit `YES` confirmation; the default is `NO`:
 
 1. Open **Actions → NOVARA Encrypted Production Database Backup**.
-2. Select **Run workflow** on `main`.
-3. Wait for the workflow to finish successfully.
-4. Download the artifact named `novara-encrypted-production-backup-<run id>`.
-5. Verify its checksum with `sha256sum -c novara-production-backup.sha256`.
-6. Store the encrypted archive and passphrase separately in secure off-site locations.
+2. Select **Run workflow** and choose branch `novara-branding` (for the pre-merge backup) or `main`.
+3. Set `confirm_production_backup` to `YES` only after confirming the GitHub secrets are present.
+4. Wait for the workflow to finish successfully.
+5. Download the artifact named `novara-encrypted-production-backup-<run id>`.
+6. Verify its checksum with `sha256sum -c novara-production-backup.sha256`.
+7. Store the encrypted archive and passphrase separately in secure off-site locations.
 
 Only the GPG-encrypted archive and its checksum are uploaded. Plain SQL dumps are removed from the runner before artifact upload. The artifact expires after three days, so download it promptly.
 

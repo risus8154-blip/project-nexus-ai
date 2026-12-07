@@ -14,7 +14,7 @@ Keep SUPABASE_URL and SUPABASE_AUDIT_URL as non-secret Worker variables. Primary
 
 The GitHub deployment workflow is restricted to main. A manual dispatch also requires the explicit YES input. Deployments are skipped unless the repository variable NOVARA_PRODUCTION_READY is exactly true, and Cloudflare deployment credentials are configured.
 
-Set NOVARA_PRODUCTION_READY=true only after a restore-capable backup is available, all four Worker secrets and both project URLs are configured, the Worker health endpoint reports configured:true and auditConfigured:true, and Telegram fingerprint/device-binding tests pass on a real supported device. The two schemas are already applied. Until those checks pass, leave the variable unset or set to false.
+Set NOVARA_PRODUCTION_READY=true only after a restore-capable backup is available, all four Worker secrets and both project URLs are configured, the Worker health endpoint reports configured:true and auditConfigured:true, and Telegram fingerprint/device-binding tests pass on a real supported device. The two schemas are already applied. The read-only `/api/health` (also available at `/health`) endpoint reports `configured`, `auditConfigured`, `primaryReachable`, and `auditReachable`; all four must be true. The first two check secret/config presence; the latter two perform bounded, read-only requests to the Primary RPC and RISUS1 audit table. Until backup/rollback and physical Telegram fingerprint checks pass, leave the variable unset or set to false.
 
 ## Database state (2026-12-07)
 

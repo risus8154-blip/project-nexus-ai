@@ -77,8 +77,6 @@ create table if not exists public.novara_game_challenges (
   expires_at timestamptz not null,
   solved_at timestamptz
 );
-create index if not exists novara_challenges_player_status_idx
-  on public.novara_game_challenges (telegram_user_id, status, created_at desc);
 create index if not exists novara_challenges_player_device_time_idx
   on public.novara_game_challenges (telegram_user_id, device_id_hash, created_at desc);
 

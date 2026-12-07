@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { verifyTelegramInitData, createSessionToken, verifySessionToken } from "../worker/index.js";
+import { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken } from "../worker/index.js";
 
 globalThis.crypto ??= webcrypto;
 const encoder = new TextEncoder();
@@ -61,4 +61,19 @@ test("rejects tampered, expired and malformed game sessions", async () => {
   const malformedUserToken = await createSessionToken("not-a-telegram-id", deviceHash, secret, now);
   await assert.rejects(() => verifySessionToken(malformedUserToken, secret, now + 1), /expired/i);
   await assert.rejects(() => verifySessionToken(token, "short", now + 1), /invalid/i);
+});
+
+
+test("uses the correct Supabase auth header for both modern and legacy keys", () => {
+  const legacyKey = "eyJlegacy-service-role-jwt";
+  const legacyHeaders = buildSupabaseHeaders(legacyKey, { "content-type": "application/json" });
+  assert.equal(legacyHeaders.apikey, legacyKey);
+  assert.equal(legacyHeaders.authorization, "Bearer " + legacyKey);
+  assert.equal(legacyHeaders["content-type"], "application/json");
+
+  const secretKey = "sb_secret_unit_test_key";
+  const secretHeaders = buildSupabaseHeaders(secretKey, { "content-type": "application/json" });
+  assert.equal(secretHeaders.apikey, secretKey);
+  assert.equal(Object.hasOwn(secretHeaders, "authorization"), false);
+  assert.equal(secretHeaders["content-type"], "application/json");
 });

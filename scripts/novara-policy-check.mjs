@@ -33,7 +33,7 @@ if (fs.existsSync(path.join(root, "worker/index.js"))) {
   for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
   }
-  if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
+  if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
 }
 if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
   const config = JSON.parse(read("config/novara-security-team.json"));

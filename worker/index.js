@@ -107,10 +107,43 @@ async function parseJson(request) {
 function configured(env) {
   const supabaseUrl = String(env.SUPABASE_URL || "");
   const sessionSecret = String(env.NOVARA_SESSION_SECRET || "");
+  const auditUrl = String(env.SUPABASE_AUDIT_URL || "");
   return /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) &&
+    /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(auditUrl) &&
     Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
+    Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY) &&
     Boolean(env.TELEGRAM_BOT_TOKEN) &&
     sessionSecret.length >= 32;
+}
+
+async function auditEvent(env, event) {
+  const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) {
+    console.error("NOVARA audit database is not configured.");
+    return false;
+  }
+  try {
+    const response = await fetch(base + "/rest/v1/novara_security_events", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "apikey": key,
+        "authorization": "Bearer " + key,
+        "prefer": "return=minimal"
+      },
+      body: JSON.stringify(event),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) {
+      console.error("NOVARA audit insert failed:", response.status);
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("NOVARA audit database unavailable.");
+    return false;
+  }
 }
 async function supabaseRpc(env, functionName, payload) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -132,6 +165,11 @@ async function supabaseRpc(env, functionName, payload) {
 async function handleSession(request, env) {
   const body = await parseJson(request);
   if (body.biometricType !== "finger") {
+    await auditEvent(env, {
+      event_code: "biometric_type_rejected",
+      severity: "medium",
+      details: { reason: "unsupported_biometric_type" }
+    });
     return json({ ok: false, error: "Fingerprint biometrics are required. Face and unknown biometric types are not accepted." }, 403);
   }
   if (typeof body.deviceId !== "string" || body.deviceId.length < 8 || body.deviceId.length > 512 ||
@@ -147,9 +185,21 @@ async function handleSession(request, env) {
     p_biometric_token_hash: tokenHash
   });
   if (!binding?.ok) {
+    await auditEvent(env, {
+      telegram_user_id: Number(telegram.userId),
+      event_code: "device_binding_rejected",
+      severity: "medium",
+      details: { code: String(binding?.code || "binding_failed").slice(0, 80) }
+    });
     const conflict = ["device_already_registered", "user_device_change_review", "biometric_token_mismatch"].includes(binding?.code);
     return json({ ok: false, error: binding?.message || "This account or device cannot be bound.", code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
   }
+  await auditEvent(env, {
+    telegram_user_id: Number(telegram.userId),
+    event_code: "device_bound",
+    severity: "info",
+    details: { existing: binding.existing === true }
+  });
   const sessionToken = await createSessionToken(telegram.userId, deviceHash, env.NOVARA_SESSION_SECRET);
   return json({ ok: true, sessionToken, expiresIn: SESSION_TTL_SECONDS });
 }
@@ -210,7 +260,12 @@ export default {
       }
       try {
         if (url.pathname === "/api/health" && request.method === "GET") {
-          return json({ ok: true, configured: configured(env), product: "NOVARA Telegram Mini Game" });
+          return json({
+            ok: true,
+            configured: configured(env),
+            auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
+            product: "NOVARA Telegram Mini Game"
+          });
         }
         if (!configured(env)) return json({ ok: false, error: "NOVARA backend secrets are not configured." }, 503);
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);

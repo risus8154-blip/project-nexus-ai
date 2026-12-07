@@ -14,11 +14,15 @@ Keep SUPABASE_URL and SUPABASE_AUDIT_URL as non-secret Worker variables. Primary
 
 The GitHub deployment workflow is restricted to main. A manual dispatch also requires the explicit YES input. Deployments are skipped unless the repository variable NOVARA_PRODUCTION_READY is exactly true, and Cloudflare deployment credentials are configured.
 
-Set NOVARA_PRODUCTION_READY=true only after the correct Supabase project has been verified, a restore-capable backup has been made, the NOVARA schema has been reviewed/applied, all four Worker secrets and both correct Supabase URLs are configured, and Telegram fingerprint/device-binding tests pass on a real supported device. Until then, leave the variable unset or set to false.
+Set NOVARA_PRODUCTION_READY=true only after a restore-capable backup is available, all four Worker secrets and both project URLs are configured, the Worker health endpoint reports configured:true and auditConfigured:true, and Telegram fingerprint/device-binding tests pass on a real supported device. The two schemas are already applied. Until those checks pass, leave the variable unset or set to false.
 
-## Database preview
+## Database state (2026-12-07)
 
-Review supabase/changes/novara_core_schema_preview.sql against a fresh schema-only backup of the selected database. Apply it only after explicit production approval. The file is not an active Supabase migration and has not been executed.
+- Primary project `gpohkluapbxgwwaiauit`: NOVARA player, device-binding, points-ledger and challenge tables plus four restricted server RPCs are applied.
+- The five legacy NEXUS Games Center tables were all verified empty, locked and rechecked inside the cleanup migration, then removed.
+- RISUS1 project `bcocyuwlcwgewtpeiitp`: security-event and AI-finding tables are applied with RLS enabled and no public/anon/authenticated table grants.
+- `supabase/backups/primary_legacy_games_snapshot_2026-12-07.md` records the removed schema metadata and policies. It is a reconstruction snapshot, not a provider-managed full backup or PITR restore point.
+- Do not delete Supabase-managed schemas, Auth users, storage data, or secrets as part of application cleanup.
 
 ## Telegram setup
 

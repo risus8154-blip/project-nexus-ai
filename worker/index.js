@@ -164,8 +164,10 @@ async function supabaseRpc(env, functionName, payload) {
 }
 async function handleSession(request, env) {
   const body = await parseJson(request);
+  const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
   if (body.biometricType !== "finger") {
     await auditEvent(env, {
+      telegram_user_id: Number(telegram.userId),
       event_code: "biometric_type_rejected",
       severity: "medium",
       details: { reason: "unsupported_biometric_type" }
@@ -176,7 +178,6 @@ async function handleSession(request, env) {
       typeof body.biometricToken !== "string" || body.biometricToken.length < 32 || body.biometricToken.length > 1024) {
     return json({ ok: false, error: "Fingerprint verification data is invalid." }, 400);
   }
-  const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
   const deviceHash = await sha256(body.deviceId);
   const tokenHash = await sha256(body.biometricToken);
   const binding = await supabaseRpc(env, "novara_bind_device", {
@@ -225,6 +226,14 @@ async function handleTap(request, env) {
   const result = await supabaseRpc(env, "novara_award_tap", {
     p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash, p_tap_id: body.tapId
   });
+  if (result?.code === "daily_limit") {
+    await auditEvent(env, {
+      telegram_user_id: Number(session.userId),
+      event_code: "daily_limit_reached",
+      severity: "low",
+      details: { todayPoints: Number(result.todayPoints || 0) }
+    });
+  }
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
 }

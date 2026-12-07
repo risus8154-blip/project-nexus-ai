@@ -23,5 +23,13 @@
   "ai": {
     "binding": "AI"
   },
-  "preview_urls": false
+  "preview_urls": false,
+  "secrets": {
+    "required": [
+      "TELEGRAM_BOT_TOKEN",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "SUPABASE_AUDIT_SERVICE_ROLE_KEY",
+      "NOVARA_SESSION_SECRET"
+    ]
+  }
 }

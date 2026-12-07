@@ -46,6 +46,9 @@ jobs:
           set -euo pipefail
           [[ "$NOVARA_PRIMARY_DB_URL" == postgres://* || "$NOVARA_PRIMARY_DB_URL" == postgresql://* ]] || { echo "::error::NOVARA_PRIMARY_DB_URL is missing or invalid."; exit 1; }
           [[ "$NOVARA_AUDIT_DB_URL" == postgres://* || "$NOVARA_AUDIT_DB_URL" == postgresql://* ]] || { echo "::error::NOVARA_AUDIT_DB_URL is missing or invalid."; exit 1; }
+          [[ "$NOVARA_PRIMARY_DB_URL" == *"elsgnfjsvrbrkbakojno"* ]] || { echo "::error::Primary DB URL does not identify NOVARA-PRODUCTION (elsgnfjsvrbrkbakojno)."; exit 1; }
+          [[ "$NOVARA_AUDIT_DB_URL" == *"pnhdychwvhbbdcrfxvny"* ]] || { echo "::error::Audit DB URL does not identify NOVARA-AUDIT-PRODUCTION (pnhdychwvhbbdcrfxvny)."; exit 1; }
+          [[ "$NOVARA_PRIMARY_DB_URL" != "$NOVARA_AUDIT_DB_URL" ]] || { echo "::error::Primary and audit database URLs must be different Production projects."; exit 1; }
           [[ ${#NOVARA_BACKUP_PASSPHRASE} -ge 32 ]] || { echo "::error::NOVARA_BACKUP_PASSPHRASE must contain at least 32 characters."; exit 1; }
 
       - name: Export public schema, data, and custom roles from both databases

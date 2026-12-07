@@ -45,6 +45,8 @@ create table if not exists public.novara_game_challenges (
 );
 create index if not exists novara_challenges_player_status_idx
   on public.novara_game_challenges (telegram_user_id, status, created_at desc);
+create index if not exists novara_challenges_player_device_time_idx
+  on public.novara_game_challenges (telegram_user_id, device_id_hash, created_at desc);
 
 create table if not exists public.novara_security_events (
   id bigint generated always as identity primary key,
@@ -339,6 +341,12 @@ declare
   v_player_status text;
   v_remaining integer;
 begin
+  if p_telegram_user_id is null or p_telegram_user_id <= 0
+     or p_device_id_hash is null or p_device_id_hash !~ '^[a-f0-9]{64}$'
+     or p_challenge_id is null then
+    return jsonb_build_object('ok', false, 'code', 'invalid_challenge');
+  end if;
+
   perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
 
   select status into v_player_status from public.novara_players
@@ -369,7 +377,8 @@ begin
       where challenge_id = p_challenge_id;
     return jsonb_build_object('ok', false, 'code', 'challenge_expired');
   end if;
-  if not (p_choice = any(v_challenge.options)) then
+  if p_choice is null or p_choice !~ '^[A-Z_]{2,16}$'
+     or not (p_choice = any(v_challenge.options)) then
     return jsonb_build_object('ok', false, 'code', 'invalid_choice');
   end if;
   if p_choice = v_challenge.target_choice then

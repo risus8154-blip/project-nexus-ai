@@ -51,11 +51,14 @@ test("issues and verifies a short-lived signed game session", async () => {
   assert.equal(session.deviceHash, deviceHash);
 });
 
-test("rejects tampered and expired game sessions", async () => {
+test("rejects tampered, expired and malformed game sessions", async () => {
   const secret = "test-session-secret-that-is-at-least-32-characters";
   const deviceHash = "b".repeat(64);
   const now = Math.floor(Date.now() / 1000);
   const token = await createSessionToken("123456789", deviceHash, secret, now);
   await assert.rejects(() => verifySessionToken(token + "tamper", secret, now + 1), /signature/i);
   await assert.rejects(() => verifySessionToken(token, secret, now + 601), /expired/i);
+  const malformedUserToken = await createSessionToken("not-a-telegram-id", deviceHash, secret, now);
+  await assert.rejects(() => verifySessionToken(malformedUserToken, secret, now + 1), /expired/i);
+  await assert.rejects(() => verifySessionToken(token, "short", now + 1), /invalid/i);
 });

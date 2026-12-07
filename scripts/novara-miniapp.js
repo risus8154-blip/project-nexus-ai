@@ -189,7 +189,7 @@ async function solveChallenge(choice) {
       currentChallenge = null;
       humanCheck.hidden = true;
       tapButton.disabled = false;
-      notice(gameNotice, "Human check passed. Continue playing.", "ok");
+      notice(gameNotice, "Security check passed. Continue playing.", "ok");
     } else if (result.code === "challenge_expired") {
       currentChallenge = null;
       humanCheck.hidden = true;

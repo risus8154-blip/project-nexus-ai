@@ -30,4 +30,10 @@ test("database preview contains server-only points and human challenge invariant
   assert.match(sql, /mod\(v_today, 20\) = 0/);
   assert.match(sql, /90 seconds/);
   assert.match(sql, /v_remaining >= 3/);
+  assert.match(sql, /p_choice is null/);
+  assert.match(sql, /novara_challenges_player_device_time_idx/);
+  const awardFunction = sql.split("create or replace function public.novara_award_tap")[1]
+    .split("create or replace function public.novara_solve_challenge")[0];
+  assert.match(awardFunction, /elsif found and v_pending\.status = 'expired' then\s+v_force_challenge := true;/);
+  assert.ok(awardFunction.indexOf("if v_force_challenge then") < awardFunction.indexOf("insert into public.novara_points_ledger"));
 });

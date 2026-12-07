@@ -79,7 +79,7 @@ async function createSessionToken(userId, deviceHash, secret, nowSeconds = Math.
   return encoded + "." + signature;
 }
 async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
-  if (typeof token !== "string" || token.length > 2048 || !secret) throw new Error("Session token is invalid.");
+  if (typeof token !== "string" || token.length > 2048 || typeof secret !== "string" || secret.length < 32) throw new Error("Session token is invalid.");
   const parts = token.split(".");
   if (parts.length !== 2) throw new Error("Session token is invalid.");
   const expected = base64url(await hmac(new TextEncoder().encode(secret), parts[0]));
@@ -87,10 +87,12 @@ async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.no
   let payload;
   try { payload = JSON.parse(new TextDecoder().decode(fromBase64url(parts[0]))); }
   catch { throw new Error("Session token payload is invalid."); }
-  if (!payload || typeof payload.sub !== "string" || !/^[a-f0-9]{64}$/i.test(payload.device || "") ||
-      !Number.isSafeInteger(payload.exp) || payload.exp <= nowSeconds ||
-      !Number.isSafeInteger(payload.iat) || payload.iat > nowSeconds + MAX_FUTURE_SKEW_SECONDS ||
-      payload.exp - payload.iat > SESSION_TTL_SECONDS) {
+  if (!payload || typeof payload.sub !== "string" || !/^[1-9][0-9]{0,15}$/.test(payload.sub) ||
+      !Number.isSafeInteger(Number(payload.sub)) || !/^[a-f0-9]{64}$/i.test(payload.device || "") ||
+      !Number.isSafeInteger(payload.exp) || !Number.isSafeInteger(payload.iat) ||
+      payload.iat <= 0 || payload.exp <= payload.iat || payload.exp <= nowSeconds ||
+      payload.iat > nowSeconds + MAX_FUTURE_SKEW_SECONDS || payload.exp - payload.iat > SESSION_TTL_SECONDS ||
+      typeof payload.nonce !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.nonce)) {
     throw new Error("Session expired. Verify your fingerprint again.");
   }
   return { userId: payload.sub, deviceHash: payload.device };
@@ -103,7 +105,12 @@ async function parseJson(request) {
   try { return JSON.parse(text); } catch { throw new Error("A valid JSON body is required."); }
 }
 function configured(env) {
-  return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.TELEGRAM_BOT_TOKEN && env.NOVARA_SESSION_SECRET);
+  const supabaseUrl = String(env.SUPABASE_URL || "");
+  const sessionSecret = String(env.NOVARA_SESSION_SECRET || "");
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) &&
+    Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
+    Boolean(env.TELEGRAM_BOT_TOKEN) &&
+    sessionSecret.length >= 32;
 }
 async function supabaseRpc(env, functionName, payload) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");

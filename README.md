@@ -26,7 +26,9 @@ AI agents are read-only reviewers. They can produce evidence-backed findings and
 - index.html: Telegram Mini App shell.
 - scripts/novara-miniapp.js: fingerprint gate and game UI.
 - worker/index.js: Telegram initData verification, short-lived sessions and server-side points API.
-- supabase/changes/novara_core_schema_preview.sql: **preview only**; not applied to either Supabase project.
+- supabase/changes/novara_core_schema_preview.sql: applied to Primary; includes guarded empty-table cleanup.
+- supabase/changes/novara_audit_schema.sql: applied to RISUS1 for security events and AI findings.
+- supabase/backups/primary_legacy_games_snapshot_2026-12-07.md: schema metadata snapshot, not a full physical backup.
 - config/novara-security-team.json: security-only AI roles and permissions.
 - docs/NOVARA_*.md: scope, architecture, setup and vetted upstream references.
 

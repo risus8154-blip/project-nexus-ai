@@ -2,8 +2,8 @@
 
 This workflow creates an encrypted backup of both NOVARA production databases:
 
-- Primary gameplay database: `NOVARA-PRODUCTION`
-- Security/audit database: `NOVARA-AUDIT-PRODUCTION`
+- Primary gameplay database: `NOVARA-PRODUCTION` (`elsgnfjsvrbrkbakojno`)
+- Security/audit database: `NOVARA-AUDIT-PRODUCTION` (`pnhdychwvhbbdcrfxvny`)
 
 It exports the `public` schema, table data, and custom roles for each database. Supabase-managed Auth/Storage schemas and Storage objects are not included. NOVARA currently uses Telegram authentication and does not use Supabase Storage for game data.
 
@@ -19,7 +19,7 @@ Get each connection URI from the matching Supabase project's **Connect** panel. 
 
 ## Run it
 
-After this pull request is merged to `main` and the three secrets are configured:
+Once this workflow is present on `main` and the three secrets are configured:
 
 1. Open **Actions → NOVARA Encrypted Production Database Backup**.
 2. Select **Run workflow** on `main`.

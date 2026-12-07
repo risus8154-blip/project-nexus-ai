@@ -2,6 +2,15 @@ name: NOVARA Encrypted Production Database Backup
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_production_backup:
+        description: "Select YES to export and encrypt the two NOVARA Production databases"
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+        default: NO
 
 permissions:
   contents: read
@@ -12,7 +21,7 @@ concurrency:
 
 jobs:
   backup:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_backup == 'YES' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/novara-branding')
     name: Export and encrypt both NOVARA production databases
     runs-on: ubuntu-24.04
     timeout-minutes: 25

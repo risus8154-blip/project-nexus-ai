@@ -7,7 +7,13 @@ Set secrets in the existing Worker settings; do not place values in wrangler.jso
 - SUPABASE_SERVICE_ROLE_KEY: service key for the verified NOVARA Supabase project only.
 - NOVARA_SESSION_SECRET: cryptographically random value with at least 32 characters.
 
-Keep SUPABASE_URL as a non-secret Worker variable. Confirm the project ref before changing it. The existing config still points at the old project, so do not deploy this branch until the target database is confirmed.
+Keep SUPABASE_URL as a non-secret Worker variable. Confirm the project ref before changing it. The current config still points at the previously selected project, which is not accessible through the currently connected Supabase accounts.
+
+## Production deployment gate
+
+The GitHub deployment workflow is restricted to main. A manual dispatch also requires the explicit YES input. Deployments are skipped unless the repository variable NOVARA_PRODUCTION_READY is exactly true, and Cloudflare deployment credentials are configured.
+
+Set NOVARA_PRODUCTION_READY=true only after the correct Supabase project has been verified, a restore-capable backup has been made, the NOVARA schema has been reviewed/applied, all three Worker secrets and the correct SUPABASE_URL are configured, and Telegram fingerprint/device-binding tests pass on a real supported device. Until then, leave the variable unset or set to false.
 
 ## Database preview
 

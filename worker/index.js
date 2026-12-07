@@ -262,13 +262,13 @@ function securityHeaders(response) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
+    if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "POST, GET, OPTIONS", "cache-control": "no-store" } });
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) {
         return json({ ok: false, error: "Cross-origin requests are not allowed." }, 403);
       }
       try {
-        if (url.pathname === "/api/health" && request.method === "GET") {
+        if ((url.pathname === "/api/health" || url.pathname === "/health") && request.method === "GET") {
           return json({
             ok: true,
             configured: configured(env),

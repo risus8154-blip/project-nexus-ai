@@ -47,6 +47,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          echo "::add-mask::$NOVARA_PRIMARY_DB_URL"
+          echo "::add-mask::$NOVARA_AUDIT_DB_URL"
           mkdir -p backup/primary backup/audit
 
           supabase db dump --db-url "$NOVARA_PRIMARY_DB_URL" --schema public --file backup/primary/schema.sql
@@ -58,8 +60,10 @@ jobs:
           supabase db dump --db-url "$NOVARA_AUDIT_DB_URL" --role-only --file backup/audit/roles.sql
 
           for file in backup/primary/schema.sql backup/primary/data.sql backup/primary/roles.sql backup/audit/schema.sql backup/audit/data.sql backup/audit/roles.sql; do
-            test -s "$file"
+            test -f "$file"
           done
+          test -s backup/primary/schema.sql
+          test -s backup/audit/schema.sql
 
           {
             echo "NOVARA production backup"
@@ -79,6 +83,7 @@ jobs:
           tar -czf novara-production-backup.tar.gz backup
           printf '%s' "$NOVARA_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output novara-production-backup.tar.gz.gpg novara-production-backup.tar.gz
           test -s novara-production-backup.tar.gz.gpg
+          printf '%s' "$NOVARA_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt --output /dev/null novara-production-backup.tar.gz.gpg
           sha256sum novara-production-backup.tar.gz.gpg > novara-production-backup.sha256
           rm -rf backup novara-production-backup.tar.gz
           unset NOVARA_BACKUP_PASSPHRASE

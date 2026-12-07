@@ -15,6 +15,7 @@ test("AI security team has no production or user-punishment permissions", () => 
 test("frontend requires the Telegram fingerprint biometric", () => {
   const js = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   assert.match(js, /manager\.biometricType !== "finger"/);
+  assert.match(js, /method === "authenticate" \? \(token \|\| ""\) : true/);
   assert.match(js, /tg\.initData/);
   assert.doesNotMatch(js, /initDataUnsafe|localStorage|sessionStorage/);
 });

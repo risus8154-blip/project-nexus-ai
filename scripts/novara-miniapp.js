@@ -63,7 +63,7 @@ function callBiometric(method, params) {
     }
     manager[method](params, (ok, token) => {
       if (!ok) reject(new Error("Fingerprint verification was cancelled or failed."));
-      else resolve(token || "");
+      else resolve(method === "authenticate" ? (token || "") : true);
     });
   });
 }

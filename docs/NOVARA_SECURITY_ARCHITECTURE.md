@@ -4,7 +4,8 @@
 
 1. Telegram client: untrusted presentation layer. It sends raw Telegram.WebApp.initData; it never sends a trusted user ID or point balance.
 2. Cloudflare Worker: verifies Telegram HMAC and auth_date, checks the fingerprint-only client gate, binds a hashed device/token, issues a 10-minute signed session, and exposes a small same-origin API.
-3. Supabase: stores the player, hashed device binding, points ledger and security findings. The public client has no direct table access. The Worker alone calls the narrowly scoped RPCs with a server-only service key.
+3. Primary Supabase (`gpohkluapbxgwwaiauit`): stores players, hashed device bindings, points ledger and challenges. The public client has no direct table access. The Worker calls narrowly scoped RPCs with a server-only Primary service key.
+4. RISUS1 Supabase (`bcocyuwlcwgewtpeiitp`): stores security events and AI findings only. The Worker writes minimal event metadata using a separate server-only RISUS1 service key.
 4. AI reviewers: read-only analysis of scoped diffs, configuration, test outputs and security evidence. They cannot operate production systems.
 
 ## Telegram authentication
@@ -33,13 +34,14 @@ One Telegram ID can own one NOVARA player row. One registered device hash can be
 
 All NOVARA tables have RLS enabled. Direct anon and authenticated table grants are revoked. Only a limited set of security-definer RPCs is granted to service_role. Each security-definer function fixes its search_path and validates every input.
 
-The SQL file in supabase/changes/ is a preview only. It has not been applied to either Supabase project.
+The Primary core SQL and RISUS1 audit SQL under supabase/changes/ have been applied to their designated projects. The Primary legacy table schema metadata snapshot is retained under supabase/backups/.
 
 ## Secrets
 
 Set these only as Cloudflare Worker secrets:
 - TELEGRAM_BOT_TOKEN
-- SUPABASE_SERVICE_ROLE_KEY
+- SUPABASE_SERVICE_ROLE_KEY (Primary)
+- SUPABASE_AUDIT_SERVICE_ROLE_KEY (RISUS1)
 - NOVARA_SESSION_SECRET (random, at least 32 characters)
 
 Keep SUPABASE_URL as a non-secret deployment variable. Confirm the project ref before changing it. Never expose the service key or bot token to browser code, Git, Wrangler vars, telemetry or logs.

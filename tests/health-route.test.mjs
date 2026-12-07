@@ -52,3 +52,12 @@ test("health check remains readable when Worker secrets are missing without expo
   assert.equal(body.configured, false);
   assert.equal(body.auditConfigured, false);
 });
+
+
+test("Cloudflare routes the public health path through the Worker", async () => {
+  const config = JSON.parse((await import("node:fs/promises")).readFile
+    ? await (await import("node:fs/promises")).readFile("wrangler.jsonc", "utf8")
+    : "{}");
+  assert.ok(config.assets.run_worker_first.includes("/api/*"));
+  assert.ok(config.assets.run_worker_first.includes("/health"));
+});

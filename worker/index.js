@@ -116,6 +116,52 @@ function configured(env) {
     sessionSecret.length >= 32;
 }
 
+async function primaryDatabaseReachable(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) return false;
+  try {
+    const request = env.FETCH || fetch;
+    const response = await request(base + "/rest/v1/rpc/novara_get_player_stats", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "apikey": key,
+        "authorization": "Bearer " + key,
+        "cache-control": "no-store"
+      },
+      body: JSON.stringify({ p_telegram_user_id: "1", p_device_id_hash: "0".repeat(64) }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return false;
+    const result = await response.json().catch(() => null);
+    return result?.ok === true || (result?.ok === false &&
+      ["account_review", "device_binding_required"].includes(result.code));
+  } catch {
+    return false;
+  }
+}
+async function auditDatabaseReachable(env) {
+  const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) return false;
+  try {
+    const request = env.FETCH || fetch;
+    const response = await request(base + "/rest/v1/novara_security_events?select=id&limit=0", {
+      method: "GET",
+      headers: {
+        "apikey": key,
+        "authorization": "Bearer " + key,
+        "cache-control": "no-store"
+      },
+      signal: AbortSignal.timeout(5000)
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function auditEvent(env, event) {
   const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
   const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
@@ -269,10 +315,16 @@ export default {
       }
       try {
         if ((url.pathname === "/api/health" || url.pathname === "/health") && request.method === "GET") {
+          const [primaryReachable, auditReachable] = await Promise.all([
+            primaryDatabaseReachable(env),
+            auditDatabaseReachable(env)
+          ]);
           return json({
             ok: true,
             configured: configured(env),
             auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
+            primaryReachable,
+            auditReachable,
             product: "NOVARA Telegram Mini Game"
           });
         }

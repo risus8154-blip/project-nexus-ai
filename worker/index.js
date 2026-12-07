@@ -104,6 +104,16 @@ async function parseJson(request) {
   if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) throw new Error("Request is too large.");
   try { return JSON.parse(text); } catch { throw new Error("A valid JSON body is required."); }
 }
+function buildSupabaseHeaders(key, extra = {}) {
+  const headers = { ...extra, apikey: key };
+  // Modern Supabase secret keys are not JWTs; never send them as Bearer tokens.
+  // Legacy service_role keys remain supported during migration.
+  if (!String(key).startsWith("sb_secret_")) {
+    headers.authorization = "Bearer " + key;
+  }
+  return headers;
+}
+
 function configured(env) {
   const supabaseUrl = String(env.SUPABASE_URL || "");
   const sessionSecret = String(env.NOVARA_SESSION_SECRET || "");
@@ -124,12 +134,10 @@ async function primaryDatabaseReachable(env) {
     const request = env.FETCH || fetch;
     const response = await request(base + "/rest/v1/rpc/novara_get_player_stats", {
       method: "POST",
-      headers: {
+      headers: buildSupabaseHeaders(key, {
         "content-type": "application/json",
-        "apikey": key,
-        "authorization": "Bearer " + key,
         "cache-control": "no-store"
-      },
+      }),
       body: JSON.stringify({ p_telegram_user_id: "1", p_device_id_hash: "0".repeat(64) }),
       signal: AbortSignal.timeout(5000)
     });
@@ -149,11 +157,9 @@ async function auditDatabaseReachable(env) {
     const request = env.FETCH || fetch;
     const response = await request(base + "/rest/v1/novara_security_events?select=id&limit=0", {
       method: "GET",
-      headers: {
-        "apikey": key,
-        "authorization": "Bearer " + key,
+      headers: buildSupabaseHeaders(key, {
         "cache-control": "no-store"
-      },
+      }),
       signal: AbortSignal.timeout(5000)
     });
     return response.ok;
@@ -172,12 +178,10 @@ async function auditEvent(env, event) {
   try {
     const response = await fetch(base + "/rest/v1/novara_security_events", {
       method: "POST",
-      headers: {
+      headers: buildSupabaseHeaders(key, {
         "content-type": "application/json",
-        "apikey": key,
-        "authorization": "Bearer " + key,
         "prefer": "return=minimal"
-      },
+      }),
       body: JSON.stringify(event),
       signal: AbortSignal.timeout(8000)
     });
@@ -197,7 +201,7 @@ async function supabaseRpc(env, functionName, payload) {
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) throw new Error("NOVARA database is not configured.");
   const response = await fetch(base + "/rest/v1/rpc/" + functionName, {
     method: "POST",
-    headers: { "content-type": "application/json", "apikey": key, "authorization": "Bearer " + key, "cache-control": "no-store" },
+    headers: buildSupabaseHeaders(key, { "content-type": "application/json", "cache-control": "no-store" }),
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(10000)
   });
@@ -345,4 +349,4 @@ export default {
     return securityHeaders(asset);
   }
 };
-export { createSessionToken, verifySessionToken };
+export { buildSupabaseHeaders, createSessionToken, verifySessionToken };

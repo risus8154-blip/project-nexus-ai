@@ -14,8 +14,14 @@
     "SUPABASE_URL": "https://elsgnfjsvrbrkbakojno.supabase.co",
     "SUPABASE_AUDIT_URL": "https://pnhdychwvhbbdcrfxvny.supabase.co"
   },
-  "previews": {},
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
+      "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co"
+    }
+  },
   "ai": {
     "binding": "AI"
-  }
+  },
+  "preview_urls": false
 }

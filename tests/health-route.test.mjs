@@ -13,6 +13,15 @@ function mockEnv(overrides = {}) {
     ASSETS: {
       fetch: async () => new Response("asset not found", { status: 404 })
     },
+    FETCH: async (url) => {
+      if (String(url).includes("/rpc/novara_get_player_stats")) {
+        return Response.json({ ok: false, code: "account_review" });
+      }
+      if (String(url).includes("/novara_security_events?")) {
+        return Response.json([]);
+      }
+      return new Response("not found", { status: 404 });
+    },
     ...overrides
   };
 }
@@ -29,6 +38,8 @@ for (const path of ["/health", "/api/health"]) {
       ok: true,
       configured: true,
       auditConfigured: true,
+      primaryReachable: true,
+      auditReachable: true,
       product: "NOVARA Telegram Mini Game"
     });
     assert.equal(JSON.stringify(body).includes("test-primary-service-key"), false);
@@ -51,6 +62,23 @@ test("health check remains readable when Worker secrets are missing without expo
   assert.equal(body.ok, true);
   assert.equal(body.configured, false);
   assert.equal(body.auditConfigured, false);
+  assert.equal(body.primaryReachable, false);
+  assert.equal(body.auditReachable, false);
+});
+
+test("health check reports unreachable Supabase endpoints without exposing errors", async () => {
+  const response = await worker.fetch(
+    new Request("https://novara.example/api/health"),
+    mockEnv({
+      FETCH: async () => new Response("unauthorized", { status: 401 })
+    })
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.configured, true);
+  assert.equal(body.auditConfigured, true);
+  assert.equal(body.primaryReachable, false);
+  assert.equal(body.auditReachable, false);
 });
 
 

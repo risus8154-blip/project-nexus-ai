@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3.2.0
         with:
           version: 3.0.0
 
@@ -60,13 +60,13 @@ jobs:
           echo "::add-mask::$NOVARA_AUDIT_DB_URL"
           mkdir -p backup/primary backup/audit
 
-          supabase db dump --db-url "$NOVARA_PRIMARY_DB_URL" --schema public --file backup/primary/schema.sql
-          supabase db dump --db-url "$NOVARA_PRIMARY_DB_URL" --schema public --data-only --use-copy --file backup/primary/data.sql
-          supabase db dump --db-url "$NOVARA_PRIMARY_DB_URL" --role-only --file backup/primary/roles.sql
+          supabase db dump --remote="$NOVARA_PRIMARY_DB_URL" --schema public --file backup/primary/schema.sql
+          supabase db dump --remote="$NOVARA_PRIMARY_DB_URL" --schema public --data-only --use-copy --file backup/primary/data.sql
+          supabase db dump --remote="$NOVARA_PRIMARY_DB_URL" --role-only --file backup/primary/roles.sql
 
-          supabase db dump --db-url "$NOVARA_AUDIT_DB_URL" --schema public --file backup/audit/schema.sql
-          supabase db dump --db-url "$NOVARA_AUDIT_DB_URL" --schema public --data-only --use-copy --file backup/audit/data.sql
-          supabase db dump --db-url "$NOVARA_AUDIT_DB_URL" --role-only --file backup/audit/roles.sql
+          supabase db dump --remote="$NOVARA_AUDIT_DB_URL" --schema public --file backup/audit/schema.sql
+          supabase db dump --remote="$NOVARA_AUDIT_DB_URL" --schema public --data-only --use-copy --file backup/audit/data.sql
+          supabase db dump --remote="$NOVARA_AUDIT_DB_URL" --role-only --file backup/audit/roles.sql
 
           for file in backup/primary/schema.sql backup/primary/data.sql backup/primary/roles.sql backup/audit/schema.sql backup/audit/data.sql backup/audit/roles.sql; do
             test -f "$file"

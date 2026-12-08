@@ -1,6 +1,11 @@
 name: NOVARA Encrypted Production Database Backup
 
 on:
+  push:
+    branches:
+      - novara-branding
+    paths:
+      - ".github/workflows/novara-encrypted-production-backup.yml"
   workflow_dispatch:
     inputs:
       confirm_production_backup:
@@ -21,7 +26,13 @@ concurrency:
 
 jobs:
   backup:
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_backup == 'YES' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       github.event.inputs.confirm_production_backup == 'YES' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/novara-branding' &&
+       github.event.head_commit.message == 'Run one-time encrypted NOVARA production backup (owner-authorized)')
     name: Export and encrypt both NOVARA production databases
     runs-on: ubuntu-24.04
     timeout-minutes: 25

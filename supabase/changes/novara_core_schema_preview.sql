@@ -382,28 +382,12 @@ begin
       where challenge_id = p_challenge_id;
     return jsonb_build_object('ok', false, 'code', 'challenge_expired');
   end if;
-  if p_choice is null or p_choice !~ '^[A-Z_]{2,16}$'
-     or not (p_choice = any(v_challenge.options)) then
-    return jsonb_build_object('ok', false, 'code', 'invalid_choice');
+  if p_choice is distinct from 'TURNSTILE_VERIFIED' then
+    return jsonb_build_object('ok', false, 'code', 'invalid_verification');
   end if;
-  if p_choice = v_challenge.target_choice then
-    update public.novara_game_challenges set status = 'solved', solved_at = v_now
-      where challenge_id = p_challenge_id;
-    return jsonb_build_object('ok', true, 'solved', true);
-  end if;
-
-  update public.novara_game_challenges
-    set attempts = attempts + 1,
-        status = case when attempts + 1 >= 3 then 'expired' else 'pending' end
-    where challenge_id = p_challenge_id
-    returning attempts into v_remaining;
-
-  if v_remaining >= 3 then
-    return jsonb_build_object('ok', false, 'code', 'challenge_expired',
-      'message', 'Too many incorrect attempts. Tap again to continue with the next check.');
-  end if;
-  return jsonb_build_object('ok', false, 'code', 'wrong_answer',
-    'attemptsRemaining', 3 - v_remaining);
+  update public.novara_game_challenges set status = 'solved', solved_at = v_now
+    where challenge_id = p_challenge_id;
+  return jsonb_build_object('ok', true, 'solved', true);
 end;
 $$;
 

@@ -42,9 +42,6 @@ jobs:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
           SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
-          NOVARA_SESSION_SECRET: ${{ secrets.NOVARA_SESSION_SECRET }}
-          NOVARA_TURNSTILE_SITE_KEY: ${{ secrets.NOVARA_TURNSTILE_SITE_KEY }}
-          NOVARA_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
           echo "cloudflare_token_present=$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -53,9 +50,6 @@ jobs:
           echo "github_turnstile_api_token_present=$([[ -n "$CLOUDFLARE_TURNSTILE_API_TOKEN" ]] && echo true || echo false)"
           echo "github_preview_service_key_present=$([[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
           echo "github_audit_supabase_key_present=$([[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
-          echo "github_session_secret_present=$([[ -n "$NOVARA_SESSION_SECRET" ]] && echo true || echo false)"
-          echo "github_turnstile_site_key_present=$([[ -n "$NOVARA_TURNSTILE_SITE_KEY" ]] && echo true || echo false)"
-          echo "github_turnstile_secret_key_present=$([[ -n "$NOVARA_TURNSTILE_SECRET_KEY" ]] && echo true || echo false)"
 
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::warning::Cloudflare API credentials are missing from GitHub Actions secrets. No Cloudflare request was made."

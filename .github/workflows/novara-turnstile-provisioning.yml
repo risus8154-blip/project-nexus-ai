@@ -43,7 +43,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets" \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Production Human Verification"}" || true)"
+            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Production Human Verification"}' || true)"
           if [[ "$status" != "200" ]]; then
             node -e 'const x=require(process.argv[1]); for(const e of (x.errors||[])) console.error("Cloudflare API error", e.code, e.message);' "$RUNNER_TEMP/turnstile-production-response.json"
             echo "::error::Turnstile widget creation failed; check Cloudflare account token permissions."
@@ -70,7 +70,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets" \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Preview Human Verification"}" || true)"
+            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Preview Human Verification"}' || true)"
           if [[ "$status" != "200" ]]; then
             node -e 'const x=require(process.argv[1]); for(const e of (x.errors||[])) console.error("Cloudflare API error", e.code, e.message);' "$RUNNER_TEMP/turnstile-preview-response.json"
             echo "::error::Preview Turnstile widget creation failed; check Cloudflare account token permissions."

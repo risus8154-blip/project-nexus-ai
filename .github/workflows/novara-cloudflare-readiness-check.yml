@@ -51,12 +51,12 @@ jobs:
           fi
 
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-          npx --yes wrangler@4.170.0 secret list --name project-nexus-ai --format json > "$RUNNER_TEMP/novara-worker-secret-names.json"
+          npx --yes wrangler@4.170.0 secret list --name project-nexus-ai --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
+          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name project-nexus-ai --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
 
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
-          const secrets = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-worker-secret-names.json", "utf8"));
-          const names = new Set(secrets.map((item) => item.name));
+          const readNames = (path) => new Set(JSON.parse(readFileSync(path, "utf8")).map((item) => item.name));
           const required = [
             "TELEGRAM_BOT_TOKEN",
             "SUPABASE_SERVICE_ROLE_KEY",
@@ -65,13 +65,21 @@ jobs:
             "NOVARA_TURNSTILE_SITE_KEY",
             "NOVARA_TURNSTILE_SECRET_KEY"
           ];
-          for (const name of required) {
-            console.log(name + "=" + (names.has(name) ? "present" : "missing"));
+          let totalMissing = 0;
+          for (const [environment, file] of [
+            ["production", process.env.RUNNER_TEMP + "/novara-production-secret-names.json"],
+            ["preview", process.env.RUNNER_TEMP + "/novara-preview-secret-names.json"]
+          ]) {
+            const names = readNames(file);
+            const missing = required.filter((name) => !names.has(name));
+            console.log(environment + "_required_secret_count=" + required.length);
+            for (const name of required) {
+              console.log(environment + "." + name + "=" + (names.has(name) ? "present" : "missing"));
+            }
+            console.log(environment + "_missing_required_secret_count=" + missing.length);
+            totalMissing += missing.length;
           }
-          const missing = required.filter((name) => !names.has(name));
-          console.log("required_secret_count=" + required.length);
-          console.log("missing_required_secret_count=" + missing.length);
-          if (missing.length) process.exitCode = 2;
+          if (totalMissing) process.exitCode = 2;
           NODE
 
       - name: Report safe readiness summary

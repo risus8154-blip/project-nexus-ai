@@ -1,6 +1,16 @@
 name: NOVARA One-Time Turnstile Provisioning
 
 on:
+  workflow_dispatch:
+    inputs:
+      confirm_turnstile_setup:
+        description: "Select YES to create separate NOVARA Production and Preview widgets"
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+        default: NO
   push:
     branches: [novara-branding]
     paths:
@@ -15,7 +25,13 @@ concurrency:
 
 jobs:
   provision:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/novara-branding' && github.event.head_commit.message == 'Provision NOVARA Turnstile keys without production deployment'
+    if: >-
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/novara-branding' &&
+       github.event.head_commit.message == 'Provision NOVARA Turnstile keys without production deployment') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/novara-branding' &&
+       github.event.inputs.confirm_turnstile_setup == 'YES')
     name: Create separate Turnstile widgets and store pre-deployment secrets
     runs-on: ubuntu-24.04
     timeout-minutes: 10

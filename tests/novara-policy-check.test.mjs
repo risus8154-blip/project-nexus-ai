@@ -30,8 +30,9 @@ test("database preview contains server-only points and human challenge invariant
   assert.match(sql, /v_today >= 500/);
   assert.match(sql, /mod\(v_today, 20\) = 0/);
   assert.match(sql, /90 seconds/);
-  assert.match(sql, /v_remaining >= 3/);
-  assert.match(sql, /p_choice is null/);
+  assert.match(sql, /p_choice is distinct from 'turnstile_verified'/);
+  assert.doesNotMatch(sql, /'target',\s*v_target/);
+  assert.doesNotMatch(sql, /'target',\s*v_pending\.target_choice/);
   assert.match(sql, /novara_challenges_player_device_time_idx/);
   const awardFunction = sql.split("create or replace function public.novara_award_tap")[1]
     .split("create or replace function public.novara_solve_challenge")[0];

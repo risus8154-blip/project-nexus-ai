@@ -11,7 +11,7 @@ function mockEnv(overrides = {}) {
     TELEGRAM_BOT_TOKEN: "test-telegram-token",
     NOVARA_SESSION_SECRET: "x".repeat(64),
     NOVARA_TURNSTILE_SITE_KEY: "test-turnstile-site-key",
-    NOVARA_TURNSTILE_SECRET_KEY: "test-turnstile-secret-key-that-is-at-least-32-characters",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     ASSETS: {
       fetch: async () => new Response("asset not found", { status: 404 })
     },

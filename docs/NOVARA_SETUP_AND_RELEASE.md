@@ -10,6 +10,8 @@ Use these current projects (the project IDs below supersede earlier setup notes)
 
 The staging project is intentionally a single combined database containing both the gameplay schema/RPCs and the audit tables. Production keeps gameplay and audit in separate projects.
 
+The updated challenge flow also changes `novara_solve_challenge` to accept only the internal `TURNSTILE_VERIFIED` marker. Apply the updated `supabase/changes/novara_core_schema_preview.sql` to the intended staging database and the equivalent approved SQL update to each Production gameplay database only after backup/restore is complete. Do not run this migration against Production before the release gate.
+
 ## Cloudflare Production secrets
 
 In Cloudflare Dashboard → Workers & Pages → `project-nexus-ai` → Settings → Variables and Secrets → Production, store these as **Secret** values (never in `wrangler.jsonc` or browser code):
@@ -18,6 +20,8 @@ In Cloudflare Dashboard → Workers & Pages → `project-nexus-ai` → Settings 
 - `SUPABASE_SERVICE_ROLE_KEY` — preferably the new Supabase `sb_secret_...` key from NOVARA-PRODUCTION. The Worker also supports the legacy `service_role` JWT while migrating.
 - `SUPABASE_AUDIT_SERVICE_ROLE_KEY` — preferably the new Supabase `sb_secret_...` key from NOVARA-AUDIT-PRODUCTION. The Worker also supports the legacy `service_role` JWT.
 - `NOVARA_SESSION_SECRET` — a unique random value of at least 32 characters.
+- `NOVARA_TURNSTILE_SITE_KEY` — the public sitekey from a Cloudflare Turnstile widget restricted to the NOVARA Worker hostname.
+- `NOVARA_TURNSTILE_SECRET_KEY` — the private Turnstile secret key; keep it only as a Cloudflare Worker Secret.
 
 Keep these non-secret Production variables in `wrangler.jsonc`:
 - `SUPABASE_URL=https://elsgnfjsvrbrkbakojno.supabase.co`
@@ -34,6 +38,7 @@ Previews do **not** inherit Production settings. Configure the following under C
 - `SUPABASE_AUDIT_SERVICE_ROLE_KEY`: the same staging key, because both schemas are in the same staging project.
 - `TELEGRAM_BOT_TOKEN`: preferably a separate test bot token.
 - `NOVARA_SESSION_SECRET`: a different random value from Production, at least 32 characters.
+- `NOVARA_TURNSTILE_SITE_KEY` and `NOVARA_TURNSTILE_SECRET_KEY`: create a separate Turnstile widget for the Preview hostname and configure its matching sitekey and secret in Preview settings.
 
 Do not copy Production keys into Previews. The old Version URLs are not isolated and can run against Production resources; this config disables Version URLs. Use a Cloudflare **Worker Preview** for branch testing, not a Version URL. Cloudflare's Preview configuration is maintained separately from Production. See https://developers.cloudflare.com/workers/previews/configuration/ and https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/.
 
@@ -44,7 +49,7 @@ Do not copy Production keys into Previews. The old Version URLs are not isolated
 - NOVARA-STAGING has all six NOVARA tables and the four gameplay RPCs; RLS is enabled.
 - The latest Supabase issue checks completed with no warning-or-higher findings for all three projects.
 
-The read-only Worker endpoints `/api/health` and `/health` report `ok`, `configured`, `auditConfigured`, `primaryReachable`, and `auditReachable`. All five must be true on the intended environment. The database tests use a bounded read-only RPC and an audit-table read.
+The read-only Worker endpoints `/api/health` and `/health` report `ok`, `configured`, `auditConfigured`, `primaryReachable`, `auditReachable`, and `turnstileConfigured`. All six must be true on the intended environment. Gameplay challenges use Cloudflare Turnstile: the browser token is validated server-side through Siteverify, with action and hostname checks, before the database challenge is marked solved. Tokens are single-use and expire after five minutes; the client-visible challenge response never includes its correct answer. The database tests use a bounded read-only RPC and an audit-table read.
 
 ## Backup and release gate
 

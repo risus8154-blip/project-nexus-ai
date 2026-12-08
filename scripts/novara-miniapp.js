@@ -17,6 +17,8 @@ const statusNode = byId("statusText");
 let sessionToken = "";
 let busy = false;
 let currentChallenge = null;
+let turnstileWidgetId = null;
+let turnstileScriptPromise = null;
 
 function notice(node, message, type = "") {
   node.textContent = message;
@@ -155,56 +157,83 @@ async function refreshStats() {
   balanceNode.textContent = Number(result.points || 0).toLocaleString();
   todayNode.textContent = Number(result.todayPoints || 0).toLocaleString();
 }
-function showChallenge(challenge) {
-  if (!challenge || typeof challenge.id !== "string" || typeof challenge.target !== "string" || !Array.isArray(challenge.options)) {
-    notice(gameNotice, "A human check could not be loaded. Please retry.", "error");
+async function loadTurnstile() {
+  if (window.turnstile) return window.turnstile;
+  if (!turnstileScriptPromise) {
+    turnstileScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error("Cloudflare security check did not initialize."));
+      script.onerror = () => reject(new Error("Cloudflare security check could not load."));
+      document.head.append(script);
+    });
+  }
+  return turnstileScriptPromise;
+}
+async function showChallenge(challenge) {
+  if (!challenge || typeof challenge.id !== "string") {
+    notice(gameNotice, "A security check could not be loaded. Please retry.", "error");
     tapButton.disabled = false;
     return;
   }
   currentChallenge = challenge;
   tapButton.disabled = true;
   humanCheck.hidden = false;
-  challengePrompt.textContent = "Select the " + challenge.target.toLowerCase() + " symbol.";
+  challengePrompt.textContent = "Complete Cloudflare's security check to continue.";
   challengeChoices.replaceChildren();
-  for (const choice of challenge.options) {
-    const button = document.createElement("button");
-    button.className = "choice";
-    button.type = "button";
-    button.textContent = choice;
-    button.addEventListener("click", () => solveChallenge(choice));
-    challengeChoices.append(button);
+  notice(challengeNotice, "Loading secure human verification…");
+  try {
+    const configResponse = await fetch("/api/config", { method: "GET", credentials: "same-origin", cache: "no-store" });
+    const config = await configResponse.json();
+    if (!configResponse.ok || typeof config.turnstileSiteKey !== "string" || !config.turnstileSiteKey) {
+      throw new Error("Cloudflare security verification is not configured.");
+    }
+    const turnstile = await loadTurnstile();
+    turnstileWidgetId = turnstile.render(challengeChoices, {
+      sitekey: config.turnstileSiteKey,
+      action: "novara_game",
+      callback: (token) => solveChallenge(token),
+      "expired-callback": () => notice(challengeNotice, "Verification expired. Complete the check again.", "error"),
+      "error-callback": () => notice(challengeNotice, "Verification could not load. Retry the check.", "error")
+    });
+    notice(challengeNotice, "Complete the check to continue earning points.");
+  } catch (error) {
+    notice(challengeNotice, error.message || "Security check could not be loaded.", "error");
   }
-  notice(challengeNotice, "Complete this check to continue earning points.");
 }
-async function solveChallenge(choice) {
-  if (!currentChallenge || busy) return;
+async function solveChallenge(token) {
+  if (!currentChallenge || busy || typeof token !== "string" || !token) return;
   busy = true;
-  [...challengeChoices.querySelectorAll("button")].forEach((button) => { button.disabled = true; });
   try {
     const result = await api("/api/challenge/solve", {
       challengeId: currentChallenge.id,
-      choice
+      token
     }, sessionToken);
     if (result.ok && result.solved) {
       currentChallenge = null;
+      if (turnstileWidgetId !== null && window.turnstile) window.turnstile.remove(turnstileWidgetId);
+      turnstileWidgetId = null;
+      challengeChoices.replaceChildren();
       humanCheck.hidden = true;
       tapButton.disabled = false;
       notice(gameNotice, "Security check passed. Continue playing.", "ok");
     } else if (result.code === "challenge_expired") {
       currentChallenge = null;
+      if (turnstileWidgetId !== null && window.turnstile) window.turnstile.remove(turnstileWidgetId);
+      turnstileWidgetId = null;
+      challengeChoices.replaceChildren();
       humanCheck.hidden = true;
       tapButton.disabled = false;
       notice(gameNotice, "Challenge expired. Tap once to continue.", "error");
-    } else if (result.code === "wrong_answer") {
-      notice(challengeNotice, "That answer was not accepted. Try again. " + result.attemptsRemaining + " attempts remaining.", "error");
-      [...challengeChoices.querySelectorAll("button")].forEach((button) => { button.disabled = false; });
     } else {
-      notice(challengeNotice, "Security check could not be completed.", "error");
-      [...challengeChoices.querySelectorAll("button")].forEach((button) => { button.disabled = false; });
+      notice(challengeNotice, "Security check was not accepted. Complete a fresh check.", "error");
+      if (turnstileWidgetId !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId);
     }
   } catch (error) {
-    notice(challengeNotice, error.message || "Challenge could not be verified.", "error");
-    [...challengeChoices.querySelectorAll("button")].forEach((button) => { button.disabled = false; });
+    notice(challengeNotice, error.message || "Security check could not be verified.", "error");
+    if (turnstileWidgetId !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId);
   } finally {
     busy = false;
   }
@@ -216,13 +245,13 @@ async function tapOnce() {
   try {
     const result = await api("/api/tap", { tapId: crypto.randomUUID() }, sessionToken);
     if (result.code === "challenge_required") {
-      showChallenge(result.challenge);
+      await showChallenge(result.challenge);
     } else if (result.ok) {
       balanceNode.textContent = Number(result.points || 0).toLocaleString();
       todayNode.textContent = Number(result.todayPoints || 0).toLocaleString();
       notice(gameNotice, "+1 point verified by server.", "ok");
       tg?.HapticFeedback?.impactOccurred?.("light");
-      if (result.challenge) showChallenge(result.challenge);
+      if (result.challenge) await showChallenge(result.challenge);
     } else if (result.code === "cooldown") {
       notice(gameNotice, "Please tap naturally. Try again in a moment.");
     } else if (result.code === "daily_limit") {

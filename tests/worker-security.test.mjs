@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken } from "../worker/index.js";
+import { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken, verifyTurnstileToken } from "../worker/index.js";
 
 globalThis.crypto ??= webcrypto;
 const encoder = new TextEncoder();
@@ -76,4 +76,34 @@ test("uses the correct Supabase auth header for both modern and legacy keys", ()
   assert.equal(secretHeaders.apikey, secretKey);
   assert.equal(Object.hasOwn(secretHeaders, "authorization"), false);
   assert.equal(secretHeaders["content-type"], "application/json");
+});
+
+test("accepts only a Siteverify success with the expected action and hostname", async () => {
+  const env = {
+    NOVARA_TURNSTILE_SECRET_KEY: "test-turnstile-secret-with-at-least-32-characters",
+    FETCH: async (url, options) => {
+      assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+      assert.equal(options.method, "POST");
+      const body = new URLSearchParams(options.body);
+      assert.equal(body.get("secret"), env.NOVARA_TURNSTILE_SECRET_KEY);
+      assert.equal(body.get("response"), "test-token-12345678901234567890");
+      return new Response(JSON.stringify({
+        success: true, action: "novara_game", hostname: "novara.example"
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+  };
+  assert.equal(await verifyTurnstileToken("test-token-12345678901234567890", env, "novara.example"), true);
+  assert.equal(await verifyTurnstileToken("test-token-12345678901234567890", env, "wrong.example"), false);
+});
+
+test("rejects Siteverify failure, wrong action, and missing secret", async () => {
+  const base = {
+    NOVARA_TURNSTILE_SECRET_KEY: "test-turnstile-secret-with-at-least-32-characters",
+    FETCH: async () => new Response(JSON.stringify({
+      success: true, action: "other_action", hostname: "novara.example"
+    }), { status: 200 })
+  };
+  assert.equal(await verifyTurnstileToken("test-token-12345678901234567890", base, "novara.example"), false);
+  assert.equal(await verifyTurnstileToken("short", base, "novara.example"), false);
+  assert.equal(await verifyTurnstileToken("test-token-12345678901234567890", { FETCH: base.FETCH }, "novara.example"), false);
 });

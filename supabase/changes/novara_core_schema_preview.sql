@@ -268,7 +268,7 @@ begin
   if found and v_pending.status = 'pending' then
     if v_pending.expires_at > v_now then
       return jsonb_build_object('ok', false, 'code', 'challenge_required',
-        'challenge', jsonb_build_object('id', v_pending.challenge_id, 'target', v_pending.target_choice, 'options', pg_catalog.to_jsonb(v_pending.options)));
+        'challenge', jsonb_build_object('id', v_pending.challenge_id));
     end if;
     update public.novara_game_challenges set status = 'expired'
       where challenge_id = v_pending.challenge_id;
@@ -297,7 +297,7 @@ begin
       (p_telegram_user_id, p_device_id_hash, v_target, v_options, v_now + interval '90 seconds')
     returning challenge_id into v_challenge_id;
     return jsonb_build_object('ok', false, 'code', 'challenge_required',
-      'challenge', jsonb_build_object('id', v_challenge_id, 'target', v_target, 'options', pg_catalog.to_jsonb(v_options)));
+      'challenge', jsonb_build_object('id', v_challenge_id));
   end if;
 
   if v_last_tap is not null and v_last_tap > v_now - interval '800 milliseconds' then
@@ -323,7 +323,7 @@ begin
     returning challenge_id into v_challenge_id;
     return jsonb_build_object('ok', true, 'duplicate', false, 'points', v_points,
       'todayPoints', v_today,
-      'challenge', jsonb_build_object('id', v_challenge_id, 'target', v_target, 'options', pg_catalog.to_jsonb(v_options)));
+      'challenge', jsonb_build_object('id', v_challenge_id));
   end if;
 
   return jsonb_build_object('ok', true, 'duplicate', false, 'points', v_points, 'todayPoints', v_today);

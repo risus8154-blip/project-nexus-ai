@@ -123,6 +123,8 @@ function configured(env) {
     Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
     Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY) &&
     Boolean(env.TELEGRAM_BOT_TOKEN) &&
+    Boolean(env.NOVARA_TURNSTILE_SITE_KEY) &&
+    String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32 &&
     sessionSecret.length >= 32;
 }
 
@@ -195,6 +197,33 @@ async function auditEvent(env, event) {
     return false;
   }
 }
+async function verifyTurnstileToken(token, env, expectedHostname) {
+  const secret = String(env.NOVARA_TURNSTILE_SECRET_KEY || "");
+  if (secret.length < 32 || typeof token !== "string" || token.length < 20 || token.length > 2048) {
+    return false;
+  }
+  const form = new URLSearchParams({
+    secret,
+    response: token,
+    idempotency_key: crypto.randomUUID()
+  });
+  try {
+    const request = env.FETCH || fetch;
+    const response = await request("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: form,
+      signal: AbortSignal.timeout(8000)
+    });
+    const result = await response.json().catch(() => null);
+    return response.ok && result?.success === true &&
+      result.action === "novara_game" &&
+      result.hostname === expectedHostname;
+  } catch {
+    return false;
+  }
+}
+
 async function supabaseRpc(env, functionName, payload) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
@@ -287,18 +316,28 @@ async function handleTap(request, env) {
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
 }
-async function handleChallengeSolve(request, env) {
+async function handleChallengeSolve(request, env, hostname) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
   if (typeof body.challengeId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.challengeId) ||
-      typeof body.choice !== "string" || !/^[A-Z_]{2,16}$/.test(body.choice)) {
-    return json({ ok: false, error: "Challenge answer is invalid." }, 400);
+      typeof body.token !== "string" || body.token.length < 20 || body.token.length > 2048) {
+    return json({ ok: false, error: "Security verification is invalid." }, 400);
+  }
+  const verified = await verifyTurnstileToken(body.token, env, hostname);
+  if (!verified) {
+    await auditEvent(env, {
+      telegram_user_id: Number(session.userId),
+      event_code: "turnstile_verification_rejected",
+      severity: "medium",
+      details: { reason: "invalid_expired_replayed_or_wrong_hostname_token" }
+    });
+    return json({ ok: false, error: "Cloudflare security verification failed. Please try again." }, 403);
   }
   const result = await supabaseRpc(env, "novara_solve_challenge", {
     p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash,
-    p_challenge_id: body.challengeId, p_choice: body.choice
+    p_challenge_id: body.challengeId, p_choice: "TURNSTILE_VERIFIED"
   });
-  return json(result, result?.ok || ["wrong_answer", "challenge_expired"].includes(result?.code) ? 200 : 403);
+  return json(result, result?.ok || result?.code === "challenge_expired" ? 200 : 403);
 }
 function securityHeaders(response) {
   const headers = new Headers(response.headers);
@@ -306,7 +345,7 @@ function securityHeaders(response) {
   headers.set("referrer-policy", "no-referrer");
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
-  headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org");
+  headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 export default {
@@ -329,14 +368,20 @@ export default {
             auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
             primaryReachable,
             auditReachable,
+            turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
             product: "NOVARA Telegram Mini Game"
           });
+        }
+        if (url.pathname === "/api/config" && request.method === "GET") {
+          const siteKey = String(env.NOVARA_TURNSTILE_SITE_KEY || "");
+          if (!siteKey) return json({ ok: false, error: "Security verification is not configured." }, 503);
+          return json({ ok: true, turnstileSiteKey: siteKey });
         }
         if (!configured(env)) return json({ ok: false, error: "NOVARA backend secrets are not configured." }, 503);
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
         if (url.pathname === "/api/tap" && request.method === "POST") return await handleTap(request, env);
-        if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env);
+        if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Request failed.";
@@ -349,4 +394,4 @@ export default {
     return securityHeaders(asset);
   }
 };
-export { buildSupabaseHeaders, createSessionToken, verifySessionToken };
+export { buildSupabaseHeaders, createSessionToken, verifySessionToken, verifyTurnstileToken };

@@ -80,7 +80,7 @@ test("uses the correct Supabase auth header for both modern and legacy keys", ()
 
 test("accepts only a Siteverify success with the expected action and hostname", async () => {
   const env = {
-    NOVARA_TURNSTILE_SECRET_KEY: "test-turnstile-secret-with-at-least-32-characters",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     FETCH: async (url, options) => {
       assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
       assert.equal(options.method, "POST");
@@ -98,7 +98,7 @@ test("accepts only a Siteverify success with the expected action and hostname", 
 
 test("rejects Siteverify failure, wrong action, and missing secret", async () => {
   const base = {
-    NOVARA_TURNSTILE_SECRET_KEY: "test-turnstile-secret-with-at-least-32-characters",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     FETCH: async () => new Response(JSON.stringify({
       success: true, action: "other_action", hostname: "novara.example"
     }), { status: 200 })

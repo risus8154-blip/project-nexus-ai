@@ -30,6 +30,19 @@ jobs:
         with:
           node-version: 22
 
+      - name: Configure an isolated Preview session secret (no Production deploy)
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Cloudflare Worker secret-management token is missing."; exit 1; }
+          preview_session_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$preview_session_secret"
+          printf '%s' "$preview_session_secret" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_SESSION_SECRET --worker-name project-nexus-ai
+          unset preview_session_secret
+          echo "Preview session secret stored; no Worker deployment was activated."
+
       - name: Create Production Turnstile widget and store version secrets (no deploy)
         id: production
         shell: bash
@@ -92,11 +105,8 @@ jobs:
           secret_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.secret) process.exit(2); process.stdout.write(x.result.secret)' "$response")"
           echo "::add-mask::$site_key"
           echo "::add-mask::$secret_key"
-          preview_session_secret="$(openssl rand -hex 32)"
-          echo "::add-mask::$preview_session_secret"
           printf '%s' "$site_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SITE_KEY --worker-name project-nexus-ai
           printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SECRET_KEY --worker-name project-nexus-ai
-          printf '%s' "$preview_session_secret" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_SESSION_SECRET --worker-name project-nexus-ai
           if [[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]]; then
             echo "::add-mask::$SUPABASE_PREVIEW_SERVICE_ROLE_KEY"
             printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview base-config secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --worker-name project-nexus-ai
@@ -105,7 +115,7 @@ jobs:
             echo "::warning::SUPABASE_PREVIEW_SERVICE_ROLE_KEY GitHub secret is missing; Preview audit DB remains unconfigured."
           fi
           echo "preview_turnstile_and_session_configured=true"
-          unset response site_key secret_key preview_session_secret
+          unset response site_key secret_key
 
       - name: Report non-deployment completion
         shell: bash

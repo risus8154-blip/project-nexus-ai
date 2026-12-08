@@ -1,0 +1,113 @@
+name: NOVARA Encrypted Production Database Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_backup:
+        description: "Select YES to export and encrypt the two NOVARA Production databases"
+        required: true
+        type: choice
+        options:
+          - NO
+          - YES
+        default: NO
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-encrypted-production-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_backup == 'YES' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/novara-branding')
+    name: Export and encrypt both NOVARA production databases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3.2.0
+        with:
+          version: 3.0.0
+
+      - name: Validate required secrets without printing them
+        shell: bash
+        env:
+          NOVARA_PRIMARY_DB_URL: ${{ secrets.NOVARA_PRIMARY_DB_URL }}
+          NOVARA_AUDIT_DB_URL: ${{ secrets.NOVARA_AUDIT_DB_URL }}
+          NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [[ "$NOVARA_PRIMARY_DB_URL" == postgres://* || "$NOVARA_PRIMARY_DB_URL" == postgresql://* ]] || { echo "::error::NOVARA_PRIMARY_DB_URL is missing or invalid."; exit 1; }
+          [[ "$NOVARA_AUDIT_DB_URL" == postgres://* || "$NOVARA_AUDIT_DB_URL" == postgresql://* ]] || { echo "::error::NOVARA_AUDIT_DB_URL is missing or invalid."; exit 1; }
+          [[ "$NOVARA_PRIMARY_DB_URL" == *"elsgnfjsvrbrkbakojno"* ]] || { echo "::error::Primary DB URL does not identify NOVARA-PRODUCTION (elsgnfjsvrbrkbakojno)."; exit 1; }
+          [[ "$NOVARA_AUDIT_DB_URL" == *"pnhdychwvhbbdcrfxvny"* ]] || { echo "::error::Audit DB URL does not identify NOVARA-AUDIT-PRODUCTION (pnhdychwvhbbdcrfxvny)."; exit 1; }
+          [[ "$NOVARA_PRIMARY_DB_URL" != "$NOVARA_AUDIT_DB_URL" ]] || { echo "::error::Primary and audit database URLs must be different Production projects."; exit 1; }
+          [[ ${#NOVARA_BACKUP_PASSPHRASE} -ge 32 ]] || { echo "::error::NOVARA_BACKUP_PASSPHRASE must contain at least 32 characters."; exit 1; }
+
+      - name: Export public schema, data, and custom roles from both databases
+        shell: bash
+        env:
+          NOVARA_PRIMARY_DB_URL: ${{ secrets.NOVARA_PRIMARY_DB_URL }}
+          NOVARA_AUDIT_DB_URL: ${{ secrets.NOVARA_AUDIT_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          echo "::add-mask::$NOVARA_PRIMARY_DB_URL"
+          echo "::add-mask::$NOVARA_AUDIT_DB_URL"
+          mkdir -p backup/primary backup/audit
+
+          supabase db dump --remote="$NOVARA_PRIMARY_DB_URL" --schema public --file backup/primary/schema.sql
+          supabase db dump --remote="$NOVARA_PRIMARY_DB_URL" --schema public --data-only --use-copy --file backup/primary/data.sql
+          supabase db dump --remote="$NOVARA_PRIMARY_DB_URL" --role-only --file backup/primary/roles.sql
+
+          supabase db dump --remote="$NOVARA_AUDIT_DB_URL" --schema public --file backup/audit/schema.sql
+          supabase db dump --remote="$NOVARA_AUDIT_DB_URL" --schema public --data-only --use-copy --file backup/audit/data.sql
+          supabase db dump --remote="$NOVARA_AUDIT_DB_URL" --role-only --file backup/audit/roles.sql
+
+          for file in backup/primary/schema.sql backup/primary/data.sql backup/primary/roles.sql backup/audit/schema.sql backup/audit/data.sql backup/audit/roles.sql; do
+            test -f "$file"
+          done
+          test -s backup/primary/schema.sql
+          test -s backup/audit/schema.sql
+
+          {
+            echo "NOVARA production backup"
+            echo "Captured (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Primary and audit databases: public schema, table data, custom roles"
+            echo "Supabase-managed auth/storage schemas and Storage objects are not included."
+            echo "The archive is encrypted with GPG AES-256; retain the passphrase separately."
+            echo "Supabase CLI: $(supabase --version)"
+          } > backup/manifest.txt
+
+      - name: Encrypt archive before it leaves the runner
+        shell: bash
+        env:
+          NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tar -czf novara-production-backup.tar.gz backup
+          printf '%s' "$NOVARA_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output novara-production-backup.tar.gz.gpg novara-production-backup.tar.gz
+          test -s novara-production-backup.tar.gz.gpg
+          printf '%s' "$NOVARA_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt --output /dev/null novara-production-backup.tar.gz.gpg
+          sha256sum novara-production-backup.tar.gz.gpg > novara-production-backup.sha256
+          rm -rf backup novara-production-backup.tar.gz
+          unset NOVARA_BACKUP_PASSPHRASE
+          test ! -e backup
+          test ! -e novara-production-backup.tar.gz
+
+      - name: Upload encrypted backup only
+        uses: actions/upload-artifact@v4
+        with:
+          name: novara-encrypted-production-backup-${{ github.run_id }}
+          path: |
+            novara-production-backup.tar.gz.gpg
+            novara-production-backup.sha256
+          if-no-files-found: error
+          retention-days: 3

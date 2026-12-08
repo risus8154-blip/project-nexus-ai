@@ -38,6 +38,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_TURNSTILE_API_TOKEN: ${{ secrets.CLOUDFLARE_TURNSTILE_API_TOKEN }}
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
           SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
           NOVARA_SESSION_SECRET: ${{ secrets.NOVARA_SESSION_SECRET }}
@@ -48,6 +50,8 @@ jobs:
           echo "cloudflare_token_present=$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "cloudflare_account_present=$([[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "production_ready_flag=$([[ "$NOVARA_PRODUCTION_READY" == "true" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "github_turnstile_api_token_present=$([[ -n "$CLOUDFLARE_TURNSTILE_API_TOKEN" ]] && echo true || echo false)"
+          echo "github_preview_service_key_present=$([[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
           echo "github_audit_supabase_key_present=$([[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
           echo "github_session_secret_present=$([[ -n "$NOVARA_SESSION_SECRET" ]] && echo true || echo false)"
           echo "github_turnstile_site_key_present=$([[ -n "$NOVARA_TURNSTILE_SITE_KEY" ]] && echo true || echo false)"

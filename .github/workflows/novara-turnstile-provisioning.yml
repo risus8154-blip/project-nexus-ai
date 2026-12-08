@@ -1,0 +1,84 @@
+name: NOVARA One-Time Turnstile Provisioning
+
+on:
+  push:
+    branches: [novara-branding]
+    paths:
+      - ".github/workflows/novara-turnstile-provisioning.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-turnstile-provisioning
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/novara-branding' && github.event.head_commit.message == 'Provision NOVARA Turnstile keys without production deployment'
+    name: Create separate Turnstile widgets and store pre-deployment secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Create Production Turnstile widget and store version secrets (no deploy)
+        id: production
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Cloudflare API credentials are missing."; exit 1; }
+          response="$(curl --fail-with-body --silent --show-error --request POST \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets" \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Production Human Verification"}')"
+          site_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.sitekey || !x.result?.secret) process.exit(2); process.stdout.write(x.result.sitekey)' "$response")"
+          secret_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.secret) process.exit(2); process.stdout.write(x.result.secret)' "$response")"
+          echo "::add-mask::$site_key"
+          echo "::add-mask::$secret_key"
+          printf '%s' "$site_key" | npx --yes wrangler@4.170.0 versions secret put NOVARA_TURNSTILE_SITE_KEY --name project-nexus-ai --message "NOVARA production Turnstile configured before release"
+          printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 versions secret put NOVARA_TURNSTILE_SECRET_KEY --name project-nexus-ai --message "NOVARA production Turnstile configured before release"
+          echo "production_turnstile_configured=true" >> "$GITHUB_OUTPUT"
+          unset response site_key secret_key
+
+      - name: Create Preview Turnstile widget and store Preview base-config secrets
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          response="$(curl --fail-with-body --silent --show-error --request POST \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets" \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Preview Human Verification"}')"
+          site_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.sitekey || !x.result?.secret) process.exit(2); process.stdout.write(x.result.sitekey)' "$response")"
+          secret_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.secret) process.exit(2); process.stdout.write(x.result.secret)' "$response")"
+          echo "::add-mask::$site_key"
+          echo "::add-mask::$secret_key"
+          preview_session_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$preview_session_secret"
+          printf '%s' "$site_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SITE_KEY --worker-name project-nexus-ai
+          printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SECRET_KEY --worker-name project-nexus-ai
+          printf '%s' "$preview_session_secret" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_SESSION_SECRET --worker-name project-nexus-ai
+          echo "preview_turnstile_and_session_configured=true"
+          unset response site_key secret_key preview_session_secret
+
+      - name: Report non-deployment completion
+        shell: bash
+        run: |
+          echo "Turnstile widget values were masked and stored as Worker version/Preview secrets."
+          echo "No Production Worker version was deployed or activated by this workflow."

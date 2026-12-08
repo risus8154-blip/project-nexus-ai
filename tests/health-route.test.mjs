@@ -10,6 +10,8 @@ function mockEnv(overrides = {}) {
     SUPABASE_AUDIT_SERVICE_ROLE_KEY: "test-audit-service-key",
     TELEGRAM_BOT_TOKEN: "test-telegram-token",
     NOVARA_SESSION_SECRET: "x".repeat(64),
+    NOVARA_TURNSTILE_SITE_KEY: "test-turnstile-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "test-turnstile-secret-key-that-is-at-least-32-characters",
     ASSETS: {
       fetch: async () => new Response("asset not found", { status: 404 })
     },
@@ -40,6 +42,7 @@ for (const path of ["/health", "/api/health"]) {
       auditConfigured: true,
       primaryReachable: true,
       auditReachable: true,
+      turnstileConfigured: true,
       product: "NOVARA Telegram Mini Game"
     });
     assert.equal(JSON.stringify(body).includes("test-primary-service-key"), false);
@@ -54,7 +57,9 @@ test("health check remains readable when Worker secrets are missing without expo
       SUPABASE_SERVICE_ROLE_KEY: "",
       SUPABASE_AUDIT_SERVICE_ROLE_KEY: "",
       TELEGRAM_BOT_TOKEN: "",
-      NOVARA_SESSION_SECRET: ""
+      NOVARA_SESSION_SECRET: "",
+      NOVARA_TURNSTILE_SITE_KEY: "",
+      NOVARA_TURNSTILE_SECRET_KEY: ""
     })
   );
   assert.equal(response.status, 200);
@@ -64,6 +69,7 @@ test("health check remains readable when Worker secrets are missing without expo
   assert.equal(body.auditConfigured, false);
   assert.equal(body.primaryReachable, false);
   assert.equal(body.auditReachable, false);
+  assert.equal(body.turnstileConfigured, false);
 });
 
 test("health check reports unreachable Supabase endpoints without exposing errors", async () => {
@@ -76,6 +82,7 @@ test("health check reports unreachable Supabase endpoints without exposing error
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.configured, true);
+  assert.equal(body.turnstileConfigured, true);
   assert.equal(body.auditConfigured, true);
   assert.equal(body.primaryReachable, false);
   assert.equal(body.auditReachable, false);

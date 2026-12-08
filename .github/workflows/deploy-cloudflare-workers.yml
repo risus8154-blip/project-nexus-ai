@@ -1,5 +1,5 @@
 name: Deploy NOVARA to Cloudflare Workers
-# Production deploy is main-only and blocked until the owner deliberately marks NOVARA ready.
+# Production deploy is manual-only: a push or merge must never deploy without an explicit YES dispatch.
 
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
         run: npm run check:html
 
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.confirm_production_deploy == 'YES')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_deploy == 'YES'
     name: Deploy NOVARA Worker
     needs: validate
     runs-on: ubuntu-24.04
@@ -109,10 +109,10 @@ jobs:
             process.stdin.on("data", chunk => body += chunk);
             process.stdin.on("end", () => {
               const health = JSON.parse(body);
-              if (health.ok !== true || health.configured !== true || health.auditConfigured !== true || health.primaryReachable !== true || health.auditReachable !== true) {
+              if (health.ok !== true || health.configured !== true || health.auditConfigured !== true || health.primaryReachable !== true || health.auditReachable !== true || health.turnstileConfigured !== true) {
                 console.error("NOVARA production health gate failed:", JSON.stringify(health));
                 process.exit(1);
               }
-              console.log("NOVARA production Worker and both Supabase secret configurations verified.");
+              console.log("NOVARA production Worker, both Supabase connections, and Turnstile verified.");
             });
           '

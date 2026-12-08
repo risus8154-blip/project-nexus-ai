@@ -5,7 +5,7 @@ begin;
 create table if not exists public.novara_security_events (
   id uuid primary key default gen_random_uuid(),
   telegram_user_id bigint check (telegram_user_id is null or telegram_user_id > 0),
-  event_code text not null check (event_code = any (array['device_bound','biometric_type_rejected','device_binding_rejected','daily_limit_reached']::text[])),
+  event_code text not null check (event_code = any (array['device_bound','biometric_type_rejected','device_binding_rejected','daily_limit_reached','turnstile_verification_rejected']::text[])),
   severity text not null check (severity = any (array['info','low','medium','high','critical']::text[])),
   details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 4096),
   created_at timestamptz not null default now()

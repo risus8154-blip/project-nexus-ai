@@ -19,18 +19,18 @@ if (fs.existsSync(path.join(root, "index.html"))) {
   for (const forbidden of [/Airdrop/i, /Trading/i, /Backtesting/i, /Web3 Games Center/i, /Game Research/i, /crypto market/i]) {
     if (forbidden.test(html)) failures.push("Unrelated feature is still present in the Mini App shell.");
   }
-  if (!/NOVARA/i.test(html) || !/fingerprint/i.test(html)) failures.push("Mini App shell must identify NOVARA and fingerprint-only access.");
+  if (!/NOVARA/i.test(html) || !/Telegram account/i.test(html)) failures.push("Mini App shell must identify NOVARA and Telegram account access.");
 }
 if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
   const app = read("scripts/novara-miniapp.js");
-  for (const requiredText of ['manager.biometricType !== "finger"', "tg.initData", '"/api/session"', '"/api/tap"']) {
+  for (const requiredText of ["tg.initData", '"\/api\/session"', '"\/api\/tap"']) {
     if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
   }
-  if (/initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not trust initDataUnsafe or persist session tokens in browser storage.");
+  if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");
-  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/]) {
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara:telegram-user:/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
   }
   if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");

@@ -47,10 +47,14 @@ jobs:
       - name: Run NOVARA security and unit checks
         run: |
           set -euo pipefail
-          npm run check:novara
-          npm run test:novara
-          npm run check:worker
-          npm run check:html
+          for attempt in 1 2 3 4 5; do
+            echo "::group::NOVARA security and unit checks — pass $attempt/5"
+            npm run check:novara
+            npm run test:novara
+            npm run check:worker
+            npm run check:html
+            echo "::endgroup::"
+          done
 
       - name: Create a fresh isolated Cloudflare Preview
         env:
@@ -111,50 +115,54 @@ jobs:
           set -euo pipefail
           base="https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
 
-          health="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/health")"
-          echo "$health" | node --input-type=module -e '
-            let input = "";
-            for await (const chunk of process.stdin) input += chunk;
-            const h = JSON.parse(input);
-            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
-            for (const flag of flags) {
-              if (h[flag] !== true) {
-                console.error("Preview health gate failed: " + flag + "=" + String(h[flag]));
+          for attempt in 1 2 3 4 5; do
+            echo "::group::NOVARA isolated Preview API security checks — pass $attempt/5"
+            health="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/health")"
+            echo "$health" | node --input-type=module -e '
+              let input = "";
+              for await (const chunk of process.stdin) input += chunk;
+              const h = JSON.parse(input);
+              const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+              for (const flag of flags) {
+                if (h[flag] !== true) {
+                  console.error("Preview health gate failed: " + flag + "=" + String(h[flag]));
+                  process.exit(1);
+                }
+              }
+              console.log("Preview health PASS: Worker, Primary Staging DB, Audit Staging DB, Telegram/session and Turnstile are configured and reachable.");
+            '
+  
+            config="$(curl --fail --silent --show-error "$base/api/config")"
+            echo "$config" | node --input-type=module -e '
+              let input = "";
+              for await (const chunk of process.stdin) input += chunk;
+              const c = JSON.parse(input);
+              if (c.ok !== true || typeof c.turnstileSiteKey !== "string" || c.turnstileSiteKey.length < 10) {
+                console.error("Preview public Turnstile configuration is unavailable.");
                 process.exit(1);
               }
-            }
-            console.log("Preview health PASS: Worker, Primary Staging DB, Audit Staging DB, Telegram/session and Turnstile are configured and reachable.");
-          '
-
-          config="$(curl --fail --silent --show-error "$base/api/config")"
-          echo "$config" | node --input-type=module -e '
-            let input = "";
-            for await (const chunk of process.stdin) input += chunk;
-            const c = JSON.parse(input);
-            if (c.ok !== true || typeof c.turnstileSiteKey !== "string" || c.turnstileSiteKey.length < 10) {
-              console.error("Preview public Turnstile configuration is unavailable.");
-              process.exit(1);
-            }
-            console.log("Preview public Turnstile configuration PASS.");
-          '
-
-          status="$(curl --silent --output "$RUNNER_TEMP/invalid-telegram-response.json" --write-out "%{http_code}" \
-            -H "content-type: application/json" \
-            -X POST "$base/api/session" \
-            --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D"}')"
-          if [[ "$status" != "401" ]]; then
-            echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received $status)."
-            exit 1
-          fi
-          echo "Forged Telegram initData rejection PASS (no player or points write)."
-
-          status="$(curl --silent --output /dev/null --write-out "%{http_code}" \
-            -H "Origin: https://attacker.invalid" "$base/api/health")"
-          if [[ "$status" != "403" ]]; then
-            echo "::error::Cross-origin request was not rejected with HTTP 403 (received $status)."
-            exit 1
-          fi
-          echo "Cross-origin request rejection PASS."
+              console.log("Preview public Turnstile configuration PASS.");
+            '
+  
+            status="$(curl --silent --output "$RUNNER_TEMP/invalid-telegram-response.json" --write-out "%{http_code}" \
+              -H "content-type: application/json" \
+              -X POST "$base/api/session" \
+              --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D"}')"
+            if [[ "$status" != "401" ]]; then
+              echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received $status)."
+              exit 1
+            fi
+            echo "Forged Telegram initData rejection PASS (no player or points write)."
+  
+            status="$(curl --silent --output /dev/null --write-out "%{http_code}" \
+              -H "Origin: https://attacker.invalid" "$base/api/health")"
+            if [[ "$status" != "403" ]]; then
+              echo "::error::Cross-origin request was not rejected with HTTP 403 (received $status)."
+              exit 1
+            fi
+            echo "Cross-origin request rejection PASS."
+            echo "::endgroup::"
+          done
 
       - name: Report Preview scope
         if: always()

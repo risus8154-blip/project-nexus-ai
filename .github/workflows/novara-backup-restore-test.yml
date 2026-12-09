@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 25
     services:
       db:
-        image: supabase/postgres:17.6.1.084
+        image: supabase/postgres:17.12.0.002
         env:
           POSTGRES_PASSWORD: disposable-restore-only
           POSTGRES_DB: postgres
@@ -63,16 +63,6 @@ jobs:
           test -s backup/audit/data.sql
           test -s backup/audit/roles.sql
           unset NOVARA_BACKUP_PASSPHRASE
-
-      - name: Normalize Supabase-only dump metadata for disposable restore
-        run: |
-          set -euo pipefail
-          # pg_attver is a Supabase-specific GUC, not a schema object. The
-          # disposable PostgreSQL image does not register it, so omit only
-          # those SET statements while preserving all DDL and data.
-          sed -i -E '/^[[:space:]]*SET[[:space:]]+pg_attver[[:space:]]*=/Id' \
-            backup-artifact/backup/primary/schema.sql \
-            backup-artifact/backup/audit/schema.sql
 
       - name: Wait for disposable PostgreSQL
         run: |

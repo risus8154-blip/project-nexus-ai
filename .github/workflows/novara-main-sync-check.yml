@@ -5,6 +5,8 @@ on:
     branches: [novara-branding]
     paths:
       - ".github/workflows/novara-main-sync-check.yml"
+      - ".github/workflows/deploy-cloudflare-workers.yml"
+      - ".github/workflows/novara-cloudflare-readiness-check.yml"
   workflow_dispatch:
 
 permissions:

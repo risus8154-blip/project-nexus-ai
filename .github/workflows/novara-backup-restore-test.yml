@@ -64,6 +64,16 @@ jobs:
           test -s backup/audit/roles.sql
           unset NOVARA_BACKUP_PASSPHRASE
 
+      - name: Normalize Supabase-only dump metadata for disposable restore
+        run: |
+          set -euo pipefail
+          # pg_attver is a Supabase-specific GUC, not a schema object. The
+          # disposable PostgreSQL image does not register it, so omit only
+          # those SET statements while preserving all DDL and data.
+          sed -i -E '/^[[:space:]]*SET[[:space:]]+pg_attver[[:space:]]*=/Id' \
+            backup-artifact/backup/primary/schema.sql \
+            backup-artifact/backup/audit/schema.sql
+
       - name: Wait for disposable PostgreSQL
         run: |
           for i in {1..30}; do

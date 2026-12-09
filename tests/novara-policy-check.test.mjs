@@ -15,7 +15,7 @@ test("AI security team has no production or user-punishment permissions", () => 
 test("frontend uses Telegram initData and has no biometric gate", () => {
   const js = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(js, /tg\\.initData/);
+  assert.match(js, /tg\.initData/);
   assert.match(js, /startSession/);
   assert.doesNotMatch(js, /BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i);
   assert.doesNotMatch(html, /fingerprint|biometric/i);

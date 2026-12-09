@@ -3,7 +3,7 @@ const byId = (id) => document.getElementById(id);
 const gate = byId("gate");
 const game = byId("game");
 const humanCheck = byId("humanCheck");
-const verifyButton = byId("verifyButton");
+const startButton = byId("startButton");
 const tapButton = byId("tapButton");
 const gateNotice = byId("gateNotice");
 const gameNotice = byId("gameNotice");
@@ -56,100 +56,30 @@ async function api(path, body, token = "") {
   }
   return data;
 }
-function callBiometric(method, params) {
-  return new Promise((resolve, reject) => {
-    const manager = tg?.BiometricManager;
-    if (!manager || typeof manager[method] !== "function") {
-      reject(new Error("Telegram fingerprint verification is not available on this device."));
-      return;
-    }
-    manager[method](params, (ok, token) => {
-      if (!ok) reject(new Error("Fingerprint verification was cancelled or failed."));
-      else resolve(method === "authenticate" ? (token || "") : true);
-    });
-  });
-}
-function saveBiometricToken(token) {
-  return new Promise((resolve, reject) => {
-    const manager = tg?.BiometricManager;
-    if (!manager || typeof manager.updateBiometricToken !== "function") {
-      reject(new Error("Telegram secure biometric storage is unavailable."));
-      return;
-    }
-    manager.updateBiometricToken(token, (ok) => {
-      if (ok) resolve(true);
-      else reject(new Error("Telegram could not securely save the biometric token."));
-    });
-  });
-}
-function randomSecret() {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-function initBiometricManager() {
-  return new Promise((resolve, reject) => {
-    const manager = tg?.BiometricManager;
-    if (!manager || typeof manager.init !== "function") {
-      reject(new Error("Please open NOVARA inside an updated Telegram app."));
-      return;
-    }
-    manager.init(() => resolve(manager));
-  });
-}
-async function verifyFingerprint() {
+async function startSession() {
   if (busy) return;
   busy = true;
-  verifyButton.disabled = true;
-  verifyButton.textContent = "Checking…";
+  startButton.disabled = true;
+  startButton.textContent = "Connecting…";
   try {
     if (!tg || typeof tg.initData !== "string" || !tg.initData) {
-      throw new Error("Telegram session data is missing. Open this Mini App from its Telegram bot.");
+      throw new Error("Telegram session data is missing. Open NOVARA from its bot menu.");
     }
     tg.ready();
     tg.expand();
-    const manager = await initBiometricManager();
-    if (!manager.isBiometricAvailable || manager.biometricType !== "finger") {
-      throw new Error("Fingerprint sensor is required. Face or unknown biometric types are not accepted.");
-    }
-    let granted = manager.isAccessGranted === true;
-    if (!granted) {
-      granted = await callBiometric("requestAccess", {
-        reason: "NOVARA uses fingerprint verification to protect your game account."
-      });
-    }
-    if (!granted) throw new Error("Fingerprint permission is required.");
-    if (!manager.deviceId || typeof manager.deviceId !== "string") {
-      throw new Error("Telegram did not provide a biometric device identifier.");
-    }
-    if (!manager.isBiometricTokenSaved) {
-      await saveBiometricToken(randomSecret());
-    }
-    const biometricToken = await callBiometric("authenticate", {
-      reason: "Verify your fingerprint to open your NOVARA game session."
-    });
-    if (!biometricToken) throw new Error("Telegram did not return a saved biometric token.");
-
-    const result = await api("/api/session", {
-      initData: tg.initData,
-      biometricType: manager.biometricType,
-      deviceId: manager.deviceId,
-      biometricToken
-    });
-    if (!result?.ok || typeof result.sessionToken !== "string") {
-      throw new Error("NOVARA could not establish a secure session.");
-    }
+    const result = await api("/api/session", { initData: tg.initData });
+    if (!result?.ok || typeof result.sessionToken !== "string") throw new Error("NOVARA could not establish a secure Telegram session.");
     sessionToken = result.sessionToken;
     await refreshStats();
     showGame();
-    notice(gameNotice, "Fingerprint verified. Points are controlled by the server.", "ok");
+    notice(gameNotice, "Telegram account connected. Points are controlled by the server.", "ok");
   } catch (error) {
     sessionToken = "";
-    showGate(error.message || "Fingerprint verification failed.", "error");
+    showGate(error.message || "Telegram sign-in failed.", "error");
   } finally {
     busy = false;
-    verifyButton.disabled = false;
-    verifyButton.textContent = "Verify fingerprint";
+    startButton.disabled = false;
+    startButton.textContent = "Continue with Telegram";
   }
 }
 async function refreshStats() {
@@ -263,19 +193,19 @@ async function tapOnce() {
     notice(gameNotice, error.message || "Tap could not be verified.", "error");
     if (error.status === 401) {
       sessionToken = "";
-      showGate("Your secure session expired. Verify your fingerprint again.");
+      showGate("Your secure session expired. Reopen NOVARA from Telegram.");
     }
   } finally {
     busy = false;
     if (!game.hidden && !currentChallenge && sessionToken) tapButton.disabled = false;
   }
 }
-verifyButton.addEventListener("click", verifyFingerprint);
+startButton.addEventListener("click", startSession);
 tapButton.addEventListener("click", tapOnce);
 if (tg) {
   tg.ready();
   tg.expand();
-  showGate("Verify your fingerprint to start playing.");
+  showGate("Connect your verified Telegram account to start playing.");
 } else {
   showGate("This game runs only as a Telegram Mini App. Open it from your NOVARA bot.");
 }

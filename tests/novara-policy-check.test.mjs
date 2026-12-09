@@ -40,3 +40,12 @@ test("database preview contains server-only points and human challenge invariant
   assert.match(awardFunction, /elsif found and v_pending\.status = 'expired' then\s+v_force_challenge := true;/);
   assert.ok(awardFunction.indexOf("if v_force_challenge then") < awardFunction.indexOf("insert into public.novara_points_ledger"));
 });
+
+
+test("audit schema accepts the Telegram-only authentication security events", () => {
+  const sql = fs.readFileSync("supabase/changes/novara_telegram_audit_events.sql", "utf8").toLowerCase();
+  assert.match(sql, /telegram_account_bound/);
+  assert.match(sql, /telegram_account_binding_rejected/);
+  assert.match(sql, /drop constraint if exists novara_security_events_event_code_check/);
+  assert.match(sql, /add constraint novara_security_events_event_code_check/);
+});

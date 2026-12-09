@@ -30,15 +30,15 @@ jobs:
        github.ref == 'refs/heads/novara-branding' &&
        github.event.head_commit.message == 'Provision NOVARA Turnstile keys without production deployment') ||
       (github.event_name == 'workflow_dispatch' &&
-       github.ref == 'refs/heads/novara-branding' &&
        github.event.inputs.confirm_turnstile_setup == 'YES')
     name: Create separate Turnstile widgets and store pre-deployment secrets
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Checkout source
+      - name: Checkout NOVARA source branch (regardless of dispatch branch)
         uses: actions/checkout@v4
         with:
+          ref: novara-branding
           persist-credentials: false
 
       - name: Set up Node.js

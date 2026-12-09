@@ -6,8 +6,8 @@
 
 ### Security
 - [ ] Telegram initData is verified server-side.
-- [ ] Fingerprint-only gate fails closed when Telegram reports face/unknown/unavailable.
-- [ ] Device binding and recovery behavior are tested.
+- [ ] Telegram initData is verified server-side before session creation.
+- [ ] No biometric API, fingerprint requirement, or client-supplied device identity remains.
 - [ ] Points remain server-authoritative, idempotent and rate-limited.
 - [ ] RLS and least-privilege RPC grants are preserved.
 - [ ] No raw biometrics, private keys, service secrets or user tokens were added.

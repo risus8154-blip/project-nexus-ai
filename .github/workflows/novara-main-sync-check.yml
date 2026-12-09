@@ -1,0 +1,46 @@
+name: NOVARA Main Branch Sync Dry Run
+
+on:
+  push:
+    branches: [novara-branding]
+    paths:
+      - ".github/workflows/novara-main-sync-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  merge-dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout complete branch history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch main and perform a non-writing merge dry run
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main --no-tags
+          set +e
+          git merge --no-commit --no-ff origin/main
+          merge_status=$?
+          set -e
+          if [[ "$merge_status" -ne 0 ]]; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [[ -z "$conflicts" ]]; then
+              echo "::error::Merge dry run failed without a conflict list. Inspect the log before any merge."
+              git merge --abort || true
+              exit 1
+            fi
+            echo "::warning::NOVARA branch conflicts with main. No files were changed or pushed."
+            printf '%s\n' "$conflicts"
+            git merge --abort
+            exit 0
+          fi
+          echo "No merge conflicts detected. No merge commit was created."
+          git merge --abort

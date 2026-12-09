@@ -2,7 +2,7 @@ name: NOVARA Isolated Staging Preview E2E
 
 on:
   push:
-    branches: [novara-branding]
+    branches: [novara-branding, novara-no-fingerprint]
     paths:
       - ".github/workflows/novara-preview-e2e.yml"
       - "worker/**"
@@ -132,7 +132,7 @@ jobs:
           status="$(curl --silent --output "$RUNNER_TEMP/invalid-telegram-response.json" --write-out "%{http_code}" \
             -H "content-type: application/json" \
             -X POST "$base/api/session" \
-            --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D","biometricType":"finger","deviceId":"test-device-id-12345","biometricToken":"test-biometric-token-placeholder-0123456789"}')"
+            --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D"}')"
           if [[ "$status" != "401" ]]; then
             echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received $status)."
             exit 1

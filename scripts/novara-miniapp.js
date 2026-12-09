@@ -10,6 +10,7 @@ const gameNotice = byId("gameNotice");
 const challengePrompt = byId("challengePrompt");
 const challengeChoices = byId("challengeChoices");
 const challengeNotice = byId("challengeNotice");
+const retryChallengeButton = byId("retryChallengeButton");
 const balanceNode = byId("balance");
 const todayNode = byId("todayPoints");
 const statusNode = byId("statusText");
@@ -102,6 +103,12 @@ async function loadTurnstile() {
   }
   return turnstileScriptPromise;
 }
+function clearTurnstileWidget() {
+  if (turnstileWidgetId !== null && window.turnstile) {
+    try { window.turnstile.remove(turnstileWidgetId); } catch {}
+  }
+  turnstileWidgetId = null;
+}
 async function showChallenge(challenge) {
   if (!challenge || typeof challenge.id !== "string") {
     notice(gameNotice, "A security check could not be loaded. Please retry.", "error");
@@ -110,6 +117,8 @@ async function showChallenge(challenge) {
   }
   currentChallenge = challenge;
   tapButton.disabled = true;
+  retryChallengeButton.hidden = true;
+  clearTurnstileWidget();
   humanCheck.hidden = false;
   challengePrompt.textContent = "Complete Cloudflare's security check to continue.";
   challengeChoices.replaceChildren();
@@ -125,12 +134,19 @@ async function showChallenge(challenge) {
       sitekey: config.turnstileSiteKey,
       action: "novara_game",
       callback: (token) => solveChallenge(token),
-      "expired-callback": () => notice(challengeNotice, "Verification expired. Complete the check again.", "error"),
-      "error-callback": () => notice(challengeNotice, "Verification could not load. Retry the check.", "error")
+      "expired-callback": () => {
+        notice(challengeNotice, "Verification expired. Retry the security check.", "error");
+        retryChallengeButton.hidden = false;
+      },
+      "error-callback": () => {
+        notice(challengeNotice, "Verification could not load. Retry the security check.", "error");
+        retryChallengeButton.hidden = false;
+      }
     });
     notice(challengeNotice, "Complete the check to continue earning points.");
   } catch (error) {
     notice(challengeNotice, error.message || "Security check could not be loaded.", "error");
+    retryChallengeButton.hidden = false;
   }
 }
 async function solveChallenge(token) {
@@ -143,16 +159,16 @@ async function solveChallenge(token) {
     }, sessionToken);
     if (result.ok && result.solved) {
       currentChallenge = null;
-      if (turnstileWidgetId !== null && window.turnstile) window.turnstile.remove(turnstileWidgetId);
-      turnstileWidgetId = null;
+      clearTurnstileWidget();
+      retryChallengeButton.hidden = true;
       challengeChoices.replaceChildren();
       humanCheck.hidden = true;
       tapButton.disabled = false;
       notice(gameNotice, "Security check passed. Continue playing.", "ok");
     } else if (result.code === "challenge_expired") {
       currentChallenge = null;
-      if (turnstileWidgetId !== null && window.turnstile) window.turnstile.remove(turnstileWidgetId);
-      turnstileWidgetId = null;
+      clearTurnstileWidget();
+      retryChallengeButton.hidden = true;
       challengeChoices.replaceChildren();
       humanCheck.hidden = true;
       tapButton.disabled = false;
@@ -160,10 +176,12 @@ async function solveChallenge(token) {
     } else {
       notice(challengeNotice, "Security check was not accepted. Complete a fresh check.", "error");
       if (turnstileWidgetId !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId);
+      retryChallengeButton.hidden = false;
     }
   } catch (error) {
     notice(challengeNotice, error.message || "Security check could not be verified.", "error");
     if (turnstileWidgetId !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId);
+    retryChallengeButton.hidden = false;
   } finally {
     busy = false;
   }
@@ -202,6 +220,9 @@ async function tapOnce() {
 }
 startButton.addEventListener("click", startSession);
 tapButton.addEventListener("click", tapOnce);
+retryChallengeButton.addEventListener("click", () => {
+  if (currentChallenge && !busy) void showChallenge(currentChallenge);
+});
 if (tg) {
   tg.ready();
   tg.expand();

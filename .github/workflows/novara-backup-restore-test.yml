@@ -1,0 +1,167 @@
+name: NOVARA Encrypted Backup Restore Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/novara-backup-restore-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: novara-backup-restore-test
+  cancel-in-progress: false
+
+jobs:
+  restore-test:
+    name: Restore both encrypted production dumps into disposable PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      db:
+        image: supabase/postgres:17.6.1.084
+        env:
+          POSTGRES_PASSWORD: disposable-restore-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      BACKUP_RUN_ID: "48322340993"
+      PGPASSWORD: disposable-restore-only
+    steps:
+      - name: Download the exact encrypted Production backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: novara-encrypted-production-backup-48322340993
+          path: backup-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.BACKUP_RUN_ID }}
+
+      - name: Verify checksum and decrypt using stored passphrase
+        shell: bash
+        env:
+          NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          cd backup-artifact
+          sha256sum -c novara-production-backup.sha256
+          printf '%s' "$NOVARA_BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt --output novara-production-backup.tar.gz novara-production-backup.tar.gz.gpg
+          tar -xzf novara-production-backup.tar.gz
+          test -s backup/primary/schema.sql
+          test -s backup/primary/data.sql
+          test -s backup/primary/roles.sql
+          test -s backup/audit/schema.sql
+          test -s backup/audit/data.sql
+          test -s backup/audit/roles.sql
+          unset NOVARA_BACKUP_PASSPHRASE
+
+      - name: Wait for disposable PostgreSQL
+        run: |
+          for i in {1..30}; do
+            pg_isready -h 127.0.0.1 -p 5432 -U postgres -d postgres && exit 0
+            sleep 2
+          done
+          echo "::error::Disposable PostgreSQL did not become ready."
+          exit 1
+
+      - name: Create isolated Supabase compatibility helpers
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA IF NOT EXISTS auth;
+          CREATE OR REPLACE FUNCTION auth.uid()
+          RETURNS uuid
+          LANGUAGE sql
+          STABLE
+          AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          SQL
+
+      - name: Restore NOVARA primary Production public schema and data
+        run: |
+          set -euo pipefail
+          cd backup-artifact/backup/primary
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f roles.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f schema.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f data.sql
+
+      - name: Verify restored primary schema, RLS, and table counts
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            expected text[] := ARRAY['novara_players','novara_device_bindings','novara_points_ledger','novara_game_challenges'];
+            item text;
+          BEGIN
+            FOREACH item IN ARRAY expected LOOP
+              IF to_regclass(format('public.%I', item)) IS NULL THEN
+                RAISE EXCEPTION 'Missing restored primary table: %', item;
+              END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = item AND c.relrowsecurity
+              ) THEN
+                RAISE EXCEPTION 'RLS is not enabled on restored primary table: %', item;
+              END IF;
+            END LOOP;
+          END $$;
+          SELECT 'primary' AS restored_database, count(*) AS public_tables
+          FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+          SQL
+
+      - name: Reset only the disposable database before audit restore
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DROP SCHEMA IF EXISTS public CASCADE;
+          CREATE SCHEMA public;
+          SQL
+
+      - name: Restore NOVARA audit Production public schema and data
+        run: |
+          set -euo pipefail
+          cd backup-artifact/backup/audit
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f roles.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f schema.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f data.sql
+
+      - name: Verify restored audit schema, RLS, and table counts
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            expected text[] := ARRAY['novara_security_events','novara_ai_findings'];
+            item text;
+          BEGIN
+            FOREACH item IN ARRAY expected LOOP
+              IF to_regclass(format('public.%I', item)) IS NULL THEN
+                RAISE EXCEPTION 'Missing restored audit table: %', item;
+              END IF;
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = item AND c.relrowsecurity
+              ) THEN
+                RAISE EXCEPTION 'RLS is not enabled on restored audit table: %', item;
+              END IF;
+            END LOOP;
+          END $$;
+          SELECT 'audit' AS restored_database, count(*) AS public_tables
+          FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+          SQL
+
+      - name: Report restore test scope
+        if: always()
+        run: |
+          echo "This job restores only the public schema, table data, and custom roles included in the encrypted artifact."
+          echo "Supabase-managed Auth/Storage schemas, Storage objects, project settings, and Edge Functions are outside this backup."
+          echo "All restore operations run only inside this disposable GitHub Actions PostgreSQL service."

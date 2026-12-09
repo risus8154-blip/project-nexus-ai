@@ -12,12 +12,13 @@ test("AI security team has no production or user-punishment permissions", () => 
   assert.equal(config.permissions.deploy_production, false);
 });
 
-test("frontend requires the Telegram fingerprint biometric", () => {
+test("frontend uses Telegram initData and has no biometric gate", () => {
   const js = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
-  assert.match(js, /manager\.biometricType !== "finger"/);
-  assert.match(js, /method === "authenticate" \? \(token \|\| ""\) : true/);
-  assert.match(js, /tg\.initData/);
-  assert.doesNotMatch(js, /initDataUnsafe|localStorage|sessionStorage/);
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(js, /tg\\.initData/);
+  assert.match(js, /startSession/);
+  assert.doesNotMatch(js, /BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i);
+  assert.doesNotMatch(html, /fingerprint|biometric/i);
 });
 
 test("database preview contains server-only points and human challenge invariants", () => {

@@ -57,6 +57,45 @@ jobs:
           npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-deployment.json"
           echo "Created or updated the isolated NOVARA staging Preview."
 
+      - name: Verify staging primary key and bind it to this isolated Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::The staging Supabase service key is missing from GitHub Actions secrets."
+            exit 1
+          fi
+
+          args=(-H "content-type: application/json" -H "apikey: $SUPABASE_PREVIEW_SERVICE_ROLE_KEY")
+          if [[ "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" != sb_secret_* ]]; then
+            args+=(-H "Authorization: Bearer $SUPABASE_PREVIEW_SERVICE_ROLE_KEY")
+          fi
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/staging-rpc.json" --write-out "%{http_code}" \
+            "${args[@]}" -X POST "https://hzritlnejleigokmrimy.supabase.co/rest/v1/rpc/novara_get_player_stats" \
+            --data '{"p_telegram_user_id":"1","p_device_id_hash":"0000000000000000000000000000000000000000000000000000000000000000"}')"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::The configured Preview primary key cannot call the NOVARA Staging RPC (HTTP $status)."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/staging-rpc.json", "utf8"));
+            if (value?.ok !== false || value?.code !== "account_review") {
+              console.error("Staging RPC did not return the expected harmless unknown-user response.");
+              process.exit(1);
+            }
+            console.log("GitHub staging primary key can call the read-only Staging RPC.");
+          '
+
+          # Repair only this named Preview; Production secrets are never changed.
+          printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e
+          npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-refresh.json"
+          echo "Applied the verified Staging key to the isolated Preview and refreshed its deployment."
+
       - name: Test Preview health, public config, and fail-closed auth
         shell: bash
         run: |

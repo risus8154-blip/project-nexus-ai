@@ -148,3 +148,62 @@ test("creates a game session from verified Telegram initData without biometric i
   assert.match(bindingPayload.p_biometric_token_hash, /^[a-f0-9]{64}$/);
   assert.equal(auditEvents.some((event) => event.event_code === "telegram_account_bound"), true);
 });
+
+
+test("rejects duplicate Telegram initData fields before signature parsing", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const initData = await telegramFixture(botToken);
+  await assert.rejects(
+    () => verifyTelegramInitData(initData + "&auth_date=1", botToken),
+    /duplicate fields/i
+  );
+});
+
+test("rejects non-JSON API request bodies", async () => {
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async () => { throw new Error("Network must not be called."); }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/session", {
+    method: "POST",
+    headers: { "content-type": "text/plain" },
+    body: "not-json"
+  }), env);
+  assert.equal(response.status, 400);
+});
+
+test("fails closed and does not issue a session when the security audit write fails", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const initData = await telegramFixture(botToken);
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async (url) => {
+      if (String(url).includes("/rpc/novara_bind_device")) return Response.json({ ok: true, existing: false });
+      if (String(url).includes("/novara_security_events")) return new Response("audit unavailable", { status: 503 });
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ initData })
+  }), env);
+  assert.equal(response.status, 503);
+  const result = await response.json();
+  assert.equal(result.ok, false);
+  assert.equal(Object.hasOwn(result, "sessionToken"), false);
+});

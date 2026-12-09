@@ -60,6 +60,9 @@ if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) 
   if ((previewWorkflow.match(/for attempt in 1 2 3 4 5/g) || []).length < 2) {
     failures.push("Isolated Preview unit and API security checks must each run five times.");
   }
+  if (previewWorkflow.includes("p_device_id_hash") || previewWorkflow.includes("p_biometric_token_hash")) {
+    failures.push("Preview API smoke test must call the Telegram-account-only RPC signature.");
+  }
 }
 if (fs.existsSync(path.join(root, ".github/workflows/deploy-cloudflare-workers.yml"))) {
   const deployWorkflow = read(".github/workflows/deploy-cloudflare-workers.yml");

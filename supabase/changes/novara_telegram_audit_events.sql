@@ -17,7 +17,5 @@ alter table public.novara_security_events
     'telegram_account_binding_rejected'
   ]::text[]));
 
-comment on column public.novara_device_bindings.biometric_token_hash is
-  'Legacy compatibility field. Stores a one-way server-derived Telegram account binding digest; it is not biometric data.';
 
 commit;

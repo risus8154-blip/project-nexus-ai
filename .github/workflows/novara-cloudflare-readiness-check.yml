@@ -2,7 +2,7 @@ name: NOVARA Cloudflare Readiness Check
 
 on:
   push:
-    branches: [novara-branding]
+    branches: [main, novara-branding]
     paths:
       - ".github/workflows/novara-cloudflare-readiness-check.yml"
       - "wrangler.jsonc"
@@ -44,9 +44,15 @@ jobs:
           SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
-          echo "cloudflare_token_present=$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "cloudflare_account_present=$([[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "production_ready_flag=$([[ "$NOVARA_PRODUCTION_READY" == "true" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          cloudflare_token_present="$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)"
+          cloudflare_account_present="$([[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] && echo true || echo false)"
+          production_ready_flag="$([[ "$NOVARA_PRODUCTION_READY" == "true" ]] && echo true || echo false)"
+          echo "cloudflare_token_present=$cloudflare_token_present"
+          echo "cloudflare_account_present=$cloudflare_account_present"
+          echo "production_ready_flag=$production_ready_flag"
+          echo "cloudflare_token_present=$cloudflare_token_present" >> "$GITHUB_OUTPUT"
+          echo "cloudflare_account_present=$cloudflare_account_present" >> "$GITHUB_OUTPUT"
+          echo "production_ready_flag=$production_ready_flag" >> "$GITHUB_OUTPUT"
           echo "github_turnstile_api_token_present=$([[ -n "$CLOUDFLARE_TURNSTILE_API_TOKEN" ]] && echo true || echo false)"
           echo "github_preview_service_key_present=$([[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
           echo "github_audit_supabase_key_present=$([[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] && echo true || echo false)"

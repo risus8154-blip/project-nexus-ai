@@ -1,6 +1,6 @@
 -- NOVARA Telegram-account-only binding.
 -- Removes the unused fingerprint/device gate while preserving Telegram player IDs,
--- points and challenge history. This migration is safe to re-run.
+-- points and challenge history. Apply once after the core preview schema.
 begin;
 
 create table if not exists public.novara_telegram_account_bindings (
@@ -12,12 +12,18 @@ create table if not exists public.novara_telegram_account_bindings (
 );
 
 -- Preserve existing active Telegram account bindings before removing device hashes.
-insert into public.novara_telegram_account_bindings (telegram_user_id, created_at, last_verified_at)
-select telegram_user_id, min(created_at), max(last_verified_at)
-from public.novara_device_bindings
-where revoked_at is null
-group by telegram_user_id
-on conflict (telegram_user_id) do nothing;
+do $preserve_accounts$
+begin
+  if to_regclass('public.novara_device_bindings') is not null then
+    insert into public.novara_telegram_account_bindings (telegram_user_id, created_at, last_verified_at)
+    select telegram_user_id, min(created_at), max(last_verified_at)
+    from public.novara_device_bindings
+    where revoked_at is null
+    group by telegram_user_id
+    on conflict (telegram_user_id) do nothing;
+  end if;
+end
+$preserve_accounts$;
 
 alter table public.novara_telegram_account_bindings enable row level security;
 revoke all on table public.novara_telegram_account_bindings from public, anon, authenticated;

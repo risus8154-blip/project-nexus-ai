@@ -89,7 +89,7 @@ jobs:
           fi
           status="$(curl --silent --show-error --output "$RUNNER_TEMP/staging-rpc.json" --write-out "%{http_code}" \
             "${args[@]}" -X POST "https://hzritlnejleigokmrimy.supabase.co/rest/v1/rpc/novara_get_player_stats" \
-            --data '{"p_telegram_user_id":"1","p_device_id_hash":"0000000000000000000000000000000000000000000000000000000000000000"}')"
+            --data '{"p_telegram_user_id":"1"}')"
           if [[ "$status" != "200" ]]; then
             node --input-type=module -e '
               import { readFileSync } from "node:fs";

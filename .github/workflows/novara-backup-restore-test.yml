@@ -81,7 +81,7 @@ jobs:
           RETURNS uuid
           LANGUAGE sql
           STABLE
-          AS $ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+          AS $nexus$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $nexus$;
           SQL
 
       - name: Restore NOVARA primary Production public schema and data

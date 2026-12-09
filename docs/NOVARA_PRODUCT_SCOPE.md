@@ -6,8 +6,8 @@ NOVARA is a Telegram Mini App with one simple tap game, server-verified off-chai
 
 ### Included
 - Telegram Mini App launch and server-verified Telegram identity.
-- Fingerprint-only Telegram BiometricManager gate.
-- One Telegram user ID per player and one registered biometric device ID per player.
+- Server-verified Telegram initData sign-in; no fingerprint, biometric permission, or biometric data.
+- One NOVARA player per verified Telegram user ID.
 - Short-lived signed game sessions held in memory by the Mini App.
 - One server-authoritative point per accepted tap, with idempotency, cooldown and daily cap.
 - Security event/finding records and read-only AI review roles.
@@ -16,13 +16,9 @@ NOVARA is a Telegram Mini App with one simple tap game, server-verified off-chai
 ### Explicitly excluded
 Crypto markets, exchange connectors, paper/live trading, wallets, token launch, withdrawals, airdrops, rewards research, game discovery, third-party game accounts, game autoplay, Fractal Arena, other-game permission checks, leaderboards with cash value, and unrelated integrations.
 
-## Fingerprint and account uniqueness
+## Telegram account uniqueness
 
-The client must check Telegram BiometricManager.isBiometricAvailable and require biometricType === "finger". If fingerprint biometrics are unavailable, the user cannot earn points. No face, PIN, password or browser fallback is permitted.
-
-The backend binds one Telegram user ID to one hashed Telegram biometric device ID, and one device ID to one Telegram user. A device change requires a reviewed account-recovery procedure.
-
-This does not prove one natural person worldwide. A person may create another Telegram account or use another device. NOVARA must not claim otherwise, and must never store raw fingerprints or biometric templates.
+The Worker verifies Telegram initData using the bot token and rejects forged, stale, malformed, or future-dated sessions. A verified Telegram user ID maps to one NOVARA player record. This prevents duplicate player rows for the same Telegram account, but does not prove one natural person worldwide: a person may use multiple Telegram accounts. NOVARA does not use fingerprint, face recognition, biometric tokens, or biometric device binding.
 
 ## Points
 
@@ -30,4 +26,4 @@ Points are an internal, off-chain game counter with no cash, token, redemption o
 
 ## Release gates
 
-No production launch until Telegram bot secrets are configured, the schema preview is reconciled with the correct Supabase project, RLS/permissions are reviewed, automated tests pass, a backup and rollback plan exist, and a real Telegram fingerprint-capable device test is completed.
+No production launch until Telegram bot secrets are configured, the schema preview is reconciled with the correct Supabase project, RLS/permissions are reviewed, automated tests pass, a backup and rollback plan exist, and the Telegram Mini App launch, authenticated initData session, gameplay, database, security and rollback checks pass.

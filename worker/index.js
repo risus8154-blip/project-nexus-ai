@@ -228,7 +228,8 @@ async function supabaseRpc(env, functionName, payload) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) throw new Error("NOVARA database is not configured.");
-  const response = await fetch(base + "/rest/v1/rpc/" + functionName, {
+  const request = env.FETCH || fetch;
+  const response = await request(base + "/rest/v1/rpc/" + functionName, {
     method: "POST",
     headers: buildSupabaseHeaders(key, { "content-type": "application/json", "cache-control": "no-store" }),
     body: JSON.stringify(payload),

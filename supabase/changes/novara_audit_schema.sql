@@ -5,11 +5,16 @@ begin;
 create table if not exists public.novara_security_events (
   id uuid primary key default gen_random_uuid(),
   telegram_user_id bigint check (telegram_user_id is null or telegram_user_id > 0),
-  event_code text not null check (event_code = any (array['device_bound','biometric_type_rejected','device_binding_rejected','daily_limit_reached','turnstile_verification_rejected']::text[])),
+  event_code text not null check (event_code = any (array['device_bound','biometric_type_rejected','device_binding_rejected','daily_limit_reached','turnstile_verification_rejected','telegram_account_bound','telegram_account_binding_rejected']::text[])),
   severity text not null check (severity = any (array['info','low','medium','high','critical']::text[])),
   details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 4096),
   created_at timestamptz not null default now()
 );
+alter table public.novara_security_events
+  drop constraint if exists novara_security_events_event_code_check;
+alter table public.novara_security_events
+  add constraint novara_security_events_event_code_check
+  check (event_code = any (array['device_bound','biometric_type_rejected','device_binding_rejected','daily_limit_reached','turnstile_verification_rejected','telegram_account_bound','telegram_account_binding_rejected']::text[]));
 create index if not exists novara_security_events_user_time_idx on public.novara_security_events (telegram_user_id, created_at desc);
 create index if not exists novara_security_events_severity_time_idx on public.novara_security_events (severity, created_at desc);
 

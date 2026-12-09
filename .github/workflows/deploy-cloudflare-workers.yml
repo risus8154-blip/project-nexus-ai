@@ -3,19 +3,15 @@ name: Deploy NEXUS AI to Cloudflare Workers
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "index.html"
-      - "scripts/nexus-agent-control.mjs"
-      - "scripts/nexus-integrations-hub.mjs"
-      - "scripts/nexus-game-automation-hub.mjs"
-      - "scripts/nexus-four-game-research-hub.mjs"
-      - "scripts/nexus-game-account-connectors.mjs"
-      - "wrangler.jsonc"
-      - "worker/**"
-      - ".assetsignore"
-      - ".github/workflows/deploy-cloudflare-workers.yml"
+    inputs:
+      confirm_production_release:
+        description: "Production deployment is irreversible for visitors. Select YES only after all release gates pass."
+        required: true
+        type: choice
+        options:
+          - "NO"
+          - "YES"
+        default: "NO"
 
 permissions:
   contents: read
@@ -26,6 +22,10 @@ concurrency:
 
 jobs:
   deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.confirm_production_release == 'YES' &&
+      vars.NOVARA_PRODUCTION_READY == 'true'
     name: Deploy static NEXUS site to Cloudflare Workers
     runs-on: ubuntu-24.04
     timeout-minutes: 10

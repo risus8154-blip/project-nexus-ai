@@ -60,11 +60,11 @@ The encrypted production backup workflow requires GitHub Actions secrets:
 
 A backup is **not complete** until the workflow succeeds, the encrypted artifact is downloaded, checksum verification passes, and the archive is restored into a disposable isolated database with tables, RPCs, RLS, grants, and row counts verified. The artifact expires after three days. The workflow excludes Supabase-managed Auth/Storage schemas and Storage objects.
 
-The user has asked to pause fingerprint/physical-device verification. That task remains explicitly paused. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the user resumes fingerprint testing and it passes, and the backup/restore, secrets, and live health gates are complete. The existing production deploy workflow enforces the `main` branch and readiness variable.
+The user has asked to pause Telegram authenticated session/physical-device verification. That task remains explicitly paused. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the user resumes Telegram authenticated session testing and it passes, and the backup/restore, secrets, and live health gates are complete. The existing production deploy workflow enforces the `main` branch and readiness variable.
 
 ## Telegram tests still outstanding
 
-After the user resumes the paused physical-device work, test the official Telegram client and fingerprint sensor, Telegram `initData` signature/freshness, exact biometric type, device binding, replayed taps, cooldown, daily cap, challenge expiry, and lockout. Fingerprint verification is a client-side platform gate and cannot prove that one human worldwide has only one account.
+After the user resumes the paused physical-device work, test the official Telegram client and Telegram authenticated session sensor, Telegram `initData` signature/freshness, exact Telegram initData verification type, device binding, replayed taps, cooldown, daily cap, challenge expiry, and lockout. Telegram authenticated session verification is a client-side platform gate and cannot prove that one human worldwide has only one account.
 
 ## Rollback
 

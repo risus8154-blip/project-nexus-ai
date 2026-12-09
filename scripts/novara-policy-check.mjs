@@ -53,6 +53,12 @@ if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.s
     if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
   }
 }
+if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {
+  const previewWorkflow = read(".github/workflows/novara-preview-e2e.yml");
+  if ((previewWorkflow.match(/for attempt in 1 2 3 4 5/g) || []).length < 2) {
+    failures.push("Isolated Preview unit and API security checks must each run five times.");
+  }
+}
 if (fs.existsSync(path.join(root, ".github/workflows/deploy-cloudflare-workers.yml"))) {
   const deployWorkflow = read(".github/workflows/deploy-cloudflare-workers.yml");
   if (!/if \[\[ "\$NOVARA_PRODUCTION_READY" != "true" \]\]; then[\s\S]*?exit 1/.test(deployWorkflow)) {

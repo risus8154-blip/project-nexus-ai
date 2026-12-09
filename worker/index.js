@@ -93,7 +93,7 @@ async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.no
       payload.iat <= 0 || payload.exp <= payload.iat || payload.exp <= nowSeconds ||
       payload.iat > nowSeconds + MAX_FUTURE_SKEW_SECONDS || payload.exp - payload.iat > SESSION_TTL_SECONDS ||
       typeof payload.nonce !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.nonce)) {
-    throw new Error("Session expired. Verify your fingerprint again.");
+    throw new Error("Session expired. Reopen NOVARA from Telegram.");
   }
   return { userId: payload.sub, deviceHash: payload.device };
 }
@@ -244,42 +244,20 @@ async function supabaseRpc(env, functionName, payload) {
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
-  if (body.biometricType !== "finger") {
-    await auditEvent(env, {
-      telegram_user_id: Number(telegram.userId),
-      event_code: "biometric_type_rejected",
-      severity: "medium",
-      details: { reason: "unsupported_biometric_type" }
-    });
-    return json({ ok: false, error: "Fingerprint biometrics are required. Face and unknown biometric types are not accepted." }, 403);
-  }
-  if (typeof body.deviceId !== "string" || body.deviceId.length < 8 || body.deviceId.length > 512 ||
-      typeof body.biometricToken !== "string" || body.biometricToken.length < 32 || body.biometricToken.length > 1024) {
-    return json({ ok: false, error: "Fingerprint verification data is invalid." }, 400);
-  }
-  const deviceHash = await sha256(body.deviceId);
-  const tokenHash = await sha256(body.biometricToken);
+  // Bind the player to verified Telegram identity; no biometric data is used.
+  const deviceHash = await sha256("novara:telegram-user:" + telegram.userId);
+  const bindingHash = await sha256("novara:telegram-binding:" + telegram.userId);
   const binding = await supabaseRpc(env, "novara_bind_device", {
     p_telegram_user_id: telegram.userId,
     p_device_id_hash: deviceHash,
-    p_biometric_token_hash: tokenHash
+    p_biometric_token_hash: bindingHash
   });
   if (!binding?.ok) {
-    await auditEvent(env, {
-      telegram_user_id: Number(telegram.userId),
-      event_code: "device_binding_rejected",
-      severity: "medium",
-      details: { code: String(binding?.code || "binding_failed").slice(0, 80) }
-    });
+    await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_binding_rejected", severity: "medium", details: { code: String(binding?.code || "binding_failed").slice(0, 80) } });
     const conflict = ["device_already_registered", "user_device_change_review", "biometric_token_mismatch"].includes(binding?.code);
-    return json({ ok: false, error: binding?.message || "This account or device cannot be bound.", code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
+    return json({ ok: false, error: binding?.message || "This Telegram account cannot be bound.", code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
   }
-  await auditEvent(env, {
-    telegram_user_id: Number(telegram.userId),
-    event_code: "device_bound",
-    severity: "info",
-    details: { existing: binding.existing === true }
-  });
+  await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true } });
   const sessionToken = await createSessionToken(telegram.userId, deviceHash, env.NOVARA_SESSION_SECRET);
   return json({ ok: true, sessionToken, expiresIn: SESSION_TTL_SECONDS });
 }

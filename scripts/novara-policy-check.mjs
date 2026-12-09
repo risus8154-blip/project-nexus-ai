@@ -8,7 +8,7 @@ const required = [
   "scripts/novara-miniapp.js", "config/novara-security-team.json",
   "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
   "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md",
-  "supabase/changes/novara_core_schema_preview.sql"
+  "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql"
 ];
 const failures = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
@@ -30,7 +30,7 @@ if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");
-  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara:telegram-user:/]) {
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara:telegram-user:/, /seenKeys/, /Content-Type application\\/json is required/, /if \\(!audited\\)/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
   }
   if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
@@ -46,6 +46,12 @@ if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.s
   const sql = read("supabase/changes/novara_core_schema_preview.sql").toLowerCase();
   for (const pattern of [/enable row level security/, /revoke all on table/, /to service_role/, /security definer/, /set search_path = ''/, /novara_award_tap/, /idempotency_key/, /800 milliseconds/, /v_today >= 500/]) {
     if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/novara_telegram_audit_events.sql"))) {
+  const auditSql = read("supabase/changes/novara_telegram_audit_events.sql").toLowerCase();
+  for (const eventCode of ["telegram_account_bound", "telegram_account_binding_rejected"]) {
+    if (!auditSql.includes(eventCode)) failures.push("Audit schema does not permit event code: " + eventCode);
   }
 }
 if (fs.existsSync(path.join(root, "supabase/migrations"))) {

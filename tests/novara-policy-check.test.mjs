@@ -42,6 +42,8 @@ test("database preview contains server-only points and human challenge invariant
   assert.match(accountOnly, /drop table if exists public\.novara_device_bindings/);
   assert.match(accountOnly, /drop column if exists device_id_hash/);
   assert.match(accountOnly, /novara_bind_telegram_account/);
+  assert.match(accountOnly, /revoked_at/);
+  assert.doesNotMatch(accountOnly, /where revoked_at is null/);
   assert.doesNotMatch(accountOnly, /biometric_token_hash|fingerprint token/);
   const awardFunction = sql.split("create or replace function public.novara_award_tap")[1]
     .split("create or replace function public.novara_solve_challenge")[0];

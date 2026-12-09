@@ -8,7 +8,8 @@ const required = [
   "scripts/novara-miniapp.js", "config/novara-security-team.json",
   "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
   "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md", "docs/NOVARA_SECURITY_HARDENING.md",
-  "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql"
+  "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql",
+  "supabase/changes/novara_telegram_account_only.sql"
 ];
 const failures = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
@@ -32,13 +33,14 @@ if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");
-  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara:telegram-user:/, /seenKeys/]) {
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara_bind_telegram_account/, /seenKeys/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
   }
   for (const requiredText of ["Content-Type application/json is required.", "if (!audited)"]) {
     if (!worker.includes(requiredText)) failures.push("Worker is missing a required security boundary: " + requiredText);
   }
   if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
+  if (/deviceHash|p_device_id_hash|p_biometric_token_hash|novara_bind_device|fingerprint|biometric/i.test(worker)) failures.push("Worker must use Telegram account identity only, with no biometric or device binding.");
 }
 if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
   const config = JSON.parse(read("config/novara-security-team.json"));

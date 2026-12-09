@@ -15,11 +15,9 @@ create table if not exists public.novara_telegram_account_bindings (
 do $preserve_accounts$
 begin
   if to_regclass('public.novara_device_bindings') is not null then
-    insert into public.novara_telegram_account_bindings (telegram_user_id, created_at, last_verified_at)
-    select telegram_user_id, min(created_at), max(last_verified_at)
+    insert into public.novara_telegram_account_bindings (telegram_user_id, created_at, last_verified_at, revoked_at)
+    select telegram_user_id, created_at, last_verified_at, revoked_at
     from public.novara_device_bindings
-    where revoked_at is null
-    group by telegram_user_id
     on conflict (telegram_user_id) do nothing;
   end if;
 end

@@ -10,7 +10,7 @@ Use these current projects (the project IDs below supersede earlier setup notes)
 
 The staging project is intentionally a single combined database containing both the gameplay schema/RPCs and the audit tables. Production keeps gameplay and audit in separate projects.
 
-The updated challenge flow also changes `novara_solve_challenge` to accept only the internal `TURNSTILE_VERIFIED` marker. Apply the updated `supabase/changes/novara_core_schema_preview.sql` to the intended staging database and the equivalent approved SQL update to each Production gameplay database only after backup/restore is complete. Do not run this migration against Production before the release gate.
+The clean `supabase/changes/novara_core_schema_preview.sql` defines the current Telegram-account-only gameplay schema for a new Staging setup. NOVARA-STAGING already has the equivalent schema and the follow-up account-only migration applied; do not reapply the core SQL there. Production Primary still has the legacy device-binding schema. Its account-only migration must be reviewed and applied only after backup/restore and explicit Production release approval.
 
 ## Cloudflare Production secrets
 
@@ -44,7 +44,7 @@ Do not copy Production keys into Previews. The old Version URLs are not isolated
 
 ## Telegram-account-only database migration
 
-Apply `supabase/changes/novara_telegram_account_only.sql` after the core preview schema on Staging. It creates the Telegram-account binding table, preserves existing Telegram account IDs, removes the obsolete biometric/device-hash table and challenge field, and replaces all four game RPC signatures. The migration retains player, points-ledger and challenge rows. It has been applied and verified on NOVARA-STAGING only. Do not apply it to Production Primary or Production Audit until the explicit Production release gate is approved.
+Apply `supabase/changes/novara_telegram_account_only.sql` after the core preview schema on Staging. It creates the Telegram-account binding table, preserves existing Telegram account IDs, removes the obsolete biometric/device-hash table and challenge field, and replaces all four game RPC signatures. The migration retains player, points-ledger and challenge rows. It has been applied and verified on NOVARA-STAGING only. Do not apply it to Production Primary or Production Audit until the explicit Production release gate is approved. The Production Audit database separately requires the Telegram event-code constraint migration.
 
 ## Database and health checks
 
@@ -64,7 +64,7 @@ The encrypted production backup workflow requires GitHub Actions secrets:
 
 A backup is **not complete** until the workflow succeeds, the encrypted artifact is downloaded, checksum verification passes, and the archive is restored into a disposable isolated database with tables, RPCs, RLS, grants, and row counts verified. The artifact expires after three days. The workflow excludes Supabase-managed Auth/Storage schemas and Storage objects.
 
-The fingerprint/biometric verification requirement was removed at the user's request. The app binds a Telegram account using server-verified Telegram `initData`; this does not establish a one-human/one-account guarantee. A real authenticated Telegram client login and gameplay smoke test is still required before release. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the real Telegram test, Production Audit migration, backup/restore, secrets, branch protection and live health gates are complete. The production deploy workflow fails closed unless readiness is explicitly true and the manual release confirmation is YES.
+The fingerprint/biometric verification requirement was removed at the user's request. The app binds a Telegram account using server-verified Telegram `initData`; this does not establish a one-human/one-account guarantee. A real authenticated Telegram client login and gameplay smoke test is still required before release. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the real Telegram test, Production Primary account-only migration, Production Audit event-code migration, backup/restore, secrets, branch protection and live health gates are complete. The production deploy workflow fails closed unless readiness is explicitly true and the manual release confirmation is YES.
 
 ## Telegram tests still outstanding
 

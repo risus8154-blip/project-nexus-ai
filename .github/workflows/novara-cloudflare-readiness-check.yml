@@ -2,7 +2,7 @@ name: NOVARA Cloudflare Readiness Check
 
 on:
   push:
-    branches: [main, novara-branding]
+    branches: [main, novara-branding, novara-no-fingerprint]
     paths:
       - ".github/workflows/novara-cloudflare-readiness-check.yml"
       - "wrangler.jsonc"

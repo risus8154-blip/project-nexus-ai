@@ -33,9 +33,6 @@ async function hmac(keyBytes, message) {
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
 }
-async function sha256(value) {
-  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
-}
 function constantTimeEqual(a, b) {
   if (a.length !== b.length) return false;
   let out = 0;
@@ -75,10 +72,9 @@ export async function verifyTelegramInitData(initData, botToken, nowSeconds = Ma
   return { userId: String(user.id), authDate };
 }
 
-async function createSessionToken(userId, deviceHash, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
+async function createSessionToken(userId, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (!secret || secret.length < 32) throw new Error("NOVARA session signing secret is not configured.");
-  if (!/^[a-f0-9]{64}$/i.test(deviceHash)) throw new Error("Device binding is invalid.");
-  const payload = { sub: String(userId), device: deviceHash, iat: nowSeconds, exp: nowSeconds + SESSION_TTL_SECONDS, nonce: crypto.randomUUID() };
+  const payload = { sub: String(userId), iat: nowSeconds, exp: nowSeconds + SESSION_TTL_SECONDS, nonce: crypto.randomUUID() };
   const encoded = base64url(new TextEncoder().encode(JSON.stringify(payload)));
   const signature = base64url(await hmac(new TextEncoder().encode(secret), encoded));
   return encoded + "." + signature;
@@ -93,14 +89,14 @@ async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.no
   try { payload = JSON.parse(new TextDecoder().decode(fromBase64url(parts[0]))); }
   catch { throw new Error("Session token payload is invalid."); }
   if (!payload || typeof payload.sub !== "string" || !/^[1-9][0-9]{0,15}$/.test(payload.sub) ||
-      !Number.isSafeInteger(Number(payload.sub)) || !/^[a-f0-9]{64}$/i.test(payload.device || "") ||
+      !Number.isSafeInteger(Number(payload.sub)) ||
       !Number.isSafeInteger(payload.exp) || !Number.isSafeInteger(payload.iat) ||
       payload.iat <= 0 || payload.exp <= payload.iat || payload.exp <= nowSeconds ||
       payload.iat > nowSeconds + MAX_FUTURE_SKEW_SECONDS || payload.exp - payload.iat > SESSION_TTL_SECONDS ||
       typeof payload.nonce !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.nonce)) {
     throw new Error("Session expired. Reopen NOVARA from Telegram.");
   }
-  return { userId: payload.sub, deviceHash: payload.device };
+  return { userId: payload.sub };
 }
 async function parseJson(request) {
   const contentType = request.headers.get("content-type") || "";
@@ -147,13 +143,13 @@ async function primaryDatabaseReachable(env) {
         "content-type": "application/json",
         "cache-control": "no-store"
       }),
-      body: JSON.stringify({ p_telegram_user_id: "1", p_device_id_hash: "0".repeat(64) }),
+      body: JSON.stringify({ p_telegram_user_id: "1" }),
       signal: AbortSignal.timeout(5000)
     });
     if (!response.ok) return false;
     const result = await response.json().catch(() => null);
     return result?.ok === true || (result?.ok === false &&
-      ["account_review", "device_binding_required"].includes(result.code));
+      ["account_review", "account_binding_required"].includes(result.code));
   } catch {
     return false;
   }
@@ -253,24 +249,20 @@ async function supabaseRpc(env, functionName, payload) {
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
-  // Bind the player to verified Telegram identity; no biometric data is used.
-  const deviceHash = await sha256("novara:telegram-user:" + telegram.userId);
-  const bindingHash = await sha256("novara:telegram-binding:" + telegram.userId);
-  const binding = await supabaseRpc(env, "novara_bind_device", {
-    p_telegram_user_id: telegram.userId,
-    p_device_id_hash: deviceHash,
-    p_biometric_token_hash: bindingHash
+  // Use the server-verified Telegram account as the sole identity.
+  const binding = await supabaseRpc(env, "novara_bind_telegram_account", {
+    p_telegram_user_id: telegram.userId
   });
   if (!binding?.ok) {
     const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_binding_rejected", severity: "medium", details: { code: String(binding?.code || "binding_failed").slice(0, 80) } });
     if (!audited) return json({ ok: false, error: "Security audit is temporarily unavailable. Please retry." }, 503);
-    const conflict = ["device_already_registered", "user_device_change_review", "biometric_token_mismatch"].includes(binding?.code);
-    const message = binding?.code === "biometric_token_mismatch" ? "Telegram account binding conflict." : (binding?.message || "This Telegram account cannot be bound.");
+    const conflict = binding?.code === "account_binding_revoked";
+    const message = "This Telegram account cannot be activated. Please contact support if you believe this is an error.";
     return json({ ok: false, error: message, code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
   }
   const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true } });
   if (!audited) return json({ ok: false, error: "Security audit is temporarily unavailable. Please retry." }, 503);
-  const sessionToken = await createSessionToken(telegram.userId, deviceHash, env.NOVARA_SESSION_SECRET);
+  const sessionToken = await createSessionToken(telegram.userId, env.NOVARA_SESSION_SECRET);
   return json({ ok: true, sessionToken, expiresIn: SESSION_TTL_SECONDS });
 }
 async function sessionFromRequest(request, env) {
@@ -281,9 +273,9 @@ async function sessionFromRequest(request, env) {
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);
   const result = await supabaseRpc(env, "novara_get_player_stats", {
-    p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash
+    p_telegram_user_id: session.userId
   });
-  if (!result?.ok) return json({ ok: false, error: "Account is not bound to this device." }, 403);
+  if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
   return json(result);
 }
 async function handleTap(request, env) {
@@ -293,7 +285,7 @@ async function handleTap(request, env) {
     return json({ ok: false, error: "A valid tap request ID is required." }, 400);
   }
   const result = await supabaseRpc(env, "novara_award_tap", {
-    p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash, p_tap_id: body.tapId
+    p_telegram_user_id: session.userId, p_tap_id: body.tapId
   });
   if (result?.code === "daily_limit") {
     await auditEvent(env, {
@@ -324,7 +316,7 @@ async function handleChallengeSolve(request, env, hostname) {
     return json({ ok: false, error: "Cloudflare security verification failed. Please try again." }, 403);
   }
   const result = await supabaseRpc(env, "novara_solve_challenge", {
-    p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash,
+    p_telegram_user_id: session.userId,
     p_challenge_id: body.challengeId, p_choice: "TURNSTILE_VERIFIED"
   });
   return json(result, result?.ok || result?.code === "challenge_expired" ? 200 : 403);

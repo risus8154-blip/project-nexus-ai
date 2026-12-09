@@ -302,10 +302,6 @@ begin
 end;
 $$;
 
-revoke all on function public.novara_bind_device(bigint, text, text) from public, anon, authenticated;
-revoke all on function public.novara_get_player_stats(bigint, text) from public, anon, authenticated;
-revoke all on function public.novara_award_tap(bigint, text, uuid) from public, anon, authenticated;
-revoke all on function public.novara_solve_challenge(bigint, text, uuid, text) from public, anon, authenticated;
 
 drop function if exists public.novara_bind_device(bigint, text, text);
 drop function if exists public.novara_get_player_stats(bigint, text);

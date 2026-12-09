@@ -104,7 +104,7 @@ async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.no
 }
 async function parseJson(request) {
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) throw new Error("Content-Type application/json is required.");
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) throw new Error("Content-Type application/json is required.");
   const length = Number(request.headers.get("content-length") || 0);
   if (length > MAX_BODY_BYTES) throw new Error("Request is too large.");
   const text = await request.text();

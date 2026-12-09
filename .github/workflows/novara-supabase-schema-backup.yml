@@ -28,7 +28,7 @@ jobs:
           fi
 
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 3.0.0
 
@@ -52,7 +52,7 @@ jobs:
           } > supabase-schema-manifest.txt
 
       - name: Upload private workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: novara-supabase-public-schema-\${{ github.run_id }}
           path: |

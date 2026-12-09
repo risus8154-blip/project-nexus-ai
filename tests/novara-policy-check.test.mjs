@@ -36,8 +36,8 @@ test("database preview contains server-only points and human challenge invariant
   assert.doesNotMatch(sql, /'target',\s*v_pending\.target_choice/);
   assert.match(sql, /novara_challenges_player_device_time_idx/);
   const accountOnly = fs.readFileSync("supabase/changes/novara_telegram_account_only.sql", "utf8").toLowerCase();
-  assert.match(accountOnly, /create table if not exists public\\.novara_telegram_account_bindings/);
-  assert.match(accountOnly, /drop table if exists public\\.novara_device_bindings/);
+  assert.match(accountOnly, /create table if not exists public\.novara_telegram_account_bindings/);
+  assert.match(accountOnly, /drop table if exists public\.novara_device_bindings/);
   assert.match(accountOnly, /drop column if exists device_id_hash/);
   assert.match(accountOnly, /novara_bind_telegram_account/);
   assert.doesNotMatch(accountOnly, /biometric_token_hash|fingerprint token/);

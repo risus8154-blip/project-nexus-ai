@@ -26,6 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main --no-tags
+          git config user.name "NOVARA Sync Dry Run"
+          git config user.email "novara-sync-dry-run@example.invalid"
           set +e
           git merge --no-commit --no-ff origin/main
           merge_status=$?

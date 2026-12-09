@@ -1,17 +1,17 @@
 name: Deploy NOVARA to Cloudflare Workers
-# Production deploy is manual-only: a push or merge must never deploy without an explicit YES dispatch.
+# Never deploy Production on a push or merge. A manual YES and readiness gate are mandatory.
 
 on:
   workflow_dispatch:
     inputs:
-      confirm_production_deploy:
-        description: "Select YES only after database, secrets, and Telegram device tests are verified"
+      confirm_production_release:
+        description: "Select YES only after all release gates, Telegram device test and rollback review pass"
         required: true
         type: choice
         options:
-          - NO
-          - YES
-        default: NO
+          - "NO"
+          - "YES"
+        default: "NO"
   push:
     branches: [main]
     paths:
@@ -34,8 +34,8 @@ concurrency:
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.confirm_production_deploy == 'YES')
-    name: Validate NOVARA before deployment
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.confirm_production_release == 'YES')
+    name: Validate NOVARA before a release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -57,13 +57,13 @@ jobs:
         run: npm run check:html
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_deploy == 'YES'
-    name: Deploy NOVARA Worker
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_release == 'YES'
+    name: Deploy NOVARA Worker to Production
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Check production readiness and deployment credentials
+      - name: Check Production readiness and deployment credentials
         id: credentials
         env:
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
@@ -71,12 +71,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
+          set -euo pipefail
           if [[ "$NOVARA_PRODUCTION_READY" != "true" ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Deployment skipped. Set NOVARA_PRODUCTION_READY=true only after database, secrets and Telegram device tests are verified."
+            echo "::warning::Production deployment blocked: NOVARA_PRODUCTION_READY is not true."
           elif [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Cloudflare deployment skipped. Configure credentials only after confirming the production target."
+            echo "::warning::Production deployment blocked: Cloudflare credentials are missing."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
@@ -91,28 +92,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Deploy production Worker
+      - name: Deploy Production Worker
         if: steps.credentials.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc
 
-      - name: Verify production Worker and both Supabase connections
+      - name: Verify Production Worker and both Supabase connections
         if: steps.credentials.outputs.configured == 'true'
         shell: bash
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://project-nexus-ai.risus8154.workers.dev/api/health)"
-          echo "$response" | node -e '
+          echo "$response" | node --input-type=module -e '
             let body = "";
-            process.stdin.on("data", chunk => body += chunk);
-            process.stdin.on("end", () => {
-              const health = JSON.parse(body);
-              if (health.ok !== true || health.configured !== true || health.auditConfigured !== true || health.primaryReachable !== true || health.auditReachable !== true || health.turnstileConfigured !== true) {
-                console.error("NOVARA production health gate failed:", JSON.stringify(health));
-                process.exit(1);
-              }
-              console.log("NOVARA production Worker, both Supabase connections, and Turnstile verified.");
-            });
+            for await (const chunk of process.stdin) body += chunk;
+            const health = JSON.parse(body);
+            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+            const failed = flags.filter((flag) => health[flag] !== true);
+            if (failed.length) {
+              console.error("NOVARA Production health gate failed:", failed.join(", "));
+              process.exit(1);
+            }
+            console.log("NOVARA Production Worker, both Supabase connections, Telegram/session config and Turnstile verified.");
           '

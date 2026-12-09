@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken, verifyTurnstileToken } from "../worker/index.js";
+import worker, { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken, verifyTurnstileToken } from "../worker/index.js";
 
 globalThis.crypto ??= webcrypto;
 const encoder = new TextEncoder();
@@ -106,4 +106,45 @@ test("rejects Siteverify failure, wrong action, and missing secret", async () =>
   assert.equal(await verifyTurnstileToken("test-token-12345678901234567890", base, "novara.example"), false);
   assert.equal(await verifyTurnstileToken("short", base, "novara.example"), false);
   assert.equal(await verifyTurnstileToken("test-token-12345678901234567890", { FETCH: base.FETCH }, "novara.example"), false);
+});
+
+test("creates a game session from verified Telegram initData without biometric inputs", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const initData = await telegramFixture(botToken);
+  let bindingPayload;
+  const auditEvents = [];
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async (url, options) => {
+      if (String(url).includes("/rpc/novara_bind_device")) {
+        bindingPayload = JSON.parse(options.body);
+        return Response.json({ ok: true, existing: false });
+      }
+      if (String(url).includes("/novara_security_events")) {
+        auditEvents.push(JSON.parse(options.body));
+        return new Response(null, { status: 201 });
+      }
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ initData })
+  }), env);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.ok, true);
+  assert.equal(typeof result.sessionToken, "string");
+  assert.equal(bindingPayload.p_telegram_user_id, "123456789");
+  assert.match(bindingPayload.p_device_id_hash, /^[a-f0-9]{64}$/);
+  assert.match(bindingPayload.p_biometric_token_hash, /^[a-f0-9]{64}$/);
+  assert.equal(auditEvents.some((event) => event.event_code === "telegram_account_bound"), true);
 });

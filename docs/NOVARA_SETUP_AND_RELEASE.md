@@ -60,11 +60,11 @@ The encrypted production backup workflow requires GitHub Actions secrets:
 
 A backup is **not complete** until the workflow succeeds, the encrypted artifact is downloaded, checksum verification passes, and the archive is restored into a disposable isolated database with tables, RPCs, RLS, grants, and row counts verified. The artifact expires after three days. The workflow excludes Supabase-managed Auth/Storage schemas and Storage objects.
 
-The user has asked to pause Telegram authenticated session/physical-device verification. That task remains explicitly paused. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the user resumes Telegram authenticated session testing and it passes, and the backup/restore, secrets, and live health gates are complete. The existing production deploy workflow enforces the `main` branch and readiness variable.
+The fingerprint/biometric verification requirement was removed at the user's request. The app binds a Telegram account using server-verified Telegram `initData`; this does not establish a one-human/one-account guarantee. A real authenticated Telegram client login and gameplay smoke test is still required before release. Do not set `NOVARA_PRODUCTION_READY=true`, merge for a production release, or deploy Production until the real Telegram test, Production Audit migration, backup/restore, secrets, branch protection and live health gates are complete. The production deploy workflow fails closed unless readiness is explicitly true and the manual release confirmation is YES.
 
 ## Telegram tests still outstanding
 
-After the user resumes the paused physical-device work, test the official Telegram client and Telegram authenticated session sensor, Telegram `initData` signature/freshness, exact Telegram initData verification type, device binding, replayed taps, cooldown, daily cap, challenge expiry, and lockout. Telegram authenticated session verification is a client-side platform gate and cannot prove that one human worldwide has only one account.
+Test the official Telegram client with a valid signed `initData`, freshness checks, one real gameplay tap, duplicate/replayed taps, cooldown, daily cap, challenge expiry and lockout. Fingerprint, biometric and physical-device uniqueness checks are intentionally not part of this release. Telegram account binding cannot prove that one human worldwide has only one account.
 
 ## Rollback
 

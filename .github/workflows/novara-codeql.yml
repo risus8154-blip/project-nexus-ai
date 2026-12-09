@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, novara-no-fingerprint]
+    branches: [main]
   schedule:
     - cron: "17 4 * * 1"
 

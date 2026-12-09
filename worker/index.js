@@ -178,7 +178,8 @@ async function auditEvent(env, event) {
     return false;
   }
   try {
-    const response = await fetch(base + "/rest/v1/novara_security_events", {
+    const request = env.FETCH || fetch;
+    const response = await request(base + "/rest/v1/novara_security_events", {
       method: "POST",
       headers: buildSupabaseHeaders(key, {
         "content-type": "application/json",

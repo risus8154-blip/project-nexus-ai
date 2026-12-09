@@ -4,7 +4,7 @@ const MAX_FUTURE_SKEW_SECONDS = 30;
 const SESSION_TTL_SECONDS = 600;
 
 function json(body, status = 200, headers = {}) {
-  return new Response(JSON.stringify(body), {
+  return securityHeaders(new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
@@ -12,7 +12,7 @@ function json(body, status = 200, headers = {}) {
       "x-content-type-options": "nosniff",
       ...headers
     }
-  });
+  }));
 }
 function hex(bytes) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -343,7 +343,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
-      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "POST, GET, OPTIONS", "cache-control": "no-store" } });
+      if (request.method === "OPTIONS") return securityHeaders(new Response(null, { status: 204, headers: { "allow": "POST, GET, OPTIONS", "cache-control": "no-store" } }));
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) {
         return json({ ok: false, error: "Cross-origin requests are not allowed." }, 403);
       }

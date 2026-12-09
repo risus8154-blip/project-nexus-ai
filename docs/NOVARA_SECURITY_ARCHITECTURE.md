@@ -3,7 +3,7 @@
 ## Trust boundaries
 
 1. Telegram client: untrusted presentation layer. It sends raw Telegram.WebApp.initData; it never sends a trusted user ID or point balance.
-2. Cloudflare Worker: verifies Telegram HMAC and auth_date, checks the fingerprint-only client gate, binds a hashed device/token, issues a 10-minute signed session, and exposes a small same-origin API.
+2. Cloudflare Worker: verifies Telegram HMAC and auth_date, derives a stable account-binding hash from the verified Telegram user ID, issues a 10-minute signed session, and exposes a small same-origin API.
 3. Primary Supabase (`gpohkluapbxgwwaiauit`): stores players, hashed device bindings, points ledger and challenges. The public client has no direct table access. The Worker calls narrowly scoped RPCs with a server-only Primary service key.
 4. RISUS1 Supabase (`bcocyuwlcwgewtpeiitp`): stores security events and AI findings only. The Worker writes minimal event metadata using a separate server-only RISUS1 service key.
 4. AI reviewers: read-only analysis of scoped diffs, configuration, test outputs and security evidence. They cannot operate production systems.
@@ -12,13 +12,11 @@
 
 The Worker rebuilds Telegram's data-check string from all received fields except hash, sorts keys, derives the HMAC secret with WebAppData and the bot token, and compares the SHA-256 HMAC in constant time. It rejects missing, malformed, stale or future-dated auth_date values. It parses the user ID only after signature verification. The frontend's initDataUnsafe is never used as an authority.
 
-## Fingerprint-only binding
+## Telegram account binding
 
-The Mini App initializes Telegram's native BiometricManager, requires biometric type finger, requests biometric access and calls authenticate. A new per-app secret is enrolled with updateBiometricToken; subsequent authentication returns the saved token after local biometric verification. The server receives only the opaque device identifier and biometric token; it stores SHA-256 hashes only. Face and unknown types fail closed.
+The Mini App sends only Telegram.WebApp.initData. The Worker verifies its HMAC and freshness before deriving a stable, server-side account-binding hash from the verified Telegram user ID. No fingerprint, face recognition, biometric permission, biometric token, or client-supplied device ID is used. One Telegram account maps to one NOVARA player record; multiple Telegram accounts can still represent the same person, so the product does not claim one-human worldwide uniqueness.
 
-Important limit: Telegram's biometric API is client-side. The Worker cannot receive raw sensor data or independently prove that a physical fingerprint was presented. The Mini App requires Telegram to report finger and complete its native biometric prompt, then binds the opaque token/device. A modified client can attempt to bypass client-side checks, so this is a strong deterrent and device binding—not cryptographic proof of a human or a guarantee against a sophisticated modified client.
-
-One Telegram ID can own one NOVARA player row. One registered device hash can belong to only one Telegram ID. Device replacement requires a support/review procedure; there is no silent reset endpoint. This cannot guarantee one natural person worldwide because a person can use another Telegram account and another device.
+The existing database binding RPC and hash column names are retained for backward-compatible schema use. The value stored in the legacy token-hash field is a deterministic, one-way account-binding digest—not biometric material. It must never be described as fingerprint verification.
 
 ## Game integrity
 
@@ -48,4 +46,4 @@ Keep SUPABASE_URL as a non-secret deployment variable. Confirm the project ref b
 
 ## AI security team
 
-The roles in config/novara-security-team.json review Telegram auth, biometric/device binding, tap abuse, points integrity, RLS, Worker/API, privacy/supply-chain and an independent adjudication pass. Every finding must cite source lines or test evidence. AI can draft an isolated branch proposal but cannot merge, deploy, execute SQL, read production secrets/data or ban players.
+The roles in config/novara-security-team.json review Telegram auth and account binding, tap abuse, points integrity, RLS, Worker/API, privacy/supply-chain and an independent adjudication pass. Every finding must cite source lines or test evidence. AI can draft an isolated branch proposal but cannot merge, deploy, execute SQL, read production secrets/data or ban players.

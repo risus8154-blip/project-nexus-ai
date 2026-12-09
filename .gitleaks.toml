@@ -8,3 +8,12 @@ description = "Supabase publishable client keys are public by design; keep secre
 targetRules = ["generic-api-key"]
 regexTarget = "secret"
 regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']
+
+[[allowlists]]
+description = "Exact non-secret Turnstile placeholders used only in historical unit-test fixtures."
+targetRules = ["generic-api-key"]
+paths = ["^tests/worker-security\\.test\\.mjs$", "^tests/health-route\\.test\\.mjs$"]
+regexes = [
+  '''^test-turnstile-secret-with-at-least-32-characters$''',
+  '''^T{40}$'''
+]

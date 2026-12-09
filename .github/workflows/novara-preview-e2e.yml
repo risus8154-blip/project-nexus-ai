@@ -91,6 +91,21 @@ jobs:
             "${args[@]}" -X POST "https://hzritlnejleigokmrimy.supabase.co/rest/v1/rpc/novara_get_player_stats" \
             --data '{"p_telegram_user_id":"1","p_device_id_hash":"0000000000000000000000000000000000000000000000000000000000000000"}')"
           if [[ "$status" != "200" ]]; then
+            node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const raw = readFileSync(process.env.RUNNER_TEMP + "/staging-rpc.json", "utf8");
+              try {
+                const body = JSON.parse(raw);
+                console.error("Staging RPC diagnostic:", JSON.stringify({
+                  code: body.code || body.error || null,
+                  message: body.message || null,
+                  details: body.details || null,
+                  hint: body.hint || null
+                }));
+              } catch {
+                console.error("Staging RPC returned a non-JSON response.");
+              }
+            '
             echo "::error::The configured Preview primary key cannot call the NOVARA Staging RPC (HTTP $status)."
             exit 1
           fi

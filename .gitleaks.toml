@@ -10,7 +10,10 @@ regexTarget = "secret"
 regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']
 
 [[allowlists]]
-description = "Historical non-secret placeholder used only in Turnstile unit-test fixtures."
+description = "Exact non-secret Turnstile placeholders used only in historical unit-test fixtures."
 targetRules = ["generic-api-key"]
 paths = ["^tests/worker-security\\.test\\.mjs$", "^tests/health-route\\.test\\.mjs$"]
-regexes = ["^test-turnstile-secret-with-at-least-32-characters$"]
+regexes = [
+  '''^test-turnstile-secret-with-at-least-32-characters$''',
+  '''^T{40}$'''
+]

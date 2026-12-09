@@ -96,3 +96,26 @@ test("Cloudflare routes the public health path through the Worker", async () => 
   assert.ok(config.assets.run_worker_first.includes("/api/*"));
   assert.ok(config.assets.run_worker_first.includes("/health"));
 });
+
+test("API responses include the full hardened security header set", async () => {
+  const response = await worker.fetch(
+    new Request("https://novara.example/api/health"),
+    mockEnv()
+  );
+  assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.match(response.headers.get("content-security-policy") || "", /default-src 'self'/);
+});
+
+test("CORS preflight responses also include hardened security headers", async () => {
+  const response = await worker.fetch(
+    new Request("https://novara.example/api/health", { method: "OPTIONS" }),
+    mockEnv()
+  );
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+});

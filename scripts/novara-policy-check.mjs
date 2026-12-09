@@ -20,6 +20,7 @@ if (fs.existsSync(path.join(root, "index.html"))) {
     if (forbidden.test(html)) failures.push("Unrelated feature is still present in the Mini App shell.");
   }
   if (!/NOVARA/i.test(html) || !/Telegram account/i.test(html)) failures.push("Mini App shell must identify NOVARA and Telegram account access.");
+  if (!html.includes('id="retryChallengeButton"')) failures.push("Mini App must provide a retry control for failed Turnstile challenges.");
 }
 if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
   const app = read("scripts/novara-miniapp.js");
@@ -27,6 +28,7 @@ if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
     if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
   }
   if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
+  if (!app.includes('retryChallengeButton.addEventListener("click"')) failures.push("Mini App must allow retrying a failed Turnstile challenge.");
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");

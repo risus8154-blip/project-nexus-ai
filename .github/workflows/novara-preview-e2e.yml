@@ -1,0 +1,115 @@
+name: NOVARA Isolated Staging Preview E2E
+
+on:
+  push:
+    branches: [novara-branding]
+    paths:
+      - ".github/workflows/novara-preview-e2e.yml"
+      - "worker/**"
+      - "wrangler.jsonc"
+      - "index.html"
+      - "scripts/**"
+      - "tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-isolated-staging-preview
+  cancel-in-progress: true
+
+jobs:
+  preview-e2e:
+    if: github.repository == 'risus8154-blip/project-nexus-ai'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout NOVARA branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run NOVARA security and unit checks
+        run: |
+          set -euo pipefail
+          npm run check:novara
+          npm run test:novara
+          npm run check:worker
+          npm run check:html
+
+      - name: Create a fresh isolated Cloudflare Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare credentials are not configured."
+            exit 1
+          fi
+          # A new Preview name makes Cloudflare seed it from the current Preview Base config.
+          npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-deployment.json"
+          echo "Created or updated the isolated NOVARA staging Preview."
+
+      - name: Test Preview health, public config, and fail-closed auth
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+
+          health="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/health")"
+          echo "$health" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const h = JSON.parse(input);
+            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+            for (const flag of flags) {
+              if (h[flag] !== true) {
+                console.error("Preview health gate failed: " + flag + "=" + String(h[flag]));
+                process.exit(1);
+              }
+            }
+            console.log("Preview health PASS: Worker, Primary Staging DB, Audit Staging DB, Telegram/session and Turnstile are configured and reachable.");
+          '
+
+          config="$(curl --fail --silent --show-error "$base/api/config")"
+          echo "$config" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const c = JSON.parse(input);
+            if (c.ok !== true || typeof c.turnstileSiteKey !== "string" || c.turnstileSiteKey.length < 10) {
+              console.error("Preview public Turnstile configuration is unavailable.");
+              process.exit(1);
+            }
+            console.log("Preview public Turnstile configuration PASS.");
+          '
+
+          status="$(curl --silent --output "$RUNNER_TEMP/invalid-telegram-response.json" --write-out "%{http_code}" \
+            -H "content-type: application/json" \
+            -X POST "$base/api/session" \
+            --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D","biometricType":"finger","deviceId":"test-device-id-12345","biometricToken":"test-biometric-token-placeholder-0123456789"}')"
+          if [[ "$status" != "401" ]]; then
+            echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received $status)."
+            exit 1
+          fi
+          echo "Forged Telegram initData rejection PASS (no player or points write)."
+
+          status="$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            -H "Origin: https://attacker.invalid" "$base/api/health")"
+          if [[ "$status" != "403" ]]; then
+            echo "::error::Cross-origin request was not rejected with HTTP 403 (received $status)."
+            exit 1
+          fi
+          echo "Cross-origin request rejection PASS."
+
+      - name: Report Preview scope
+        if: always()
+        run: |
+          echo "This workflow deploys only the novara-staging-e2e Preview and targets NOVARA-STAGING."
+          echo "It does not deploy Production, change Production readiness, or create game accounts or points."

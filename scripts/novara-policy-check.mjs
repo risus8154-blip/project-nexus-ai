@@ -7,7 +7,7 @@ const required = [
   "README.md", "AGENTS.md", "index.html", "worker/index.js",
   "scripts/novara-miniapp.js", "config/novara-security-team.json",
   "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
-  "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md",
+  "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md", "docs/NOVARA_SECURITY_HARDENING.md",
   "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql"
 ];
 const failures = [];
@@ -30,8 +30,11 @@ if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");
-  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara:telegram-user:/, /seenKeys/, /Content-Type application[\\/]json is required/, /if \\(!audited\\)/]) {
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara:telegram-user:/, /seenKeys/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
+  }
+  for (const requiredText of ["Content-Type application/json is required.", "if (!audited)"]) {
+    if (!worker.includes(requiredText)) failures.push("Worker is missing a required security boundary: " + requiredText);
   }
   if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
 }

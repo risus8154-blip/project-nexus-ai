@@ -75,15 +75,13 @@ jobs:
 
       - name: Create isolated Supabase compatibility helpers
         run: |
-          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           CREATE SCHEMA IF NOT EXISTS auth;
-          SET ROLE supabase_auth_admin;
           CREATE OR REPLACE FUNCTION auth.uid()
           RETURNS uuid
           LANGUAGE sql
           STABLE
           AS $ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $;
-          RESET ROLE;
           SQL
 
       - name: Restore NOVARA primary Production public schema and data

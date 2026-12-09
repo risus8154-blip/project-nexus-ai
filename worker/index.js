@@ -47,6 +47,11 @@ export async function verifyTelegramInitData(initData, botToken, nowSeconds = Ma
   if (typeof initData !== "string" || !initData || initData.length > 4096) throw new Error("Telegram session data is missing or too large.");
   if (typeof botToken !== "string" || !botToken) throw new Error("Telegram bot is not configured.");
   const params = new URLSearchParams(initData);
+  const seenKeys = new Set();
+  for (const [key] of params) {
+    if (seenKeys.has(key)) throw new Error("Telegram session contains duplicate fields.");
+    seenKeys.add(key);
+  }
   const suppliedHash = params.get("hash") || "";
   if (!/^[a-f0-9]{64}$/i.test(suppliedHash)) throw new Error("Telegram signature is missing or invalid.");
   const pairs = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
@@ -98,6 +103,8 @@ async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.no
   return { userId: payload.sub, deviceHash: payload.device };
 }
 async function parseJson(request) {
+  const contentType = request.headers.get("content-type") || "";
+  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) throw new Error("Content-Type application/json is required.");
   const length = Number(request.headers.get("content-length") || 0);
   if (length > MAX_BODY_BYTES) throw new Error("Request is too large.");
   const text = await request.text();
@@ -255,11 +262,14 @@ async function handleSession(request, env) {
     p_biometric_token_hash: bindingHash
   });
   if (!binding?.ok) {
-    await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_binding_rejected", severity: "medium", details: { code: String(binding?.code || "binding_failed").slice(0, 80) } });
+    const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_binding_rejected", severity: "medium", details: { code: String(binding?.code || "binding_failed").slice(0, 80) } });
+    if (!audited) return json({ ok: false, error: "Security audit is temporarily unavailable. Please retry." }, 503);
     const conflict = ["device_already_registered", "user_device_change_review", "biometric_token_mismatch"].includes(binding?.code);
-    return json({ ok: false, error: binding?.message || "This Telegram account cannot be bound.", code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
+    const message = binding?.code === "biometric_token_mismatch" ? "Telegram account binding conflict." : (binding?.message || "This Telegram account cannot be bound.");
+    return json({ ok: false, error: message, code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
   }
-  await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true } });
+  const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true } });
+  if (!audited) return json({ ok: false, error: "Security audit is temporarily unavailable. Please retry." }, 503);
   const sessionToken = await createSessionToken(telegram.userId, deviceHash, env.NOVARA_SESSION_SECRET);
   return json({ ok: true, sessionToken, expiresIn: SESSION_TTL_SECONDS });
 }
@@ -322,10 +332,11 @@ async function handleChallengeSolve(request, env, hostname) {
 function securityHeaders(response) {
   const headers = new Headers(response.headers);
   headers.set("x-content-type-options", "nosniff");
+  headers.set("cross-origin-resource-policy", "same-origin");
   headers.set("referrer-policy", "no-referrer");
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
-  headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org");
+  headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; form-action 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors https://web.telegram.org https://*.telegram.org");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 export default {

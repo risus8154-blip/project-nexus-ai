@@ -42,6 +42,10 @@ Previews do **not** inherit Production settings. Configure the following under C
 
 Do not copy Production keys into Previews. The old Version URLs are not isolated and can run against Production resources; this config disables Version URLs. Use a Cloudflare **Worker Preview** for branch testing, not a Version URL. Cloudflare's Preview configuration is maintained separately from Production. See https://developers.cloudflare.com/workers/previews/configuration/ and https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/.
 
+## Telegram-account-only database migration
+
+Apply `supabase/changes/novara_telegram_account_only.sql` after the core preview schema on Staging. It creates the Telegram-account binding table, preserves existing Telegram account IDs, removes the obsolete biometric/device-hash table and challenge field, and replaces all four game RPC signatures. The migration retains player, points-ledger and challenge rows. It has been applied and verified on NOVARA-STAGING only. Do not apply it to Production Primary or Production Audit until the explicit Production release gate is approved.
+
 ## Database and health checks
 
 - NOVARA-PRODUCTION has four gameplay tables and four restricted server RPCs; all gameplay tables have RLS enabled.

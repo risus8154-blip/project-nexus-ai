@@ -1,1 +1,1 @@
-NOVARA Staging gameplay API regression tests and Preview refresh.
+NOVARA Staging gameplay API regression test rerun with complete bindings.

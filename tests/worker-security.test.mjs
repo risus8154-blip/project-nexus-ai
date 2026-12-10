@@ -385,13 +385,15 @@ test("authenticated Telegram bootstrap registers and verifies the Staging webhoo
     body: "{}"
   }), env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
+  const responseBody = await response.json();
+  assert.deepEqual(responseBody, {
     ok: true,
     webhookVerified: true,
     webhookUrl: "https://staging.novara.example/api/telegram-webhook",
     miniAppUrl: "https://staging.novara.example",
     messageUpdatesEnabled: true
   });
+  assert.equal(JSON.stringify(responseBody).includes(botToken), false);
   assert.deepEqual(calls.map((call) => call.method), ["setWebhook", "setChatMenuButton", "getWebhookInfo"]);
   assert.equal(calls[0].payload.url, "https://staging.novara.example/api/telegram-webhook");
   assert.equal(calls[0].payload.secret_token, expectedTelegramSecret);
@@ -402,7 +404,6 @@ test("authenticated Telegram bootstrap registers and verifies the Staging webhoo
     text: "Play NOVARA",
     web_app: { url: "https://staging.novara.example" }
   });
-  assert.equal(JSON.stringify(await response.clone().json()).includes(botToken), false);
 });
 
 test("Telegram bootstrap rejects missing or incorrect setup secrets before calling Bot API", async () => {

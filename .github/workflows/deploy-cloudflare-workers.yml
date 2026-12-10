@@ -79,7 +79,10 @@ jobs:
           NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
-          [[ "$NOVARA_PRODUCTION_READY" == "true" ]] || { echo "::error::Production deployment blocked: NOVARA_PRODUCTION_READY is not true."; exit 1; }
+          if [[ "$NOVARA_PRODUCTION_READY" != "true" ]]; then
+            echo "::error::Production deployment blocked: NOVARA_PRODUCTION_READY is not true."
+            exit 1
+          fi
           [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Cloudflare credentials are missing."; exit 1; }
           [[ "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] || { echo "::error::NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN is missing or malformed."; exit 1; }
           [[ -n "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" ]] || { echo "::error::NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY is missing."; exit 1; }

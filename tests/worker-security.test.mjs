@@ -406,6 +406,41 @@ test("authenticated Telegram bootstrap registers and verifies the Staging webhoo
   });
 });
 
+test("Telegram bootstrap registers the configured stable Mini App host when called through a unique Preview URL", async () => {
+  const setupSecret = "S".repeat(64);
+  const stableAppUrl = "https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev";
+  const stableWebhookUrl = stableAppUrl + "/api/telegram-webhook";
+  const calls = [];
+  const env = {
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_WEBHOOK_SETUP_SECRET: setupSecret,
+    NOVARA_MINIAPP_URL: stableAppUrl,
+    FETCH: async (url, options) => {
+      const method = String(url).split("/").at(-1);
+      const payload = JSON.parse(options.body);
+      calls.push({ method, payload });
+      if (method === "getWebhookInfo") {
+        return Response.json({ ok: true, result: {
+          url: stableWebhookUrl,
+          allowed_updates: ["message"],
+          pending_update_count: 0
+        } });
+      }
+      return Response.json({ ok: true, result: true });
+    }
+  };
+  const response = await worker.fetch(new Request("https://f3d8af99-project-nexus-ai.risus8154.workers.dev/api/telegram-bootstrap", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-novara-setup-secret": setupSecret },
+    body: "{}"
+  }), env);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.webhookUrl, stableWebhookUrl);
+  assert.equal(result.miniAppUrl, stableAppUrl);
+  assert.equal(calls[0].payload.url, stableWebhookUrl);
+});
+
 test("Telegram bootstrap rejects missing or incorrect setup secrets before calling Bot API", async () => {
   let calls = 0;
   const request = () => new Request("https://staging.novara.example/api/telegram-bootstrap", {

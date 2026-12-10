@@ -259,6 +259,17 @@ async function handleTelegramBootstrap(request, env) {
 
   // Always register the stable Staging hostname, not a one-off Preview deployment URL.
   const webhookUrl = new URL("/api/telegram-webhook", appUrl).toString();
+
+  const botIdentity = await callTelegramBotApi(env, "getMe", {});
+  if (!botIdentity.ok || botIdentity.result?.is_bot !== true ||
+      String(botIdentity.result?.username || "").toLowerCase() !== "novaratapgamebot") {
+    return json({
+      ok: false,
+      error: "Telegram token did not resolve to @NovaraTapGameBot.",
+      telegramError: botIdentity.error || "Telegram returned a different bot identity."
+    }, 502);
+  }
+
   const telegramSecret = await expectedTelegramWebhookSecret(botToken);
   const webhookConfigured = await callTelegramBotApi(env, "setWebhook", {
     url: webhookUrl,

@@ -141,7 +141,7 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'Legacy device_id_hash column unexpectedly exists.';
             END IF;
-          END $;
+          END $$;
           SELECT 'primary' AS restored_database, count(*) AS public_tables
           FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
           SQL
@@ -191,7 +191,7 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'Restored audit schema is missing Telegram-only authentication event codes.';
             END IF;
-          END $;
+          END $$;
           SELECT 'audit' AS restored_database, count(*) AS public_tables
           FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
           SQL

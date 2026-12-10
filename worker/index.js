@@ -573,7 +573,7 @@ export default {
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Request failed.";
-        const status = /expired|signature|telegram session/i.test(message) ? 401
+        const status = /expired|signature|telegram session|session token.*invalid/i.test(message) ? 401
           : /database|not configured|could not be reached/i.test(message) ? 503 : 400;
         return json({ ok: false, error: message }, status);
       }

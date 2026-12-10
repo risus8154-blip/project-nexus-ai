@@ -176,6 +176,13 @@ jobs:
               exit 1
             fi
             echo "Cross-origin request rejection PASS."
+
+            webhook_status="$(curl --silent --output /dev/null --write-out "%{http_code}" "$base/telegram/webhook")"
+            if [[ "$webhook_status" != "405" ]]; then
+              echo "::error::Telegram webhook route did not reach the Worker (expected HTTP 405 for GET, got $webhook_status)."
+              exit 1
+            fi
+            echo "Telegram webhook Worker routing PASS (GET rejected with HTTP 405)."
             echo "::endgroup::"
           done
 

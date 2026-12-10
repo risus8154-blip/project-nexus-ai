@@ -63,7 +63,17 @@ jobs:
           fi
 
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-          npx --yes wrangler@4.170.0 secret list --name project-nexus-ai --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
+
+          # The isolated NOVARA Production Worker is defined by wrangler.jsonc.
+          # Check that exact Worker; never fall back to the unrelated NEXUS Worker.
+          if ! npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"; then
+            echo "production_worker_exists=false"
+            echo "::warning::The isolated NOVARA Production Worker (novara-telegram-mini-game) does not exist yet. Production remains blocked. This read-only check will not create or deploy it."
+            exit 0
+          fi
+          echo "production_worker_exists=true"
+
+          # Staging Preview intentionally runs on the existing project-nexus-ai Preview Worker.
           npx --yes wrangler@4.170.0 preview base-config secret list --worker-name project-nexus-ai --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
 
           node --input-type=module <<'NODE'

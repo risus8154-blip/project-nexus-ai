@@ -48,8 +48,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run NOVARA worker security tests before touching Telegram
-        run: node --test tests/worker-security.test.mjs
+      - name: Run NOVARA policy, gameplay, syntax and HTML regression suites before touching Telegram
+        run: |
+          npm run check:novara
+          npm run test:novara
+          npm run check:worker
+          npm run check:html
 
       - name: Register Telegram webhook and Mini App menu for Staging only
         shell: bash

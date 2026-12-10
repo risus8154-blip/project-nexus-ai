@@ -26,7 +26,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.backup_run_id != '') ||
       (github.event_name == 'push' &&
        github.ref == 'refs/heads/novara-no-fingerprint' &&
-       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 with flexible schema match')
+       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 after SQL delimiter fix')
     name: Restore both encrypted production dumps into disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25

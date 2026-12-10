@@ -53,7 +53,7 @@ jobs:
           echo "::add-mask::$setup_secret"
 
           cleanup() {
-            printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc >/dev/null 2>&1 || true
+            printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc --skip-confirmation >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 

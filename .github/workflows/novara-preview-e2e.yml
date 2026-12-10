@@ -75,8 +75,22 @@ jobs:
           const lastBrace = raw.lastIndexOf("}");
           if (firstBrace < 0 || lastBrace < firstBrace) throw new Error("Wrangler did not return a JSON Preview result.");
           const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
-          const url = result?.preview?.urls?.[0];
-          if (typeof url !== "string") throw new Error("Cloudflare did not return a Preview URL.");
+          const url =
+            result?.preview?.urls?.[0] ||
+            result?.preview?.preview_urls?.[0] ||
+            result?.preview_urls?.[0] ||
+            result?.previewUrl ||
+            result?.url ||
+            result?.deployment?.urls?.[0] ||
+            result?.deployment?.deployment_urls?.[0];
+          if (typeof url !== "string") {
+            const preview = result?.preview || {};
+            const deployment = result?.deployment || {};
+            console.error("Wrangler JSON keys:", Object.keys(result));
+            console.error("Preview JSON keys:", Object.keys(preview));
+            console.error("Deployment JSON keys:", Object.keys(deployment));
+            throw new Error("Cloudflare did not return a Preview URL in a recognized field.");
+          }
           const parsed = new URL(url);
           if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected Preview URL.");
           appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + parsed.origin + "\n");
@@ -143,8 +157,22 @@ jobs:
           const lastBrace = raw.lastIndexOf("}");
           if (firstBrace < 0 || lastBrace < firstBrace) throw new Error("Wrangler did not return refreshed Preview JSON.");
           const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
-          const url = result?.preview?.urls?.[0];
-          if (typeof url !== "string") throw new Error("Cloudflare did not return the refreshed Preview URL.");
+          const url =
+            result?.preview?.urls?.[0] ||
+            result?.preview?.preview_urls?.[0] ||
+            result?.preview_urls?.[0] ||
+            result?.previewUrl ||
+            result?.url ||
+            result?.deployment?.urls?.[0] ||
+            result?.deployment?.deployment_urls?.[0];
+          if (typeof url !== "string") {
+            const preview = result?.preview || {};
+            const deployment = result?.deployment || {};
+            console.error("Wrangler refreshed JSON keys:", Object.keys(result));
+            console.error("Preview JSON keys:", Object.keys(preview));
+            console.error("Deployment JSON keys:", Object.keys(deployment));
+            throw new Error("Cloudflare did not return a refreshed Preview URL in a recognized field.");
+          }
           const parsed = new URL(url);
           if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected refreshed Preview URL.");
           appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + parsed.origin + "\n");

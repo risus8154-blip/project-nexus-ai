@@ -181,7 +181,7 @@ async function handleTelegramUpdate(update, env) {
   }
 
   const command = message.text.trim();
-  const commandName = command.split(/\\s+/, 1)[0].split("@", 1)[0].toLowerCase();
+  const commandName = command.split(" ", 1)[0].split("@", 1)[0].toLowerCase();
   const isStart = commandName === "/start";
   const isHelp = commandName === "/help";
   if (!isStart && !isHelp) return json({ ok: true, ignored: true });

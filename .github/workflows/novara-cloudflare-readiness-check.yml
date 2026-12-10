@@ -63,8 +63,8 @@ jobs:
           fi
 
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-          npx --yes wrangler@4.170.0 secret list --name project-nexus-ai --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
-          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name project-nexus-ai --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
+          npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
+          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name novara-telegram-mini-game --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
 
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";

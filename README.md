@@ -48,7 +48,8 @@ Historical SQL under `supabase/migrations/` is retained as audit history.
 - The Worker accepts Telegram webhook updates at `/api/telegram-webhook` and verifies Telegram's `X-Telegram-Bot-Api-Secret-Token` header before processing them.
 - Private-chat `/start` and `/help` commands send a **Play NOVARA** Web App button and configure the chat menu button.
 - The webhook secret is derived from the existing `TELEGRAM_BOT_TOKEN` using the domain-separated `NOVARA_TELEGRAM_WEBHOOK_V1:` prefix. A separate plaintext webhook secret is not stored.
-- Add the same bot token as a GitHub Actions repository secret named `TELEGRAM_BOT_TOKEN`. Never commit it or paste it into chat.
+- For Staging, no GitHub `TELEGRAM_BOT_TOKEN` secret is needed: the Staging setup workflow uses the token already stored in the Cloudflare Preview, plus a one-time random setup credential that is deleted after verification.
+- For Production only, after the isolated Production Worker exists and is healthy, add the same bot token as a GitHub Actions repository secret named `TELEGRAM_BOT_TOKEN`. Never commit it or paste it into chat.
 - For a Staging Telegram test, run **Actions → NOVARA Staging Telegram Bot Setup → Run workflow**, select branch `novara-no-fingerprint`, and choose `YES`. This points the bot webhook and default chat menu to the isolated Staging Preview; the bot's `/start` command then replies with a Play button for Staging.
 - After the Production Worker is deployed and healthy, run **Actions → NOVARA Telegram Bot Setup → Run workflow** on `main`, choose `YES`, and verify the Production webhook. This switches the bot from Staging to Production.
 - The Staging Preview uses `wrangler.preview.jsonc` only with `wrangler preview`. It reuses the existing Cloudflare service name as an isolated Preview host; it does not deploy or overwrite that service's Production version and uses only the NOVARA Staging Supabase project. Never use this file with `wrangler deploy`.

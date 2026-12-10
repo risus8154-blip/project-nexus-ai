@@ -1,0 +1,50 @@
+name: NOVARA Staging Telegram Bot Setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging_telegram_setup:
+        description: "Select YES to point @NovaraTapGameBot to the isolated NOVARA Staging Preview"
+        required: true
+        type: choice
+        options:
+          - "NO"
+          - "YES"
+        default: "NO"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-staging-telegram-bot-setup
+  cancel-in-progress: false
+
+jobs:
+  configure-staging:
+    if: github.ref == 'refs/heads/novara-no-fingerprint' && github.event.inputs.confirm_staging_telegram_setup == 'YES'
+    name: Configure NOVARA Telegram bot for Staging only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout NOVARA release candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Configure and verify Telegram webhook and menu for Staging
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          NOVARA_WEBHOOK_URL: https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev/api/telegram-webhook
+          NOVARA_MINIAPP_URL: https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev
+        run: node scripts/configure-telegram-bot.mjs
+
+      - name: Report environment scope
+        if: always()
+        run: |
+          echo "This workflow targets only the NOVARA Staging Preview URL."
+          echo "It does not deploy a Worker, change Production readiness, or access Production databases."

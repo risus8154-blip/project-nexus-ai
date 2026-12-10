@@ -40,6 +40,7 @@ export async function configureTelegramBot({
   token,
   webhookUrl = DEFAULT_WEBHOOK_URL,
   miniAppUrl = DEFAULT_MINIAPP_URL,
+  expectedBotUsername = "NovaraTapGameBot",
   fetchImpl = fetch
 }) {
   if (typeof token !== "string" || token.trim().length < 20) {
@@ -47,6 +48,11 @@ export async function configureTelegramBot({
   }
   const safeWebhookUrl = validateHttpsUrl(webhookUrl, "NOVARA_WEBHOOK_URL");
   const safeMiniAppUrl = validateHttpsUrl(miniAppUrl, "NOVARA_MINIAPP_URL");
+  const identity = await telegramApi(token, "getMe", {}, fetchImpl);
+  if (identity?.is_bot !== true ||
+      String(identity?.username || "").toLowerCase() !== expectedBotUsername.toLowerCase()) {
+    throw new Error("Production Telegram token did not resolve to the expected @" + expectedBotUsername + " bot.");
+  }
   const secretToken = await deriveWebhookSecret(token);
 
   await telegramApi(token, "setWebhook", {
@@ -84,7 +90,8 @@ async function main() {
   const result = await configureTelegramBot({
     token,
     webhookUrl: process.env.NOVARA_WEBHOOK_URL || DEFAULT_WEBHOOK_URL,
-    miniAppUrl: process.env.NOVARA_MINIAPP_URL || DEFAULT_MINIAPP_URL
+    miniAppUrl: process.env.NOVARA_MINIAPP_URL || DEFAULT_MINIAPP_URL,
+    expectedBotUsername: process.env.NOVARA_EXPECTED_TELEGRAM_BOT_USERNAME || "NovaraTapGameBot"
   });
   console.log("NOVARA Telegram webhook configured and verified.");
   console.log(JSON.stringify(result, null, 2));

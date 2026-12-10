@@ -150,7 +150,7 @@ async function expectedTelegramWebhookSecret(botToken) {
 
 async function callTelegramBotApi(env, method, payload) {
   const token = String(env.TELEGRAM_BOT_TOKEN || "");
-  if (!token) throw new Error("Telegram bot is not configured.");
+  if (!token) return { ok: false, error: "Telegram bot is not configured." };
   const request = env.FETCH || fetch;
   let response;
   try {
@@ -162,14 +162,18 @@ async function callTelegramBotApi(env, method, payload) {
     });
   } catch {
     console.error("NOVARA Telegram API request failed:", method);
-    return false;
+    return { ok: false, error: "Network request to Telegram failed." };
   }
   const result = await response.json().catch(() => null);
   if (!response.ok || result?.ok !== true) {
-    console.error("NOVARA Telegram API rejected request:", method, response.status);
-    return false;
+    const errorCode = Number.isInteger(result?.error_code) ? result.error_code : response.status;
+    const description = typeof result?.description === "string"
+      ? result.description.slice(0, 240)
+      : "Telegram API rejected the request.";
+    console.error("NOVARA Telegram API rejected request:", method, errorCode, description);
+    return { ok: false, error: description, errorCode };
   }
-  return result.result;
+  return { ok: true, result: result.result };
 }
 
 async function handleTelegramUpdate(update, env) {
@@ -212,7 +216,7 @@ async function handleTelegramUpdate(update, env) {
       ]]
     }
   });
-  if (!sent) return json({ ok: false, error: "Telegram welcome message could not be sent." }, 502);
+  if (!sent.ok || !sent.result) return json({ ok: false, error: "Telegram welcome message could not be sent." }, 502);
   return json({ ok: true });
 }
 
@@ -253,7 +257,8 @@ async function handleTelegramBootstrap(request, env) {
   try { appUrl = novaraMiniAppUrl(env); }
   catch { return json({ ok: false, error: "NOVARA Mini App URL is not configured." }, 503); }
 
-  const webhookUrl = new URL("/api/telegram-webhook", new URL(request.url).origin).toString();
+  // Always register the stable Staging hostname, not a one-off Preview deployment URL.
+  const webhookUrl = new URL("/api/telegram-webhook", appUrl).toString();
   const telegramSecret = await expectedTelegramWebhookSecret(botToken);
   const webhookConfigured = await callTelegramBotApi(env, "setWebhook", {
     url: webhookUrl,
@@ -261,8 +266,12 @@ async function handleTelegramBootstrap(request, env) {
     allowed_updates: ["message"],
     drop_pending_updates: false
   });
-  if (!webhookConfigured) {
-    return json({ ok: false, error: "Telegram webhook could not be configured." }, 502);
+  if (!webhookConfigured.ok || webhookConfigured.result !== true) {
+    return json({
+      ok: false,
+      error: "Telegram webhook could not be configured.",
+      telegramError: webhookConfigured.error || "Telegram rejected setWebhook."
+    }, 502);
   }
 
   const menuConfigured = await callTelegramBotApi(env, "setChatMenuButton", {
@@ -272,14 +281,23 @@ async function handleTelegramBootstrap(request, env) {
       web_app: { url: appUrl }
     }
   });
-  if (!menuConfigured) {
-    return json({ ok: false, error: "Telegram Mini App menu could not be configured." }, 502);
+  if (!menuConfigured.ok || menuConfigured.result !== true) {
+    return json({
+      ok: false,
+      error: "Telegram Mini App menu could not be configured.",
+      telegramError: menuConfigured.error || "Telegram rejected setChatMenuButton."
+    }, 502);
   }
 
-  const info = await callTelegramBotApi(env, "getWebhookInfo", {});
+  const webhookInfo = await callTelegramBotApi(env, "getWebhookInfo", {});
+  const info = webhookInfo.ok ? webhookInfo.result : null;
   if (!info || info.url !== webhookUrl ||
       (Array.isArray(info.allowed_updates) && !info.allowed_updates.includes("message"))) {
-    return json({ ok: false, error: "Telegram webhook verification failed." }, 502);
+    return json({
+      ok: false,
+      error: "Telegram webhook verification failed.",
+      telegramError: webhookInfo.error || "Telegram returned a different webhook URL or update list."
+    }, 502);
   }
 
   return json({

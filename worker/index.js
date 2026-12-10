@@ -169,7 +169,7 @@ async function callTelegramBotApi(env, method, payload) {
     console.error("NOVARA Telegram API rejected request:", method, response.status);
     return false;
   }
-  return true;
+  return result.result;
 }
 
 async function handleTelegramUpdate(update, env) {
@@ -231,6 +231,64 @@ async function handleTelegramWebhook(request, env) {
 
   const update = await parseJson(request);
   return await handleTelegramUpdate(update, env);
+}
+
+async function handleTelegramBootstrap(request, env) {
+  if (request.method !== "POST") {
+    return json({ ok: false, error: "Method not allowed." }, 405, { allow: "POST" });
+  }
+  const setupSecret = String(env.NOVARA_WEBHOOK_SETUP_SECRET || "");
+  if (setupSecret.length < 32) {
+    return json({ ok: false, error: "Telegram setup is not enabled." }, 503);
+  }
+  const provided = request.headers.get("x-novara-setup-secret") || "";
+  if (!constantTimeEqual(provided, setupSecret)) {
+    return json({ ok: false, error: "Unauthorized setup request." }, 403);
+  }
+
+  const botToken = String(env.TELEGRAM_BOT_TOKEN || "");
+  if (!botToken) return json({ ok: false, error: "Telegram bot is not configured." }, 503);
+
+  let appUrl;
+  try { appUrl = novaraMiniAppUrl(env); }
+  catch { return json({ ok: false, error: "NOVARA Mini App URL is not configured." }, 503); }
+
+  const webhookUrl = new URL("/api/telegram-webhook", new URL(request.url).origin).toString();
+  const telegramSecret = await expectedTelegramWebhookSecret(botToken);
+  const webhookConfigured = await callTelegramBotApi(env, "setWebhook", {
+    url: webhookUrl,
+    secret_token: telegramSecret,
+    allowed_updates: ["message"],
+    drop_pending_updates: false
+  });
+  if (!webhookConfigured) {
+    return json({ ok: false, error: "Telegram webhook could not be configured." }, 502);
+  }
+
+  const menuConfigured = await callTelegramBotApi(env, "setChatMenuButton", {
+    menu_button: {
+      type: "web_app",
+      text: "Play NOVARA",
+      web_app: { url: appUrl }
+    }
+  });
+  if (!menuConfigured) {
+    return json({ ok: false, error: "Telegram Mini App menu could not be configured." }, 502);
+  }
+
+  const info = await callTelegramBotApi(env, "getWebhookInfo", {});
+  if (!info || info.url !== webhookUrl ||
+      (Array.isArray(info.allowed_updates) && !info.allowed_updates.includes("message"))) {
+    return json({ ok: false, error: "Telegram webhook verification failed." }, 502);
+  }
+
+  return json({
+    ok: true,
+    webhookVerified: true,
+    webhookUrl,
+    miniAppUrl: appUrl,
+    messageUpdatesEnabled: true
+  });
 }
 
 async function primaryDatabaseReachable(env) {
@@ -443,6 +501,13 @@ export default {
         const message = error instanceof Error ? error.message : "Webhook request failed.";
         const status = /content-type|JSON|too large|duplicate/i.test(message) ? 400 : 500;
         return json({ ok: false, error: status === 400 ? message : "Telegram webhook could not be processed." }, status);
+      }
+    }
+    if (url.pathname === "/api/telegram-bootstrap") {
+      try {
+        return await handleTelegramBootstrap(request, env);
+      } catch {
+        return json({ ok: false, error: "Telegram setup could not be completed." }, 500);
       }
     }
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {

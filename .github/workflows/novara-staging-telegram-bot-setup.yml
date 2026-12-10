@@ -54,6 +54,7 @@ jobs:
 
           cleanup() {
             printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc --skip-confirmation >/dev/null 2>&1 || true
+            npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-staging-bootstrap-cleanup-preview.json" || echo "::warning::The final Staging Preview refresh after setup-secret cleanup did not complete."
           }
           trap cleanup EXIT
 

@@ -56,6 +56,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -63,6 +64,11 @@ jobs:
             echo "::error::Cloudflare API credentials are missing."
             exit 1
           fi
+          if [[ -z "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" ]]; then
+            echo "::error::Add the fresh BotFather token as the GitHub Actions secret NOVARA_STAGING_TELEGRAM_BOT_TOKEN, then rerun this Staging-only setup."
+            exit 1
+          fi
+          echo "::add-mask::$NOVARA_STAGING_TELEGRAM_BOT_TOKEN"
 
           setup_secret="$(openssl rand -hex 32)"
           echo "::add-mask::$setup_secret"
@@ -73,6 +79,8 @@ jobs:
           }
           trap cleanup EXIT
 
+          # Replace the invalid Staging token with the fresh, masked GitHub Actions secret.
+          printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4.170.0 preview secret put TELEGRAM_BOT_TOKEN --name novara-staging-e2e --config wrangler.preview.jsonc
           printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret put NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc
 
           # Deploy the freshly checked-out NOVARA source with the temporary setup secret.

@@ -589,6 +589,11 @@ test("missing or malformed NOVARA session returns 401 before database access", a
   const env = {
     SUPABASE_URL: "https://primary.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
     FETCH: async () => { calls += 1; return new Response("unexpected request", { status: 404 }); }
   };
@@ -610,6 +615,9 @@ test("daily-limit responses are handled as a normal game state and are security-
     SUPABASE_AUDIT_URL: "https://audit.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
     SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     NOVARA_SESSION_SECRET: sessionSecret,
     FETCH: async (url, options) => {
       const path = new URL(String(url)).pathname;
@@ -652,7 +660,6 @@ test("Turnstile challenge solve uses the signed session identity and fixed serve
     NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
     NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     NOVARA_SESSION_SECRET: sessionSecret,
-    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
     FETCH: async (url, options) => {
       if (String(url) === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
         const form = new URLSearchParams(options.body);

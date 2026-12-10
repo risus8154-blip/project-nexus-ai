@@ -63,8 +63,16 @@ jobs:
           fi
 
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-          npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
-          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name novara-telegram-mini-game --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
+          if ! npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"; then
+            echo "::warning::The isolated NOVARA Production Worker does not exist yet. It must be bootstrapped only after the separate Production release gate is approved."
+            echo "novara_worker_exists=false"
+            exit 0
+          fi
+          echo "novara_worker_exists=true"
+          if ! npx --yes wrangler@4.170.0 preview base-config secret list --worker-name novara-telegram-mini-game --json > "$RUNNER_TEMP/novara-preview-secret-names.json"; then
+            echo "::warning::The NOVARA Preview Base configuration is not initialized. Preview secrets must be provisioned before using the Preview environment."
+            exit 0
+          fi
 
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";

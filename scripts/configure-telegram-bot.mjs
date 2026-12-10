@@ -33,7 +33,7 @@ function validateHttpsUrl(value, label) {
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error(label + " must be a clean HTTPS URL without credentials, query or fragment.");
   }
-  return parsed.toString().replace(/\\/$/, "");
+  return parsed.toString().replace(/\/$/, "");
 }
 
 export async function configureTelegramBot({

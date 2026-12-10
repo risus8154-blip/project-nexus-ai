@@ -75,6 +75,9 @@ jobs:
 
           printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret put NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc
 
+          # Deploy the freshly checked-out NOVARA source with the temporary setup secret.
+          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-staging-preview-deployment.json"
+
           # Confirm the Preview already has its bot token without ever printing the value.
           npx --yes wrangler@4.170.0 preview secret list --name novara-staging-e2e --config wrangler.preview.jsonc --json > "$RUNNER_TEMP/novara-staging-preview-secret-names.json"
           node --input-type=module <<'NODE'

@@ -45,7 +45,7 @@ Historical SQL under `supabase/migrations/` is retained as audit history.
 
 ## Telegram bot launch
 
-- The Worker accepts Telegram webhook updates at `/api/telegram/webhook` and verifies Telegram's `X-Telegram-Bot-Api-Secret-Token` header before processing them.
+- The Worker accepts Telegram webhook updates at `/api/telegram-webhook` and verifies Telegram's `X-Telegram-Bot-Api-Secret-Token` header before processing them.
 - Private-chat `/start` and `/help` commands send a **Play NOVARA** Web App button and configure the chat menu button.
 - The webhook secret is derived from the existing `TELEGRAM_BOT_TOKEN` using the domain-separated `NOVARA_TELEGRAM_WEBHOOK_V1:` prefix. A separate plaintext webhook secret is not stored.
 - After the NOVARA Production Worker is deployed and healthy, add the same `TELEGRAM_BOT_TOKEN` already used by the Worker as a GitHub Actions repository secret named `TELEGRAM_BOT_TOKEN`. Do not commit or paste the token into chat.

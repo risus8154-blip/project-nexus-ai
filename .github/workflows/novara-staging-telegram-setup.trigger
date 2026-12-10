@@ -1,1 +1,1 @@
-NOVARA Staging Telegram setup retry after refreshed BotFather token secret.
+NOVARA Staging gameplay API regression tests and Preview refresh.

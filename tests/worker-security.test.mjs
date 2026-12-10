@@ -204,3 +204,95 @@ test("fails closed and does not issue a session when the security audit write fa
   assert.equal(result.ok, false);
   assert.equal(Object.hasOwn(result, "sessionToken"), false);
 });
+
+
+async function webhookSecretForTest(botToken) {
+  const material = encoder.encode("NOVARA_TELEGRAM_WEBHOOK_V1:" + botToken);
+  const digest = await crypto.subtle.digest("SHA-256", material);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+test("Telegram /start webhook sends a Web App button and sets the chat menu", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const webhookSecret = await webhookSecretForTest(botToken);
+  const calls = [];
+  const env = {
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_MINIAPP_URL: "https://novara.example",
+    FETCH: async (url, options) => {
+      calls.push({ url: String(url), payload: JSON.parse(options.body) });
+      return Response.json({ ok: true, result: true });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/telegram/webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-telegram-bot-api-secret-token": webhookSecret
+    },
+    body: JSON.stringify({
+      update_id: 9001,
+      message: {
+        message_id: 1,
+        text: "/start",
+        chat: { id: 123456789, type: "private" }
+      }
+    })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].url, /setChatMenuButton$/);
+  assert.deepEqual(calls[0].payload.menu_button, {
+    type: "web_app",
+    text: "Play NOVARA",
+    web_app: { url: "https://novara.example" }
+  });
+  assert.match(calls[1].url, /sendMessage$/);
+  assert.equal(calls[1].payload.chat_id, 123456789);
+  assert.deepEqual(calls[1].payload.reply_markup.inline_keyboard[0][0], {
+    text: "🎮 Play NOVARA",
+    web_app: { url: "https://novara.example" }
+  });
+});
+
+test("Telegram webhook rejects requests without the derived secret before calling Bot API", async () => {
+  let calls = 0;
+  const botToken = "123456:unit-test-bot-token";
+  const response = await worker.fetch(new Request("https://novara.example/telegram/webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-telegram-bot-api-secret-token": "wrong-secret"
+    },
+    body: JSON.stringify({ update_id: 9002, message: { text: "/start", chat: { id: 1, type: "private" } } })
+  }), {
+    TELEGRAM_BOT_TOKEN: botToken,
+    FETCH: async () => { calls += 1; return Response.json({ ok: true }); }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { ok: false, error: "Unauthorized webhook request." });
+  assert.equal(calls, 0);
+});
+
+test("Telegram webhook ignores non-private chats and unrelated updates", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const webhookSecret = await webhookSecretForTest(botToken);
+  let calls = 0;
+  const env = {
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_MINIAPP_URL: "https://novara.example",
+    FETCH: async () => { calls += 1; return Response.json({ ok: true, result: true }); }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/telegram/webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-telegram-bot-api-secret-token": webhookSecret },
+    body: JSON.stringify({
+      update_id: 9003,
+      message: { text: "/start", chat: { id: -100123, type: "supergroup" } }
+    })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, ignored: true });
+  assert.equal(calls, 0);
+});

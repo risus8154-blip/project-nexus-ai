@@ -24,7 +24,7 @@ jobs:
     if: github.ref == 'refs/heads/novara-no-fingerprint' && github.event.inputs.confirm_staging_telegram_setup == 'YES'
     name: Configure NOVARA Telegram bot for Staging only
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout NOVARA release candidate
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,15 +36,90 @@ jobs:
         with:
           node-version: 22
 
-      - name: Configure and verify Telegram webhook and menu for Staging
+      - name: Bootstrap the Telegram webhook using the Staging Worker's existing bot token
+        shell: bash
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          NOVARA_WEBHOOK_URL: https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev/api/telegram-webhook
-          NOVARA_MINIAPP_URL: https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev
-        run: node scripts/configure-telegram-bot.mjs
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare API credentials are missing."
+            exit 1
+          fi
+
+          setup_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$setup_secret"
+
+          cleanup() {
+            printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret put NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc
+
+          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-staging-bootstrap-preview.json"
+
+          preview_url="$(node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const raw = readFileSync(process.env.RUNNER_TEMP + "/novara-staging-bootstrap-preview.json", "utf8");
+          const firstBrace = raw.indexOf("{");
+          const lastBrace = raw.lastIndexOf("}");
+          if (firstBrace < 0 || lastBrace < firstBrace) throw new Error("Wrangler did not return Preview JSON.");
+          const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
+          function workerUrls(value, found = []) {
+            if (typeof value === "string") {
+              try {
+                const parsed = new URL(value);
+                if (parsed.protocol === "https:" && parsed.hostname.endsWith(".workers.dev")) found.push(parsed.origin);
+              } catch {}
+              return found;
+            }
+            if (Array.isArray(value)) {
+              for (const item of value) workerUrls(item, found);
+              return found;
+            }
+            if (value && typeof value === "object") {
+              for (const child of Object.values(value)) workerUrls(child, found);
+            }
+            return found;
+          }
+          const url = workerUrls(result?.preview)[0] || workerUrls(result?.deployment)[0];
+          if (!url) throw new Error("Cloudflare did not return a public Staging Preview URL.");
+          console.log(url);
+          NODE
+          )"
+
+          echo "Configuring @NovaraTapGameBot for the isolated Staging Preview: $preview_url"
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 \
+            --max-time 20 \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-novara-setup-secret: $setup_secret" \
+            --data '{}' \
+            "$preview_url/api/telegram-bootstrap" \
+            > "$RUNNER_TEMP/novara-telegram-bootstrap-result.json"
+
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-telegram-bootstrap-result.json", "utf8"));
+          if (result?.ok !== true || result?.webhookVerified !== true || result?.messageUpdatesEnabled !== true) {
+            throw new Error("Telegram did not confirm the Staging webhook and Mini App menu.");
+          }
+          const expectedAppUrl = "https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev";
+          if (result.miniAppUrl !== expectedAppUrl ||
+              result.webhookUrl !== expectedAppUrl + "/api/telegram-webhook") {
+            throw new Error("Telegram confirmed an unexpected Mini App or webhook URL.");
+          }
+          console.log("Telegram Staging webhook verified.");
+          console.log("Telegram private-chat menu configured to launch NOVARA Staging.");
+          console.log("Temporary setup credential will now be removed from the Preview.");
+          NODE
 
       - name: Report environment scope
         if: always()
         run: |
-          echo "This workflow targets only the NOVARA Staging Preview URL."
-          echo "It does not deploy a Worker, change Production readiness, or access Production databases."
+          echo "This workflow changes only the @NovaraTapGameBot webhook and menu to the isolated NOVARA Staging Preview."
+          echo "It uses the existing Staging Worker bot-token secret; no bot token is copied to GitHub."
+          echo "It does not deploy Production, change Production readiness, or access Production databases."

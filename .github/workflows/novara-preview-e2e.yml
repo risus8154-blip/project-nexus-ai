@@ -107,8 +107,11 @@ jobs:
           }
           const parsed = new URL(url);
           if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected Preview URL.");
-          appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + parsed.origin + "\n");
-          console.log("NOVARA isolated Staging Preview URL:", parsed.origin);
+          const deploymentUrl = deploymentUrls[0] || "";
+          appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + (previewUrls[0] || parsed.origin) + "\n");
+          appendFileSync(process.env.GITHUB_ENV, "NOVARA_DEPLOYMENT_URL=" + deploymentUrl + "\n");
+          console.log("NOVARA isolated Staging Preview URL:", previewUrls[0] || parsed.origin);
+          console.log("NOVARA unique Staging deployment URL:", deploymentUrl || "not provided");
           NODE
           echo "Created or updated the isolated NOVARA staging Preview."
 
@@ -203,8 +206,11 @@ jobs:
           }
           const parsed = new URL(url);
           if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected refreshed Preview URL.");
-          appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + parsed.origin + "\n");
-          console.log("NOVARA refreshed Staging Preview URL:", parsed.origin);
+          const deploymentUrl = deploymentUrls[0] || "";
+          appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + (previewUrls[0] || parsed.origin) + "\n");
+          appendFileSync(process.env.GITHUB_ENV, "NOVARA_DEPLOYMENT_URL=" + deploymentUrl + "\n");
+          console.log("NOVARA refreshed Staging Preview URL:", previewUrls[0] || parsed.origin);
+          console.log("NOVARA refreshed unique deployment URL:", deploymentUrl || "not provided");
           NODE
           echo "Applied the verified Staging key to the isolated Preview and refreshed its deployment."
 
@@ -213,6 +219,17 @@ jobs:
         run: |
           set -euo pipefail
           base="${NOVARA_PREVIEW_URL:?Cloudflare did not provide a Preview URL}"
+          health_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/novara-initial-health.json" --write-out "%{http_code}" "$base/api/health" || true)"
+          if [[ "$health_status" != "200" && -n "${NOVARA_DEPLOYMENT_URL:-}" ]]; then
+            echo "Persistent Preview URL returned HTTP $health_status; probing the unique Preview deployment URL."
+            base="$NOVARA_DEPLOYMENT_URL"
+            health_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/novara-initial-health.json" --write-out "%{http_code}" "$base/api/health" || true)"
+          fi
+          if [[ "$health_status" != "200" ]]; then
+            echo "::error::Neither Cloudflare Preview URL returned a Worker health response (HTTP $health_status)."
+            exit 1
+          fi
+          echo "NOVARA Staging API base selected for E2E: $base"
 
           for attempt in 1 2 3 4 5; do
             echo "::group::NOVARA isolated Preview API security checks — pass $attempt/5"

@@ -488,5 +488,9 @@ test("Telegram bootstrap fails if Telegram cannot verify the registered webhook"
     }
   });
   assert.equal(response.status, 502);
-  assert.deepEqual(await response.json(), { ok: false, error: "Telegram webhook verification failed." });
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    error: "Telegram webhook verification failed.",
+    telegramError: "Telegram returned a different webhook URL or update list."
+  });
 });

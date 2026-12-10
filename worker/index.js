@@ -140,7 +140,7 @@ function novaraMiniAppUrl(env) {
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error("NOVARA Mini App URL must be a clean HTTPS URL.");
   }
-  return parsed.toString().replace(/\\/$/, "");
+  return parsed.toString().replace(/\/$/, "");
 }
 
 async function expectedTelegramWebhookSecret(botToken) {

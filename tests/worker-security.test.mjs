@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import worker, { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken, verifyTurnstileToken } from "../worker/index.js";
+import { configureTelegramBot } from "../scripts/configure-telegram-bot.mjs";
 
 globalThis.crypto ??= webcrypto;
 const encoder = new TextEncoder();
@@ -294,5 +295,62 @@ test("Telegram webhook ignores non-private chats and unrelated updates", async (
   }), env);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, ignored: true });
+  assert.equal(calls, 0);
+});
+
+
+test("Telegram setup configures webhook, enables message updates and sets the default Mini App menu", async () => {
+  const calls = [];
+  const token = "123456:unit-test-bot-token";
+  const result = await configureTelegramBot({
+    token,
+    webhookUrl: "https://novara.example/telegram/webhook",
+    miniAppUrl: "https://novara.example",
+    fetchImpl: async (url, options) => {
+      const method = String(url).split("/").at(-1);
+      const payload = JSON.parse(options.body);
+      calls.push({ method, payload });
+      if (method === "getWebhookInfo") {
+        return Response.json({ ok: true, result: {
+          url: "https://novara.example/telegram/webhook",
+          allowed_updates: ["message"],
+          pending_update_count: 0
+        } });
+      }
+      return Response.json({ ok: true, result: true });
+    }
+  });
+  assert.deepEqual(calls.map((call) => call.method), ["setWebhook", "setChatMenuButton", "getWebhookInfo"]);
+  assert.equal(calls[0].payload.url, "https://novara.example/telegram/webhook");
+  assert.deepEqual(calls[0].payload.allowed_updates, ["message"]);
+  assert.equal(calls[0].payload.drop_pending_updates, false);
+  assert.match(calls[0].payload.secret_token, /^[a-f0-9]{64}$/);
+  assert.deepEqual(calls[1].payload.menu_button, {
+    type: "web_app",
+    text: "Play NOVARA",
+    web_app: { url: "https://novara.example" }
+  });
+  assert.deepEqual(result, {
+    webhookUrl: "https://novara.example/telegram/webhook",
+    miniAppUrl: "https://novara.example",
+    allowedUpdates: ["message"],
+    pendingUpdateCount: 0
+  });
+});
+
+test("Telegram setup rejects non-HTTPS or query-bearing app URLs before making API calls", async () => {
+  let calls = 0;
+  await assert.rejects(() => configureTelegramBot({
+    token: "123456:unit-test-bot-token",
+    webhookUrl: "http://novara.example/telegram/webhook",
+    miniAppUrl: "https://novara.example",
+    fetchImpl: async () => { calls += 1; return Response.json({ ok: true, result: true }); }
+  }), /HTTPS/i);
+  await assert.rejects(() => configureTelegramBot({
+    token: "123456:unit-test-bot-token",
+    webhookUrl: "https://novara.example/telegram/webhook",
+    miniAppUrl: "https://novara.example/?unsafe=1",
+    fetchImpl: async () => { calls += 1; return Response.json({ ok: true, result: true }); }
+  }), /clean HTTPS/i);
   assert.equal(calls, 0);
 });

@@ -436,7 +436,7 @@ function securityHeaders(response) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/telegram/webhook") {
+    if (url.pathname === "/api/telegram/webhook" || url.pathname === "/telegram/webhook") {
       try {
         return await handleTelegramWebhook(request, env);
       } catch (error) {

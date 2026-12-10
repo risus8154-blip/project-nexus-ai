@@ -128,7 +128,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.170.0 rollback --name novara-telegram-mini-game --message "NOVARA Production health failed; restore previous NOVARA Worker version"
 
-      - name: Verify isolated NOVARA Worker after rollback
+      - name: Verify previous Worker version is healthy after rollback
         if: always() && steps.production_rollback.outcome == 'success'
         shell: bash
         run: |

@@ -98,8 +98,9 @@ async function main() {
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  main().catch((error) => {
-    console.error(error instanceof Error ? error.message : "Telegram bot setup failed.");
+  main().catch(() => {
+    // Never write Bot API response text or environment-derived values to workflow logs.
+    console.error("NOVARA Telegram setup failed. Check the protected workflow diagnostics.");
     process.exitCode = 1;
   });
 }

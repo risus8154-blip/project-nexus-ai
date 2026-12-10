@@ -48,9 +48,10 @@ Historical SQL under `supabase/migrations/` is retained as audit history.
 - The Worker accepts Telegram webhook updates at `/api/telegram-webhook` and verifies Telegram's `X-Telegram-Bot-Api-Secret-Token` header before processing them.
 - Private-chat `/start` and `/help` commands send a **Play NOVARA** Web App button and configure the chat menu button.
 - The webhook secret is derived from the existing `TELEGRAM_BOT_TOKEN` using the domain-separated `NOVARA_TELEGRAM_WEBHOOK_V1:` prefix. A separate plaintext webhook secret is not stored.
-- After the NOVARA Production Worker is deployed and healthy, add the same `TELEGRAM_BOT_TOKEN` already used by the Worker as a GitHub Actions repository secret named `TELEGRAM_BOT_TOKEN`. Do not commit or paste the token into chat.
-- Run **Actions → NOVARA Telegram Bot Setup → Run workflow**, choose branch `main`, and select `YES`. The workflow registers the Production webhook and default Main Mini App menu, then verifies the webhook URL.
-- Do not run the Production bot setup workflow against Staging. Staging uses its own Mini App URL in the isolated Preview environment.
+- Add the same bot token as a GitHub Actions repository secret named `TELEGRAM_BOT_TOKEN`. Never commit it or paste it into chat.
+- For a Staging Telegram test, run **Actions → NOVARA Staging Telegram Bot Setup → Run workflow**, select branch `novara-no-fingerprint`, and choose `YES`. This points the bot webhook and default chat menu to the isolated Staging Preview; the bot's `/start` command then replies with a Play button for Staging.
+- After the Production Worker is deployed and healthy, run **Actions → NOVARA Telegram Bot Setup → Run workflow** on `main`, choose `YES`, and verify the Production webhook. This switches the bot from Staging to Production.
+- The Staging Preview uses `wrangler.preview.jsonc` only with `wrangler preview`. It reuses the existing Cloudflare service name as an isolated Preview host; it does not deploy or overwrite that service's Production version and uses only the NOVARA Staging Supabase project. Never use this file with `wrangler deploy`.
 
 ## Local validation
 

@@ -369,6 +369,9 @@ test("authenticated Telegram bootstrap registers and verifies the Staging webhoo
       const method = String(url).split("/").at(-1);
       const payload = JSON.parse(options.body);
       calls.push({ method, payload });
+      if (method === "getMe") {
+        return Response.json({ ok: true, result: { is_bot: true, username: "NovaraTapGameBot" } });
+      }
       if (method === "getWebhookInfo") {
         return Response.json({ ok: true, result: {
           url: "https://staging.novara.example/api/telegram-webhook",
@@ -394,12 +397,12 @@ test("authenticated Telegram bootstrap registers and verifies the Staging webhoo
     messageUpdatesEnabled: true
   });
   assert.equal(JSON.stringify(responseBody).includes(botToken), false);
-  assert.deepEqual(calls.map((call) => call.method), ["setWebhook", "setChatMenuButton", "getWebhookInfo"]);
-  assert.equal(calls[0].payload.url, "https://staging.novara.example/api/telegram-webhook");
-  assert.equal(calls[0].payload.secret_token, expectedTelegramSecret);
-  assert.deepEqual(calls[0].payload.allowed_updates, ["message"]);
-  assert.equal(calls[0].payload.drop_pending_updates, false);
-  assert.deepEqual(calls[1].payload.menu_button, {
+  assert.deepEqual(calls.map((call) => call.method), ["getMe", "setWebhook", "setChatMenuButton", "getWebhookInfo"]);
+  assert.equal(calls[1].payload.url, "https://staging.novara.example/api/telegram-webhook");
+  assert.equal(calls[1].payload.secret_token, expectedTelegramSecret);
+  assert.deepEqual(calls[1].payload.allowed_updates, ["message"]);
+  assert.equal(calls[1].payload.drop_pending_updates, false);
+  assert.deepEqual(calls[2].payload.menu_button, {
     type: "web_app",
     text: "Play NOVARA",
     web_app: { url: "https://staging.novara.example" }
@@ -419,6 +422,9 @@ test("Telegram bootstrap registers the configured stable Mini App host when call
       const method = String(url).split("/").at(-1);
       const payload = JSON.parse(options.body);
       calls.push({ method, payload });
+      if (method === "getMe") {
+        return Response.json({ ok: true, result: { is_bot: true, username: "NovaraTapGameBot" } });
+      }
       if (method === "getWebhookInfo") {
         return Response.json({ ok: true, result: {
           url: stableWebhookUrl,
@@ -438,7 +444,8 @@ test("Telegram bootstrap registers the configured stable Mini App host when call
   const result = await response.json();
   assert.equal(result.webhookUrl, stableWebhookUrl);
   assert.equal(result.miniAppUrl, stableAppUrl);
-  assert.equal(calls[0].payload.url, stableWebhookUrl);
+  assert.deepEqual(calls.map((call) => call.method), ["getMe", "setWebhook", "setChatMenuButton", "getWebhookInfo"]);
+  assert.equal(calls[1].payload.url, stableWebhookUrl);
 });
 
 test("Telegram bootstrap rejects missing or incorrect setup secrets before calling Bot API", async () => {
@@ -478,6 +485,9 @@ test("Telegram bootstrap fails if Telegram cannot verify the registered webhook"
     NOVARA_MINIAPP_URL: "https://staging.novara.example",
     FETCH: async (url, options) => {
       const method = String(url).split("/").at(-1);
+      if (method === "getMe") {
+        return Response.json({ ok: true, result: { is_bot: true, username: "NovaraTapGameBot" } });
+      }
       if (method === "getWebhookInfo") {
         return Response.json({ ok: true, result: {
           url: "https://wrong.example/api/telegram-webhook",

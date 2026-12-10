@@ -181,8 +181,9 @@ async function handleTelegramUpdate(update, env) {
   }
 
   const command = message.text.trim();
-  const isStart = /^\\/start(?:@\\w+)?(?:\\s|$)/i.test(command);
-  const isHelp = /^\\/help(?:@\\w+)?(?:\\s|$)/i.test(command);
+  const commandName = command.split(/\\s+/, 1)[0].split("@", 1)[0].toLowerCase();
+  const isStart = commandName === "/start";
+  const isHelp = commandName === "/help";
   if (!isStart && !isHelp) return json({ ok: true, ignored: true });
 
   let appUrl;

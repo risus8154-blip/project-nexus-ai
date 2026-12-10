@@ -504,3 +504,181 @@ test("Telegram bootstrap fails if Telegram cannot verify the registered webhook"
     telegramError: "Telegram returned a different webhook URL or update list."
   });
 });
+
+test("tap awards are bound to the verified Telegram session and score refresh reads server state", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  const tapId = "a9a9a9a9-1111-4111-8111-a9a9a9a9a9a9";
+  const seenTapIds = new Set();
+  const calls = [];
+  let points = 20;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    FETCH: async (url, options) => {
+      const path = new URL(String(url)).pathname;
+      const payload = options?.body ? JSON.parse(options.body) : {};
+      if (path.endsWith("/rpc/novara_award_tap")) {
+        calls.push({ name: "award_tap", payload });
+        if (seenTapIds.has(payload.p_tap_id)) {
+          return Response.json({ ok: true, duplicate: true, points, todayPoints: points });
+        }
+        seenTapIds.add(payload.p_tap_id);
+        points += 1;
+        return Response.json({ ok: true, duplicate: false, points, todayPoints: points });
+      }
+      if (path.endsWith("/rpc/novara_get_player_stats")) {
+        calls.push({ name: "get_stats", payload });
+        return Response.json({ ok: true, points, todayPoints: points });
+      }
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+
+  const tapRequest = () => new Request("https://novara.example/api/tap", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + sessionToken
+    },
+    // A caller-supplied Telegram ID must be ignored; identity comes from the signed session.
+    body: JSON.stringify({ tapId, telegramUserId: "999999999" })
+  });
+  const firstTap = await worker.fetch(tapRequest(), env);
+  assert.equal(firstTap.status, 200);
+  assert.deepEqual(await firstTap.json(), {
+    ok: true, duplicate: false, points: 21, todayPoints: 21
+  });
+
+  const replayedTap = await worker.fetch(tapRequest(), env);
+  assert.equal(replayedTap.status, 200);
+  assert.deepEqual(await replayedTap.json(), {
+    ok: true, duplicate: true, points: 21, todayPoints: 21
+  });
+
+  assert.deepEqual(calls.filter((call) => call.name === "award_tap").map((call) => call.payload), [
+    { p_telegram_user_id: "123456789", p_tap_id: tapId },
+    { p_telegram_user_id: "123456789", p_tap_id: tapId }
+  ]);
+
+  points = 22;
+  const statsResponse = await worker.fetch(new Request("https://novara.example/api/me", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + sessionToken
+    },
+    body: "{}"
+  }), env);
+  assert.equal(statsResponse.status, 200);
+  assert.deepEqual(await statsResponse.json(), { ok: true, points: 22, todayPoints: 22 });
+  assert.deepEqual(calls.at(-1), {
+    name: "get_stats",
+    payload: { p_telegram_user_id: "123456789" }
+  });
+});
+
+test("missing or malformed NOVARA session returns 401 before database access", async () => {
+  let calls = 0;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    FETCH: async () => { calls += 1; return new Response("unexpected request", { status: 404 }); }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/me", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}"
+  }), env);
+  assert.equal(response.status, 401);
+  assert.equal(calls, 0);
+});
+
+test("daily-limit responses are handled as a normal game state and are security-audited", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  const calls = [];
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    FETCH: async (url, options) => {
+      const path = new URL(String(url)).pathname;
+      const payload = options?.body ? JSON.parse(options.body) : {};
+      calls.push({ path, payload });
+      if (path.endsWith("/rpc/novara_award_tap")) {
+        return Response.json({ ok: false, code: "daily_limit", todayPoints: 500 });
+      }
+      if (path.endsWith("/novara_security_events")) return new Response(null, { status: 201 });
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/tap", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + sessionToken
+    },
+    body: JSON.stringify({ tapId: "b8b8b8b8-1111-4111-8111-b8b8b8b8b8b8" })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: false, code: "daily_limit", todayPoints: 500 });
+  const audit = calls.find((call) => call.path.endsWith("/novara_security_events"));
+  assert.ok(audit);
+  assert.equal(audit.payload.event_code, "daily_limit_reached");
+  assert.equal(audit.payload.severity, "low");
+});
+
+test("Turnstile challenge solve uses the signed session identity and fixed server verification marker", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  const challengeId = "c1c1c1c1-2222-4222-8222-c1c1c1c1c1c1";
+  let solvePayload;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async (url, options) => {
+      if (String(url) === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
+        const form = new URLSearchParams(options.body);
+        assert.equal(form.get("response"), "turnstile-test-token-12345678901234567890");
+        return Response.json({
+          success: true,
+          action: "novara_game",
+          hostname: "staging.novara.example"
+        });
+      }
+      if (String(url).endsWith("/rpc/novara_solve_challenge")) {
+        solvePayload = JSON.parse(options.body);
+        return Response.json({ ok: true, solved: true });
+      }
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://staging.novara.example/api/challenge/solve", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + sessionToken
+    },
+    body: JSON.stringify({
+      challengeId,
+      token: "turnstile-test-token-12345678901234567890",
+      telegramUserId: "987654321",
+      choice: "UNTRUSTED_CLIENT_VALUE"
+    })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, solved: true });
+  assert.deepEqual(solvePayload, {
+    p_telegram_user_id: "123456789",
+    p_challenge_id: challengeId,
+    p_choice: "TURNSTILE_VERIFIED"
+  });
+});
+

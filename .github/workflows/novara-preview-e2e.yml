@@ -171,21 +171,35 @@ jobs:
           const lastBrace = raw.lastIndexOf("}");
           if (firstBrace < 0 || lastBrace < firstBrace) throw new Error("Wrangler did not return refreshed Preview JSON.");
           const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
-          const url =
-            result?.preview?.urls?.[0] ||
-            result?.preview?.preview_urls?.[0] ||
-            result?.preview_urls?.[0] ||
-            result?.previewUrl ||
-            result?.url ||
-            result?.deployment?.urls?.[0] ||
-            result?.deployment?.deployment_urls?.[0];
-          if (typeof url !== "string") {
+          function workerUrls(value, found = []) {
+            if (typeof value === "string") {
+              try {
+                const parsed = new URL(value);
+                if (parsed.protocol === "https:" && parsed.hostname.endsWith(".workers.dev")) found.push(parsed.origin);
+              } catch {}
+              return found;
+            }
+            if (Array.isArray(value)) {
+              for (const item of value) workerUrls(item, found);
+              return found;
+            }
+            if (value && typeof value === "object") {
+              for (const child of Object.values(value)) workerUrls(child, found);
+            }
+            return found;
+          }
+          const previewUrls = workerUrls(result?.preview);
+          const deploymentUrls = workerUrls(result?.deployment);
+          const url = previewUrls[0] || deploymentUrls[0];
+          if (!url) {
             const preview = result?.preview || {};
             const deployment = result?.deployment || {};
             console.error("Wrangler refreshed JSON keys:", Object.keys(result));
             console.error("Preview JSON keys:", Object.keys(preview));
             console.error("Deployment JSON keys:", Object.keys(deployment));
-            throw new Error("Cloudflare did not return a refreshed Preview URL in a recognized field.");
+            console.error("Preview URL values:", JSON.stringify(preview?.urls ?? null));
+            console.error("Deployment URL values:", JSON.stringify(deployment?.urls ?? null));
+            throw new Error("Cloudflare did not return a refreshed workers.dev Preview URL.");
           }
           const parsed = new URL(url);
           if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected refreshed Preview URL.");

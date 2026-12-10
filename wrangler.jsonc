@@ -21,13 +21,13 @@
     "vars": {
       "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
       "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
-      "NOVARA_MINIAPP_URL": "https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+      "NOVARA_MINIAPP_URL": "https://novara-staging-e2e-novara-telegram-mini-game.risus8154.workers.dev"
     }
   },
   "ai": {
     "binding": "AI"
   },
-  "preview_urls": false,
+  "preview_urls": true,
   "secrets": {
     "required": [
       "TELEGRAM_BOT_TOKEN",

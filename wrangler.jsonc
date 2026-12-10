@@ -13,12 +13,14 @@
   },
   "vars": {
     "SUPABASE_URL": "https://elsgnfjsvrbrkbakojno.supabase.co",
-    "SUPABASE_AUDIT_URL": "https://pnhdychwvhbbdcrfxvny.supabase.co"
+    "SUPABASE_AUDIT_URL": "https://pnhdychwvhbbdcrfxvny.supabase.co",
+    "NOVARA_MINIAPP_URL": "https://novara-telegram-mini-game.risus8154.workers.dev"
   },
   "previews": {
     "vars": {
       "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
-      "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co"
+      "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
+      "NOVARA_MINIAPP_URL": "https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
     }
   },
   "ai": {

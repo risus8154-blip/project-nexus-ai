@@ -1,11 +1,12 @@
 name: Deploy NOVARA to Cloudflare Workers
-# Never deploy Production on a push or merge. A manual YES and readiness gate are mandatory.
+# Production deploy is manual only and separately guarded by NOVARA_PRODUCTION_READY.
+# Telegram webhook switching is handled by a separate workflow after Production health passes.
 
 on:
   workflow_dispatch:
     inputs:
       confirm_production_release:
-        description: "Select YES only after all release gates, Telegram login/gameplay test and rollback review pass"
+        description: "Select YES only after the backup restore, security checks, secret rotation and rollback review pass"
         required: true
         type: choice
         options:
@@ -34,17 +35,17 @@ concurrency:
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.confirm_production_release == 'YES')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_production_release == 'YES')
     name: Validate NOVARA before a release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout main source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Verify project scope and security invariants
@@ -57,41 +58,50 @@ jobs:
         run: npm run check:html
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_release == 'YES'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirm_production_release == 'YES'
     name: Deploy isolated NOVARA Worker to Production
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Check Production readiness and deployment credentials
+      - name: Check Production readiness and all required Production secrets
         id: credentials
+        shell: bash
         env:
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: bash
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
+          NOVARA_PRODUCTION_TURNSTILE_SITE_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SITE_KEY }}
+          NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
-          if [[ "$NOVARA_PRODUCTION_READY" != "true" ]]; then
-            echo "::error::Production deployment blocked: NOVARA_PRODUCTION_READY is not true."
-            exit 1
-          fi
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Cloudflare credentials are missing."
-            exit 1
-          fi
+          [[ "$NOVARA_PRODUCTION_READY" == "true" ]] || { echo "::error::Production deployment blocked: NOVARA_PRODUCTION_READY is not true."; exit 1; }
+          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Cloudflare credentials are missing."; exit 1; }
+          [[ "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] || { echo "::error::NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN is missing or malformed."; exit 1; }
+          [[ -n "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" ]] || { echo "::error::NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY is missing."; exit 1; }
+          [[ -n "$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] || { echo "::error::NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY is missing."; exit 1; }
+          [[ ${#NOVARA_PRODUCTION_SESSION_SECRET} -ge 32 ]] || { echo "::error::NOVARA_PRODUCTION_SESSION_SECRET must contain at least 32 characters."; exit 1; }
+          [[ -n "$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY" ]] || { echo "::error::NOVARA_PRODUCTION_TURNSTILE_SITE_KEY is missing."; exit 1; }
+          [[ -n "$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY" ]] || { echo "::error::NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY is missing."; exit 1; }
           echo "configured=true" >> "$GITHUB_OUTPUT"
+          echo "All required Production secret values are present; values are not printed."
 
       - name: Checkout source
         if: steps.credentials.outputs.configured == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
       - name: Set up Node.js
         if: steps.credentials.outputs.configured == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+
       - name: Deploy isolated NOVARA Worker
         id: production_deploy
         if: steps.credentials.outputs.configured == 'true'
@@ -100,9 +110,38 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc
 
-      - name: Verify isolated NOVARA Worker and both Supabase connections
+      - name: Provision only the isolated NOVARA Production Worker secrets
+        id: production_secrets
+        if: steps.credentials.outputs.configured == 'true' && steps.production_deploy.outcome == 'success'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
+          NOVARA_PRODUCTION_TURNSTILE_SITE_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SITE_KEY }}
+          NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+          put_secret() {
+            local secret_name="$1"
+            local secret_value="$2"
+            printf '%s' "$secret_value" | npx --yes wrangler@4.170.0 secret put "$secret_name" --name novara-telegram-mini-game --config wrangler.jsonc
+          }
+          put_secret TELEGRAM_BOT_TOKEN "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN"
+          put_secret SUPABASE_SERVICE_ROLE_KEY "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY"
+          put_secret SUPABASE_AUDIT_SERVICE_ROLE_KEY "$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY"
+          put_secret NOVARA_SESSION_SECRET "$NOVARA_PRODUCTION_SESSION_SECRET"
+          put_secret NOVARA_TURNSTILE_SITE_KEY "$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY"
+          put_secret NOVARA_TURNSTILE_SECRET_KEY "$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"
+          echo "All six required secrets have been provisioned to novara-telegram-mini-game."
+
+      - name: Verify isolated NOVARA Worker and both Production Supabase connections
         id: production_health
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.production_secrets.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -117,16 +156,16 @@ jobs:
               console.error("NOVARA Production health gate failed:", failed.join(", "));
               process.exit(1);
             }
-            console.log("Isolated NOVARA Worker, both Supabase connections and Turnstile verified.");
+            console.log("Isolated NOVARA Worker, both Production databases and Turnstile are healthy.");
           '
 
-      - name: Roll back only the isolated NOVARA Worker if Production health fails
+      - name: Roll back only the isolated NOVARA Worker if secret provisioning or health fails
         id: production_rollback
-        if: failure() && steps.credentials.outputs.configured == 'true' && steps.production_deploy.outcome == 'success' && steps.production_health.outcome == 'failure'
+        if: failure() && steps.credentials.outputs.configured == 'true' && steps.production_deploy.outcome == 'success' && (steps.production_secrets.outcome == 'failure' || steps.production_health.outcome == 'failure')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4.170.0 rollback --name novara-telegram-mini-game --message "NOVARA Production health failed; restore previous NOVARA Worker version"
+        run: npx --yes wrangler@4.170.0 rollback --name novara-telegram-mini-game --message "NOVARA Production secret or health gate failed; restore previous NOVARA Worker version"
 
       - name: Verify previous Worker version is healthy after rollback
         if: always() && steps.production_rollback.outcome == 'success'
@@ -146,3 +185,10 @@ jobs:
             }
             console.log("Previous isolated NOVARA Worker version is healthy after rollback.");
           '
+
+      - name: Report release scope
+        if: always()
+        run: |
+          echo "This workflow deploys only novara-telegram-mini-game and provisions only its six required secrets."
+          echo "It does not change Supabase Production schemas or switch the Telegram webhook."
+          echo "The Telegram webhook remains a separate manually approved release step."

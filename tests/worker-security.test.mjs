@@ -354,3 +354,103 @@ test("Telegram setup rejects non-HTTPS or query-bearing app URLs before making A
   }), /clean HTTPS/i);
   assert.equal(calls, 0);
 });
+
+
+test("authenticated Telegram bootstrap registers and verifies the Staging webhook and Mini App menu", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const setupSecret = "S".repeat(64);
+  const expectedTelegramSecret = await webhookSecretForTest(botToken);
+  const calls = [];
+  const env = {
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_WEBHOOK_SETUP_SECRET: setupSecret,
+    NOVARA_MINIAPP_URL: "https://staging.novara.example",
+    FETCH: async (url, options) => {
+      const method = String(url).split("/").at(-1);
+      const payload = JSON.parse(options.body);
+      calls.push({ method, payload });
+      if (method === "getWebhookInfo") {
+        return Response.json({ ok: true, result: {
+          url: "https://staging.novara.example/api/telegram-webhook",
+          allowed_updates: ["message"],
+          pending_update_count: 0
+        } });
+      }
+      return Response.json({ ok: true, result: true });
+    }
+  };
+  const response = await worker.fetch(new Request("https://staging.novara.example/api/telegram-bootstrap", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-novara-setup-secret": setupSecret },
+    body: "{}"
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    webhookVerified: true,
+    webhookUrl: "https://staging.novara.example/api/telegram-webhook",
+    miniAppUrl: "https://staging.novara.example",
+    messageUpdatesEnabled: true
+  });
+  assert.deepEqual(calls.map((call) => call.method), ["setWebhook", "setChatMenuButton", "getWebhookInfo"]);
+  assert.equal(calls[0].payload.url, "https://staging.novara.example/api/telegram-webhook");
+  assert.equal(calls[0].payload.secret_token, expectedTelegramSecret);
+  assert.deepEqual(calls[0].payload.allowed_updates, ["message"]);
+  assert.equal(calls[0].payload.drop_pending_updates, false);
+  assert.deepEqual(calls[1].payload.menu_button, {
+    type: "web_app",
+    text: "Play NOVARA",
+    web_app: { url: "https://staging.novara.example" }
+  });
+  assert.equal(JSON.stringify(await response.clone().json()).includes(botToken), false);
+});
+
+test("Telegram bootstrap rejects missing or incorrect setup secrets before calling Bot API", async () => {
+  let calls = 0;
+  const request = () => new Request("https://staging.novara.example/api/telegram-bootstrap", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-novara-setup-secret": "wrong-secret" },
+    body: "{}"
+  });
+  const fetchMock = async () => { calls += 1; return Response.json({ ok: true, result: true }); };
+  const missingSecret = await worker.fetch(request(), {
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    FETCH: fetchMock
+  });
+  assert.equal(missingSecret.status, 503);
+  assert.deepEqual(await missingSecret.json(), { ok: false, error: "Telegram setup is not enabled." });
+
+  const incorrectSecret = await worker.fetch(request(), {
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_WEBHOOK_SETUP_SECRET: "S".repeat(64),
+    FETCH: fetchMock
+  });
+  assert.equal(incorrectSecret.status, 403);
+  assert.deepEqual(await incorrectSecret.json(), { ok: false, error: "Unauthorized setup request." });
+  assert.equal(calls, 0);
+});
+
+test("Telegram bootstrap fails if Telegram cannot verify the registered webhook", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const response = await worker.fetch(new Request("https://staging.novara.example/api/telegram-bootstrap", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-novara-setup-secret": "S".repeat(64) },
+    body: "{}"
+  }), {
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_WEBHOOK_SETUP_SECRET: "S".repeat(64),
+    NOVARA_MINIAPP_URL: "https://staging.novara.example",
+    FETCH: async (url, options) => {
+      const method = String(url).split("/").at(-1);
+      if (method === "getWebhookInfo") {
+        return Response.json({ ok: true, result: {
+          url: "https://wrong.example/api/telegram-webhook",
+          allowed_updates: ["message"]
+        } });
+      }
+      return Response.json({ ok: true, result: true });
+    }
+  });
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { ok: false, error: "Telegram webhook verification failed." });
+});

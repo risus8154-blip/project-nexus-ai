@@ -1,7 +1,8 @@
 {
-  "name": "project-nexus-ai",
+  "name": "novara-telegram-mini-game",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-03",
+  "workers_dev": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

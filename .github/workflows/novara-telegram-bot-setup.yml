@@ -38,6 +38,6 @@ jobs:
       - name: Configure Telegram webhook and Mini App menu
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          NOVARA_WEBHOOK_URL: https://novara-telegram-mini-game.risus8154.workers.dev/api/telegram/webhook
+          NOVARA_WEBHOOK_URL: https://novara-telegram-mini-game.risus8154.workers.dev/api/telegram-webhook
           NOVARA_MINIAPP_URL: https://novara-telegram-mini-game.risus8154.workers.dev
         run: node scripts/configure-telegram-bot.mjs

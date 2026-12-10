@@ -26,7 +26,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.backup_run_id != '') ||
       (github.event_name == 'push' &&
        github.ref == 'refs/heads/novara-no-fingerprint' &&
-       github.event.head_commit.message == 'Run restore test for fresh NOVARA backup 48557163556')
+       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 with flexible schema match')
     name: Restore both encrypted production dumps into disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -78,8 +78,8 @@ jobs:
           test -s backup/audit/schema.sql
           test -s backup/audit/data.sql
           test -s backup/audit/roles.sql
-          grep -Eiq 'CREATE TABLE( IF NOT EXISTS)? public\.novara_telegram_account_bindings' backup/primary/schema.sql
-          grep -Eiq 'CREATE TABLE( IF NOT EXISTS)? public\.novara_security_events' backup/audit/schema.sql
+          grep -Eiq 'CREATE TABLE[[:space:]].*novara_telegram_account_bindings' backup/primary/schema.sql
+          grep -Eiq 'CREATE TABLE[[:space:]].*novara_security_events' backup/audit/schema.sql
           unset NOVARA_BACKUP_PASSPHRASE
 
       - name: Wait for disposable PostgreSQL

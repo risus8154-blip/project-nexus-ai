@@ -7,6 +7,7 @@ on:
       - ".github/workflows/novara-preview-e2e.yml"
       - "worker/**"
       - "wrangler.jsonc"
+      - "wrangler.preview.jsonc"
       - "index.html"
       - "scripts/**"
       - "tests/**"
@@ -16,6 +17,7 @@ on:
       - ".github/workflows/novara-preview-e2e.yml"
       - "worker/**"
       - "wrangler.jsonc"
+      - "wrangler.preview.jsonc"
       - "index.html"
       - "scripts/**"
       - "tests/**"
@@ -67,7 +69,7 @@ jobs:
             exit 1
           fi
           # A new Preview name makes Cloudflare seed it from the current Preview Base config.
-          npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-deployment.json"
+          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-deployment.json"
           node --input-type=module <<'NODE'
           import { appendFileSync, readFileSync } from "node:fs";
           const raw = readFileSync(process.env.RUNNER_TEMP + "/novara-preview-deployment.json", "utf8");
@@ -165,8 +167,8 @@ jobs:
           '
 
           # Repair only this named Preview; Production secrets are never changed.
-          printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e
-          npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-refresh.json"
+          printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e --config wrangler.preview.jsonc
+          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-refresh.json"
           node --input-type=module <<'NODE'
           import { appendFileSync, readFileSync } from "node:fs";
           const raw = readFileSync(process.env.RUNNER_TEMP + "/novara-preview-refresh.json", "utf8");

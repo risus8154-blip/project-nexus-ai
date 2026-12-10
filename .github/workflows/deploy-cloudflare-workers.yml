@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production_release:
-        description: "Select YES only after all release gates, Telegram device test and rollback review pass"
+        description: "Select YES only after all release gates, Telegram login/gameplay test and rollback review pass"
         required: true
         type: choice
         options:
@@ -58,7 +58,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_release == 'YES'
-    name: Deploy NOVARA Worker to Production
+    name: Deploy isolated NOVARA Worker to Production
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -77,7 +77,7 @@ jobs:
             exit 1
           fi
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Production deployment blocked: Cloudflare credentials are missing."
+            echo "::error::Cloudflare credentials are missing."
             exit 1
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -92,7 +92,7 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - name: Deploy Production Worker
+      - name: Deploy isolated NOVARA Worker
         id: production_deploy
         if: steps.credentials.outputs.configured == 'true'
         env:
@@ -100,13 +100,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc
 
-      - name: Verify Production Worker and both Supabase connections
+      - name: Verify isolated NOVARA Worker and both Supabase connections
         id: production_health
         if: steps.credentials.outputs.configured == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://project-nexus-ai.risus8154.workers.dev/api/health)"
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://novara-telegram-mini-game.risus8154.workers.dev/api/health)"
           echo "$response" | node --input-type=module -e '
             let body = "";
             for await (const chunk of process.stdin) body += chunk;
@@ -117,23 +117,23 @@ jobs:
               console.error("NOVARA Production health gate failed:", failed.join(", "));
               process.exit(1);
             }
-            console.log("NOVARA Production Worker, both Supabase connections, Telegram/session config and Turnstile verified.");
+            console.log("Isolated NOVARA Worker, both Supabase connections and Turnstile verified.");
           '
 
-      - name: Roll back to the previous Worker version if Production health fails
+      - name: Roll back only the isolated NOVARA Worker if Production health fails
         id: production_rollback
         if: failure() && steps.credentials.outputs.configured == 'true' && steps.production_deploy.outcome == 'success' && steps.production_health.outcome == 'failure'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4.170.0 rollback --name project-nexus-ai --message "NOVARA Production health failed; restore previous Worker version"
+        run: npx --yes wrangler@4.170.0 rollback --name novara-telegram-mini-game --message "NOVARA Production health failed; restore previous NOVARA Worker version"
 
-      - name: Verify previous Worker version is healthy after rollback
+      - name: Verify isolated NOVARA Worker after rollback
         if: always() && steps.production_rollback.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://project-nexus-ai.risus8154.workers.dev/api/health)"
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://novara-telegram-mini-game.risus8154.workers.dev/api/health)"
           echo "$response" | node --input-type=module -e '
             let body = "";
             for await (const chunk of process.stdin) body += chunk;
@@ -144,5 +144,5 @@ jobs:
               console.error("NOVARA rollback health check failed:", failed.join(", "));
               process.exit(1);
             }
-            console.log("Previous NOVARA Worker version is healthy after rollback.");
+            console.log("Previous isolated NOVARA Worker version is healthy after rollback.");
           '

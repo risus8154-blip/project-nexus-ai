@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+test("AI security team has no production or user-punishment permissions", () => {
+  const config = JSON.parse(fs.readFileSync("config/novara-security-team.json", "utf8"));
+  assert.equal(config.purpose, "security_review_only");
+  assert.equal(config.execution_mode, "read_only");
+  assert.equal(config.permissions.modify_production_database, false);
+  assert.equal(config.permissions.ban_users, false);
+  assert.equal(config.permissions.merge_pull_requests, false);
+  assert.equal(config.permissions.deploy_production, false);
+});
+
+test("frontend uses Telegram initData and has no biometric gate", () => {
+  const js = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(js, /tg\.initData/);
+  assert.match(js, /startSession/);
+  assert.doesNotMatch(js, /BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i);
+  assert.doesNotMatch(html, /fingerprint|biometric/i);
+});
+
+test("database preview contains server-only points and human challenge invariants", () => {
+  const sql = fs.readFileSync("supabase/changes/novara_core_schema_preview.sql", "utf8").toLowerCase();
+  assert.match(sql, /enable row level security/);
+  assert.match(sql, /revoke all on table/);
+  assert.match(sql, /grant execute on function public\.novara_award_tap/);
+  assert.match(sql, /idempotency_key/);
+  assert.match(sql, /800 milliseconds/);
+  assert.match(sql, /v_today >= 500/);
+  assert.match(sql, /mod\(v_today, 20\) = 0/);
+  assert.match(sql, /90 seconds/);
+  assert.match(sql, /p_choice is distinct from 'turnstile_verified'/);
+  assert.doesNotMatch(sql, /'target',\s*v_target/);
+  assert.doesNotMatch(sql, /'target',\s*v_pending\.target_choice/);
+  assert.match(sql, /novara_challenges_player_time_idx/);
+  assert.match(sql, /novara_telegram_account_bindings/);
+  assert.doesNotMatch(sql, /novara_device_bindings|biometric_token_hash|device_id_hash/);
+  const accountOnly = fs.readFileSync("supabase/changes/novara_telegram_account_only.sql", "utf8").toLowerCase();
+  assert.match(accountOnly, /create table if not exists public\.novara_telegram_account_bindings/);
+  assert.match(accountOnly, /drop table if exists public\.novara_device_bindings/);
+  assert.match(accountOnly, /drop column if exists device_id_hash/);
+  const previewWorkflow = fs.readFileSync(".github/workflows/novara-preview-e2e.yml", "utf8");
+  assert.doesNotMatch(previewWorkflow, /p_device_id_hash|p_biometric_token_hash/);
+  assert.match(accountOnly, /novara_bind_telegram_account/);
+  assert.match(accountOnly, /revoked_at/);
+  assert.doesNotMatch(accountOnly, /where revoked_at is null/);
+  assert.doesNotMatch(accountOnly, /biometric_token_hash|fingerprint token/);
+  const awardFunction = sql.split("create or replace function public.novara_award_tap")[1]
+    .split("create or replace function public.novara_solve_challenge")[0];
+  assert.match(awardFunction, /elsif found and v_pending\.status = 'expired' then\s+v_force_challenge := true;/);
+  assert.ok(awardFunction.indexOf("if v_force_challenge then") < awardFunction.indexOf("insert into public.novara_points_ledger"));
+});
+
+
+test("audit schema accepts the Telegram-only authentication security events", () => {
+  const sql = fs.readFileSync("supabase/changes/novara_telegram_audit_events.sql", "utf8").toLowerCase();
+  assert.match(sql, /telegram_account_bound/);
+  assert.match(sql, /telegram_account_binding_rejected/);
+  assert.match(sql, /drop constraint if exists novara_security_events_event_code_check/);
+  assert.match(sql, /add constraint novara_security_events_event_code_check/);
+});

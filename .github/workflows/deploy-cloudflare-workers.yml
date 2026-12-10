@@ -1,64 +1,148 @@
-name: Deploy NEXUS AI to Cloudflare Workers
-# Production deployment is gated on repository-scoped Cloudflare credentials.
+name: Deploy NOVARA to Cloudflare Workers
+# Never deploy Production on a push or merge. A manual YES and readiness gate are mandatory.
 
 on:
   workflow_dispatch:
     inputs:
       confirm_production_release:
-        description: "Production deployment is irreversible for visitors. Select YES only after all release gates pass."
+        description: "Select YES only after all release gates, Telegram login/gameplay test and rollback review pass"
         required: true
         type: choice
         options:
           - "NO"
           - "YES"
         default: "NO"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "scripts/novara-miniapp.js"
+      - "worker/**"
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - "package.json"
+      - "scripts/validate-html.mjs"
+      - "scripts/novara-policy-check.mjs"
+      - ".github/workflows/deploy-cloudflare-workers.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: nexus-cloudflare-production-deploy
+  group: novara-cloudflare-production-deploy
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      github.event.inputs.confirm_production_release == 'YES' &&
-      vars.NOVARA_PRODUCTION_READY == 'true'
-    name: Deploy static NEXUS site to Cloudflare Workers
+  validate:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.confirm_production_release == 'YES')
+    name: Validate NOVARA before a release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Check deployment credentials
+      - name: Checkout main source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Verify project scope and security invariants
+        run: npm run check:novara
+      - name: Run unit tests
+        run: npm run test:novara
+      - name: Check JavaScript syntax
+        run: npm run check:worker
+      - name: Validate Mini App HTML
+        run: npm run check:html
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_release == 'YES'
+    name: Deploy isolated NOVARA Worker to Production
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check Production readiness and deployment credentials
         id: credentials
         env:
+          NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Cloudflare deployment was not run. Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets."
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          if [[ "$NOVARA_PRODUCTION_READY" != "true" ]]; then
+            echo "::error::Production deployment blocked: NOVARA_PRODUCTION_READY is not true."
+            exit 1
           fi
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare credentials are missing."
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
-      - name: Checkout main source
+      - name: Checkout source
         if: steps.credentials.outputs.configured == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-
       - name: Set up Node.js
         if: steps.credentials.outputs.configured == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-
-      - name: Deploy validated static assets
+      - name: Deploy isolated NOVARA Worker
+        id: production_deploy
         if: steps.credentials.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc
+
+      - name: Verify isolated NOVARA Worker and both Supabase connections
+        id: production_health
+        if: steps.credentials.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://novara-telegram-mini-game.risus8154.workers.dev/api/health)"
+          echo "$response" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const health = JSON.parse(body);
+            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+            const failed = flags.filter((flag) => health[flag] !== true);
+            if (failed.length) {
+              console.error("NOVARA Production health gate failed:", failed.join(", "));
+              process.exit(1);
+            }
+            console.log("Isolated NOVARA Worker, both Supabase connections and Turnstile verified.");
+          '
+
+      - name: Roll back only the isolated NOVARA Worker if Production health fails
+        id: production_rollback
+        if: failure() && steps.credentials.outputs.configured == 'true' && steps.production_deploy.outcome == 'success' && steps.production_health.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.170.0 rollback --name novara-telegram-mini-game --message "NOVARA Production health failed; restore previous NOVARA Worker version"
+
+      - name: Verify previous Worker version is healthy after rollback
+        if: always() && steps.production_rollback.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://novara-telegram-mini-game.risus8154.workers.dev/api/health)"
+          echo "$response" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const health = JSON.parse(body);
+            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+            const failed = flags.filter((flag) => health[flag] !== true);
+            if (failed.length) {
+              console.error("NOVARA rollback health check failed:", failed.join(", "));
+              process.exit(1);
+            }
+            console.log("Previous isolated NOVARA Worker version is healthy after rollback.");
+          '

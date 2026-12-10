@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const required = [
+  "README.md", "AGENTS.md", "index.html", "worker/index.js",
+  "scripts/novara-miniapp.js", "config/novara-security-team.json",
+  "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
+  "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md", "docs/NOVARA_SECURITY_HARDENING.md",
+  "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql",
+  "supabase/changes/novara_telegram_account_only.sql"
+];
+const failures = [];
+for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
+function read(file) { return fs.readFileSync(path.join(root, file), "utf8"); }
+
+if (fs.existsSync(path.join(root, "index.html"))) {
+  const html = read("index.html");
+  for (const forbidden of [/Airdrop/i, /Trading/i, /Backtesting/i, /Web3 Games Center/i, /Game Research/i, /crypto market/i]) {
+    if (forbidden.test(html)) failures.push("Unrelated feature is still present in the Mini App shell.");
+  }
+  if (!/NOVARA/i.test(html) || !/Telegram account/i.test(html)) failures.push("Mini App shell must identify NOVARA and Telegram account access.");
+  if (!html.includes('id="retryChallengeButton"')) failures.push("Mini App must provide a retry control for failed Turnstile challenges.");
+}
+if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
+  const app = read("scripts/novara-miniapp.js");
+  for (const requiredText of ["tg.initData", '"\/api\/session"', '"\/api\/tap"']) {
+    if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
+  }
+  if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
+  if (!app.includes('retryChallengeButton.addEventListener("click"')) failures.push("Mini App must allow retrying a failed Turnstile challenge.");
+}
+if (fs.existsSync(path.join(root, "worker/index.js"))) {
+  const worker = read("worker/index.js");
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara_bind_telegram_account/, /seenKeys/]) {
+    if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
+  }
+  for (const requiredText of ["Content-Type application/json is required.", "if (!audited)"]) {
+    if (!worker.includes(requiredText)) failures.push("Worker is missing a required security boundary: " + requiredText);
+  }
+  if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
+  if (/deviceHash|p_device_id_hash|p_biometric_token_hash|novara_bind_device|fingerprint|biometric/i.test(worker)) failures.push("Worker must use Telegram account identity only, with no biometric or device binding.");
+}
+if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
+  const config = JSON.parse(read("config/novara-security-team.json"));
+  if (config.purpose !== "security_review_only" || config.execution_mode !== "read_only") failures.push("AI team must be security-only and read-only.");
+  for (const [key, value] of Object.entries(config.permissions || {})) {
+    if (/(production|ban_users|wallet|merge|deploy)/i.test(key) && value === true) failures.push("Forbidden AI permission enabled: " + key);
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.sql"))) {
+  const sql = read("supabase/changes/novara_core_schema_preview.sql").toLowerCase();
+  for (const pattern of [/enable row level security/, /revoke all on table/, /to service_role/, /security definer/, /set search_path = ''/, /novara_award_tap/, /idempotency_key/, /800 milliseconds/, /v_today >= 500/]) {
+    if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
+  }
+}
+if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {
+  const previewWorkflow = read(".github/workflows/novara-preview-e2e.yml");
+  if ((previewWorkflow.match(/for attempt in 1 2 3 4 5/g) || []).length < 2) {
+    failures.push("Isolated Preview unit and API security checks must each run five times.");
+  }
+  if (previewWorkflow.includes("p_device_id_hash") || previewWorkflow.includes("p_biometric_token_hash")) {
+    failures.push("Preview API smoke test must call the Telegram-account-only RPC signature.");
+  }
+}
+if (fs.existsSync(path.join(root, ".github/workflows/deploy-cloudflare-workers.yml"))) {
+  const deployWorkflow = read(".github/workflows/deploy-cloudflare-workers.yml");
+  if (!/if \[\[ "\$NOVARA_PRODUCTION_READY" != "true" \]\]; then[\s\S]*?exit 1/.test(deployWorkflow)) {
+    failures.push("Production deployment must fail closed when NOVARA_PRODUCTION_READY is not true.");
+  }
+  if (!deployWorkflow.includes("confirm_production_release == 'YES'")) {
+    failures.push("Production deployment must require explicit manual YES confirmation.");
+  }
+  if (!deployWorkflow.includes("Verify previous Worker version is healthy after rollback") ||
+      !deployWorkflow.includes("always() && steps.production_rollback.outcome == 'success'")) {
+    failures.push("Production rollback must be followed by a health verification.");
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/novara_telegram_audit_events.sql"))) {
+  const auditSql = read("supabase/changes/novara_telegram_audit_events.sql").toLowerCase();
+  for (const eventCode of ["telegram_account_bound", "telegram_account_binding_rejected"]) {
+    if (!auditSql.includes(eventCode)) failures.push("Audit schema does not permit event code: " + eventCode);
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/migrations"))) {
+  const migrations = fs.readdirSync(path.join(root, "supabase/migrations"));
+  if (!migrations.some((name) => name.endsWith(".sql"))) failures.push("Historical migration files must be retained.");
+}
+if (failures.length) {
+  failures.forEach((failure) => console.error("FAIL: " + failure));
+  process.exit(1);
+}
+console.log("NOVARA scope and security policy checks passed.");

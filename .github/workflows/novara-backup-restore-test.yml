@@ -2,7 +2,7 @@ name: NOVARA Encrypted Backup Restore Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, novara-no-fingerprint]
     paths:
       - ".github/workflows/novara-backup-restore-test.yml"
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
       PGPASSWORD: disposable-restore-only
     steps:
       - name: Download the exact encrypted Production backup artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: novara-encrypted-production-backup-48322340993
           path: backup-artifact

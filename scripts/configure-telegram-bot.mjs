@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
-const DEFAULT_WEBHOOK_URL = "https://novara-telegram-mini-game.risus8154.workers.dev/telegram/webhook";
+const DEFAULT_WEBHOOK_URL = "https://novara-telegram-mini-game.risus8154.workers.dev/api/telegram/webhook";
 const DEFAULT_MINIAPP_URL = "https://novara-telegram-mini-game.risus8154.workers.dev";
 
 function deriveWebhookSecret(botToken) {

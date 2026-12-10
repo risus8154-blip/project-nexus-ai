@@ -1,1 +1,1 @@
-NOVARA Staging Telegram setup retry marker after Preview source refresh fix.
+NOVARA Staging Telegram setup approved retry after bot token secret update.

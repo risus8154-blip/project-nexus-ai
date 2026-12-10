@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_telegram_setup:
-        description: "Select YES to configure the NOVARA production webhook and default Mini App menu"
+        description: "Select YES to move the single @NovaraTapGameBot webhook from Staging to Production after Production health passes"
         required: true
         type: choice
         options:
@@ -21,23 +21,67 @@ concurrency:
 
 jobs:
   configure:
-    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_telegram_setup == 'YES'
+    if: github.ref == 'refs/heads/main' && inputs.confirm_telegram_setup == 'YES'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout main
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Configure Telegram webhook and Mini App menu
+      - name: Confirm the separate Production readiness gate and live Worker health
+        shell: bash
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$NOVARA_PRODUCTION_READY" != "true" ]]; then
+            echo "::error::Telegram Production setup blocked: NOVARA_PRODUCTION_READY is not true."
+            exit 1
+          fi
+          if [[ ! "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]]; then
+            echo "::error::Add the newly rotated BotFather token as NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN. Do not reuse the token previously pasted in chat."
+            exit 1
+          fi
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://novara-telegram-mini-game.risus8154.workers.dev/api/health)"
+          echo "$response" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const health = JSON.parse(body);
+            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+            const failed = flags.filter((flag) => health[flag] !== true);
+            if (failed.length) {
+              console.error("Production Worker is not fully healthy:", failed.join(", "));
+              process.exit(1);
+            }
+            console.log("Production Worker health gate passed.");
+          '
+
+      - name: Recheck NOVARA scope and security tests
+        run: |
+          npm run check:novara
+          npm run test:novara
+          npm run check:worker
+          npm run check:html
+
+      - name: Configure Production webhook and Mini App menu
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          NOVARA_EXPECTED_TELEGRAM_BOT_USERNAME: NovaraTapGameBot
           NOVARA_WEBHOOK_URL: https://novara-telegram-mini-game.risus8154.workers.dev/api/telegram-webhook
           NOVARA_MINIAPP_URL: https://novara-telegram-mini-game.risus8154.workers.dev
         run: node scripts/configure-telegram-bot.mjs
+
+      - name: Report Telegram scope
+        if: always()
+        run: |
+          echo "This workflow changes the single @NovaraTapGameBot webhook and Mini App menu to Production."
+          echo "The Staging bot entry will stop opening Staging after this switch."
+          echo "No Supabase schema or Production Worker code is changed by this workflow."

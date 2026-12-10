@@ -131,6 +131,107 @@ function configured(env) {
     sessionSecret.length >= 32;
 }
 
+const DEFAULT_NOVARA_MINIAPP_URL = "https://novara-telegram-mini-game.risus8154.workers.dev";
+
+function novaraMiniAppUrl(env) {
+  const value = String(env.NOVARA_MINIAPP_URL || DEFAULT_NOVARA_MINIAPP_URL);
+  let parsed;
+  try { parsed = new URL(value); } catch { throw new Error("NOVARA Mini App URL is invalid."); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error("NOVARA Mini App URL must be a clean HTTPS URL.");
+  }
+  return parsed.toString().replace(/\\/$/, "");
+}
+
+async function expectedTelegramWebhookSecret(botToken) {
+  const material = new TextEncoder().encode("NOVARA_TELEGRAM_WEBHOOK_V1:" + botToken);
+  return hex(await crypto.subtle.digest("SHA-256", material));
+}
+
+async function callTelegramBotApi(env, method, payload) {
+  const token = String(env.TELEGRAM_BOT_TOKEN || "");
+  if (!token) throw new Error("Telegram bot is not configured.");
+  const request = env.FETCH || fetch;
+  let response;
+  try {
+    response = await request("https://api.telegram.org/bot" + token + "/" + method, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch {
+    console.error("NOVARA Telegram API request failed:", method);
+    return false;
+  }
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result?.ok !== true) {
+    console.error("NOVARA Telegram API rejected request:", method, response.status);
+    return false;
+  }
+  return true;
+}
+
+async function handleTelegramUpdate(update, env) {
+  const message = update?.message;
+  const chat = message?.chat;
+  if (!message || chat?.type !== "private" || !Number.isSafeInteger(chat.id) ||
+      typeof message.text !== "string") {
+    return json({ ok: true, ignored: true });
+  }
+
+  const command = message.text.trim();
+  const isStart = /^\\/start(?:@\\w+)?(?:\\s|$)/i.test(command);
+  const isHelp = /^\\/help(?:@\\w+)?(?:\\s|$)/i.test(command);
+  if (!isStart && !isHelp) return json({ ok: true, ignored: true });
+
+  let appUrl;
+  try { appUrl = novaraMiniAppUrl(env); }
+  catch { return json({ ok: false, error: "NOVARA Mini App URL is not configured." }, 503); }
+
+  // A chat-specific menu button is convenient, while the inline Web App button
+  // remains available even if Telegram declines the menu-button update.
+  await callTelegramBotApi(env, "setChatMenuButton", {
+    chat_id: chat.id,
+    menu_button: {
+      type: "web_app",
+      text: "Play NOVARA",
+      web_app: { url: appUrl }
+    }
+  });
+
+  const sent = await callTelegramBotApi(env, "sendMessage", {
+    chat_id: chat.id,
+    text: isStart
+      ? "Welcome to NOVARA! Tap the button below to open the secure Telegram game."
+      : "Open the NOVARA game using the button below.",
+    reply_markup: {
+      inline_keyboard: [[
+        { text: "🎮 Play NOVARA", web_app: { url: appUrl } }
+      ]]
+    }
+  });
+  if (!sent) return json({ ok: false, error: "Telegram welcome message could not be sent." }, 502);
+  return json({ ok: true });
+}
+
+async function handleTelegramWebhook(request, env) {
+  if (request.method !== "POST") {
+    return json({ ok: false, error: "Method not allowed." }, 405, { allow: "POST" });
+  }
+  const botToken = String(env.TELEGRAM_BOT_TOKEN || "");
+  if (!botToken) return json({ ok: false, error: "Telegram bot is not configured." }, 503);
+
+  const provided = request.headers.get("x-telegram-bot-api-secret-token") || "";
+  const expected = await expectedTelegramWebhookSecret(botToken);
+  if (!constantTimeEqual(provided, expected)) {
+    return json({ ok: false, error: "Unauthorized webhook request." }, 403);
+  }
+
+  const update = await parseJson(request);
+  return await handleTelegramUpdate(update, env);
+}
+
 async function primaryDatabaseReachable(env) {
   const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
@@ -334,6 +435,15 @@ function securityHeaders(response) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/telegram/webhook") {
+      try {
+        return await handleTelegramWebhook(request, env);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Webhook request failed.";
+        const status = /content-type|JSON|too large|duplicate/i.test(message) ? 400 : 500;
+        return json({ ok: false, error: status === 400 ? message : "Telegram webhook could not be processed." }, status);
+      }
+    }
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
       if (request.method === "OPTIONS") return securityHeaders(new Response(null, { status: 204, headers: { "allow": "POST, GET, OPTIONS", "cache-control": "no-store" } }));
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) {

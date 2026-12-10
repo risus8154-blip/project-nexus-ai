@@ -310,6 +310,9 @@ test("Telegram setup configures webhook, enables message updates and sets the de
       const method = String(url).split("/").at(-1);
       const payload = JSON.parse(options.body);
       calls.push({ method, payload });
+      if (method === "getMe") {
+        return Response.json({ ok: true, result: { is_bot: true, username: "NovaraTapGameBot" } });
+      }
       if (method === "getWebhookInfo") {
         return Response.json({ ok: true, result: {
           url: "https://novara.example/telegram/webhook",
@@ -320,12 +323,12 @@ test("Telegram setup configures webhook, enables message updates and sets the de
       return Response.json({ ok: true, result: true });
     }
   });
-  assert.deepEqual(calls.map((call) => call.method), ["setWebhook", "setChatMenuButton", "getWebhookInfo"]);
-  assert.equal(calls[0].payload.url, "https://novara.example/telegram/webhook");
-  assert.deepEqual(calls[0].payload.allowed_updates, ["message"]);
-  assert.equal(calls[0].payload.drop_pending_updates, false);
-  assert.match(calls[0].payload.secret_token, /^[a-f0-9]{64}$/);
-  assert.deepEqual(calls[1].payload.menu_button, {
+  assert.deepEqual(calls.map((call) => call.method), ["getMe", "setWebhook", "setChatMenuButton", "getWebhookInfo"]);
+  assert.equal(calls[1].payload.url, "https://novara.example/telegram/webhook");
+  assert.deepEqual(calls[1].payload.allowed_updates, ["message"]);
+  assert.equal(calls[1].payload.drop_pending_updates, false);
+  assert.match(calls[1].payload.secret_token, /^[a-f0-9]{64}$/);
+  assert.deepEqual(calls[2].payload.menu_button, {
     type: "web_app",
     text: "Play NOVARA",
     web_app: { url: "https://novara.example" }
@@ -336,6 +339,24 @@ test("Telegram setup configures webhook, enables message updates and sets the de
     allowedUpdates: ["message"],
     pendingUpdateCount: 0
   });
+});
+
+test("Telegram setup rejects a different bot identity before changing the webhook or menu", async () => {
+  const calls = [];
+  await assert.rejects(() => configureTelegramBot({
+    token: "123456:unit-test-bot-token",
+    webhookUrl: "https://novara.example/telegram/webhook",
+    miniAppUrl: "https://novara.example",
+    fetchImpl: async (url, options) => {
+      const method = String(url).split("/").at(-1);
+      calls.push(method);
+      if (method === "getMe") {
+        return Response.json({ ok: true, result: { is_bot: true, username: "SomeOtherBot" } });
+      }
+      return Response.json({ ok: true, result: true });
+    }
+  }), /expected @NovaraTapGameBot/i);
+  assert.deepEqual(calls, ["getMe"]);
 });
 
 test("Telegram setup rejects non-HTTPS or query-bearing app URLs before making API calls", async () => {

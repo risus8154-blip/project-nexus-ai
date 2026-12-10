@@ -1,6 +1,12 @@
 name: NOVARA Encrypted Production Database Backup
+# Post-migration backup check: export the latest NOVARA Production Primary and Audit schemas.
 
 on:
+  push:
+    branches:
+      - novara-branding
+    paths:
+      - ".github/workflows/novara-encrypted-production-backup.yml"
   workflow_dispatch:
     inputs:
       confirm_production_backup:
@@ -21,7 +27,13 @@ concurrency:
 
 jobs:
   backup:
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_production_backup == 'YES' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/novara-branding')
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       github.event.inputs.confirm_production_backup == 'YES' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/novara-branding' &&
+       github.event.head_commit.message == 'Run one-time encrypted NOVARA production backup (owner-authorized)')
     name: Export and encrypt both NOVARA production databases
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -48,6 +60,8 @@ jobs:
           [[ "$NOVARA_AUDIT_DB_URL" == postgres://* || "$NOVARA_AUDIT_DB_URL" == postgresql://* ]] || { echo "::error::NOVARA_AUDIT_DB_URL is missing or invalid."; exit 1; }
           [[ "$NOVARA_PRIMARY_DB_URL" == *"elsgnfjsvrbrkbakojno"* ]] || { echo "::error::Primary DB URL does not identify NOVARA-PRODUCTION (elsgnfjsvrbrkbakojno)."; exit 1; }
           [[ "$NOVARA_AUDIT_DB_URL" == *"pnhdychwvhbbdcrfxvny"* ]] || { echo "::error::Audit DB URL does not identify NOVARA-AUDIT-PRODUCTION (pnhdychwvhbbdcrfxvny)."; exit 1; }
+          [[ "$NOVARA_PRIMARY_DB_URL" == *".pooler.supabase.com:6543/"* ]] || { echo "::error::NOVARA_PRIMARY_DB_URL must use its IPv4 shared transaction pooler URI (port 6543), not the direct IPv6 database host. Copy it from Project > Connect > Transaction pooler."; exit 1; }
+          [[ "$NOVARA_AUDIT_DB_URL" == *".pooler.supabase.com:6543/"* ]] || { echo "::error::NOVARA_AUDIT_DB_URL must use its IPv4 shared transaction pooler URI (port 6543), not the direct IPv6 database host. Copy it from Project > Connect > Transaction pooler."; exit 1; }
           [[ "$NOVARA_PRIMARY_DB_URL" != "$NOVARA_AUDIT_DB_URL" ]] || { echo "::error::Primary and audit database URLs must be different Production projects."; exit 1; }
           [[ ${#NOVARA_BACKUP_PASSPHRASE} -ge 32 ]] || { echo "::error::NOVARA_BACKUP_PASSPHRASE must contain at least 32 characters."; exit 1; }
 

@@ -1,0 +1,154 @@
+name: NOVARA Isolated Staging Preview E2E
+
+on:
+  push:
+    branches: [novara-branding]
+    paths:
+      - ".github/workflows/novara-preview-e2e.yml"
+      - "worker/**"
+      - "wrangler.jsonc"
+      - "index.html"
+      - "scripts/**"
+      - "tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-isolated-staging-preview
+  cancel-in-progress: true
+
+jobs:
+  preview-e2e:
+    if: github.repository == 'risus8154-blip/project-nexus-ai'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout NOVARA branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run NOVARA security and unit checks
+        run: |
+          set -euo pipefail
+          npm run check:novara
+          npm run test:novara
+          npm run check:worker
+          npm run check:html
+
+      - name: Create a fresh isolated Cloudflare Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare credentials are not configured."
+            exit 1
+          fi
+          # A new Preview name makes Cloudflare seed it from the current Preview Base config.
+          npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-deployment.json"
+          echo "Created or updated the isolated NOVARA staging Preview."
+
+      - name: Verify staging primary key and bind it to this isolated Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::The staging Supabase service key is missing from GitHub Actions secrets."
+            exit 1
+          fi
+
+          args=(-H "content-type: application/json" -H "apikey: $SUPABASE_PREVIEW_SERVICE_ROLE_KEY")
+          if [[ "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" != sb_secret_* ]]; then
+            args+=(-H "Authorization: Bearer $SUPABASE_PREVIEW_SERVICE_ROLE_KEY")
+          fi
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/staging-rpc.json" --write-out "%{http_code}" \
+            "${args[@]}" -X POST "https://hzritlnejleigokmrimy.supabase.co/rest/v1/rpc/novara_get_player_stats" \
+            --data '{"p_telegram_user_id":"1","p_device_id_hash":"0000000000000000000000000000000000000000000000000000000000000000"}')"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::The configured Preview primary key cannot call the NOVARA Staging RPC (HTTP $status)."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/staging-rpc.json", "utf8"));
+            if (value?.ok !== false || value?.code !== "account_review") {
+              console.error("Staging RPC did not return the expected harmless unknown-user response.");
+              process.exit(1);
+            }
+            console.log("GitHub staging primary key can call the read-only Staging RPC.");
+          '
+
+          # Repair only this named Preview; Production secrets are never changed.
+          printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e
+          npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-refresh.json"
+          echo "Applied the verified Staging key to the isolated Preview and refreshed its deployment."
+
+      - name: Test Preview health, public config, and fail-closed auth
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+
+          health="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/health")"
+          echo "$health" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const h = JSON.parse(input);
+            const flags = ["ok", "configured", "auditConfigured", "primaryReachable", "auditReachable", "turnstileConfigured"];
+            for (const flag of flags) {
+              if (h[flag] !== true) {
+                console.error("Preview health gate failed: " + flag + "=" + String(h[flag]));
+                process.exit(1);
+              }
+            }
+            console.log("Preview health PASS: Worker, Primary Staging DB, Audit Staging DB, Telegram/session and Turnstile are configured and reachable.");
+          '
+
+          config="$(curl --fail --silent --show-error "$base/api/config")"
+          echo "$config" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const c = JSON.parse(input);
+            if (c.ok !== true || typeof c.turnstileSiteKey !== "string" || c.turnstileSiteKey.length < 10) {
+              console.error("Preview public Turnstile configuration is unavailable.");
+              process.exit(1);
+            }
+            console.log("Preview public Turnstile configuration PASS.");
+          '
+
+          status="$(curl --silent --output "$RUNNER_TEMP/invalid-telegram-response.json" --write-out "%{http_code}" \
+            -H "content-type: application/json" \
+            -X POST "$base/api/session" \
+            --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D","biometricType":"finger","deviceId":"test-device-id-12345","biometricToken":"test-biometric-token-placeholder-0123456789"}')"
+          if [[ "$status" != "401" ]]; then
+            echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received $status)."
+            exit 1
+          fi
+          echo "Forged Telegram initData rejection PASS (no player or points write)."
+
+          status="$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            -H "Origin: https://attacker.invalid" "$base/api/health")"
+          if [[ "$status" != "403" ]]; then
+            echo "::error::Cross-origin request was not rejected with HTTP 403 (received $status)."
+            exit 1
+          fi
+          echo "Cross-origin request rejection PASS."
+
+      - name: Report Preview scope
+        if: always()
+        run: |
+          echo "This workflow deploys only the novara-staging-e2e Preview and targets NOVARA-STAGING."
+          echo "It does not deploy Production, change Production readiness, or create game accounts or points."

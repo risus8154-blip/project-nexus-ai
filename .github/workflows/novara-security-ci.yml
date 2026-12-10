@@ -1,0 +1,38 @@
+name: NOVARA Security CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-security-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy-and-tests:
+    name: Scope, authentication and game-integrity checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify NOVARA scope and guardrails
+        run: npm run check:novara
+      - name: Run authentication and policy tests
+        run: npm run test:novara
+      - name: Check JavaScript syntax
+        run: npm run check:worker
+      - name: Validate Mini App HTML
+        run: npm run check:html

@@ -1,255 +1,397 @@
-const DEFAULT_MODEL = "nexus/free";
-const MAX_BODY_BYTES = 32 * 1024;
-const MAX_MESSAGES = 40;
-const MAX_PROMPT_CHARS = 10_000;
+const MAX_BODY_BYTES = 8 * 1024;
+const TELEGRAM_AUTH_TTL_SECONDS = 300;
+const MAX_FUTURE_SKEW_SECONDS = 30;
+const SESSION_TTL_SECONDS = 600;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store, private",
+      "x-content-type-options": "nosniff",
+      ...headers
+    }
   });
 }
-
-function errorBody(message, type = "invalid_request_error", code = null) {
-  return { error: { message, type, param: null, code } };
+function hex(bytes) {
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function fromBase64url(value) {
+  const remainder = value.length % 4;
+  if (remainder === 1) throw new Error("Invalid session token encoding.");
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - remainder) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+async function hmac(keyBytes, message) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+}
+async function sha256(value) {
+  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+}
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let out = 0;
+  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return out === 0;
 }
 
-function corsHeaders(origin, requestOrigin) {
-  if (!origin || origin !== requestOrigin) return {};
-  return {
-    "access-control-allow-origin": origin,
-    "access-control-allow-methods": "POST, OPTIONS",
-    "access-control-allow-headers": "authorization, content-type",
-    "access-control-max-age": "600",
-    "vary": "Origin",
-  };
+export async function verifyTelegramInitData(initData, botToken, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (typeof initData !== "string" || !initData || initData.length > 4096) throw new Error("Telegram session data is missing or too large.");
+  if (typeof botToken !== "string" || !botToken) throw new Error("Telegram bot is not configured.");
+  const params = new URLSearchParams(initData);
+  const suppliedHash = params.get("hash") || "";
+  if (!/^[a-f0-9]{64}$/i.test(suppliedHash)) throw new Error("Telegram signature is missing or invalid.");
+  const pairs = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const dataCheckString = pairs.map(([key, value]) => key + "=" + value).join("\n");
+  const secretKey = await hmac(new TextEncoder().encode("WebAppData"), botToken);
+  const expected = hex(await hmac(secretKey, dataCheckString));
+  if (!constantTimeEqual(expected.toLowerCase(), suppliedHash.toLowerCase())) {
+    throw new Error("Telegram session signature verification failed.");
+  }
+  const authDate = Number(params.get("auth_date"));
+  if (!Number.isSafeInteger(authDate) || authDate <= 0) throw new Error("Telegram session timestamp is invalid.");
+  if (authDate > nowSeconds + MAX_FUTURE_SKEW_SECONDS || nowSeconds - authDate > TELEGRAM_AUTH_TTL_SECONDS) {
+    throw new Error("Telegram session has expired. Reopen the Mini App.");
+  }
+  let user;
+  try { user = JSON.parse(params.get("user") || "null"); }
+  catch { throw new Error("Telegram user data is invalid."); }
+  if (!user || !Number.isSafeInteger(user.id) || user.id <= 0 || user.id > Number.MAX_SAFE_INTEGER) {
+    throw new Error("A valid Telegram user is required.");
+  }
+  return { userId: String(user.id), authDate };
 }
 
-function messagesToPrompt(messages) {
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > MAX_MESSAGES) {
-    throw new Error(`messages must contain between 1 and ${MAX_MESSAGES} entries`);
+async function createSessionToken(userId, deviceHash, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!secret || secret.length < 32) throw new Error("NOVARA session signing secret is not configured.");
+  if (!/^[a-f0-9]{64}$/i.test(deviceHash)) throw new Error("Device binding is invalid.");
+  const payload = { sub: String(userId), device: deviceHash, iat: nowSeconds, exp: nowSeconds + SESSION_TTL_SECONDS, nonce: crypto.randomUUID() };
+  const encoded = base64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature = base64url(await hmac(new TextEncoder().encode(secret), encoded));
+  return encoded + "." + signature;
+}
+async function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (typeof token !== "string" || token.length > 2048 || typeof secret !== "string" || secret.length < 32) throw new Error("Session token is invalid.");
+  const parts = token.split(".");
+  if (parts.length !== 2) throw new Error("Session token is invalid.");
+  const expected = base64url(await hmac(new TextEncoder().encode(secret), parts[0]));
+  if (!constantTimeEqual(expected, parts[1])) throw new Error("Session token signature is invalid.");
+  let payload;
+  try { payload = JSON.parse(new TextDecoder().decode(fromBase64url(parts[0]))); }
+  catch { throw new Error("Session token payload is invalid."); }
+  if (!payload || typeof payload.sub !== "string" || !/^[1-9][0-9]{0,15}$/.test(payload.sub) ||
+      !Number.isSafeInteger(Number(payload.sub)) || !/^[a-f0-9]{64}$/i.test(payload.device || "") ||
+      !Number.isSafeInteger(payload.exp) || !Number.isSafeInteger(payload.iat) ||
+      payload.iat <= 0 || payload.exp <= payload.iat || payload.exp <= nowSeconds ||
+      payload.iat > nowSeconds + MAX_FUTURE_SKEW_SECONDS || payload.exp - payload.iat > SESSION_TTL_SECONDS ||
+      typeof payload.nonce !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.nonce)) {
+    throw new Error("Session expired. Verify your fingerprint again.");
   }
-  const allowedRoles = new Set(["system", "developer", "user", "assistant"]);
-  const parts = [];
-  for (const message of messages) {
-    if (!message || typeof message !== "object" || !allowedRoles.has(message.role)) {
-      throw new Error("Each message must have a supported role and text content");
-    }
-    if (typeof message.content !== "string") {
-      throw new Error("Only text message content is supported by this endpoint");
-    }
-    const content = message.content.trim();
-    if (!content) continue;
-    parts.push(`${message.role.toUpperCase()}: ${content}`);
+  return { userId: payload.sub, deviceHash: payload.device };
+}
+async function parseJson(request) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > MAX_BODY_BYTES) throw new Error("Request is too large.");
+  const text = await request.text();
+  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) throw new Error("Request is too large.");
+  try { return JSON.parse(text); } catch { throw new Error("A valid JSON body is required."); }
+}
+function buildSupabaseHeaders(key, extra = {}) {
+  const headers = { ...extra, apikey: key };
+  // Modern Supabase secret keys are not JWTs; never send them as Bearer tokens.
+  // Legacy service_role keys remain supported during migration.
+  if (!String(key).startsWith("sb_secret_")) {
+    headers.authorization = "Bearer " + key;
   }
-  const prompt = parts.join("\n\n");
-  if (!prompt || prompt.length > MAX_PROMPT_CHARS) {
-    throw new Error(`Combined message text must be between 1 and ${MAX_PROMPT_CHARS} characters`);
-  }
-  return prompt;
+  return headers;
 }
 
-export async function handleChatCompletions(request, env, fetchImpl = fetch) {
-  const url = new URL(request.url);
-  const origin = request.headers.get("Origin") || "";
-  const cors = corsHeaders(origin, url.origin);
+function configured(env) {
+  const supabaseUrl = String(env.SUPABASE_URL || "");
+  const sessionSecret = String(env.NOVARA_SESSION_SECRET || "");
+  const auditUrl = String(env.SUPABASE_AUDIT_URL || "");
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) &&
+    /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(auditUrl) &&
+    Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
+    Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY) &&
+    Boolean(env.TELEGRAM_BOT_TOKEN) &&
+    Boolean(env.NOVARA_TURNSTILE_SITE_KEY) &&
+    String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32 &&
+    sessionSecret.length >= 32;
+}
 
-  if (origin && origin !== url.origin) {
-    return json(errorBody("Cross-origin requests are not enabled for this NEXUS endpoint."), 403);
-  }
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: cors });
-  }
-  if (request.method !== "POST") {
-    return json(errorBody("POST method required.", "invalid_request_error", "method_not_allowed"), 405, cors);
-  }
-
-  const authorization = request.headers.get("Authorization") || "";
-  const bearer = authorization.match(/^Bearer\s+([A-Za-z0-9._~-]+)$/i)?.[1] || "";
-  if (bearer.split(".").length !== 3 || bearer.length < 40 || bearer.length > 8192) {
-    return json(errorBody("A valid signed-in NEXUS Supabase access token is required.", "authentication_error", "invalid_api_key"), 401, cors);
-  }
-
-  const declaredLength = Number(request.headers.get("Content-Length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) {
-    return json(errorBody("Request body is too large."), 413, cors);
-  }
-
-  let body;
+async function primaryDatabaseReachable(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) return false;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-      return json(errorBody("Request body is too large."), 413, cors);
-    }
-    body = JSON.parse(raw);
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return json(errorBody("The request body must be a JSON object."), 400, cors);
-    }
-  } catch {
-    return json(errorBody("A valid JSON request body is required."), 400, cors);
-  }
-
-  if (body.stream === true) {
-    return json(errorBody("Streaming responses are not supported yet. Set stream=false.", "invalid_request_error", "unsupported_value"), 400, cors);
-  }
-  if (body.tools !== undefined || body.functions !== undefined || body.tool_choice !== undefined) {
-    return json(errorBody("Client-supplied tools are disabled. NEXUS uses its own permission-checked tools.", "invalid_request_error", "unsupported_parameter"), 400, cors);
-  }
-  const requestedModel = typeof body.model === "string" ? body.model : DEFAULT_MODEL;
-  if (!["nexus", "nexus/free", "nexus/auto"].includes(requestedModel)) {
-    return json(errorBody("Only NEXUS-managed free routing models are available.", "invalid_request_error", "model_not_found"), 400, cors);
-  }
-
-  let prompt;
-  try {
-    prompt = messagesToPrompt(body.messages);
-  } catch (error) {
-    return json(errorBody(error instanceof Error ? error.message : "Invalid messages."), 400, cors);
-  }
-
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) || !publishableKey.startsWith("sb_publishable_")) {
-    return json(errorBody("NEXUS gateway backend is not configured.", "server_error", "backend_not_configured"), 503, cors);
-  }
-
-  let upstream;
-  try {
-    upstream = await fetchImpl(`${supabaseUrl}/functions/v1/nexus-ai-engine`, {
+    const request = env.FETCH || fetch;
+    const response = await request(base + "/rest/v1/rpc/novara_get_player_stats", {
       method: "POST",
-      headers: {
+      headers: buildSupabaseHeaders(key, {
         "content-type": "application/json",
-        "apikey": publishableKey,
-        "authorization": `Bearer ${bearer}`,
-        "cache-control": "no-store",
-      },
-      body: JSON.stringify({ prompt, free_only: true }),
-      signal: AbortSignal.timeout(125_000),
+        "cache-control": "no-store"
+      }),
+      body: JSON.stringify({ p_telegram_user_id: "1", p_device_id_hash: "0".repeat(64) }),
+      signal: AbortSignal.timeout(5000)
     });
+    if (!response.ok) return false;
+    const result = await response.json().catch(() => null);
+    return result?.ok === true || (result?.ok === false &&
+      ["account_review", "device_binding_required"].includes(result.code));
   } catch {
-    return json(errorBody("NEXUS AI Engine could not be reached. Please retry later.", "server_error", "upstream_unavailable"), 503, cors);
+    return false;
   }
-
-  let result;
+}
+async function auditDatabaseReachable(env) {
+  const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) return false;
   try {
-    result = await upstream.json();
+    const request = env.FETCH || fetch;
+    const response = await request(base + "/rest/v1/novara_security_events?select=id&limit=0", {
+      method: "GET",
+      headers: buildSupabaseHeaders(key, {
+        "cache-control": "no-store"
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    return response.ok;
   } catch {
-    return json(errorBody("NEXUS AI Engine returned an invalid response.", "server_error", "invalid_upstream_response"), 502, cors);
+    return false;
   }
+}
 
-  if (!upstream.ok || result?.success !== true || typeof result?.answer !== "string") {
-    const message = typeof result?.error === "string"
-      ? result.error.slice(0, 700)
-      : "NEXUS AI could not complete this request.";
-
-    // Independent free-tier fallback. Only a clean "no free provider available"
-    // response may reach this branch; never retry after a tool may have run.
-    if (
-      upstream.status === 503 &&
-      /^No verified free AI provider is currently available\./i.test(message) &&
-      env.AI && typeof env.AI.run === "function"
-    ) {
-      try {
-        const fallback = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
-          messages: [
-            {
-              role: "system",
-              content: "You are NEXUS AI's text-only fallback assistant. You have no access to user accounts, private data, databases, live web search, integrations, or tools. Never claim to have performed an action, saved data, checked an account, or verified live information. Do not request passwords, OTPs, API keys, wallet seed phrases, or private keys. For requests requiring NEXUS tools or current information, clearly say this fallback cannot perform that operation.",
-            },
-            { role: "user", content: prompt },
-          ],
-          max_tokens: 900,
-          temperature: 0.2,
-        });
-        const fallbackAnswer = typeof fallback?.response === "string"
-          ? fallback.response.trim()
-          : "";
-        if (fallbackAnswer) {
-          const completionId = `chatcmpl-nexus-${crypto.randomUUID()}`;
-          console.log(JSON.stringify({ event: "nexus_gateway_inference", provider: "Cloudflare Workers AI", model: "@cf/zai-org/glm-4.7-flash", route: "free_fallback", outcome: "success" }));
-          return json({
-            id: completionId,
-            object: "chat.completion",
-            created: Math.floor(Date.now() / 1000),
-            model: requestedModel,
-            choices: [{
-              index: 0,
-              message: { role: "assistant", content: fallbackAnswer },
-              finish_reason: "stop",
-            }],
-            provider: "Cloudflare Workers AI",
-            provider_model: "@cf/zai-org/glm-4.7-flash",
-            system_fingerprint: "nexus-edge-cloudflare-free-fallback",
-          }, 200, { ...cors, "x-nexus-provider": "Cloudflare Workers AI", "x-nexus-provider-model": "@cf/zai-org/glm-4.7-flash" });
-        }
-        console.warn(JSON.stringify({ event: "nexus_gateway_inference", provider: "Cloudflare Workers AI", model: "@cf/zai-org/glm-4.7-flash", route: "free_fallback", outcome: "empty_response" }));
-      } catch (fallbackError) {
-        console.warn(JSON.stringify({ event: "nexus_gateway_inference", provider: "Cloudflare Workers AI", model: "@cf/zai-org/glm-4.7-flash", route: "free_fallback", outcome: "failed", error_type: fallbackError instanceof Error ? fallbackError.name : "unknown" }));
-        // Do not expose provider internals or try any billable model.
-      }
+async function auditEvent(env, event) {
+  const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) {
+    console.error("NOVARA audit database is not configured.");
+    return false;
+  }
+  try {
+    const response = await fetch(base + "/rest/v1/novara_security_events", {
+      method: "POST",
+      headers: buildSupabaseHeaders(key, {
+        "content-type": "application/json",
+        "prefer": "return=minimal"
+      }),
+      body: JSON.stringify(event),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) {
+      console.error("NOVARA audit insert failed:", response.status);
+      return false;
     }
-
-    return json(errorBody(message, "server_error", "nexus_provider_unavailable"), upstream.ok ? 502 : upstream.status, cors);
+    return true;
+  } catch {
+    console.error("NOVARA audit database unavailable.");
+    return false;
   }
-
-  const completionId = `chatcmpl-nexus-${crypto.randomUUID()}`;
-  const created = Math.floor(Date.now() / 1000);
-  const provider = typeof result.provider === "string" ? result.provider.slice(0, 80) : "NEXUS AI Engine";
-  const providerModel = typeof result.model === "string" ? result.model.slice(0, 120) : "provider_model_unreported";
-  console.log(JSON.stringify({ event: "nexus_gateway_inference", provider, model: providerModel, route: "ai_engine", outcome: "success" }));
-  return json({
-    id: completionId,
-    object: "chat.completion",
-    created,
-    model: requestedModel,
-    provider,
-    provider_model: providerModel,
-    choices: [{
-      index: 0,
-      message: { role: "assistant", content: result.answer },
-      finish_reason: "stop",
-    }],
-    system_fingerprint: "nexus-edge",
-  }, 200, { ...cors, "x-nexus-provider": provider, "x-nexus-provider-model": providerModel });
+}
+async function verifyTurnstileToken(token, env, expectedHostname) {
+  const secret = String(env.NOVARA_TURNSTILE_SECRET_KEY || "");
+  if (secret.length < 32 || typeof token !== "string" || token.length < 20 || token.length > 2048) {
+    return false;
+  }
+  const form = new URLSearchParams({
+    secret,
+    response: token,
+    idempotency_key: crypto.randomUUID()
+  });
+  try {
+    const request = env.FETCH || fetch;
+    const response = await request("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: form,
+      signal: AbortSignal.timeout(8000)
+    });
+    const result = await response.json().catch(() => null);
+    return response.ok && result?.success === true &&
+      result.action === "novara_game" &&
+      result.hostname === expectedHostname;
+  } catch {
+    return false;
+  }
 }
 
-
-function gameAutomationReadiness() {
-  return {
-    service: "NEXUS Game Automation Readiness",
-    mode: "read-only-compliance-gate",
-    checkedAt: new Date().toISOString(),
-    automationEnabled: false,
-    policy: {
-      requireExplicitPublisherPermission: true,
-      requireOfficialDocumentedApi: true,
-      requireUserApprovedOAuth: true,
-      requireSafeTestEnvironment: true,
-      neverBypassCaptchaOrAntiCheat: true,
-      neverStoreWalletSecrets: true,
-      requireHumanApprovalForTransactions: true
-    },
-    games: [
-      { id: "cosmocadia", name: "Cosmocadia", website: "https://cosmocadia.io", status: "blocked_pending_publisher_permission", capability: "No verified external gameplay API or bot permission", allowedNow: ["manual_official_site_access"] },
-      { id: "robots-farm", name: "Robots.Farm", website: "https://robots.farm/farm", status: "publisher_signin_flow_not_verified", capability: "Current official site has changed; a supported NEXUS OAuth or delegated account-auth flow is not documented", allowedNow: ["public_information_monitoring"] },
-      { id: "defi-kingdoms", name: "DeFi Kingdoms", website: "https://game.defikingdoms.com", status: "read_only_api_only", capability: "Official Community GraphQL API documents public game-data queries, not account gameplay control", allowedNow: ["public_graphql_data_read"] },
-      { id: "heroes-of-mavia", name: "Heroes of Mavia", website: "https://www.mavia.com", status: "blocked_pending_current_api_permission", capability: "Current external gameplay API and bot permission not verified", allowedNow: ["manual_official_app_access"] }
-    ],
-    activationGate: ["publisher_permission", "documented_supported_api", "user_approved_oauth", "safe_test_account", "verified_reward_rules"],
-    note: "This endpoint never logs in, clicks gameplay controls, signs transactions, claims rewards, or withdraws funds."
-  };
+async function supabaseRpc(env, functionName, payload) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) throw new Error("NOVARA database is not configured.");
+  const response = await fetch(base + "/rest/v1/rpc/" + functionName, {
+    method: "POST",
+    headers: buildSupabaseHeaders(key, { "content-type": "application/json", "cache-control": "no-store" }),
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    console.error("NOVARA database RPC failed:", functionName, response.status);
+    throw new Error("NOVARA database request failed.");
+  }
+  return data;
 }
-
+async function handleSession(request, env) {
+  const body = await parseJson(request);
+  const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
+  if (body.biometricType !== "finger") {
+    await auditEvent(env, {
+      telegram_user_id: Number(telegram.userId),
+      event_code: "biometric_type_rejected",
+      severity: "medium",
+      details: { reason: "unsupported_biometric_type" }
+    });
+    return json({ ok: false, error: "Fingerprint biometrics are required. Face and unknown biometric types are not accepted." }, 403);
+  }
+  if (typeof body.deviceId !== "string" || body.deviceId.length < 8 || body.deviceId.length > 512 ||
+      typeof body.biometricToken !== "string" || body.biometricToken.length < 32 || body.biometricToken.length > 1024) {
+    return json({ ok: false, error: "Fingerprint verification data is invalid." }, 400);
+  }
+  const deviceHash = await sha256(body.deviceId);
+  const tokenHash = await sha256(body.biometricToken);
+  const binding = await supabaseRpc(env, "novara_bind_device", {
+    p_telegram_user_id: telegram.userId,
+    p_device_id_hash: deviceHash,
+    p_biometric_token_hash: tokenHash
+  });
+  if (!binding?.ok) {
+    await auditEvent(env, {
+      telegram_user_id: Number(telegram.userId),
+      event_code: "device_binding_rejected",
+      severity: "medium",
+      details: { code: String(binding?.code || "binding_failed").slice(0, 80) }
+    });
+    const conflict = ["device_already_registered", "user_device_change_review", "biometric_token_mismatch"].includes(binding?.code);
+    return json({ ok: false, error: binding?.message || "This account or device cannot be bound.", code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
+  }
+  await auditEvent(env, {
+    telegram_user_id: Number(telegram.userId),
+    event_code: "device_bound",
+    severity: "info",
+    details: { existing: binding.existing === true }
+  });
+  const sessionToken = await createSessionToken(telegram.userId, deviceHash, env.NOVARA_SESSION_SECRET);
+  return json({ ok: true, sessionToken, expiresIn: SESSION_TTL_SECONDS });
+}
+async function sessionFromRequest(request, env) {
+  const authorization = request.headers.get("authorization") || "";
+  const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
+  return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
+}
+async function handleMe(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const result = await supabaseRpc(env, "novara_get_player_stats", {
+    p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash
+  });
+  if (!result?.ok) return json({ ok: false, error: "Account is not bound to this device." }, 403);
+  return json(result);
+}
+async function handleTap(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (typeof body.tapId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.tapId)) {
+    return json({ ok: false, error: "A valid tap request ID is required." }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_award_tap", {
+    p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash, p_tap_id: body.tapId
+  });
+  if (result?.code === "daily_limit") {
+    await auditEvent(env, {
+      telegram_user_id: Number(session.userId),
+      event_code: "daily_limit_reached",
+      severity: "low",
+      details: { todayPoints: Number(result.todayPoints || 0) }
+    });
+  }
+  const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required"].includes(result?.code);
+  return json(result, result?.ok || expectedGameplayState ? 200 : 403);
+}
+async function handleChallengeSolve(request, env, hostname) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (typeof body.challengeId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.challengeId) ||
+      typeof body.token !== "string" || body.token.length < 20 || body.token.length > 2048) {
+    return json({ ok: false, error: "Security verification is invalid." }, 400);
+  }
+  const verified = await verifyTurnstileToken(body.token, env, hostname);
+  if (!verified) {
+    await auditEvent(env, {
+      telegram_user_id: Number(session.userId),
+      event_code: "turnstile_verification_rejected",
+      severity: "medium",
+      details: { reason: "invalid_expired_replayed_or_wrong_hostname_token" }
+    });
+    return json({ ok: false, error: "Cloudflare security verification failed. Please try again." }, 403);
+  }
+  const result = await supabaseRpc(env, "novara_solve_challenge", {
+    p_telegram_user_id: session.userId, p_device_id_hash: session.deviceHash,
+    p_challenge_id: body.challengeId, p_choice: "TURNSTILE_VERIFIED"
+  });
+  return json(result, result?.ok || result?.code === "challenge_expired" ? 200 : 403);
+}
+function securityHeaders(response) {
+  const headers = new Headers(response.headers);
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+  headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/game-automation-readiness") {
-      if (request.method !== "GET") return json(errorBody("GET method required.", "invalid_request_error", "method_not_allowed"), 405);
-      return json(gameAutomationReadiness());
+    if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "POST, GET, OPTIONS", "cache-control": "no-store" } });
+      if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) {
+        return json({ ok: false, error: "Cross-origin requests are not allowed." }, 403);
+      }
+      try {
+        if ((url.pathname === "/api/health" || url.pathname === "/health") && request.method === "GET") {
+          const [primaryReachable, auditReachable] = await Promise.all([
+            primaryDatabaseReachable(env),
+            auditDatabaseReachable(env)
+          ]);
+          return json({
+            ok: true,
+            configured: configured(env),
+            auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
+            primaryReachable,
+            auditReachable,
+            turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
+            product: "NOVARA Telegram Mini Game"
+          });
+        }
+        if (url.pathname === "/api/config" && request.method === "GET") {
+          const siteKey = String(env.NOVARA_TURNSTILE_SITE_KEY || "");
+          if (!siteKey) return json({ ok: false, error: "Security verification is not configured." }, 503);
+          return json({ ok: true, turnstileSiteKey: siteKey });
+        }
+        if (!configured(env)) return json({ ok: false, error: "NOVARA backend secrets are not configured." }, 503);
+        if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
+        if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
+        if (url.pathname === "/api/tap" && request.method === "POST") return await handleTap(request, env);
+        if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
+        return json({ ok: false, error: "Not found." }, 404);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Request failed.";
+        const status = /expired|signature|telegram session/i.test(message) ? 401
+          : /database|not configured|could not be reached/i.test(message) ? 503 : 400;
+        return json({ ok: false, error: message }, status);
+      }
     }
-    if (url.pathname === "/v1/chat/completions") {
-      return handleChatCompletions(request, env);
-    }
-    return env.ASSETS.fetch(request);
-  },
+    const asset = await env.ASSETS.fetch(request);
+    return securityHeaders(asset);
+  }
 };
+export { buildSupabaseHeaders, createSessionToken, verifySessionToken, verifyTurnstileToken };

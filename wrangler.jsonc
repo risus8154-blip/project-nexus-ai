@@ -6,15 +6,32 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/v1/*"
+      "/api/*",
+      "/health"
     ]
   },
   "vars": {
-    "SUPABASE_URL": "https://wqhtyceefghgubfagcym.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_16SQyM-UdyLLzDM5_WIIHQ_PihSaeiT"
+    "SUPABASE_URL": "https://elsgnfjsvrbrkbakojno.supabase.co",
+    "SUPABASE_AUDIT_URL": "https://pnhdychwvhbbdcrfxvny.supabase.co"
   },
-  "previews": {},
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
+      "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co"
+    }
+  },
   "ai": {
     "binding": "AI"
+  },
+  "preview_urls": false,
+  "secrets": {
+    "required": [
+      "TELEGRAM_BOT_TOKEN",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "SUPABASE_AUDIT_SERVICE_ROLE_KEY",
+      "NOVARA_SESSION_SECRET",
+      "NOVARA_TURNSTILE_SITE_KEY",
+      "NOVARA_TURNSTILE_SECRET_KEY"
+    ]
   }
 }

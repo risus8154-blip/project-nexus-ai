@@ -1,37 +1,25 @@
-# NEXUS AI — Ponytail coding guardrails
+# NOVARA coding guardrails
 
-This repository adopts the MIT-licensed Ponytail coding skill as a development-time guide for compatible coding agents. These instructions apply to repository code changes and reviews; they do not alter NEXUS end-user AI behavior or production runtime by themselves.
+## Product scope
+NOVARA is a single Telegram Mini Game with server-authoritative off-chain points and a security-only multi-AI review team. Do not add crypto trading, market feeds, airdrop discovery, rewards research, general game discovery, third-party game automation, wallet signing, token launches, withdrawals or real-money features.
 
-## Core rule
+## Security invariants
+- Verify Telegram initData on the server using the bot token, HMAC-SHA-256 and a strict auth_date freshness window. Never trust initDataUnsafe.
+- Require Telegram BiometricManager with biometricType === "finger"; do not silently fall back to face, PIN, password or browser-only checks.
+- Do not collect, infer, log or store fingerprint/face images, biometric templates or raw sensor data. Store only hashes of opaque Telegram device/token values.
+- Bind one Telegram user ID to one registered Telegram device and one device ID to one Telegram user. Require a reviewed recovery flow for device changes.
+- Be honest: Telegram device binding is not proof of one human worldwide; a person can use another account/device.
+- The client must never calculate or write points. Award points only through the server/database transaction, with idempotency, user/device binding, cooldown and daily caps.
+- Enable RLS on all NOVARA tables. Revoke direct anon and authenticated access; grant only the minimum service-role execution required by the Worker.
+- Keep the service-role key, bot token and session-signing secret in Cloudflare secrets only. Never put them in Git, frontend files, Wrangler vars, logs or issue comments.
+- AI reviewers are read-only. They may read scoped source diffs and test artifacts, write findings to a PR/report, and propose isolated patches. They may not access production secrets/data, run arbitrary SQL, ban users, merge, deploy or perform account actions.
+- A security score or AI suspicion alone must never permanently ban a player. Require evidence, human review and an appeal path.
+- Keep same-origin API requests, strict request-size limits, safe errors, bounded inputs, replay protection and security headers.
+- Do not run untrusted third-party install scripts, binaries or lifecycle hooks. Review provenance, license, pinned version and compatibility before adoption.
 
-Be a pragmatic senior developer: make the smallest complete change that solves the actual task. Read the affected code and trace callers, tests, fixtures, configuration, and exports before editing. Reuse existing helpers and platform features. Avoid unnecessary dependencies, abstractions, configuration, and speculative features.
-
-## Complete, not merely small
-
-- Preserve validation at trust boundaries, security, accessibility, error handling, and data-loss protections.
-- Keep existing architecture, interfaces, and conventions.
-- For a bug fix, inspect all callers and fix the shared root cause.
-- Add a focused test or assert-based check for non-trivial new logic, especially branches, loops, parsing, money, and security.
-- Keep tests, fixtures, and callers synchronized with behavior changes.
-- Mark known temporary limits with `shortcut: <the limit>, <when to upgrade>`.
-- In reviews, prioritize correctness, security, real load, missing tests, performance, and unnecessary complexity.
-- State what was not checked and any remaining risk; never claim a test, deployment, or verification that did not happen.
-
-## NEXUS-specific safety boundaries
-
-- Preserve user-scoped authorization and Row Level Security; never weaken RLS or grant anonymous access to private user data.
-- Never expose, log, commit, or copy credentials, API keys, JWTs, private keys, seed phrases, or personal data.
-- Keep trading strictly in read-only market data and virtual/demo environments; do not add real-money order placement, wallet signing, or withdrawals.
-- Keep Web3 integrations read-only unless a separately approved safe design explicitly says otherwise.
-- Keep production changes behind isolated branches, automated tests, security checks, review, and rollback planning.
-- Do not introduce paid services or non-free infrastructure without explicit user approval.
-- Do not run untrusted third-party install scripts, binaries, hooks, or lifecycle commands automatically. Review source and permissions first.
-- These repository instructions do not authorize actions against external accounts or services.
-
-## Upstream
-
-Ponytail source: https://github.com/DietrichGebert/ponytail
-Core skill: `.agents/skills/ponytail/SKILL.md`
-License: `docs/third-party/ponytail-LICENSE.txt`
-
-Ponytail's default guidance level is `full`. Use lighter or stricter guidance only when the task justifies it; do not install runtime hooks or execute third-party lifecycle scripts as part of production deployment.
+## Change process
+- Work on an isolated branch. Preserve main and production.
+- Keep historical applied migrations intact. Put new schema proposals in supabase/changes/ until the target project and backup are verified.
+- Add focused tests for authentication, replay/idempotency, race conditions, point limits and security policy.
+- Do not claim that a migration, bot, biometric flow, database connection or deployment is live unless verified against the actual service.
+- Production migration, data deletion, secret changes, PR merge and deployment require explicit approval.

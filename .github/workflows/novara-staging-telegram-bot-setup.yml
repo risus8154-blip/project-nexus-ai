@@ -72,47 +72,72 @@ jobs:
 
           printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret put NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc
 
-          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-staging-bootstrap-preview.json"
-
-          preview_url="$(node --input-type=module <<'NODE'
+          # Confirm the Preview already has its bot token without ever printing the value.
+          npx --yes wrangler@4.170.0 preview secret list --name novara-staging-e2e --config wrangler.preview.jsonc --json > "$RUNNER_TEMP/novara-staging-preview-secret-names.json"
+          node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
-          const raw = readFileSync(process.env.RUNNER_TEMP + "/novara-staging-bootstrap-preview.json", "utf8");
-          const firstBrace = raw.indexOf("{");
-          const lastBrace = raw.lastIndexOf("}");
-          if (firstBrace < 0 || lastBrace < firstBrace) throw new Error("Wrangler did not return Preview JSON.");
-          const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
-          function workerUrls(value, found = []) {
-            if (typeof value === "string") {
-              try {
-                const parsed = new URL(value);
-                if (parsed.protocol === "https:" && parsed.hostname.endsWith(".workers.dev")) found.push(parsed.origin);
-              } catch {}
-              return found;
-            }
-            if (Array.isArray(value)) {
-              for (const item of value) workerUrls(item, found);
-              return found;
-            }
-            if (value && typeof value === "object") {
-              for (const child of Object.values(value)) workerUrls(child, found);
-            }
-            return found;
+          const secrets = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-staging-preview-secret-names.json", "utf8"));
+          const names = Array.isArray(secrets) ? secrets.map((item) => item?.name).filter(Boolean) : [];
+          const missing = ["TELEGRAM_BOT_TOKEN"].filter((name) => !names.includes(name));
+          if (missing.length) {
+            throw new Error("Staging Preview is missing required secret names: " + missing.join(", ") + ". Add the token to the Cloudflare NOVARA Staging Preview secrets; do not put it in GitHub code.");
           }
-          const url = workerUrls(result?.preview)[0] || workerUrls(result?.deployment)[0];
-          if (!url) throw new Error("Cloudflare did not return a public Staging Preview URL.");
-          console.log(url);
+          console.log("Required Telegram bot secret is present in the Staging Preview.");
           NODE
-          )"
+
+          # Use the stable Staging Preview host, not a per-deployment preview URL.
+          preview_url="https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+          health_ready=false
+          for attempt in $(seq 1 15); do
+            if curl --fail --silent --show-error --max-time 10 "$preview_url/api/health" > "$RUNNER_TEMP/novara-staging-health.json"; then
+              if node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const health = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-staging-health.json", "utf8"));
+          if (health?.ok === true && health?.configured === true &&
+              health?.auditConfigured === true && health?.primaryReachable === true &&
+              health?.auditReachable === true && health?.turnstileConfigured === true) {
+            console.log("Staging Preview health and required bindings verified.");
+            process.exit(0);
+          }
+          process.exit(1);
+          NODE
+              then
+                health_ready=true
+                break
+              fi
+            fi
+            sleep 2
+          done
+          if [[ "$health_ready" != "true" ]]; then
+            echo "::error::Staging Preview health check did not become fully ready; Telegram setup was not attempted."
+            exit 1
+          fi
 
           echo "Configuring @NovaraTapGameBot for NOVARA Staging."
-          curl --fail --silent --show-error --retry 5 --retry-delay 2 \
+          bootstrap_status="$(curl --silent --show-error --retry 5 --retry-delay 2 \
             --max-time 20 \
             -X POST \
             -H "content-type: application/json" \
             -H "x-novara-setup-secret: $setup_secret" \
             --data '{}' \
-            "$preview_url/api/telegram-bootstrap" \
-            > "$RUNNER_TEMP/novara-telegram-bootstrap-result.json"
+            --output "$RUNNER_TEMP/novara-telegram-bootstrap-result.json" \
+            --write-out "%{http_code}" \
+            "$preview_url/api/telegram-bootstrap")"
+          if [[ "$bootstrap_status" != "200" ]]; then
+            error_summary="$(node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const raw = readFileSync(process.env.RUNNER_TEMP + "/novara-telegram-bootstrap-result.json", "utf8");
+          try {
+            const body = JSON.parse(raw);
+            console.log([body?.error, body?.telegramError].filter(Boolean).join(" — ") || "No diagnostic message returned.");
+          } catch {
+            console.log(raw.replace(/\s+/g, " ").slice(0, 300) || "Empty response body.");
+          }
+          NODE
+          )"
+            echo "::error::Telegram Staging bootstrap failed with HTTP $bootstrap_status: $error_summary"
+            exit 1
+          fi
 
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";

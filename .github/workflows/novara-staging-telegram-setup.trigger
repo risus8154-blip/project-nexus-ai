@@ -1,1 +1,1 @@
-NOVARA full QA suite plus Staging refresh verification.
+NOVARA Node 24 action maintenance and staging gameplay QA final rerun.

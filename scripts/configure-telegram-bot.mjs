@@ -87,14 +87,14 @@ export async function configureTelegramBot({
 
 async function main() {
   const token = process.env.TELEGRAM_BOT_TOKEN || "";
-  const result = await configureTelegramBot({
+  await configureTelegramBot({
     token,
     webhookUrl: process.env.NOVARA_WEBHOOK_URL || DEFAULT_WEBHOOK_URL,
     miniAppUrl: process.env.NOVARA_MINIAPP_URL || DEFAULT_MINIAPP_URL,
     expectedBotUsername: process.env.NOVARA_EXPECTED_TELEGRAM_BOT_USERNAME || "NovaraTapGameBot"
   });
-  console.log("NOVARA Telegram webhook configured and verified.");
-  console.log(JSON.stringify(result, null, 2));
+  // Do not log values derived from environment variables or the Bot API.
+  console.log("NOVARA Telegram webhook configured and verified for @NovaraTapGameBot.");
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

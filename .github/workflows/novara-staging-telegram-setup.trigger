@@ -1,1 +1,1 @@
-NOVARA Staging Telegram setup trigger. This marker contains no secrets.
+NOVARA Staging Telegram setup retry marker. No secrets are stored in this file.

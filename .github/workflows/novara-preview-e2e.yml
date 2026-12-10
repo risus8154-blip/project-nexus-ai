@@ -68,6 +68,16 @@ jobs:
           fi
           # A new Preview name makes Cloudflare seed it from the current Preview Base config.
           npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-deployment.json"
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-preview-deployment.json", "utf8"));
+          const url = result?.preview?.urls?.[0];
+          if (typeof url !== "string") throw new Error("Cloudflare did not return a Preview URL.");
+          const parsed = new URL(url);
+          if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected Preview URL.");
+          appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + parsed.origin + "\n");
+          console.log("NOVARA isolated Staging Preview URL:", parsed.origin);
+          NODE
           echo "Created or updated the isolated NOVARA staging Preview."
 
       - name: Verify staging primary key and bind it to this isolated Preview
@@ -122,13 +132,23 @@ jobs:
           # Repair only this named Preview; Production secrets are never changed.
           printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e
           npx --yes wrangler@4.170.0 preview --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-preview-refresh.json"
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-preview-refresh.json", "utf8"));
+          const url = result?.preview?.urls?.[0];
+          if (typeof url !== "string") throw new Error("Cloudflare did not return the refreshed Preview URL.");
+          const parsed = new URL(url);
+          if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".workers.dev")) throw new Error("Cloudflare returned an unexpected refreshed Preview URL.");
+          appendFileSync(process.env.GITHUB_ENV, "NOVARA_PREVIEW_URL=" + parsed.origin + "\n");
+          console.log("NOVARA refreshed Staging Preview URL:", parsed.origin);
+          NODE
           echo "Applied the verified Staging key to the isolated Preview and refreshed its deployment."
 
       - name: Test Preview health, public config, and fail-closed auth
         shell: bash
         run: |
           set -euo pipefail
-          base="https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+          base="${NOVARA_PREVIEW_URL:?Cloudflare did not provide a Preview URL}"
 
           for attempt in 1 2 3 4 5; do
             echo "::group::NOVARA isolated Preview API security checks — pass $attempt/5"

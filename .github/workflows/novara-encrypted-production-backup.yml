@@ -1,4 +1,5 @@
 name: NOVARA Encrypted Production Database Backup
+# Post-migration backup check: export the latest NOVARA Production Primary and Audit schemas.
 
 on:
   push:

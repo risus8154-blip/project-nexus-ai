@@ -286,6 +286,16 @@ jobs:
               exit 1
             fi
             echo "Telegram webhook Worker routing PASS (GET rejected with HTTP 405)."
+
+            bootstrap_status="$(curl --silent --output "$RUNNER_TEMP/telegram-bootstrap-unauthorized.json" --write-out "%{http_code}" \
+              -H "content-type: application/json" \
+              -X POST "$base/api/telegram-bootstrap" \
+              --data '{}')"
+            if [[ "$bootstrap_status" != "503" ]]; then
+              echo "::error::Telegram bootstrap endpoint is not disabled without a temporary setup secret (expected HTTP 503, got $bootstrap_status)."
+              exit 1
+            fi
+            echo "Telegram bootstrap is disabled by default when no one-time setup secret is present."
             echo "::endgroup::"
           done
 

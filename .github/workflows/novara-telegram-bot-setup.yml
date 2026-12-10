@@ -1,0 +1,43 @@
+name: NOVARA Telegram Bot Setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_telegram_setup:
+        description: "Select YES to configure the NOVARA production webhook and default Mini App menu"
+        required: true
+        type: choice
+        options:
+          - "NO"
+          - "YES"
+        default: "NO"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-telegram-bot-setup
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_telegram_setup == 'YES'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Configure Telegram webhook and Mini App menu
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          NOVARA_WEBHOOK_URL: https://novara-telegram-mini-game.risus8154.workers.dev/telegram/webhook
+          NOVARA_MINIAPP_URL: https://novara-telegram-mini-game.risus8154.workers.dev
+        run: node scripts/configure-telegram-bot.mjs

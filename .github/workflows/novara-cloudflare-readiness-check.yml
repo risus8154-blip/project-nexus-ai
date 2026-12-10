@@ -2,7 +2,7 @@ name: NOVARA Cloudflare Readiness Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, novara-no-fingerprint]
     paths:
       - ".github/workflows/novara-cloudflare-readiness-check.yml"
       - "wrangler.jsonc"
@@ -42,6 +42,12 @@ jobs:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
           SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
+          NOVARA_PRODUCTION_TURNSTILE_SITE_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SITE_KEY }}
+          NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
           cloudflare_token_present="$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)"
@@ -56,6 +62,25 @@ jobs:
           echo "github_turnstile_api_token_present=$([[ -n "$CLOUDFLARE_TURNSTILE_API_TOKEN" ]] && echo true || echo false)"
           echo "github_preview_service_key_present=$([[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
           echo "github_audit_supabase_key_present=$([[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
+
+          production_secret_missing_count=0
+          for entry in \
+            "NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN:$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" \
+            "NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY:$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" \
+            "NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY:$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY" \
+            "NOVARA_PRODUCTION_SESSION_SECRET:$NOVARA_PRODUCTION_SESSION_SECRET" \
+            "NOVARA_PRODUCTION_TURNSTILE_SITE_KEY:$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY" \
+            "NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY:$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"; do
+            secret_name="${entry%%:*}"
+            secret_value="${entry#*:}"
+            if [[ -n "$secret_value" ]]; then
+              echo "github.$secret_name=present"
+            else
+              echo "github.$secret_name=missing"
+              production_secret_missing_count=$((production_secret_missing_count + 1))
+            fi
+          done
+          echo "github_production_secret_missing_count=$production_secret_missing_count"
 
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::warning::Cloudflare API credentials are missing from GitHub Actions secrets. No Cloudflare request was made."

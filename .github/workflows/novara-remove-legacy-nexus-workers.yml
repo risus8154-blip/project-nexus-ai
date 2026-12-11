@@ -1,0 +1,130 @@
+name: Remove legacy NEXUS Workers from Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/novara-remove-legacy-nexus-workers.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_nexus_worker_deletion:
+        description: "Select YES to remove only the two named legacy NEXUS Workers"
+        required: true
+        type: choice
+        options:
+          - "NO"
+          - "YES"
+        default: "NO"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-nexus-worker-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_nexus_worker_deletion == 'YES')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Remove only the exact legacy NEXUS Worker scripts
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]] || fail "CLOUDFLARE_API_TOKEN is missing."
+          [[ "${CLOUDFLARE_ACCOUNT_ID:-}" =~ ^[A-Fa-f0-9]{32}$ ]] || fail "CLOUDFLARE_ACCOUNT_ID is missing or not a 32-character Cloudflare Account ID."
+
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts"
+          workdir="$(mktemp -d)"
+          trap 'rm -rf "$workdir"' EXIT
+          names="$workdir/worker-names.txt"
+          response="$workdir/response.json"
+          delete_response="$workdir/delete-response.json"
+
+          fetch_worker_names() {
+            : > "$names"
+            local page=1
+            local total_pages=1
+
+            while (( page <= total_pages )); do
+              curl --fail-with-body --silent --show-error --retry 2 --retry-all-errors \
+                --connect-timeout 15 --max-time 60 \
+                -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+                -H "Accept: application/json" \
+                "${api}?per_page=100&page=${page}" \
+                -o "$response" || fail "Cloudflare Worker inventory request failed. Check token permissions and account ID."
+
+              jq -e '.success == true and (.result | type == "array")' "$response" >/dev/null \
+                || fail "Cloudflare did not return a successful Worker inventory."
+
+              jq -r '.result[]?.id // empty' "$response" >> "$names"
+              total_pages="$(jq -r '.result_info.total_pages // 1' "$response")"
+              [[ "$total_pages" =~ ^[0-9]+$ ]] || fail "Cloudflare returned invalid pagination metadata."
+              (( total_pages <= 20 )) || fail "Worker inventory exceeds the safety pagination limit; no deletion was attempted."
+
+              page=$((page + 1))
+            done
+          }
+
+          targets=("project-nexus-ai" "quiet-base-49a9")
+
+          echo "Reading Cloudflare Worker inventory..."
+          fetch_worker_names
+
+          for target in "${targets[@]}"; do
+            if grep -Fxq -- "$target" "$names"; then
+              echo "Exact legacy NEXUS Worker found: $target. Deleting only this script."
+              : > "$delete_response"
+              curl --fail-with-body --silent --show-error --retry 1 \
+                --connect-timeout 15 --max-time 60 \
+                --request DELETE \
+                -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+                -H "Accept: application/json" \
+                "${api}/${target}" \
+                -o "$delete_response" || fail "Cloudflare refused to delete $target. Check whether the token has Worker deletion permission."
+
+              if [[ -s "$delete_response" ]]; then
+                jq -e '.success == true' "$delete_response" >/dev/null \
+                  || fail "Cloudflare did not confirm deletion of $target."
+              fi
+              echo "Delete request accepted for $target."
+            else
+              echo "Legacy NEXUS Worker already absent: $target."
+            fi
+          done
+
+          echo "Verifying the Cloudflare Worker inventory after cleanup..."
+          fetch_worker_names
+
+          remaining=()
+          for target in "${targets[@]}"; do
+            if grep -Fxq -- "$target" "$names"; then
+              remaining+=("$target")
+            fi
+          done
+
+          if (( ${#remaining[@]} > 0 )); then
+            printf '::error::Legacy NEXUS Worker(s) still present: %s\n' "${remaining[*]}"
+            exit 1
+          fi
+
+          echo "Verified: both legacy NEXUS Worker scripts are absent."
+          echo "NOVARA Worker novara-telegram-mini-game was not targeted or modified."
+          {
+            echo "## Cloudflare legacy NEXUS Worker cleanup"
+            echo "- `project-nexus-ai`: absent after verification"
+            echo "- `quiet-base-49a9`: absent after verification"
+            echo "- `novara-telegram-mini-game`: not targeted"
+            echo "- Scope: Worker scripts only; no account, zone, DNS, KV, R2, D1, or Pages resources were changed."
+          } >> "$GITHUB_STEP_SUMMARY"

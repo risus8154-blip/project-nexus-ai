@@ -14,20 +14,10 @@ on:
       - tests/**
   push:
     branches: [main]
-    paths:
-      - .github/workflows/novara-preview-e2e.yml
-      - .github/workflows/novara-production-deploy.yml
-      - worker/**
-      - wrangler.jsonc
-      - wrangler.preview.jsonc
-      - index.html
-      - scripts/**
-      - tests/**
   workflow_dispatch:
 
 permissions:
   contents: read
-  deployments: write
 
 concurrency:
   group: novara-isolated-staging-preview-${{ github.event.pull_request.number || github.ref }}
@@ -60,6 +50,9 @@ jobs:
           done
 
   preview-e2e:
+    permissions:
+      contents: read
+      deployments: write
     if: github.event_name != 'pull_request' && github.repository == 'risus8154-blip/project-nexus-ai' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25

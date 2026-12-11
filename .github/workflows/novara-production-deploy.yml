@@ -174,12 +174,19 @@ jobs:
           fi
           echo 'Production Audit Supabase read-only preflight PASS.'
 
-          # Confirm the Production bot identity before creating/deploying the Worker.
-          telegram_response="$(curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${PROD_TELEGRAM_BOT_TOKEN}/getMe")"
-          printf '%s' "$telegram_response" | node --input-type=module -e '
-            let input = "";
-            for await (const chunk of process.stdin) input += chunk;
-            const v = JSON.parse(input);
+          # Normalize accidental whitespace without ever printing the token.
+          PROD_TELEGRAM_BOT_TOKEN="$(printf '%s' "$PROD_TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          export PROD_TELEGRAM_BOT_TOKEN
+          echo '::add-mask::'"$PROD_TELEGRAM_BOT_TOKEN"
+          telegram_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/production-telegram-me.json" --write-out '%{http_code}' "https://api.telegram.org/bot${PROD_TELEGRAM_BOT_TOKEN}/getMe" || true)"
+          if [[ "$telegram_status" != '200' ]]; then
+            description="$(node --input-type=module -e 'import {readFileSync} from "node:fs"; try { const x=JSON.parse(readFileSync(process.argv[1],"utf8")); console.log(String(x.description || "Telegram rejected the bot token.")); } catch { console.log("Telegram returned a non-JSON error."); }' "$RUNNER_TEMP/production-telegram-me.json")"
+            echo "::error::Production Telegram getMe returned HTTP ${telegram_status}: ${description}. Check NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN without sharing the token."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const v = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/production-telegram-me.json", "utf8"));
             if (v?.ok !== true || v?.result?.is_bot !== true || String(v?.result?.username || "").toLowerCase() !== "novaratapgamebot") {
               throw new Error("Production Telegram token does not resolve to @NovaraTapGameBot.");
             }
@@ -258,6 +265,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN="$(printf '%s' "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          export NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN
           for name in NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SESSION_SECRET NOVARA_PRODUCTION_TURNSTILE_SITE_KEY NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Required Production secret ${name} is missing."

@@ -1,7 +1,7 @@
 {
   // PREVIEW ONLY: use this file with "wrangler preview", never with "wrangler deploy".
   // It reuses the existing Cloudflare service only as an isolated Preview host.
-  "name": "project-nexus-ai",
+  "name": "novara-telegram-mini-game",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-03",
   "workers_dev": true,
@@ -18,7 +18,7 @@
     "vars": {
       "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
       "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
-      "NOVARA_MINIAPP_URL": "https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+      "NOVARA_MINIAPP_URL": "https://novara-staging-e2e-novara-telegram-mini-game.risus8154.workers.dev"
     }
   },
   "ai": {

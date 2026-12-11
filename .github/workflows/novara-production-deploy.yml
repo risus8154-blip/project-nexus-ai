@@ -92,17 +92,17 @@ jobs:
             const run = newest.get(name);
             if (!run || run.status !== 'completed') {
               pending = true;
-              console.log(name + ': ' + (run ? run.status : 'waiting for workflow run'));
+              console.error(name + ': ' + (run ? run.status : 'waiting for workflow run'));
             } else if (run.conclusion !== 'success') {
               failed = true;
-              console.log(name + ': completed/' + String(run.conclusion));
+              console.error(name + ': completed/' + String(run.conclusion));
             } else {
-              console.log(name + ': PASS');
+              console.error(name + ': PASS');
             }
           }
-          if (failed) process.exit(2);
-          if (pending) process.exit(3);
-          console.log('All five required workflows passed for this exact main commit.');
+          if (failed) { console.log('failed'); process.exit(2); }
+          if (pending) { console.log('pending'); process.exit(3); }
+          console.log('success');
           NODE
             )"
             gate_status=$?

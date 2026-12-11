@@ -113,21 +113,36 @@ jobs:
             exit 1
           fi
           npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --message "NOVARA Staging E2E ${GITHUB_SHA}" --json > "$RUNNER_TEMP/novara-preview-deployment.json"
-          preview_url="$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/novara-preview-deployment.json")"
-          node --input-type=module -e '
-            const url = new URL(process.argv[1]);
-            if (url.protocol !== "https:" || !url.hostname.endsWith(".workers.dev")) {
-              throw new Error("Cloudflare returned an invalid Staging Preview URL.");
-            }
-            console.log("Cloudflare Preview URL format verified.");
-          ' "$preview_url"
-          echo "preview_url=${preview_url}" >> "$GITHUB_OUTPUT"
-          echo "NOVARA_PREVIEW_URL=${preview_url}" >> "$GITHUB_ENV"
-          {
-            echo '## NOVARA Staging Preview'
-            echo "Preview URL: ${preview_url}"
-            echo "Source commit: ${GITHUB_SHA}"
-          } >> "$GITHUB_STEP_SUMMARY"
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const raw = readFileSync(process.env.RUNNER_TEMP + '/novara-preview-deployment.json', 'utf8');
+          const firstBrace = raw.indexOf('{');
+          const lastBrace = raw.lastIndexOf('}');
+          if (firstBrace < 0 || lastBrace < firstBrace) {
+            console.error('Wrangler Preview output did not contain a JSON object. First output bytes:', raw.slice(0, 300));
+            throw new Error('Wrangler did not return JSON for the Preview deployment.');
+          }
+          const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
+          const previewUrls = Array.isArray(result?.preview?.urls) ? result.preview.urls : [];
+          const deploymentUrls = Array.isArray(result?.deployment?.urls) ? result.deployment.urls : [];
+          const previewUrl = previewUrls[0] || deploymentUrls[0];
+          if (!previewUrl) {
+            console.error('Wrangler JSON top-level keys:', Object.keys(result));
+            console.error('Preview keys:', Object.keys(result?.preview || {}));
+            console.error('Deployment keys:', Object.keys(result?.deployment || {}));
+            throw new Error('Cloudflare did not return a workers.dev Preview URL.');
+          }
+          const parsed = new URL(previewUrl);
+          if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.workers.dev')) {
+            throw new Error('Cloudflare returned an invalid Staging Preview URL.');
+          }
+          const newline = String.fromCharCode(10);
+          appendFileSync(process.env.GITHUB_OUTPUT, 'preview_url=' + parsed.origin + newline);
+          appendFileSync(process.env.GITHUB_ENV, 'NOVARA_PREVIEW_URL=' + parsed.origin + newline);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## NOVARA Staging Preview' + newline + 'Preview URL: ' + parsed.origin + newline + 'Source commit: ' + process.env.GITHUB_SHA + newline);
+          console.log('NOVARA Staging Preview URL:', parsed.origin);
+          console.log('Unique deployment URLs returned:', deploymentUrls.length);
+          NODE
 
       - name: Verify Staging Supabase RPC and bind Staging-only secrets
         env:

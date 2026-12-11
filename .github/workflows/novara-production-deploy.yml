@@ -173,7 +173,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deployment_id="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" -f ref="${SOURCE_SHA}" -f environment=production -f description='NOVARA Telegram Mini Game production release' -F auto_merge=false -F transient_environment=false -F production_environment=true --jq '.id')"
+          deployment_payload="$(jq -n --arg ref "$SOURCE_SHA" '{ref:$ref,required_contexts:[],environment:"production",description:"NOVARA Telegram Mini Game production release",auto_merge:false,transient_environment:false,production_environment:true}')"
+          deployment_id="$(printf '%s' "$deployment_payload" | gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --input - --jq '.id')"
+          unset deployment_payload
           if [[ ! "$deployment_id" =~ ^[0-9]+$ ]]; then
             echo '::error::GitHub did not return a Production deployment ID.'
             exit 1

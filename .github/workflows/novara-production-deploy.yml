@@ -51,7 +51,11 @@ jobs:
             echo 'Production skipped: release workflow must run from main.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ "$EVENT_NAME" == 'workflow_dispatch' && "$CONFIRM_DEPLOY" != 'YES' ]]; then
+          if [[ "$EVENT_NAME" != 'workflow_dispatch' ]]; then
+            echo 'Production skipped: push events run checks only; a separate manual YES is required to deploy.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$CONFIRM_DEPLOY" != 'YES' ]]; then
             echo 'Production skipped: manual release requires explicit YES input.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

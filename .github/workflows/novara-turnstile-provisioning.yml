@@ -12,7 +12,7 @@ on:
           - "YES"
         default: "NO"
   push:
-    branches: [novara-branding]
+    branches: [main]
     paths:
       - ".github/workflows/novara-turnstile-provisioning.yml"
 
@@ -27,7 +27,7 @@ jobs:
   provision:
     if: >-
       (github.event_name == 'push' &&
-       github.ref == 'refs/heads/novara-branding' &&
+       github.ref == 'refs/heads/main' &&
        github.event.head_commit.message == 'Provision NOVARA Turnstile keys without production deployment') ||
       (github.event_name == 'workflow_dispatch' &&
        github.event.inputs.confirm_turnstile_setup == 'YES')
@@ -38,7 +38,7 @@ jobs:
       - name: Checkout NOVARA source branch (regardless of dispatch branch)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: novara-branding
+          ref: main
           persist-credentials: false
 
       - name: Set up Node.js
@@ -55,7 +55,7 @@ jobs:
           [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Cloudflare Worker secret-management token is missing."; exit 1; }
           preview_session_secret="$(openssl rand -hex 32)"
           echo "::add-mask::$preview_session_secret"
-          printf '%s' "$preview_session_secret" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_SESSION_SECRET --worker-name project-nexus-ai
+          printf '%s' "$preview_session_secret" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_SESSION_SECRET --worker-name novara-telegram-mini-game
           unset preview_session_secret
           echo "Preview session secret stored; no Worker deployment was activated."
 
@@ -74,7 +74,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets" \
             --header "Authorization: Bearer $CLOUDFLARE_TURNSTILE_API_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Production Human Verification"}' || true)"
+            --data '{"domains":["novara-telegram-mini-game.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Production Human Verification"}' || true)"
           if [[ "$status" != "200" ]]; then
             node -e 'const x=require(process.argv[1]); for(const e of (x.errors||[])) console.error("Cloudflare API error", e.code, e.message);' "$RUNNER_TEMP/turnstile-production-response.json"
             echo "::error::Turnstile token needs Account:Turnstile:Edit (Turnstile Sites Write). Keep it separate from the Worker deployment token."
@@ -85,11 +85,11 @@ jobs:
           secret_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.secret) process.exit(2); process.stdout.write(x.result.secret)' "$response")"
           echo "::add-mask::$site_key"
           echo "::add-mask::$secret_key"
-          printf '%s' "$site_key" | npx --yes wrangler@4.170.0 versions secret put NOVARA_TURNSTILE_SITE_KEY --name project-nexus-ai --message "NOVARA production Turnstile configured before release"
-          printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 versions secret put NOVARA_TURNSTILE_SECRET_KEY --name project-nexus-ai --message "NOVARA production Turnstile configured before release"
+          printf '%s' "$site_key" | npx --yes wrangler@4.170.0 versions secret put NOVARA_TURNSTILE_SITE_KEY --name novara-telegram-mini-game --message "NOVARA production Turnstile configured before release"
+          printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 versions secret put NOVARA_TURNSTILE_SECRET_KEY --name novara-telegram-mini-game --message "NOVARA production Turnstile configured before release"
           if [[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]]; then
             echo "::add-mask::$SUPABASE_AUDIT_SERVICE_ROLE_KEY"
-            printf '%s' "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 versions secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --name project-nexus-ai --message "NOVARA audit database key configured before release"
+            printf '%s' "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 versions secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --name novara-telegram-mini-game --message "NOVARA audit database key configured before release"
             echo "production_audit_key_configured=true"
           else
             echo "::warning::SUPABASE_AUDIT_SERVICE_ROLE_KEY GitHub secret is missing; Production audit DB remains unconfigured."
@@ -110,7 +110,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets" \
             --header "Authorization: Bearer $CLOUDFLARE_TURNSTILE_API_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"domains":["project-nexus-ai.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Preview Human Verification"}' || true)"
+            --data '{"domains":["novara-telegram-mini-game.risus8154.workers.dev"],"mode":"managed","name":"NOVARA Preview Human Verification"}' || true)"
           if [[ "$status" != "200" ]]; then
             node -e 'const x=require(process.argv[1]); for(const e of (x.errors||[])) console.error("Cloudflare API error", e.code, e.message);' "$RUNNER_TEMP/turnstile-preview-response.json"
             echo "::error::Preview Turnstile creation needs Account:Turnstile:Edit (Turnstile Sites Write)."
@@ -121,11 +121,11 @@ jobs:
           secret_key="$(node -e 'const x=JSON.parse(process.argv[1]); if(!x.success || !x.result?.secret) process.exit(2); process.stdout.write(x.result.secret)' "$response")"
           echo "::add-mask::$site_key"
           echo "::add-mask::$secret_key"
-          printf '%s' "$site_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SITE_KEY --worker-name project-nexus-ai
-          printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SECRET_KEY --worker-name project-nexus-ai
+          printf '%s' "$site_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SITE_KEY --worker-name novara-telegram-mini-game
+          printf '%s' "$secret_key" | npx --yes wrangler@4.170.0 preview base-config secret put NOVARA_TURNSTILE_SECRET_KEY --worker-name novara-telegram-mini-game
           if [[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]]; then
             echo "::add-mask::$SUPABASE_PREVIEW_SERVICE_ROLE_KEY"
-            printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview base-config secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --worker-name project-nexus-ai
+            printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview base-config secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --worker-name novara-telegram-mini-game
             echo "preview_audit_key_configured=true"
           else
             echo "::warning::SUPABASE_PREVIEW_SERVICE_ROLE_KEY GitHub secret is missing; Preview audit DB remains unconfigured."

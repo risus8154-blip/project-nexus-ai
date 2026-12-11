@@ -1,3 +1,4 @@
+# Re-trigger this guarded cleanup after the workflow file is established on main.
 name: Remove legacy NEXUS Workers from Cloudflare
 
 on:

@@ -84,6 +84,10 @@ if (!fs.existsSync(productionWorkflowPath)) {
   if (!productionWorkflow.includes("if [[ \"$CONFIRM_DEPLOY\" != 'YES' ]]")) {
     failures.push("Production deployment must require an explicit manual YES.");
   }
+  if (!productionWorkflow.includes("NOVARA_PRODUCTION_READY") ||
+      !productionWorkflow.includes("if [[ \"$NOVARA_PRODUCTION_READY\" != 'true' ]]")) {
+    failures.push("Production deployment must require the explicit Production readiness flag.");
+  }
   if (!productionWorkflow.includes("NOVARA Staging Worker E2E") ||
       !productionWorkflow.includes("NOVARA Security CI") ||
       !productionWorkflow.includes("NOVARA CodeQL Security Analysis") ||

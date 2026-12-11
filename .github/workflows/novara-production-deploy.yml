@@ -145,7 +145,65 @@ jobs:
             exit 1
           fi
 
-          echo 'All five same-commit workflows passed; Production secrets and deployment credentials are present.' | tee -a "$GITHUB_STEP_SUMMARY"
+          # Read-only Production Primary RPC probe; no player or points row is created.
+          primary_args=(-H 'content-type: application/json' -H "apikey: $PROD_SUPABASE_SERVICE_ROLE_KEY")
+          if [[ "$PROD_SUPABASE_SERVICE_ROLE_KEY" != sb_secret_* ]]; then
+            primary_args+=(-H "Authorization: Bearer $PROD_SUPABASE_SERVICE_ROLE_KEY")
+          fi
+          primary_status="$(curl --silent --show-error --output "$RUNNER_TEMP/novara-production-primary-probe.json" --write-out '%{http_code}' "${primary_args[@]}" -X POST 'https://elsgnfjsvrbrkbakojno.supabase.co/rest/v1/rpc/novara_get_player_stats' --data '{"p_telegram_user_id":"1"}')"
+          if [[ "$primary_status" != '200' ]]; then
+            echo "::error::Production Primary Supabase RPC preflight returned HTTP ${primary_status}."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const v = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-production-primary-probe.json", "utf8"));
+            if (v?.ok !== false || v?.code !== "account_review") throw new Error("Production Primary RPC did not return the expected harmless unknown-user response.");
+            console.log("Production Primary Supabase RPC preflight PASS.");
+          '
+
+          # Read-only Audit database probe; limit=0 retrieves no audit rows.
+          audit_args=(-H "apikey: $PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY")
+          if [[ "$PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY" != sb_secret_* ]]; then
+            audit_args+=(-H "Authorization: Bearer $PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY")
+          fi
+          audit_status="$(curl --silent --show-error --output "$RUNNER_TEMP/novara-production-audit-probe.json" --write-out '%{http_code}' "${audit_args[@]}" 'https://pnhdychwvhbbdcrfxvny.supabase.co/rest/v1/novara_security_events?select=event_code&limit=0')"
+          if [[ "$audit_status" != '200' ]]; then
+            echo "::error::Production Audit Supabase preflight returned HTTP ${audit_status}."
+            exit 1
+          fi
+          echo 'Production Audit Supabase read-only preflight PASS.'
+
+          # Confirm the Production bot identity before creating/deploying the Worker.
+          telegram_response="$(curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${PROD_TELEGRAM_BOT_TOKEN}/getMe")"
+          printf '%s' "$telegram_response" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const v = JSON.parse(input);
+            if (v?.ok !== true || v?.result?.is_bot !== true || String(v?.result?.username || "").toLowerCase() !== "novaratapgamebot") {
+              throw new Error("Production Telegram token does not resolve to @NovaraTapGameBot.");
+            }
+            console.log("Production Telegram bot identity preflight PASS.");
+          '
+
+          # Confirm the Turnstile key pair belongs to the Production hostname.
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_TURNSTILE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets/$PROD_TURNSTILE_SITE_KEY" > "$RUNNER_TEMP/novara-production-turnstile-widget.json"
+          export NOVARA_EXPECTED_TURNSTILE_SITE_KEY="$PROD_TURNSTILE_SITE_KEY"
+          export NOVARA_EXPECTED_TURNSTILE_SECRET_KEY="$PROD_TURNSTILE_SECRET_KEY"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const v = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-production-turnstile-widget.json', 'utf8'));
+          const w = v?.result;
+          const host = 'novara-telegram-mini-game.risus8154.workers.dev';
+          if (v?.success !== true || w?.sitekey !== process.env.NOVARA_EXPECTED_TURNSTILE_SITE_KEY ||
+              w?.secret !== process.env.NOVARA_EXPECTED_TURNSTILE_SECRET_KEY ||
+              !Array.isArray(w?.domains) || !w.domains.includes(host)) {
+            throw new Error('Production Turnstile widget, secret pair, or allowed hostname does not match configured Production secrets.');
+          }
+          console.log('Production Turnstile widget/sitekey/secret/hostname preflight PASS.');
+          NODE
+
+          echo 'All five same-commit workflows and all read-only Production integration preflights passed.' | tee -a "$GITHUB_STEP_SUMMARY"
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
 
   deploy-production:

@@ -191,6 +191,8 @@ jobs:
             NOVARA_TURNSTILE_SITE_KEY: details.sitekey,
             NOVARA_TURNSTILE_SECRET_KEY: details.secret
           };
+          console.log('::add-mask::' + secrets.NOVARA_SESSION_SECRET);
+          console.log('::add-mask::' + secrets.NOVARA_TURNSTILE_SECRET_KEY);
           const path = process.env.RUNNER_TEMP + '/novara-staging-secrets.json';
           writeFileSync(path, JSON.stringify(secrets), { mode: 0o600, flag: 'wx' });
           chmodSync(path, 0o600);

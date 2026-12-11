@@ -90,7 +90,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deployment_id="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" -f ref="${GITHUB_SHA}" -f environment=novara-staging-preview -f description='NOVARA isolated Cloudflare Preview E2E' -F auto_merge=false -F transient_environment=true -F production_environment=false --jq '.id')"
+          deployment_payload="$(jq -n --arg ref "$GITHUB_SHA" '{ref:$ref,required_contexts:[],environment:"novara-staging-preview",description:"NOVARA isolated Cloudflare Preview E2E",auto_merge:false,transient_environment:true,production_environment:false}')"
+          deployment_id="$(printf '%s' "$deployment_payload" | gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --input - --jq '.id')"
+          unset deployment_payload
           if [[ ! "$deployment_id" =~ ^[0-9]+$ ]]; then
             echo '::error::GitHub did not return a Staging deployment ID.'
             exit 1

@@ -2,10 +2,15 @@ name: NOVARA Encrypted Backup Restore Test
 
 on:
   push:
-    branches: [main]
+    branches: [novara-no-fingerprint]
     paths:
       - ".github/workflows/novara-backup-restore-test.yml"
   workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: "Successful NOVARA encrypted Production backup workflow run ID"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,6 +22,11 @@ concurrency:
 
 jobs:
   restore-test:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.backup_run_id != '') ||
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/novara-no-fingerprint' &&
+       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 after SQL delimiter fix')
     name: Restore both encrypted production dumps into disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -34,13 +44,19 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
-      BACKUP_RUN_ID: "48322340993"
+      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48557163556' }}
       PGPASSWORD: disposable-restore-only
     steps:
+      - name: Validate backup run identifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::backup_run_id must be numeric."; exit 1; }
+
       - name: Download the exact encrypted Production backup artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: novara-encrypted-production-backup-48322340993
+          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48557163556' }}
           path: backup-artifact
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
@@ -62,6 +78,8 @@ jobs:
           test -s backup/audit/schema.sql
           test -s backup/audit/data.sql
           test -s backup/audit/roles.sql
+          grep -Eiq 'CREATE TABLE[[:space:]].*novara_telegram_account_bindings' backup/primary/schema.sql
+          grep -Eiq 'CREATE TABLE[[:space:]].*novara_security_events' backup/audit/schema.sql
           unset NOVARA_BACKUP_PASSPHRASE
 
       - name: Wait for disposable PostgreSQL
@@ -98,7 +116,7 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
           DECLARE
-            expected text[] := ARRAY['novara_players','novara_device_bindings','novara_points_ledger','novara_game_challenges'];
+            expected text[] := ARRAY['novara_players','novara_telegram_account_bindings','novara_points_ledger','novara_game_challenges'];
             item text;
           BEGIN
             FOREACH item IN ARRAY expected LOOP
@@ -113,6 +131,16 @@ jobs:
                 RAISE EXCEPTION 'RLS is not enabled on restored primary table: %', item;
               END IF;
             END LOOP;
+            IF to_regclass('public.novara_device_bindings') IS NOT NULL THEN
+              RAISE EXCEPTION 'Legacy device-binding table unexpectedly exists in Telegram-only Production schema.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='novara_game_challenges'
+                AND column_name='device_id_hash'
+            ) THEN
+              RAISE EXCEPTION 'Legacy device_id_hash column unexpectedly exists.';
+            END IF;
           END $$;
           SELECT 'primary' AS restored_database, count(*) AS public_tables
           FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
@@ -154,6 +182,15 @@ jobs:
                 RAISE EXCEPTION 'RLS is not enabled on restored audit table: %', item;
               END IF;
             END LOOP;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_constraint
+              WHERE conrelid='public.novara_security_events'::regclass
+                AND conname='novara_security_events_event_code_check'
+                AND pg_get_constraintdef(oid) ILIKE '%telegram_account_bound%'
+                AND pg_get_constraintdef(oid) ILIKE '%telegram_account_binding_rejected%'
+            ) THEN
+              RAISE EXCEPTION 'Restored audit schema is missing Telegram-only authentication event codes.';
+            END IF;
           END $$;
           SELECT 'audit' AS restored_database, count(*) AS public_tables
           FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';

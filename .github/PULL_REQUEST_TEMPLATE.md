@@ -1,41 +1,18 @@
-## NEXUS self-improvement change report
+## NOVARA change review
 
-### Before
-What behavior or code exists before this change?
+### Product-scope check
+- [ ] Change is only for the Telegram Mini Game, server-side points, or security-only review.
+- [ ] No markets, trading, airdrops, game discovery, third-party game automation, wallets, token or payout code.
 
-### After
-What exact behavior or code changes?
+### Security
+- [ ] Telegram initData is verified server-side.
+- [ ] Telegram initData is verified server-side before session creation.
+- [ ] No biometric API, fingerprint requirement, or client-supplied device identity remains.
+- [ ] Points remain server-authoritative, idempotent and rate-limited.
+- [ ] RLS and least-privilege RPC grants are preserved.
+- [ ] No raw biometrics, private keys, service secrets or user tokens were added.
 
-### Why
-What problem or opportunity justifies this change?
-
-### Expected effect
-What should improve? What could users or downstream systems notice?
-
-### Files changed
-List important files and link to the diff.
-
-### Tests and evidence
-List checks run and exact pass/fail results. Do not mark skipped tests as passed.
-
-### Risk tier
-- [ ] Low
-- [ ] Medium
-- [ ] High
-
-Explain data, security, auth, wallet, cost, or compatibility impact.
-
-### Deployment status
-- [ ] Not deployed
-- [ ] Staging deployed
-- [ ] Production deployed
-- [ ] Deployment failed
-- [ ] Rolled back
-
-A merge to `main` is not proof of production deployment.
-
-### Rollback
-Give the previous working commit/release and exact rollback procedure.
-
-### Owner action required
-State any setting, credential, review, migration, or deployment approval needed.
+### Tests and release
+- [ ] Unit and policy tests pass.
+- [ ] No production database change or deploy is performed by this PR.
+- [ ] Rollback plan and risks are documented.

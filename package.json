@@ -1,35 +1,17 @@
 {
-  "name": "project-nexus-ai",
-  "version": "1.0.0",
+  "name": "novara-telegram-mini-game",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
+    "check:novara": "node scripts/novara-policy-check.mjs",
+    "test:novara": "node --test tests/*.test.mjs",
     "check:html": "node scripts/validate-html.mjs",
-    "check:baseline": "node scripts/nexus-ci-check.mjs",
-    "check:self-improvement": "node --check scripts/nexus-self-improvement-audit.mjs && node --check scripts/nexus-self-improvement-proposal.mjs",
-    "test:self-improvement": "node --test scripts/nexus-self-improvement-audit.test.mjs scripts/nexus-self-improvement-audit-invariants.test.mjs scripts/nexus-self-improvement-proposal.test.mjs",
-    "check:migration-snapshot": "node scripts/verify-supabase-migration-snapshot.mjs",
-    "test:game-agent": "node --test scripts/nexus-game-agent-policy.test.mjs scripts/nexus-game-agent-manifest.test.mjs scripts/nexus-game-agent-oauth.test.mjs scripts/nexus-game-intelligence.test.mjs",
-    "check:game-agent": "node --check scripts/nexus-game-agent-policy.mjs && node --check scripts/nexus-game-agent-manifest.mjs && node --check scripts/nexus-game-agent-oauth.mjs && node --check scripts/nexus-game-intelligence.mjs",
-    "check:game-intelligence": "node --check scripts/nexus-game-intelligence.mjs",
-    "test:game-intelligence": "node --test scripts/nexus-game-intelligence.test.mjs",
-    "check:integrations": "node --check scripts/nexus-integrations-hub.mjs",
-    "test:integrations": "node --test scripts/nexus-integrations-hub.test.mjs",
-    "check:integration-ui": "node scripts/nexus-integrations-ui-check.mjs",
-    "check:integration-skills": "node --check supabase/functions/_shared/nexus-integration-skills.mjs",
-    "test:integration-skills": "node --test scripts/nexus-ai-integration-skills.test.mjs",
-    "test:web3-readonly": "node --test scripts/nexus-web3-readonly.test.mjs",
-    "test:ai-engine-integrations": "node --test scripts/nexus-ai-engine-integrations.test.mjs",
-    "test:mcp-server": "node --test scripts/nexus-mcp-server.test.mjs",
-    "check:paperclip-bridge": "node --check supabase/functions/nexus-paperclip-bridge/paperclip-bridge-policy.mjs && node scripts/nexus-paperclip-ui-check.mjs",
-    "test:paperclip-bridge": "node --test scripts/nexus-paperclip-bridge.test.mjs",
-    "check:agent-control": "node scripts/nexus-agent-control-ui-check.mjs && node --check scripts/nexus-agent-control.mjs",
-    "test:worker-retry": "node --test scripts/nexus-worker-retry.test.mjs",
-    "test:edge-gateway": "node --test scripts/nexus-edge-gateway.test.mjs",
-    "test:openrouter-adapter": "node --test scripts/nexus-openrouter-adapter.test.mjs"
+    "check:worker": "node --check worker/index.js && node --check scripts/novara-miniapp.js",
+    "configure:telegram": "node scripts/configure-telegram-bot.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

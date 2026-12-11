@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "policy": "reference_only_no_automatic_clone_or_install",
+  "repositories": [
+    {
+      "id": "telegram-mini-app-sdk",
+      "url": "https://github.com/Telegram-Mini-Apps/tma.js",
+      "use": "Typed Telegram Mini App SDK references",
+      "license_review": "MIT reported upstream; confirm selected package release",
+      "adoption": "reference_only"
+    },
+    {
+      "id": "supabase-js",
+      "url": "https://github.com/supabase/supabase-js",
+      "use": "Official Supabase client and API type references",
+      "license_review": "Confirm upstream release metadata before adding dependency",
+      "adoption": "reference_only"
+    },
+    {
+      "id": "simplewebauthn",
+      "url": "https://github.com/MasterKale/SimpleWebAuthn",
+      "use": "Optional WebAuthn/passkey for account recovery or step-up security",
+      "license_review": "MIT reported upstream; authenticators may use face/PIN, so not a fingerprint-only control",
+      "adoption": "reference_only"
+    },
+    {
+      "id": "playwright",
+      "url": "https://github.com/microsoft/playwright",
+      "use": "Browser UI and regression testing",
+      "license_review": "Verify current release license and dependency tree",
+      "adoption": "reference_only"
+    },
+    {
+      "id": "promptfoo",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "use": "Local/CI LLM security evaluation: prompt injection, tool misuse and data leakage",
+      "license_review": "MIT reported upstream; use synthetic test data only",
+      "adoption": "reference_only"
+    },
+    {
+      "id": "owasp-asvs",
+      "url": "https://github.com/OWASP/ASVS",
+      "use": "Security verification checklist and release gates",
+      "license_review": "ASVS 5.0.0 uses CC BY-SA 4.0; comply with attribution/share-alike terms",
+      "adoption": "reference_only"
+    },
+    {
+      "id": "gitleaks",
+      "url": "https://github.com/gitleaks/gitleaks",
+      "use": "Git history secret scanning",
+      "license_review": "Confirm current pinned release and license before tool update",
+      "adoption": "ci_tool_pinned_in_workflow"
+    }
+  ]
+}

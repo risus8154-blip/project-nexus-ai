@@ -1,0 +1,28 @@
+{
+  // PREVIEW ONLY: use this file with "wrangler preview", never with "wrangler deploy".
+  // It reuses the existing Cloudflare service only as an isolated Preview host.
+  "name": "project-nexus-ai",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/health",
+      "/telegram/*"
+    ]
+  },
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
+      "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
+      "NOVARA_MINIAPP_URL": "https://novara-staging-e2e-project-nexus-ai.risus8154.workers.dev"
+    }
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "preview_urls": true
+}

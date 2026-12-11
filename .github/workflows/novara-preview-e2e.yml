@@ -12,7 +12,7 @@ on:
       - "scripts/**"
       - "tests/**"
   push:
-    branches: [novara-branding]
+    branches: [main]
     paths:
       - ".github/workflows/novara-preview-e2e.yml"
       - "worker/**"

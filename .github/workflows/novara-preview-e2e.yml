@@ -136,9 +136,10 @@ jobs:
           if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.workers.dev')) {
             throw new Error('Cloudflare returned an invalid Staging Preview URL.');
           }
-          appendFileSync(process.env.GITHUB_OUTPUT, 'preview_url=' + parsed.origin + '\\n');
-          appendFileSync(process.env.GITHUB_ENV, 'NOVARA_PREVIEW_URL=' + parsed.origin + '\\n');
-          appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## NOVARA Staging Preview\\nPreview URL: ' + parsed.origin + '\\nSource commit: ' + process.env.GITHUB_SHA + '\\n');
+          const newline = String.fromCharCode(10);
+          appendFileSync(process.env.GITHUB_OUTPUT, 'preview_url=' + parsed.origin + newline);
+          appendFileSync(process.env.GITHUB_ENV, 'NOVARA_PREVIEW_URL=' + parsed.origin + newline);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## NOVARA Staging Preview' + newline + 'Preview URL: ' + parsed.origin + newline + 'Source commit: ' + process.env.GITHUB_SHA + newline);
           console.log('NOVARA Staging Preview URL:', parsed.origin);
           console.log('Unique deployment URLs returned:', deploymentUrls.length);
           NODE

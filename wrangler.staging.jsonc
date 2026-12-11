@@ -1,0 +1,33 @@
+{
+  "name": "novara-staging-mini-game",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/health",
+      "/telegram/*"
+    ]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
+    "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
+    "NOVARA_MINIAPP_URL": "https://novara-staging-mini-game.risus8154.workers.dev"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "secrets": {
+    "required": [
+      "TELEGRAM_BOT_TOKEN",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "SUPABASE_AUDIT_SERVICE_ROLE_KEY",
+      "NOVARA_SESSION_SECRET",
+      "NOVARA_TURNSTILE_SITE_KEY",
+      "NOVARA_TURNSTILE_SECRET_KEY"
+    ]
+  }
+}

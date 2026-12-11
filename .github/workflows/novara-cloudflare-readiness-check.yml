@@ -2,7 +2,7 @@ name: NOVARA Cloudflare Readiness Check
 
 on:
   push:
-    branches: [main, novara-no-fingerprint]
+    branches: [main]
     paths:
       - ".github/workflows/novara-cloudflare-readiness-check.yml"
       - "wrangler.jsonc"
@@ -98,8 +98,8 @@ jobs:
           fi
           echo "production_worker_exists=true"
 
-          # Staging Preview intentionally runs on the existing project-nexus-ai Preview Worker.
-          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name project-nexus-ai --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
+          # Staging Preview intentionally runs on the isolated novara-telegram-mini-game Preview Worker.
+          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name novara-telegram-mini-game --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
 
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";

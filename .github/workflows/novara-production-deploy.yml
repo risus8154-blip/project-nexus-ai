@@ -1,14 +1,7 @@
 name: NOVARA Production Deployment
 
 on:
-  workflow_run:
-    workflows:
-      - NOVARA Isolated Staging Preview E2E
-      - NOVARA Security CI
-      - NOVARA CodeQL Security Analysis
-      - NOVARA GitHub Actions Supply-Chain Security
-      - NOVARA Full Git History Secret Scan
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -22,7 +15,6 @@ on:
 permissions:
   actions: read
   contents: read
-  deployments: write
 
 concurrency:
   group: novara-production-release
@@ -31,7 +23,7 @@ concurrency:
 jobs:
   production-preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
       source_sha: ${{ steps.gate.outputs.source_sha }}
@@ -41,10 +33,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
-          EVENT_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          EVENT_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
-          EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
           CONFIRM_DEPLOY: ${{ inputs.confirm_production_deploy || 'NO' }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
@@ -57,30 +45,29 @@ jobs:
         run: |
           set -euo pipefail
           echo 'deploy=false' >> "$GITHUB_OUTPUT"
-          source_sha="${EVENT_SHA:-$GITHUB_SHA}"
-          echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
-
-          if [[ "$EVENT_NAME" == 'workflow_run' ]]; then
-            if [[ "$EVENT_BRANCH" != 'main' || "$EVENT_REPOSITORY" != "$GITHUB_REPOSITORY" || "$EVENT_CONCLUSION" != 'success' ]]; then
-              echo 'Production skipped: trigger was not a successful run from this repository main branch.' >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          else
-            if [[ "$GITHUB_REF" != 'refs/heads/main' || "$CONFIRM_DEPLOY" != 'YES' ]]; then
-              echo 'Production skipped: manual release requires the main branch and explicit YES input.' >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
+          if [[ "$GITHUB_REF" != 'refs/heads/main' ]]; then
+            echo 'Production skipped: release workflow must run from main.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-
-          current_main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq '.sha')"
-          if [[ "$source_sha" != "$current_main_sha" ]]; then
-            echo 'Production skipped: the tested commit is no longer the current main commit.' >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$EVENT_NAME" == 'workflow_dispatch' && "$CONFIRM_DEPLOY" != 'YES' ]]; then
+            echo 'Production skipped: manual release requires explicit YES input.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${source_sha}&per_page=100" > "$RUNNER_TEMP/novara-required-workflow-runs.json"
+          source_sha="$GITHUB_SHA"
+          echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
+          current_main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq '.sha')"
+          if [[ "$source_sha" != "$current_main_sha" ]]; then
+            echo 'Production skipped: release commit is no longer the current main commit.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           export NOVARA_SOURCE_SHA="$source_sha"
-          node --input-type=module <<'NODE'
+          checks_ready=false
+          for attempt in $(seq 1 30); do
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${source_sha}&per_page=100" > "$RUNNER_TEMP/novara-required-workflow-runs.json"
+            set +e
+            gate_state="$(node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           const expected = [
             'NOVARA Isolated Staging Preview E2E',
@@ -99,20 +86,42 @@ jobs:
             const prior = newest.get(run.name);
             if (!prior || stamp > (prior.run_started_at || prior.created_at || '')) newest.set(run.name, run);
           }
-          const failures = [];
+          let pending = false;
+          let failed = false;
           for (const name of expected) {
             const run = newest.get(name);
-            if (!run || run.status !== 'completed' || run.conclusion !== 'success') {
-              failures.push(name + ': ' + (run ? String(run.status) + '/' + String(run.conclusion) : 'no run for this commit'));
+            if (!run || run.status !== 'completed') {
+              pending = true;
+              console.log(name + ': ' + (run ? run.status : 'waiting for workflow run'));
+            } else if (run.conclusion !== 'success') {
+              failed = true;
+              console.log(name + ': completed/' + String(run.conclusion));
+            } else {
+              console.log(name + ': PASS');
             }
           }
-          if (failures.length) {
-            console.error('Production test gates are not all green:');
-            for (const failure of failures) console.error(' - ' + failure);
-            process.exit(2);
-          }
-          console.log('All five required workflows passed on the exact current main commit.');
+          if (failed) process.exit(2);
+          if (pending) process.exit(3);
+          console.log('All five required workflows passed for this exact main commit.');
           NODE
+            )"
+            gate_status=$?
+            set -e
+            if [[ "$gate_status" == '0' && "$gate_state" == 'success' ]]; then
+              checks_ready=true
+              break
+            fi
+            if [[ "$gate_status" == '2' ]]; then
+              echo '::error::A required same-commit test workflow failed. Production is blocked.'
+              exit 1
+            fi
+            echo "Required same-commit workflows are still running (poll ${attempt}/30)."
+            sleep 30
+          done
+          if [[ "$checks_ready" != 'true' ]]; then
+            echo '::error::Required same-commit workflows did not all pass within 15 minutes.'
+            exit 1
+          fi
 
           missing=()
           [[ -n "$PROD_TELEGRAM_BOT_TOKEN" ]] || missing+=(NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN)
@@ -134,6 +143,9 @@ jobs:
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
 
   deploy-production:
+    permissions:
+      contents: read
+      deployments: write
     needs: production-preflight
     if: needs.production-preflight.outputs.deploy == 'true'
     runs-on: ubuntu-24.04

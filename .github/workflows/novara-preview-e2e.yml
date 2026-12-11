@@ -1,4 +1,4 @@
-name: NOVARA Isolated Staging Preview E2E
+name: NOVARA Staging Worker E2E
 
 on:
   pull_request:
@@ -9,6 +9,7 @@ on:
       - worker/**
       - wrangler.jsonc
       - wrangler.preview.jsonc
+      - wrangler.staging.jsonc
       - index.html
       - scripts/**
       - tests/**
@@ -20,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: novara-isolated-staging-preview-${{ github.event.pull_request.number || github.ref }}
+  group: novara-isolated-staging-worker-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -49,16 +50,16 @@ jobs:
             echo "::endgroup::"
           done
 
-  preview-e2e:
+  staging-e2e:
     permissions:
       contents: read
       deployments: write
     if: github.event_name != 'pull_request' && github.repository == 'risus8154-blip/project-nexus-ai' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     environment:
-      name: novara-staging-preview
-      url: ${{ steps.create-preview.outputs.preview_url }}
+      name: novara-staging
+      url: https://novara-staging-mini-game.risus8154.workers.dev
     steps:
       - name: Checkout NOVARA main commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,7 +91,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deployment_payload="$(jq -n --arg ref "$GITHUB_SHA" '{ref:$ref,required_contexts:[],environment:"novara-staging-preview",description:"NOVARA isolated Cloudflare Preview E2E",auto_merge:false,transient_environment:true,production_environment:false}')"
+          deployment_payload="$(jq -n --arg ref "$GITHUB_SHA" '{ref:$ref,required_contexts:[],environment:"novara-staging",description:"NOVARA isolated Staging Worker E2E",auto_merge:false,transient_environment:false,production_environment:false}')"
           deployment_id="$(printf '%s' "$deployment_payload" | gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --input - --jq '.id')"
           unset deployment_payload
           if [[ ! "$deployment_id" =~ ^[0-9]+$ ]]; then
@@ -98,105 +99,20 @@ jobs:
             exit 1
           fi
           echo "id=${deployment_id}" >> "$GITHUB_OUTPUT"
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" -f state=in_progress -f description='Creating isolated NOVARA Staging Preview.' >/dev/null
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" -f state=in_progress -f description='Provisioning isolated NOVARA Staging Worker.' >/dev/null
 
-      - name: Create or update the isolated Cloudflare Preview
-        id: create-preview
+      - name: Verify Staging Supabase and Telegram; provision Staging Turnstile and secrets
+        id: staging-secrets
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo '::error::Cloudflare API credentials are not configured in GitHub Actions.'
-            exit 1
-          fi
-          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --message "NOVARA Staging E2E ${GITHUB_SHA}" --json > "$RUNNER_TEMP/novara-preview-deployment.json"
-          node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync } from 'node:fs';
-          const raw = readFileSync(process.env.RUNNER_TEMP + '/novara-preview-deployment.json', 'utf8');
-          const firstBrace = raw.indexOf('{');
-          const lastBrace = raw.lastIndexOf('}');
-          if (firstBrace < 0 || lastBrace < firstBrace) {
-            console.error('Wrangler Preview output did not contain a JSON object. First output bytes:', raw.slice(0, 300));
-            throw new Error('Wrangler did not return JSON for the Preview deployment.');
-          }
-          const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
-          const previewUrls = Array.isArray(result?.preview?.urls) ? result.preview.urls : [];
-          const deploymentUrls = Array.isArray(result?.deployment?.urls) ? result.deployment.urls : [];
-          const previewUrl = previewUrls[0] || deploymentUrls[0];
-          if (!previewUrl) {
-            console.error('Wrangler JSON top-level keys:', Object.keys(result));
-            console.error('Preview keys:', Object.keys(result?.preview || {}));
-            console.error('Deployment keys:', Object.keys(result?.deployment || {}));
-            throw new Error('Cloudflare did not return a workers.dev Preview URL.');
-          }
-          const parsed = new URL(previewUrl);
-          if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.workers.dev')) {
-            throw new Error('Cloudflare returned an invalid Staging Preview URL.');
-          }
-          const newline = String.fromCharCode(10);
-          appendFileSync(process.env.GITHUB_OUTPUT, 'preview_url=' + parsed.origin + newline);
-          appendFileSync(process.env.GITHUB_ENV, 'NOVARA_PREVIEW_URL=' + parsed.origin + newline);
-          appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## NOVARA Staging Preview' + newline + 'Preview URL: ' + parsed.origin + newline + 'Source commit: ' + process.env.GITHUB_SHA + newline);
-          console.log('NOVARA Staging Preview URL:', parsed.origin);
-          console.log('Unique deployment URLs returned:', deploymentUrls.length);
-          NODE
-
-      - name: Verify and repair Cloudflare workers.dev Preview routing switches
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          endpoint="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/novara-telegram-mini-game/subdomain"
-          headers=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
-          curl --silent --show-error --fail "${headers[@]}" "$endpoint" > "$RUNNER_TEMP/novara-subdomain-before.json"
-          readarray -t flags < <(node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            const x = JSON.parse(readFileSync(process.argv[1], "utf8"));
-            if (x.success !== true || !x.result) throw new Error("Cloudflare subdomain lookup failed.");
-            console.log(String(x.result.enabled === true));
-            console.log(String(x.result.previews_enabled === true));
-          ' "$RUNNER_TEMP/novara-subdomain-before.json")
-          enabled="${flags[0]:-false}"
-          previews_enabled="${flags[1]:-false}"
-          echo "Cloudflare workers.dev enabled before check: ${enabled}"
-          echo "Cloudflare Preview URLs enabled before check: ${previews_enabled}"
-
-          if [[ "$enabled" != 'true' || "$previews_enabled" != 'true' ]]; then
-            printf '%s' '{"enabled":true,"previews_enabled":true}' |
-              curl --silent --show-error --fail "${headers[@]}" --request POST --data-binary @- "$endpoint" > "$RUNNER_TEMP/novara-subdomain-update.json"
-            echo 'Applied the already-approved Production URL ON and Preview URL ON routing settings.'
-          fi
-
-          curl --silent --show-error --fail "${headers[@]}" "$endpoint" > "$RUNNER_TEMP/novara-subdomain-after.json"
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const x = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-subdomain-after.json', 'utf8'));
-          if (x.success !== true || x.result?.enabled !== true || x.result?.previews_enabled !== true) {
-            throw new Error('Cloudflare API did not confirm both workers.dev and Preview URL routing are enabled.');
-          }
-          console.log('Cloudflare API confirms workers.dev=true and previews_enabled=true.');
-          NODE
-
-      - name: Verify Staging Supabase RPC and bind Staging-only secrets
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_TURNSTILE_API_TOKEN: ${{ secrets.CLOUDFLARE_TURNSTILE_API_TOKEN }}
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
           NOVARA_STAGING_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]]; then
-            echo '::error::The GitHub secret SUPABASE_PREVIEW_SERVICE_ROLE_KEY is missing.'
-            exit 1
-          fi
-          if [[ -z "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" ]]; then
-            echo '::error::The GitHub secret NOVARA_STAGING_TELEGRAM_BOT_TOKEN is missing.'
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_TURNSTILE_API_TOKEN" || -z "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" || -z "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" ]]; then
+            echo '::error::A required Staging Cloudflare, Turnstile, Supabase or Telegram secret is missing.'
             exit 1
           fi
           echo '::add-mask::'"$SUPABASE_PREVIEW_SERVICE_ROLE_KEY"
@@ -214,163 +130,164 @@ jobs:
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/staging-rpc.json", "utf8"));
-            if (value?.ok !== false || value?.code !== "account_review") {
-              throw new Error("Staging RPC did not return the expected harmless unknown-user response.");
-            }
-            console.log("Staging Primary RPC verified with a harmless unknown-user request.");
+            if (value?.ok !== false || value?.code !== "account_review") throw new Error("Staging RPC did not return the expected harmless unknown-user response.");
+            console.log("Staging Primary/Audit Supabase RPC preflight PASS.");
           '
 
-          # These values are written only to this named Preview; Production is never modified here.
-          printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e --config wrangler.preview.jsonc
-          printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --name novara-staging-e2e --config wrangler.preview.jsonc
-          printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4.170.0 preview secret put TELEGRAM_BOT_TOKEN --name novara-staging-e2e --config wrangler.preview.jsonc
-          echo 'Staging Primary, Audit and Telegram secrets bound to the isolated Preview.'
+          telegram_response="$(curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${NOVARA_STAGING_TELEGRAM_BOT_TOKEN}/getMe")"
+          printf '%s' "$telegram_response" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const value = JSON.parse(input);
+            if (value?.ok !== true || value?.result?.is_bot !== true) throw new Error("Staging Telegram token does not resolve to a bot.");
+            console.log("Staging Telegram bot token preflight PASS.");
+          '
 
-          # Refresh once after the final secret update and keep both provider-issued URLs for diagnostics.
-          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --message "NOVARA Staging secrets verified ${GITHUB_SHA}" --json > "$RUNNER_TEMP/novara-preview-refresh.json"
+          export NOVARA_STAGING_HOST='novara-staging-mini-game.risus8154.workers.dev'
           node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync } from 'node:fs';
-          const raw = readFileSync(process.env.RUNNER_TEMP + '/novara-preview-refresh.json', 'utf8');
-          const firstBrace = raw.indexOf('{');
-          const lastBrace = raw.lastIndexOf('}');
-          if (firstBrace < 0 || lastBrace < firstBrace) throw new Error('Wrangler refreshed Preview output did not contain JSON.');
-          const result = JSON.parse(raw.slice(firstBrace, lastBrace + 1));
-          const previewUrl = result?.preview?.urls?.[0] || '';
-          const deploymentUrl = result?.deployment?.urls?.[0] || '';
-          const valid = (value) => {
-            try {
-              const u = new URL(value);
-              return u.protocol === 'https:' && u.hostname.endsWith('.workers.dev');
-            } catch { return false; }
-          };
-          if (!valid(previewUrl) || !valid(deploymentUrl)) {
-            console.error('Preview fields:', Object.keys(result?.preview || {}));
-            console.error('Deployment fields:', Object.keys(result?.deployment || {}));
-            throw new Error('Wrangler did not return both provider-issued Preview and unique Deployment URLs.');
+          import { randomBytes } from 'node:crypto';
+          import { chmodSync, writeFileSync } from 'node:fs';
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const token = process.env.CLOUDFLARE_TURNSTILE_API_TOKEN;
+          const host = process.env.NOVARA_STAGING_HOST;
+          const widgetName = 'NOVARA Staging Human Verification';
+          const api = `https://api.cloudflare.com/client/v4/accounts/${account}/challenges/widgets`;
+          const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+          async function call(url, options = {}) {
+            const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            const body = await response.json();
+            if (!response.ok || body.success !== true) {
+              const messages = (body.errors || []).map(x => x.message).join('; ');
+              throw new Error(`Cloudflare Turnstile API failed (${response.status}): ${messages || 'unspecified error'}`);
+            }
+            return body.result;
           }
-          const newline = String.fromCharCode(10);
-          appendFileSync(process.env.GITHUB_ENV, 'NOVARA_PREVIEW_URL=' + new URL(previewUrl).origin + newline);
-          appendFileSync(process.env.GITHUB_ENV, 'NOVARA_PREVIEW_DEPLOYMENT_URL=' + new URL(deploymentUrl).origin + newline);
-          console.log('Final Staging Preview alias refreshed.');
-          console.log('Final Staging unique deployment URL captured for routing diagnostics.');
+          const listed = await call(`${api}?filter=${encodeURIComponent(`name:${widgetName}`)}&per_page=100`);
+          let candidate = (Array.isArray(listed) ? listed : []).find(x => x.name === widgetName && x.sitekey);
+          let sitekey;
+          if (!candidate) {
+            const created = await call(api, { method: 'POST', body: JSON.stringify({ name: widgetName, mode: 'managed', domains: [host] }) });
+            sitekey = created.sitekey;
+            console.log('Created the dedicated NOVARA Staging Turnstile widget.');
+          } else {
+            sitekey = candidate.sitekey;
+            if (!Array.isArray(candidate.domains) || !candidate.domains.includes(host)) {
+              await call(`${api}/${sitekey}`, { method: 'PUT', body: JSON.stringify({ name: widgetName, mode: candidate.mode || 'managed', domains: [host] }) });
+              console.log('Updated the dedicated NOVARA Staging Turnstile hostname.');
+            } else {
+              console.log('Reusing the existing dedicated NOVARA Staging Turnstile widget.');
+            }
+          }
+          if (typeof sitekey !== 'string' || sitekey.length < 10) throw new Error('Cloudflare did not return a valid Staging Turnstile site key.');
+          const details = await call(`${api}/${sitekey}`);
+          if (details.sitekey !== sitekey || details.secret?.length < 32 || !Array.isArray(details.domains) || !details.domains.includes(host)) {
+            throw new Error('Staging Turnstile widget does not contain the expected sitekey, secret and Staging hostname.');
+          }
+          const secrets = {
+            TELEGRAM_BOT_TOKEN: process.env.NOVARA_STAGING_TELEGRAM_BOT_TOKEN,
+            SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_PREVIEW_SERVICE_ROLE_KEY,
+            SUPABASE_AUDIT_SERVICE_ROLE_KEY: process.env.SUPABASE_PREVIEW_SERVICE_ROLE_KEY,
+            NOVARA_SESSION_SECRET: randomBytes(32).toString('hex'),
+            NOVARA_TURNSTILE_SITE_KEY: details.sitekey,
+            NOVARA_TURNSTILE_SECRET_KEY: details.secret
+          };
+          const path = process.env.RUNNER_TEMP + '/novara-staging-secrets.json';
+          writeFileSync(path, JSON.stringify(secrets), { mode: 0o600, flag: 'wx' });
+          chmodSync(path, 0o600);
+          console.log('Protected Staging secrets file prepared; secret values were not printed.');
+          console.log('Staging Turnstile host and key pair verified.');
           NODE
 
-      - name: Test Preview health, Turnstile config and fail-closed Telegram security
-        id: preview-tests
+      - name: Deploy isolated NOVARA Staging Worker
+        id: deploy-staging-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          candidates=("${NOVARA_PREVIEW_URL:?Cloudflare did not provide a Preview URL}")
-          if [[ -n "${NOVARA_PREVIEW_DEPLOYMENT_URL:-}" && "${NOVARA_PREVIEW_DEPLOYMENT_URL}" != "${candidates[0]}" ]]; then
-            candidates+=("$NOVARA_PREVIEW_DEPLOYMENT_URL")
-          fi
-          base=""
+          npx --yes wrangler@4.170.0 deploy --config wrangler.staging.jsonc --name novara-staging-mini-game --secrets-file "$RUNNER_TEMP/novara-staging-secrets.json" --message "NOVARA Staging ${GITHUB_SHA}"
+          echo 'Staging Worker deployed with Staging-only resources and protected secrets.'
+
+      - name: Test Staging Worker health, Turnstile config and fail-closed Telegram security
+        id: staging-tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://novara-staging-mini-game.risus8154.workers.dev'
           health_status=000
-          for candidate in "${candidates[@]}"; do
-            echo "Probing provider-issued Preview host: $candidate"
-            for attempt in 1 2 3; do
-              header_file="$RUNNER_TEMP/novara-health-headers.txt"
-              body_file="$RUNNER_TEMP/novara-health-body.json"
-              health_status="$(curl --silent --show-error --max-time 12 --dump-header "$header_file" --output "$body_file" --write-out '%{http_code}' "$candidate/api/health" || true)"
-              if [[ "$health_status" == '200' ]]; then
-                base="$candidate"
-                cp "$body_file" "$RUNNER_TEMP/novara-initial-health.json"
-                break
-              fi
-              ray="$(awk 'BEGIN{IGNORECASE=1} /^cf-ray:/ {gsub("\\r",""); print $2}' "$header_file" | tail -1)"
-              echo "Preview host attempt ${attempt}/3: HTTP ${health_status}; CF-Ray=${ray:-unavailable}; body=$(head -c 120 "$body_file" | tr '\\n' ' ')"
-              if grep -qFx 'error code: 1042' "$body_file"; then
-                break
-              fi
-              sleep 3
-            done
-            [[ -n "$base" ]] && break
+          for attempt in $(seq 1 20); do
+            health_status="$(curl --silent --show-error --max-time 12 --output "$RUNNER_TEMP/novara-staging-health.json" --write-out '%{http_code}' "$base/api/health" || true)"
+            if [[ "$health_status" == '200' ]]; then break; fi
+            echo "Staging health attempt ${attempt}/20 returned HTTP ${health_status}; retrying after deployment propagation."
+            sleep 3
           done
-          if [[ -z "$base" ]]; then
-            echo "::error::Neither Cloudflare Preview alias nor unique deployment URL routed to the NOVARA Worker."
-            echo "Cloudflare routing switches were confirmed via API: workers.dev=true, previews_enabled=true."
+          if [[ "$health_status" != '200' ]]; then
+            echo "::error::Staging Worker /api/health did not return HTTP 200 (last response: ${health_status})."
+            head -c 600 "$RUNNER_TEMP/novara-staging-health.json" || true
             exit 1
           fi
-          echo "NOVARA Staging API base selected for E2E: $base"
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
-          const h = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-initial-health.json', 'utf8'));
+          const h = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-staging-health.json', 'utf8'));
           for (const flag of ['ok', 'configured', 'auditConfigured', 'primaryReachable', 'auditReachable', 'turnstileConfigured']) {
-            if (h[flag] !== true) throw new Error('Preview health gate failed: ' + flag + '=' + String(h[flag]));
+            if (h[flag] !== true) throw new Error('Staging health gate failed: ' + flag + '=' + String(h[flag]));
           }
-          if (h.product !== 'NOVARA Telegram Mini Game') throw new Error('Unexpected Worker product identity.');
-          console.log('Preview health PASS: Worker, Staging Primary DB, Staging Audit DB, Telegram/session and Turnstile are configured and reachable.');
+          if (h.product !== 'NOVARA Telegram Mini Game') throw new Error('Unexpected Staging Worker product identity.');
+          console.log('Staging health PASS: Worker, Staging Primary/Audit DB, Telegram/session and Turnstile are configured and reachable.');
           NODE
 
           for attempt in 1 2 3 4 5; do
-            echo "::group::NOVARA isolated Preview API security checks — pass ${attempt}/5"
+            echo "::group::NOVARA isolated Staging API security checks — pass ${attempt}/5"
             config="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/config")"
             echo "$config" | node --input-type=module -e '
               let input = "";
               for await (const chunk of process.stdin) input += chunk;
-              const c = JSON.parse(input);
-              if (c.ok !== true || typeof c.turnstileSiteKey !== "string" || c.turnstileSiteKey.length < 10) {
-                throw new Error("Preview public Turnstile configuration is unavailable.");
-              }
-              console.log("Preview public Turnstile configuration PASS.");
+              const value = JSON.parse(input);
+              if (value.ok !== true || typeof value.turnstileSiteKey !== "string" || value.turnstileSiteKey.length < 10) throw new Error("Staging public Turnstile configuration is unavailable.");
+              console.log("Staging public Turnstile configuration PASS.");
             '
-
             status="$(curl --silent --output "$RUNNER_TEMP/invalid-telegram-response.json" --write-out '%{http_code}' -H 'content-type: application/json' -X POST "$base/api/session" --data '{"initData":"auth_date=1&user=%7B%22id%22%3A123456789%7D"}')"
-            if [[ "$status" != '401' ]]; then
-              echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received ${status})."
-              exit 1
-            fi
+            if [[ "$status" != '401' ]]; then echo "::error::Forged Telegram initData was not rejected with HTTP 401 (received ${status})."; exit 1; fi
             echo 'Forged Telegram initData rejection PASS (no player or points write).'
-
             status="$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Origin: https://attacker.invalid' "$base/api/health")"
-            if [[ "$status" != '403' ]]; then
-              echo "::error::Cross-origin request was not rejected with HTTP 403 (received ${status})."
-              exit 1
-            fi
+            if [[ "$status" != '403' ]]; then echo "::error::Cross-origin request was not rejected with HTTP 403 (received ${status})."; exit 1; fi
             echo 'Cross-origin request rejection PASS.'
-
             webhook_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/telegram-webhook")"
-            if [[ "$webhook_status" != '405' ]]; then
-              echo "::error::Telegram webhook routing expected HTTP 405, received ${webhook_status}."
-              exit 1
-            fi
+            if [[ "$webhook_status" != '405' ]]; then echo "::error::Telegram webhook routing expected HTTP 405, received ${webhook_status}."; exit 1; fi
             echo 'Telegram webhook Worker routing PASS (GET rejected with HTTP 405).'
-
             bootstrap_status="$(curl --silent --output "$RUNNER_TEMP/telegram-bootstrap-unauthorized.json" --write-out '%{http_code}' -H 'content-type: application/json' -X POST "$base/api/telegram-bootstrap" --data '{}')"
-            if [[ "$bootstrap_status" != '503' ]]; then
-              echo "::error::Telegram bootstrap should be disabled without a one-time setup secret (expected 503, received ${bootstrap_status})."
-              exit 1
-            fi
+            if [[ "$bootstrap_status" != '503' ]]; then echo "::error::Telegram bootstrap should be disabled without a one-time setup secret (expected 503, received ${bootstrap_status})."; exit 1; fi
             echo 'Telegram bootstrap remains disabled without its one-time setup secret.'
             echo '::endgroup::'
           done
+
+      - name: Remove protected Staging secrets file
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/novara-staging-secrets.json"
 
       - name: Mark GitHub Staging deployment result
         if: always() && steps.staging-deployment.outputs.id != ''
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOYMENT_ID: ${{ steps.staging-deployment.outputs.id }}
-          PREVIEW_URL: ${{ steps.create-preview.outputs.preview_url }}
-          TEST_RESULT: ${{ steps.preview-tests.conclusion }}
+          TEST_RESULT: ${{ steps.staging-tests.conclusion }}
         shell: bash
         run: |
           set -euo pipefail
           if [[ "$TEST_RESULT" == 'success' ]]; then
             state=success
-            description='NOVARA Staging Preview and five security-test passes verified.'
+            description='NOVARA isolated Staging Worker deployed and all five security-test passes verified.'
           else
             state=failure
-            description='NOVARA Staging Preview or security verification failed.'
+            description='NOVARA Staging Worker deployment or security verification failed.'
           fi
-          if [[ -n "$PREVIEW_URL" ]]; then
-            gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses" -f state="$state" -f description="$description" -f environment_url="$PREVIEW_URL" -f log_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
-          else
-            gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses" -f state="$state" -f description="$description" -f log_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
-          fi
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses" -f state="$state" -f description="$description" -f environment_url='https://novara-staging-mini-game.risus8154.workers.dev' -f log_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
           echo "Staging GitHub Deployment status: ${state}." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report Staging-only scope
         if: always()
         run: |
-          echo 'This workflow deploys only the novara-staging-e2e Preview and targets NOVARA-STAGING.'
-          echo 'It does not deploy Production, change NOVARA_PRODUCTION_READY, or create game accounts or points.'
+          echo 'This workflow deploys only novara-staging-mini-game and targets NOVARA-STAGING.'
+          echo 'It never deploys or writes Production Worker secrets.'

@@ -72,7 +72,7 @@ jobs:
             gate_state="$(node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           const expected = [
-            'NOVARA Isolated Staging Preview E2E',
+            'NOVARA Staging Worker E2E',
             'NOVARA Security CI',
             'NOVARA CodeQL Security Analysis',
             'NOVARA GitHub Actions Supply-Chain Security',

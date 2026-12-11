@@ -8,9 +8,6 @@ alter table public.novara_security_events
 alter table public.novara_security_events
   add constraint novara_security_events_event_code_check
   check (event_code = any (array[
-    'device_bound',
-    'biometric_type_rejected',
-    'device_binding_rejected',
     'daily_limit_reached',
     'turnstile_verification_rejected',
     'telegram_account_bound',

@@ -33,7 +33,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_TURNSTILE_API_TOKEN: ${{ secrets.CLOUDFLARE_TURNSTILE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CONFIRM_DEPLOY: ${{ inputs.confirm_production_deploy || 'NO' }}
           PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
           PROD_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
@@ -134,12 +136,16 @@ jobs:
             printf 'Production skipped: missing GitHub secret %s\n' "${missing[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ "$PRODUCTION_READY" != 'true' ]]; then
-            echo 'Production skipped: repository variable NOVARA_PRODUCTION_READY is not set to true.' | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_TURNSTILE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo '::error::Cloudflare Worker or Turnstile API credentials are missing.'
+            exit 1
+          fi
+          if (( ${#PROD_SESSION_SECRET} < 32 || ${#PROD_TURNSTILE_SITE_KEY} < 10 || ${#PROD_TURNSTILE_SECRET_KEY} < 32 )); then
+            echo '::error::Production session or Turnstile key length validation failed.'
+            exit 1
           fi
 
-          echo 'All five required checks passed on the latest main commit; all six Production secrets are present; NOVARA_PRODUCTION_READY=true.' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo 'All five same-commit workflows passed; Production secrets and deployment credentials are present.' | tee -a "$GITHUB_STEP_SUMMARY"
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
 
   deploy-production:

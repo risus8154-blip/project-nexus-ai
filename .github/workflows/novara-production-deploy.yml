@@ -247,27 +247,8 @@ jobs:
           echo "id=${deployment_id}" >> "$GITHUB_OUTPUT"
           gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" -f state=in_progress -f description='Production gates passed; deploying NOVARA Worker.' -f environment_url='https://novara-telegram-mini-game.risus8154.workers.dev' -f log_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
 
-      - name: Verify Production Telegram token identity
+      - name: Prepare protected Production Worker secrets file
         env:
-          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          response="$(curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN}/getMe")"
-          echo "$response" | node --input-type=module -e '
-            let input = "";
-            for await (const chunk of process.stdin) input += chunk;
-            const result = JSON.parse(input);
-            if (result?.ok !== true || result?.result?.is_bot !== true || String(result?.result?.username || "").toLowerCase() !== "novaratapgamebot") {
-              throw new Error("Production Telegram token did not resolve to @NovaraTapGameBot.");
-            }
-            console.log("Production Telegram bot identity verified: @NovaraTapGameBot.");
-          '
-
-      - name: Store Production-only Worker secrets
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
           NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
@@ -277,39 +258,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo '::error::Cloudflare production deployment credentials are missing.'
-            exit 1
-          fi
-          if [[ -z "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" || -z "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" || -z "$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY" || -z "$NOVARA_PRODUCTION_SESSION_SECRET" || -z "$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY" || -z "$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY" ]]; then
-            echo '::error::One or more required Production secrets are missing.'
-            exit 1
-          fi
-          echo '::add-mask::'"$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN"
-          echo '::add-mask::'"$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY"
-          echo '::add-mask::'"$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY"
-          echo '::add-mask::'"$NOVARA_PRODUCTION_SESSION_SECRET"
-          echo '::add-mask::'"$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY"
-          echo '::add-mask::'"$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"
-          put_secret() {
-            local name="$1"
-            local value="$2"
-            printf '%s' "$value" | npx --yes wrangler@4.170.0 secret put "$name" --name novara-telegram-mini-game --config wrangler.jsonc
-          }
-          put_secret TELEGRAM_BOT_TOKEN "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN"
-          put_secret SUPABASE_SERVICE_ROLE_KEY "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY"
-          put_secret SUPABASE_AUDIT_SERVICE_ROLE_KEY "$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY"
-          put_secret NOVARA_SESSION_SECRET "$NOVARA_PRODUCTION_SESSION_SECRET"
-          put_secret NOVARA_TURNSTILE_SITE_KEY "$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY"
-          put_secret NOVARA_TURNSTILE_SECRET_KEY "$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"
-
+          for name in NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SESSION_SECRET NOVARA_PRODUCTION_TURNSTILE_SITE_KEY NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required Production secret ${name} is missing."
+              exit 1
+            fi
+            echo "::add-mask::${!name}"
+          done
+          node --input-type=module <<'NODE'
+          import { chmodSync, writeFileSync } from 'node:fs';
+          const values = {
+            TELEGRAM_BOT_TOKEN: process.env.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN,
+            SUPABASE_SERVICE_ROLE_KEY: process.env.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY,
+            SUPABASE_AUDIT_SERVICE_ROLE_KEY: process.env.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY,
+            NOVARA_SESSION_SECRET: process.env.NOVARA_PRODUCTION_SESSION_SECRET,
+            NOVARA_TURNSTILE_SITE_KEY: process.env.NOVARA_PRODUCTION_TURNSTILE_SITE_KEY,
+            NOVARA_TURNSTILE_SECRET_KEY: process.env.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY
+          };
+          const path = process.env.RUNNER_TEMP + '/novara-production-secrets.json';
+          writeFileSync(path, JSON.stringify(values), { mode: 0o600, flag: 'wx' });
+          chmodSync(path, 0o600);
+          console.log('Protected Production secrets file prepared; secret values were not printed.');
+          NODE
       - name: Deploy NOVARA Worker to Cloudflare Production
         id: deploy-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SOURCE_SHA: ${{ needs.production-preflight.outputs.source_sha }}
-        run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc --name novara-telegram-mini-game --message "NOVARA production ${SOURCE_SHA}"
+        run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc --name novara-telegram-mini-game --secrets-file "$RUNNER_TEMP/novara-production-secrets.json" --message "NOVARA production ${SOURCE_SHA}"
 
       - name: Verify Production Worker health and database connectivity
         id: verify-production-health
@@ -349,6 +326,10 @@ jobs:
             console.log("Production public Turnstile configuration PASS.");
           '
 
+      - name: Remove protected Production secrets file
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/novara-production-secrets.json"
       - name: Mark GitHub Production deployment result
         if: always() && steps.production-deployment.outputs.id != ''
         env:

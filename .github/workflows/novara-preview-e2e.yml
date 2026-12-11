@@ -186,12 +186,7 @@ jobs:
           printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_SERVICE_ROLE_KEY --name novara-staging-e2e --config wrangler.preview.jsonc
           printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | npx --yes wrangler@4.170.0 preview secret put SUPABASE_AUDIT_SERVICE_ROLE_KEY --name novara-staging-e2e --config wrangler.preview.jsonc
           printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4.170.0 preview secret put TELEGRAM_BOT_TOKEN --name novara-staging-e2e --config wrangler.preview.jsonc
-          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --message "NOVARA Staging secrets refreshed ${GITHUB_SHA}" --json > "$RUNNER_TEMP/novara-preview-refresh.json"
-          refreshed_url="$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/novara-preview-refresh.json")"
-          if [[ "$refreshed_url" != "$NOVARA_PREVIEW_URL" ]]; then
-            echo '::error::Cloudflare changed the stable Staging Preview URL unexpectedly.'
-            exit 1
-          fi
+          # Each preview secret put above creates a new Preview deployment; the stable Preview URL now serves the latest deployment.
           echo 'Staging Primary, Audit and Telegram secrets bound to the isolated Preview.'
 
       - name: Test Preview health, Turnstile config and fail-closed Telegram security

@@ -115,6 +115,9 @@ jobs:
             echo '::error::A required Staging Cloudflare, Turnstile, Supabase or Telegram secret is missing.'
             exit 1
           fi
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY="$(printf '%s' "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" | tr -d '[:space:]')"
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN="$(printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          export SUPABASE_PREVIEW_SERVICE_ROLE_KEY NOVARA_STAGING_TELEGRAM_BOT_TOKEN
           echo '::add-mask::'"$SUPABASE_PREVIEW_SERVICE_ROLE_KEY"
           echo '::add-mask::'"$NOVARA_STAGING_TELEGRAM_BOT_TOKEN"
 
@@ -134,11 +137,15 @@ jobs:
             console.log("Staging Primary/Audit Supabase RPC preflight PASS.");
           '
 
-          telegram_response="$(curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${NOVARA_STAGING_TELEGRAM_BOT_TOKEN}/getMe")"
-          printf '%s' "$telegram_response" | node --input-type=module -e '
-            let input = "";
-            for await (const chunk of process.stdin) input += chunk;
-            const value = JSON.parse(input);
+          telegram_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/staging-telegram-me.json" --write-out '%{http_code}' "https://api.telegram.org/bot${NOVARA_STAGING_TELEGRAM_BOT_TOKEN}/getMe" || true)"
+          if [[ "$telegram_status" != '200' ]]; then
+            description="$(node --input-type=module -e 'import {readFileSync} from "node:fs"; try { const x=JSON.parse(readFileSync(process.argv[1],"utf8")); console.log(String(x.description || "Telegram rejected the bot token.")); } catch { console.log("Telegram returned a non-JSON error."); }' "$RUNNER_TEMP/staging-telegram-me.json")"
+            echo "::error::Staging Telegram getMe returned HTTP ${telegram_status}: ${description}. Check GitHub secret NOVARA_STAGING_TELEGRAM_BOT_TOKEN; never paste the token into logs."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/staging-telegram-me.json", "utf8"));
             if (value?.ok !== true || value?.result?.is_bot !== true) throw new Error("Staging Telegram token does not resolve to a bot.");
             console.log("Staging Telegram bot token preflight PASS.");
           '

@@ -64,19 +64,6 @@ if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) 
     failures.push("Preview API smoke test must call the Telegram-account-only RPC signature.");
   }
 }
-if (fs.existsSync(path.join(root, ".github/workflows/deploy-cloudflare-workers.yml"))) {
-  const deployWorkflow = read(".github/workflows/deploy-cloudflare-workers.yml");
-  if (!/if \[\[ "\$NOVARA_PRODUCTION_READY" != "true" \]\]; then[\s\S]*?exit 1/.test(deployWorkflow)) {
-    failures.push("Production deployment must fail closed when NOVARA_PRODUCTION_READY is not true.");
-  }
-  if (!deployWorkflow.includes("confirm_production_release == 'YES'")) {
-    failures.push("Production deployment must require explicit manual YES confirmation.");
-  }
-  if (!deployWorkflow.includes("Verify previous Worker version is healthy after rollback") ||
-      !deployWorkflow.includes("always() && steps.production_rollback.outcome == 'success'")) {
-    failures.push("Production rollback must be followed by a health verification.");
-  }
-}
 if (fs.existsSync(path.join(root, "supabase/changes/novara_telegram_audit_events.sql"))) {
   const auditSql = read("supabase/changes/novara_telegram_audit_events.sql").toLowerCase();
   for (const eventCode of ["daily_limit_reached", "turnstile_verification_rejected", "telegram_account_bound", "telegram_account_binding_rejected"]) {

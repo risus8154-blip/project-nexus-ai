@@ -1,0 +1,291 @@
+name: NOVARA Production Deployment
+
+on:
+  workflow_run:
+    workflows:
+      - NOVARA Isolated Staging Preview E2E
+      - NOVARA Security CI
+      - NOVARA CodeQL Security Analysis
+      - NOVARA GitHub Actions Supply-Chain Security
+      - NOVARA Full Git History Secret Scan
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: 'YES only after Production readiness and secrets have been verified'
+        required: true
+        type: choice
+        options: [NO, YES]
+        default: NO
+
+permissions:
+  actions: read
+  contents: read
+  deployments: write
+
+concurrency:
+  group: novara-production-release
+  cancel-in-progress: false
+
+jobs:
+  production-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+      source_sha: ${{ steps.gate.outputs.source_sha }}
+    steps:
+      - name: Verify same-commit test gates and Production readiness
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
+          CONFIRM_DEPLOY: ${{ inputs.confirm_production_deploy || 'NO' }}
+          PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          PROD_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
+          PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
+          PROD_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
+          PROD_TURNSTILE_SITE_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SITE_KEY }}
+          PROD_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'deploy=false' >> "$GITHUB_OUTPUT"
+          source_sha="${EVENT_SHA:-$GITHUB_SHA}"
+          echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
+
+          if [[ "$EVENT_NAME" == 'workflow_run' ]]; then
+            if [[ "$EVENT_BRANCH" != 'main' || "$EVENT_REPOSITORY" != "$GITHUB_REPOSITORY" || "$EVENT_CONCLUSION" != 'success' ]]; then
+              echo 'Production skipped: trigger was not a successful run from this repository main branch.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          else
+            if [[ "$GITHUB_REF" != 'refs/heads/main' || "$CONFIRM_DEPLOY" != 'YES' ]]; then
+              echo 'Production skipped: manual release requires the main branch and explicit YES input.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+
+          current_main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq '.sha')"
+          if [[ "$source_sha" != "$current_main_sha" ]]; then
+            echo 'Production skipped: the tested commit is no longer the current main commit.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${source_sha}&per_page=100" > "$RUNNER_TEMP/novara-required-workflow-runs.json"
+          export NOVARA_SOURCE_SHA="$source_sha"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const expected = [
+            'NOVARA Isolated Staging Preview E2E',
+            'NOVARA Security CI',
+            'NOVARA CodeQL Security Analysis',
+            'NOVARA GitHub Actions Supply-Chain Security',
+            'NOVARA Full Git History Secret Scan'
+          ];
+          const payload = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-required-workflow-runs.json', 'utf8'));
+          const runs = Array.isArray(payload.workflow_runs) ? payload.workflow_runs : [];
+          const newest = new Map();
+          for (const run of runs) {
+            if (!expected.includes(run.name) || run.head_sha !== process.env.NOVARA_SOURCE_SHA || run.head_branch !== 'main') continue;
+            if (!['push', 'workflow_dispatch'].includes(run.event)) continue;
+            const stamp = run.run_started_at || run.created_at || '';
+            const prior = newest.get(run.name);
+            if (!prior || stamp > (prior.run_started_at || prior.created_at || '')) newest.set(run.name, run);
+          }
+          const failures = [];
+          for (const name of expected) {
+            const run = newest.get(name);
+            if (!run || run.status !== 'completed' || run.conclusion !== 'success') {
+              failures.push(name + ': ' + (run ? String(run.status) + '/' + String(run.conclusion) : 'no run for this commit'));
+            }
+          }
+          if (failures.length) {
+            console.error('Production test gates are not all green:');
+            for (const failure of failures) console.error(' - ' + failure);
+            process.exit(2);
+          }
+          console.log('All five required workflows passed on the exact current main commit.');
+          NODE
+
+          missing=()
+          [[ -n "$PROD_TELEGRAM_BOT_TOKEN" ]] || missing+=(NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN)
+          [[ -n "$PROD_SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=(NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY)
+          [[ -n "$PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] || missing+=(NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY)
+          [[ -n "$PROD_SESSION_SECRET" ]] || missing+=(NOVARA_PRODUCTION_SESSION_SECRET)
+          [[ -n "$PROD_TURNSTILE_SITE_KEY" ]] || missing+=(NOVARA_PRODUCTION_TURNSTILE_SITE_KEY)
+          [[ -n "$PROD_TURNSTILE_SECRET_KEY" ]] || missing+=(NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY)
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Production skipped: missing GitHub secret %s\n' "${missing[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$PRODUCTION_READY" != 'true' ]]; then
+            echo 'Production skipped: repository variable NOVARA_PRODUCTION_READY is not set to true.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo 'All five required checks passed on the latest main commit; all six Production secrets are present; NOVARA_PRODUCTION_READY=true.' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
+
+  deploy-production:
+    needs: production-preflight
+    if: needs.production-preflight.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://novara-telegram-mini-game.risus8154.workers.dev
+    steps:
+      - name: Checkout the exact tested main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.production-preflight.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Create GitHub Production deployment record
+        id: production-deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.production-preflight.outputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deployment_id="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" -f ref="${SOURCE_SHA}" -f environment=production -f description='NOVARA Telegram Mini Game production release' -F auto_merge=false -F transient_environment=false -F production_environment=true --jq '.id')"
+          if [[ ! "$deployment_id" =~ ^[0-9]+$ ]]; then
+            echo '::error::GitHub did not return a Production deployment ID.'
+            exit 1
+          fi
+          echo "id=${deployment_id}" >> "$GITHUB_OUTPUT"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" -f state=in_progress -f description='Production gates passed; deploying NOVARA Worker.' -f environment_url='https://novara-telegram-mini-game.risus8154.workers.dev' -f log_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
+
+      - name: Verify Production Telegram token identity
+        env:
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN}/getMe")"
+          echo "$response" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const result = JSON.parse(input);
+            if (result?.ok !== true || result?.result?.is_bot !== true || String(result?.result?.username || "").toLowerCase() !== "novaratapgamebot") {
+              throw new Error("Production Telegram token did not resolve to @NovaraTapGameBot.");
+            }
+            console.log("Production Telegram bot identity verified: @NovaraTapGameBot.");
+          '
+
+      - name: Store Production-only Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
+          NOVARA_PRODUCTION_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
+          NOVARA_PRODUCTION_TURNSTILE_SITE_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SITE_KEY }}
+          NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo '::error::Cloudflare production deployment credentials are missing.'
+            exit 1
+          fi
+          if [[ -z "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" || -z "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" || -z "$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY" || -z "$NOVARA_PRODUCTION_SESSION_SECRET" || -z "$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY" || -z "$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY" ]]; then
+            echo '::error::One or more required Production secrets are missing.'
+            exit 1
+          fi
+          echo '::add-mask::'"$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN"
+          echo '::add-mask::'"$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY"
+          echo '::add-mask::'"$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY"
+          echo '::add-mask::'"$NOVARA_PRODUCTION_SESSION_SECRET"
+          echo '::add-mask::'"$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY"
+          echo '::add-mask::'"$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"
+          put_secret() {
+            local name="$1"
+            local value="$2"
+            printf '%s' "$value" | npx --yes wrangler@4.170.0 secret put "$name" --name novara-telegram-mini-game --config wrangler.jsonc
+          }
+          put_secret TELEGRAM_BOT_TOKEN "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN"
+          put_secret SUPABASE_SERVICE_ROLE_KEY "$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY"
+          put_secret SUPABASE_AUDIT_SERVICE_ROLE_KEY "$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY"
+          put_secret NOVARA_SESSION_SECRET "$NOVARA_PRODUCTION_SESSION_SECRET"
+          put_secret NOVARA_TURNSTILE_SITE_KEY "$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY"
+          put_secret NOVARA_TURNSTILE_SECRET_KEY "$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"
+
+      - name: Deploy NOVARA Worker to Cloudflare Production
+        id: deploy-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SOURCE_SHA: ${{ needs.production-preflight.outputs.source_sha }}
+        run: npx --yes wrangler@4.170.0 deploy --config wrangler.jsonc --name novara-telegram-mini-game --message "NOVARA production ${SOURCE_SHA}"
+
+      - name: Verify Production Worker health and database connectivity
+        id: verify-production-health
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://novara-telegram-mini-game.risus8154.workers.dev'
+          health_status=000
+          for attempt in $(seq 1 20); do
+            health_status="$(curl --silent --show-error --max-time 12 --output "$RUNNER_TEMP/novara-production-health.json" --write-out '%{http_code}' "$base/api/health" || true)"
+            if [[ "$health_status" == '200' ]]; then break; fi
+            echo "Production health attempt ${attempt}/20 returned HTTP ${health_status}; retrying after deployment propagation."
+            sleep 3
+          done
+          if [[ "$health_status" != '200' ]]; then
+            echo "::error::Production /api/health did not return HTTP 200 (last response: ${health_status})."
+            head -c 600 "$RUNNER_TEMP/novara-production-health.json" || true
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const h = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-production-health.json', 'utf8'));
+          for (const flag of ['ok', 'configured', 'auditConfigured', 'primaryReachable', 'auditReachable', 'turnstileConfigured']) {
+            if (h[flag] !== true) throw new Error('Production health gate failed: ' + flag + '=' + String(h[flag]));
+          }
+          if (h.product !== 'NOVARA Telegram Mini Game') throw new Error('Unexpected Production Worker product identity.');
+          console.log('Production health PASS: Worker, Production Primary DB, Audit DB, Telegram/session and Turnstile are configured and reachable.');
+          NODE
+          config="$(curl --fail --silent --show-error "$base/api/config")"
+          echo "$config" | node --input-type=module -e '
+            let input = "";
+            for await (const chunk of process.stdin) input += chunk;
+            const c = JSON.parse(input);
+            if (c.ok !== true || typeof c.turnstileSiteKey !== "string" || c.turnstileSiteKey.length < 10) {
+              throw new Error("Production Turnstile public configuration is unavailable.");
+            }
+            console.log("Production public Turnstile configuration PASS.");
+          '
+
+      - name: Mark GitHub Production deployment result
+        if: always() && steps.production-deployment.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.production-deployment.outputs.id }}
+          DEPLOY_RESULT: ${{ steps.verify-production-health.conclusion }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$DEPLOY_RESULT" == 'success' ]]; then
+            state=success
+            description='NOVARA Production Worker deployed and all health gates passed.'
+          else
+            state=failure
+            description='NOVARA Production deployment or post-deployment health verification failed.'
+          fi
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses" -f state="$state" -f description="$description" -f environment_url='https://novara-telegram-mini-game.risus8154.workers.dev' -f log_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
+          echo "Production GitHub Deployment status: ${state}." >> "$GITHUB_STEP_SUMMARY"

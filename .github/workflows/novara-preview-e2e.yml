@@ -180,7 +180,7 @@ jobs:
           }
           if (typeof sitekey !== 'string' || sitekey.length < 10) throw new Error('Cloudflare did not return a valid Staging Turnstile site key.');
           const details = await call(`${api}/${sitekey}`);
-          if (details.sitekey !== sitekey || details.secret?.length < 32 || !Array.isArray(details.domains) || !details.domains.includes(host)) {
+          if (details.sitekey !== sitekey || typeof details.secret !== 'string' || details.secret.length < 32 || !Array.isArray(details.domains) || !details.domains.includes(host)) {
             throw new Error('Staging Turnstile widget does not contain the expected sitekey, secret and Staging hostname.');
           }
           const secrets = {

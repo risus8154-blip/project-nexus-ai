@@ -28,7 +28,6 @@ AI agents are read-only reviewers. They cannot access production secrets, modify
 - **NOVARA Production Primary:** `elsgnfjsvrbrkbakojno` — gameplay schema.
 - **NOVARA Production Audit:** `pnhdychwvhbbdcrfxvny` — audit schema.
 
-The old NEXUS Supabase project and its data are separate and have not been modified by this NOVARA work.
 
 ## Repository layout
 

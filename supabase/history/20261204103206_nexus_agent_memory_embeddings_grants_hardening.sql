@@ -1,2 +1,0 @@
-revoke all on table public.nexus_agent_memory_embeddings from public, anon, authenticated, service_role;
-grant select, insert, update, delete on table public.nexus_agent_memory_embeddings to authenticated;

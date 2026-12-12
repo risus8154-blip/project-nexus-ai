@@ -35,7 +35,7 @@ Telegram initData remains untrusted until the Worker verifies its HMAC and fresh
 
 All public-schema game tables use RLS and direct anon/authenticated table access is revoked. Only narrowly scoped RPCs are executable by service_role. Database functions use an empty search_path. The browser cannot submit a Telegram user ID, token amount, commission amount or balance.
 
-Referral attribution comes only from Telegram's signed start_param, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to six ancestors.
+Referral attribution comes from the Telegram-authenticated bot /start payload, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to six ancestors.
 
 AI agents are read-only security reviewers. They cannot access production secrets, alter production databases, ban users, merge pull requests or deploy.
 

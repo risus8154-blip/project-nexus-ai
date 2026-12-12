@@ -2,9 +2,6 @@ const tg = window.Telegram?.WebApp;
 const byId = (id) => document.getElementById(id);
 const gate = byId("gate");
 const profileGate = byId("profileGate");
-const adConsentGate = byId("adConsentGate");
-const enableAdsButton = byId("enableAdsButton");
-const continueWithoutAdsButton = byId("continueWithoutAdsButton");
 const profileForm = byId("profileForm");
 const game = byId("game");
 const humanCheck = byId("humanCheck");
@@ -44,7 +41,6 @@ function notice(node, message, type = "") {
 function showGate(message, type = "") {
   gate.hidden = false;
   profileGate.hidden = true;
-  adConsentGate.hidden = true;
   game.hidden = true;
   humanCheck.hidden = true;
   notice(gateNotice, message, type);
@@ -52,26 +48,18 @@ function showGate(message, type = "") {
 function showProfileGate(message = "Your player name and age confirmation are required. Only players aged 18 or older may continue.", type = "") {
   gate.hidden = true;
   profileGate.hidden = false;
-  adConsentGate.hidden = true;
   game.hidden = true;
   humanCheck.hidden = true;
   notice(profileNotice, message, type);
 }
-function showAdConsent() {
-  gate.hidden = true;
-  profileGate.hidden = true;
-  adConsentGate.hidden = false;
-  game.hidden = true;
-  humanCheck.hidden = true;
-}
-
 function showGame() {
   gate.hidden = true;
   profileGate.hidden = true;
-  adConsentGate.hidden = true;
   game.hidden = false;
   humanCheck.hidden = true;
   byId("statusText").textContent = "Secure";
+  // Automatically configure non-rewarded interstitials when a player enters the game.
+  void startMonetagInAppInterstitial();
 }
 
 function startMonetagInAppInterstitial() {
@@ -126,14 +114,6 @@ function startMonetagInAppInterstitial() {
   return monetagSetupPromise;
 }
 
-function continueWithAds() {
-  showGame();
-  void startMonetagInAppInterstitial();
-}
-
-function continueWithoutAds() {
-  showGame();
-}
 async function api(path, body = {}, token = "") {
   const response = await fetch(path, {
     method: "POST",
@@ -310,7 +290,7 @@ async function startSession() {
       showProfileGate();
       return;
     }
-    showAdConsent();
+    showGame();
     renderStats(stats);
     if (result.referralStatus === "linked") {
       notice(gameNotice, "Telegram account connected. Your referral invite was linked successfully.", "ok");
@@ -363,7 +343,7 @@ async function savePlayerProfile(event) {
     await api("/api/profile", { playerName, ageYears, adultAttested }, sessionToken);
     const stats = await refreshStats();
     if (stats?.profileComplete !== true) throw new Error("Your 18+ profile could not be completed. Please retry.");
-    showAdConsent();
+    showGame();
     notice(gameNotice, "18+ profile saved. Welcome to NOVARA.", "ok");
     startCountdown();
   } catch (error) {
@@ -581,8 +561,6 @@ for (const button of document.querySelectorAll("[data-tab]")) {
   button.addEventListener("click", () => setActiveTab(button.dataset.tab));
 }
 startButton.addEventListener("click", startSession);
-enableAdsButton.addEventListener("click", continueWithAds);
-continueWithoutAdsButton.addEventListener("click", continueWithoutAds);
 profileForm.addEventListener("submit", savePlayerProfile);
 byId("referralCodeForm").addEventListener("submit", submitReferralCode);
 mineButton.addEventListener("click", collectMiningToken);

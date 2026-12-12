@@ -184,11 +184,40 @@ async function handleTelegramUpdate(update, env) {
     return json({ ok: true, ignored: true });
   }
 
+  if (!Number.isSafeInteger(message.from?.id) || message.from.id <= 0 || message.from.id !== chat.id) {
+    return json({ ok: true, ignored: true });
+  }
   const command = message.text.trim();
-  const commandName = command.split(" ", 1)[0].split("@", 1)[0].toLowerCase();
+  const parts = command.split(/\\s+/, 2);
+  const commandName = parts[0].split("@", 1)[0].toLowerCase();
+  const startPayload = parts[1] || "";
   const isStart = commandName === "/start";
   const isHelp = commandName === "/help";
   if (!isStart && !isHelp) return json({ ok: true, ignored: true });
+
+  let referralNotice = "";
+  if (isStart && /^ref_[a-f0-9]{16}$/i.test(startPayload)) {
+    try {
+      const binding = await supabaseRpc(env, "novara_bind_telegram_account", {
+        p_telegram_user_id: String(message.from.id),
+        p_referral_code: startPayload.toLowerCase()
+      });
+      if (binding?.ok !== true) {
+        return json({ ok: false, error: "NOVARA could not validate this referral invite. Please retry the same invite link." }, 503);
+      }
+      if (binding.referralStatus === "linked") {
+        referralNotice = " Your referral invite has been linked to this new Telegram account.";
+      } else if (binding.referralStatus === "existing_account_not_reassigned") {
+        referralNotice = " This Telegram account was registered earlier, so its original referral status cannot be changed.";
+      } else if (binding.referralStatus === "self_referral_rejected") {
+        referralNotice = " Self-referrals are not allowed. You can still open the game.";
+      } else if (["invalid_code", "unknown_or_inactive_code"].includes(binding.referralStatus)) {
+        referralNotice = " This invite code is invalid or inactive. You can still open the game.";
+      }
+    } catch {
+      return json({ ok: false, error: "NOVARA could not save this referral invite. Please retry the same invite link." }, 503);
+    }
+  }
 
   let appUrl;
   try { appUrl = novaraMiniAppUrl(env); }
@@ -208,7 +237,7 @@ async function handleTelegramUpdate(update, env) {
   const sent = await callTelegramBotApi(env, "sendMessage", {
     chat_id: chat.id,
     text: isStart
-      ? "Welcome to NOVARA! Tap the button below to open the secure Telegram game."
+      ? "Welcome to NOVARA! Tap the button below to open the secure Telegram game." + referralNotice
       : "Open the NOVARA game using the button below.",
     reply_markup: {
       inline_keyboard: [[
@@ -456,7 +485,12 @@ async function handleSession(request, env) {
   const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true } });
   if (!audited) return json({ ok: false, error: "Security audit is temporarily unavailable. Please retry." }, 503);
   const sessionToken = await createSessionToken(telegram.userId, env.NOVARA_SESSION_SECRET);
-  return json({ ok: true, sessionToken, expiresIn: SESSION_TTL_SECONDS });
+  return json({
+    ok: true,
+    sessionToken,
+    expiresIn: SESSION_TTL_SECONDS,
+    referralStatus: String(binding.referralStatus || "none")
+  });
 }
 async function sessionFromRequest(request, env) {
   const authorization = request.headers.get("authorization") || "";

@@ -43,6 +43,7 @@ create table if not exists public.novara_token_ledger (
     or
     (event_type = 'referral'
       and beneficiary_user_id <> source_telegram_user_id
+      and referral_level is not null
       and referral_level between 1 and 7)
   )
 );

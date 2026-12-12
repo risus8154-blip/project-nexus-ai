@@ -15,6 +15,7 @@ test("NOVARA migration removes structural table privileges and unsafe default gr
   assert.match(sql, /alter default privileges for role postgres in schema public/);
   assert.match(sql, /revoke all on tables from public, anon, authenticated, service_role/);
   assert.match(sql, /revoke all on sequences from public, anon, authenticated, service_role/);
+  assert.match(sql, /alter default privileges for role postgres in schema public\s+revoke execute on functions from public, anon, authenticated, service_role/);
   assert.match(sql, /alter default privileges for role postgres\s+revoke execute on functions from public, anon, authenticated, service_role/);
   assert.doesNotMatch(sql, /revoke all privileges on table/);
   assert.match(sql, /audit service_role select\/insert grants remain intact/);

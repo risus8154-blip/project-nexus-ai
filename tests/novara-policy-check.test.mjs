@@ -61,3 +61,21 @@ test("audit schema accepts the Telegram-only authentication security events", ()
   assert.match(sql, /drop constraint if exists novara_security_events_event_code_check/);
   assert.match(sql, /add constraint novara_security_events_event_code_check/);
 });
+
+
+test("referral network is limited to six levels and deep links are handled by the bot webhook", () => {
+  const worker = fs.readFileSync("worker/index.js", "utf8");
+  const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  const migration = fs.readFileSync("supabase/changes/20261212_novara_six_level_referrals.sql", "utf8").toLowerCase();
+  assert.match(worker, /novara_bind_telegram_account/);
+  assert.match(worker, /startPayload/);
+  assert.match(worker, /ref_[a-f0-9]\{16\}/);
+  assert.match(mini, /\?start=/);
+  assert.doesNotMatch(mini, /\?startapp=/);
+  assert.match(html, /6 levels/);
+  assert.match(migration, /referral_level between 1 and 6/);
+  assert.match(migration, /n\.level < 6/);
+  assert.match(migration, /a\.level < 6/);
+  assert.doesNotMatch(migration, /level', 7|level < 7|between 1 and 7/);
+});

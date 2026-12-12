@@ -1,9 +1,13 @@
 const tg = window.Telegram?.WebApp;
 const byId = (id) => document.getElementById(id);
 const gate = byId("gate");
+const profileGate = byId("profileGate");
+const profileForm = byId("profileForm");
 const game = byId("game");
 const humanCheck = byId("humanCheck");
 const startButton = byId("startButton");
+const saveProfileButton = byId("saveProfileButton");
+const applyReferralButton = byId("applyReferralButton");
 const mineButton = byId("tapButton");
 const gateNotice = byId("gateNotice");
 const gameNotice = byId("gameNotice");
@@ -30,12 +34,21 @@ function notice(node, message, type = "") {
 }
 function showGate(message, type = "") {
   gate.hidden = false;
+  profileGate.hidden = true;
   game.hidden = true;
   humanCheck.hidden = true;
   notice(gateNotice, message, type);
 }
+function showProfileGate(message = "Your player name and age confirmation are required. Only players aged 18 or older may continue.", type = "") {
+  gate.hidden = true;
+  profileGate.hidden = false;
+  game.hidden = true;
+  humanCheck.hidden = true;
+  notice(profileNotice, message, type);
+}
 function showGame() {
   gate.hidden = true;
+  profileGate.hidden = true;
   game.hidden = false;
   humanCheck.hidden = true;
   byId("statusText").textContent = "Secure";
@@ -184,6 +197,10 @@ function renderStats(stats) {
   byId("poolProgress").style.width = percent.toFixed(4) + "%";
   byId("poolProgressLabel").textContent = percent.toFixed(4) + "% of the proposed game allocation issued";
 
+  const hasInviter = stats.hasInviter === true;
+  byId("manualReferralBox").hidden = hasInviter;
+  byId("referralLockedNotice").hidden = !hasInviter;
+
   miningAvailable = stats.miningAvailable === true;
   nextMiningAtMs = stats.nextMiningAt ? Date.parse(stats.nextMiningAt) : null;
   if (nextMiningAtMs !== null && !Number.isFinite(nextMiningAtMs)) nextMiningAtMs = null;
@@ -208,6 +225,10 @@ async function startSession() {
     sessionToken = result.sessionToken;
     const stats = await api("/api/me", {}, sessionToken);
     if (!stats?.ok) throw new Error("NOVARA could not load your account.");
+    if (stats.profileComplete !== true) {
+      showProfileGate();
+      return;
+    }
     showGame();
     renderStats(stats);
     if (result.referralStatus === "linked") {
@@ -234,6 +255,78 @@ async function refreshStats() {
   if (!result?.ok) throw new Error("NOVARA could not load your account.");
   renderStats(result);
   return result;
+}
+
+async function savePlayerProfile(event) {
+  event.preventDefault();
+  if (busy || !sessionToken) return;
+  const playerName = byId("playerName").value.trim();
+  const ageYears = Number(byId("playerAge").value);
+  const adultAttested = byId("adultAttestation").checked;
+  if (playerName.length < 2 || playerName.length > 60) {
+    notice(profileNotice, "Enter a player name between 2 and 60 characters.", "error");
+    return;
+  }
+  if (!Number.isSafeInteger(ageYears) || ageYears < 1 || ageYears > 120) {
+    notice(profileNotice, "Enter your age as a whole number.", "error");
+    return;
+  }
+  if (ageYears < 18 || !adultAttested) {
+    notice(profileNotice, "NOVARA is available only to players aged 18 or older. Confirm the 18+ declaration to continue.", "error");
+    return;
+  }
+  busy = true;
+  saveProfileButton.disabled = true;
+  saveProfileButton.textContent = "Saving profile…";
+  try {
+    await api("/api/profile", { playerName, ageYears, adultAttested }, sessionToken);
+    const stats = await refreshStats();
+    if (stats?.profileComplete !== true) throw new Error("Your 18+ profile could not be completed. Please retry.");
+    showGame();
+    notice(gameNotice, "18+ profile saved. Welcome to NOVARA.", "ok");
+    startCountdown();
+  } catch (error) {
+    if (error.code === "age_restriction" || ageYears < 18) {
+      showProfileGate("NOVARA is available only to players aged 18 or older.", "error");
+    } else {
+      notice(profileNotice, error.message || "Profile could not be saved. Please retry.", "error");
+    }
+  } finally {
+    busy = false;
+    saveProfileButton.disabled = false;
+    saveProfileButton.textContent = "Confirm 18+ and continue";
+  }
+}
+
+async function submitReferralCode(event) {
+  event.preventDefault();
+  if (busy || !sessionToken || latestStats?.hasInviter === true) return;
+  const referralCode = byId("manualReferralCode").value.trim();
+  if (!/^(?:ref_)?[a-f0-9]{16}$/i.test(referralCode)) {
+    notice(referralApplyNotice, "Enter a valid NOVARA referral code (16 hexadecimal characters, with or without ref_).", "error");
+    return;
+  }
+  busy = true;
+  applyReferralButton.disabled = true;
+  applyReferralButton.textContent = "Adding…";
+  try {
+    const result = await api("/api/referral/apply", { referralCode }, sessionToken);
+    if (result.referralStatus === "linked") {
+      notice(referralApplyNotice, "Referral code added successfully. Your inviter is now locked and cannot be changed.", "ok");
+      byId("manualReferralCode").value = "";
+    } else if (result.referralStatus === "already_attributed") {
+      notice(referralApplyNotice, "A referral code is already attached to this account.", "error");
+    } else {
+      notice(referralApplyNotice, "Referral code could not be applied.", "error");
+    }
+    await refreshStats();
+  } catch (error) {
+    notice(referralApplyNotice, error.message || "Referral code could not be applied.", "error");
+  } finally {
+    busy = false;
+    applyReferralButton.disabled = latestStats?.hasInviter === true;
+    applyReferralButton.textContent = "Add code";
+  }
 }
 async function loadTurnstile() {
   if (window.turnstile) return window.turnstile;
@@ -405,6 +498,8 @@ for (const button of document.querySelectorAll("[data-tab]")) {
   button.addEventListener("click", () => setActiveTab(button.dataset.tab));
 }
 startButton.addEventListener("click", startSession);
+profileForm.addEventListener("submit", savePlayerProfile);
+byId("referralCodeForm").addEventListener("submit", submitReferralCode);
 mineButton.addEventListener("click", collectMiningToken);
 byId("copyReferralButton").addEventListener("click", copyReferralLink);
 byId("shareReferralLink").addEventListener("click", (event) => {

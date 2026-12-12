@@ -131,7 +131,6 @@ function renderReferralLevels(stats) {
 }
 function renderSupplyStats(stats) {
   if (!stats || stats.ok !== true) return;
-  renderSupplyStats(stats);
   byId("referralPayoutStatus").textContent = stats.referralPayoutsEnabled === true
     ? "Referral payouts are enabled under an approved policy."
     : "Six-level referral links and network tracking are active. Commission payouts remain disabled pending Indian legal review; no commission is currently paid.";

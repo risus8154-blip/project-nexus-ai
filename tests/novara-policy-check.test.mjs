@@ -167,6 +167,8 @@ test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10
   const migration = fs.readFileSync("supabase/changes/20261212_novara_ludo_1v1.sql", "utf8").toLowerCase();
   const guards = fs.readFileSync("supabase/changes/20261212_novara_ludo_queue_guards.sql", "utf8").toLowerCase();
   const expiry = fs.readFileSync("supabase/changes/20261212_novara_ludo_active_expiry.sql", "utf8").toLowerCase();
+  const timeout = fs.readFileSync("supabase/changes/20261212_novara_ludo_turn_timeout.sql", "utf8").toLowerCase();
+  const fkIndexes = fs.readFileSync("supabase/changes/20261212_novara_ludo_fk_indexes.sql", "utf8").toLowerCase();
 
   assert.match(html, /data-tab="ludo"/);
   assert.match(html, /data-ludo-stake="1"/);
@@ -196,4 +198,10 @@ test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10
   assert.match(guards, /p_stake is null or p_stake not in/);
   assert.match(guards, /v_age is null or v_age not between/);
   assert.match(expiry, /alter column expires_at drop not null/);
+  assert.match(timeout, /turn_timeout_forfeit/);
+  assert.match(timeout, /expires_at = now\(\) \+ interval '5 minutes'/);
+  assert.match(timeout, /public\.novara_ludo_get_state\(p_telegram_user_id, p_match_id\)/);
+  assert.match(fkIndexes, /novara_ludo_player_two_idx/);
+  assert.match(fkIndexes, /novara_ludo_current_turn_idx/);
+  assert.match(fkIndexes, /novara_ludo_winner_idx/);
 });

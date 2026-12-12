@@ -1,8 +1,9 @@
 name: NOVARA Encrypted Backup Restore Test
+# Restores a pinned encrypted backup only in disposable PostgreSQL before Production hardening.
 
 on:
   push:
-    branches: [novara-no-fingerprint]
+    branches: [novara-default-privileges-hardening]
     paths:
       - ".github/workflows/novara-backup-restore-test.yml"
   workflow_dispatch:
@@ -25,8 +26,8 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.backup_run_id != '') ||
       (github.event_name == 'push' &&
-       github.ref == 'refs/heads/novara-no-fingerprint' &&
-       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 after SQL delimiter fix')
+       github.ref == 'refs/heads/novara-default-privileges-hardening' &&
+       github.event.head_commit.message == 'Run isolated restore verification against fresh NOVARA backup after ACL test fix')
     name: Restore both encrypted production dumps into disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -44,7 +45,7 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
-      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48557163556' }}
+      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48956864409' }}
       PGPASSWORD: disposable-restore-only
     steps:
       - name: Validate backup run identifier
@@ -53,10 +54,15 @@ jobs:
           set -euo pipefail
           [[ "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::backup_run_id must be numeric."; exit 1; }
 
+      - name: Checkout reviewed NOVARA migrations
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - name: Download the exact encrypted Production backup artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48557163556' }}
+          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48956864409' }}
           path: backup-artifact
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
@@ -91,6 +97,21 @@ jobs:
           echo "::error::Disposable PostgreSQL did not become ready."
           exit 1
 
+      - name: Normalize disposable PostgreSQL defaults before restoring source ACLs
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+          SQL
+
       - name: Create isolated Supabase compatibility helpers
         run: |
           psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 <<'SQL'
@@ -110,11 +131,44 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f schema.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f data.sql
 
+      - name: Apply reviewed least-privilege migration to restored Primary snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -f supabase/changes/20261212_novara_revoke_service_role_ddl_privileges.sql
+
       - name: Verify restored primary schema, RLS, and table counts
         run: |
           set -euo pipefail
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-          DO $$
+          SELECT 'primary_default_acl_diagnostic' AS check_name,
+                 pg_get_userbyid(d.defaclrole) AS owner_role,
+                 d.defaclobjtype AS object_type,
+                 CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,
+                 a.privilege_type
+          FROM pg_default_acl d
+          CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+          WHERE d.defaclrole='postgres'::regrole
+            AND d.defaclnamespace='public'::regnamespace
+          ORDER BY 2,3,4,5;
+          SELECT EXISTS (
+            SELECT 1
+            FROM pg_default_acl d
+            CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+            WHERE d.defaclrole='postgres'::regrole
+              AND d.defaclnamespace='public'::regnamespace
+              AND (
+                (d.defaclobjtype IN ('r','S') AND a.grantee IN (
+                  0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
+                ))
+                OR
+                (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee IN (
+                  0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
+                ))
+              )
+          ) AS unsafe_default_acl;
+          DO $primary_restore_check$
           DECLARE
             expected text[] := ARRAY['novara_players','novara_telegram_account_bindings','novara_points_ledger','novara_game_challenges','novara_game_economy','novara_referral_codes','novara_referrals','novara_token_ledger'];
             item text;
@@ -136,10 +190,11 @@ jobs:
             END IF;
             IF EXISTS (
               SELECT 1 FROM information_schema.columns
-              WHERE table_schema='public' AND table_name='novara_game_challenges'
-                AND column_name='device_id_hash'
+              WHERE table_schema='public'
+                AND table_name LIKE 'novara\_%' ESCAPE '\'
+                AND column_name ~* '(device|fingerprint|biometric)'
             ) THEN
-              RAISE EXCEPTION 'Legacy device_id_hash column unexpectedly exists.';
+              RAISE EXCEPTION 'Legacy device, fingerprint, or biometric column unexpectedly exists.';
             END IF;
             IF NOT EXISTS (
               SELECT 1 FROM public.novara_game_economy
@@ -163,24 +218,65 @@ jobs:
                 AND (
                   has_table_privilege('anon',c.oid,'SELECT') OR
                   has_table_privilege('anon',c.oid,'INSERT') OR
+                  has_table_privilege('anon',c.oid,'UPDATE') OR
+                  has_table_privilege('anon',c.oid,'DELETE') OR
                   has_table_privilege('authenticated',c.oid,'SELECT') OR
-                  has_table_privilege('authenticated',c.oid,'INSERT')
-                )
-            ) THEN
-              RAISE EXCEPTION 'Restored NOVARA tables grant direct data access to anon/authenticated roles.';
-            END IF;
-            IF EXISTS (
-              SELECT 1 FROM pg_class c
-              JOIN pg_namespace n ON n.oid=c.relnamespace
-              WHERE n.nspname='public' AND c.relname ~ '^novara_'
-                AND (
+                  has_table_privilege('authenticated',c.oid,'INSERT') OR
+                  has_table_privilege('authenticated',c.oid,'UPDATE') OR
+                  has_table_privilege('authenticated',c.oid,'DELETE') OR
+                  has_table_privilege('service_role',c.oid,'SELECT') OR
+                  has_table_privilege('service_role',c.oid,'INSERT') OR
+                  has_table_privilege('service_role',c.oid,'UPDATE') OR
+                  has_table_privilege('service_role',c.oid,'DELETE') OR
+                  has_table_privilege('anon',c.oid,'TRUNCATE') OR
+                  has_table_privilege('anon',c.oid,'REFERENCES') OR
+                  has_table_privilege('anon',c.oid,'TRIGGER') OR
+                  has_table_privilege('anon',c.oid,'MAINTAIN') OR
+                  has_table_privilege('authenticated',c.oid,'TRUNCATE') OR
+                  has_table_privilege('authenticated',c.oid,'REFERENCES') OR
+                  has_table_privilege('authenticated',c.oid,'TRIGGER') OR
+                  has_table_privilege('authenticated',c.oid,'MAINTAIN') OR
                   has_table_privilege('service_role',c.oid,'TRUNCATE') OR
                   has_table_privilege('service_role',c.oid,'REFERENCES') OR
                   has_table_privilege('service_role',c.oid,'TRIGGER') OR
                   has_table_privilege('service_role',c.oid,'MAINTAIN')
                 )
             ) THEN
-              RAISE EXCEPTION 'Restored NOVARA service_role has unnecessary structural table privileges.';
+              RAISE EXCEPTION 'Restored Primary NOVARA tables expose direct data or structural access to Data API/service roles.';
+            END IF;
+            IF EXISTS (
+              SELECT 1
+              FROM pg_default_acl d
+              CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+              WHERE d.defaclrole='postgres'::regrole
+                AND d.defaclnamespace='public'::regnamespace
+                AND (
+                  (d.defaclobjtype IN ('r','S') AND a.grantee IN (
+                    0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
+                  ))
+                  OR
+                  (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid))
+                )
+            ) THEN
+              RAISE EXCEPTION 'PostgreSQL default privileges still auto-expose future public objects.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_proc p
+              JOIN pg_namespace n ON n.oid=p.pronamespace
+              WHERE n.nspname='public' AND p.proname LIKE 'novara\_%' ESCAPE '\'
+                AND p.prosecdef
+                AND (
+                  NOT (p.proconfig @> ARRAY['search_path=""']::text[]) OR
+                  has_function_privilege('anon',p.oid,'EXECUTE') OR
+                  has_function_privilege('authenticated',p.oid,'EXECUTE') OR
+                  EXISTS (
+                    SELECT 1
+                    FROM aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+                    WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+                  )
+                )
+            ) THEN
+              RAISE EXCEPTION 'A NOVARA SECURITY DEFINER function has an unsafe search_path or public execution grant.';
             END IF;
             IF NOT EXISTS (
               SELECT 1 FROM pg_proc p
@@ -191,12 +287,19 @@ jobs:
                 AND has_function_privilege('service_role',p.oid,'EXECUTE')
                 AND NOT has_function_privilege('anon',p.oid,'EXECUTE')
                 AND NOT has_function_privilege('authenticated',p.oid,'EXECUTE')
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+                  WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+                )
             ) THEN
               RAISE EXCEPTION 'Restored mining RPC security-definer or execution grants are invalid.';
             END IF;
-          END $$;
-          SELECT 'primary' AS restored_database, count(*) AS public_tables
-          FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+          END $primary_restore_check$;
+          SELECT 'primary' AS restored_database, count(*) AS novara_tables
+          FROM information_schema.tables
+          WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+            AND table_name LIKE 'novara\_%' ESCAPE '\';
           SQL
 
       - name: Reset only the disposable database before audit restore
@@ -206,6 +309,21 @@ jobs:
           CREATE SCHEMA public;
           SQL
 
+      - name: Normalize disposable PostgreSQL defaults before restoring Audit ACLs
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
+          SQL
+
       - name: Restore NOVARA audit Production public schema and data
         run: |
           set -euo pipefail
@@ -213,6 +331,13 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f roles.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f schema.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f data.sql
+
+      - name: Apply reviewed least-privilege migration to restored Audit snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -f supabase/changes/20261212_novara_revoke_service_role_ddl_privileges.sql
 
       - name: Verify restored audit schema, RLS, and table counts
         run: |
@@ -235,6 +360,14 @@ jobs:
                 RAISE EXCEPTION 'RLS is not enabled on restored audit table: %', item;
               END IF;
             END LOOP;
+            IF EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public'
+                AND table_name LIKE 'novara\_%' ESCAPE '\'
+                AND column_name ~* '(device|fingerprint|biometric)'
+            ) THEN
+              RAISE EXCEPTION 'Legacy device, fingerprint, or biometric column unexpectedly exists in Audit.';
+            END IF;
             IF NOT EXISTS (
               SELECT 1 FROM pg_constraint
               WHERE conrelid='public.novara_security_events'::regclass
@@ -251,32 +384,61 @@ jobs:
                 AND (
                   has_table_privilege('anon',c.oid,'SELECT') OR
                   has_table_privilege('anon',c.oid,'INSERT') OR
+                  has_table_privilege('anon',c.oid,'UPDATE') OR
+                  has_table_privilege('anon',c.oid,'DELETE') OR
                   has_table_privilege('authenticated',c.oid,'SELECT') OR
-                  has_table_privilege('authenticated',c.oid,'INSERT')
-                )
-            ) THEN
-              RAISE EXCEPTION 'Restored Audit tables grant direct data access to anon/authenticated roles.';
-            END IF;
-            IF EXISTS (
-              SELECT 1 FROM pg_class c
-              JOIN pg_namespace n ON n.oid=c.relnamespace
-              WHERE n.nspname='public' AND c.relname ~ '^novara_'
-                AND (
+                  has_table_privilege('authenticated',c.oid,'INSERT') OR
+                  has_table_privilege('authenticated',c.oid,'UPDATE') OR
+                  has_table_privilege('authenticated',c.oid,'DELETE') OR
+                  has_table_privilege('service_role',c.oid,'UPDATE') OR
+                  has_table_privilege('service_role',c.oid,'DELETE') OR
+                  has_table_privilege('anon',c.oid,'TRUNCATE') OR
+                  has_table_privilege('anon',c.oid,'REFERENCES') OR
+                  has_table_privilege('anon',c.oid,'TRIGGER') OR
+                  has_table_privilege('anon',c.oid,'MAINTAIN') OR
+                  has_table_privilege('authenticated',c.oid,'TRUNCATE') OR
+                  has_table_privilege('authenticated',c.oid,'REFERENCES') OR
+                  has_table_privilege('authenticated',c.oid,'TRIGGER') OR
+                  has_table_privilege('authenticated',c.oid,'MAINTAIN') OR
                   has_table_privilege('service_role',c.oid,'TRUNCATE') OR
                   has_table_privilege('service_role',c.oid,'REFERENCES') OR
                   has_table_privilege('service_role',c.oid,'TRIGGER') OR
                   has_table_privilege('service_role',c.oid,'MAINTAIN')
                 )
             ) THEN
-              RAISE EXCEPTION 'Restored Audit service_role has unnecessary structural table privileges.';
+              RAISE EXCEPTION 'Restored Audit tables expose unauthorized or structural access.';
+            END IF;
+            IF EXISTS (
+              SELECT 1
+              FROM pg_default_acl d
+              CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+              WHERE d.defaclrole='postgres'::regrole
+                AND d.defaclnamespace='public'::regnamespace
+                AND (
+                  (d.defaclobjtype IN ('r','S') AND a.grantee IN (
+                    0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
+                  ))
+                  OR
+                  (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee=0)
+                )
+            ) THEN
+              RAISE EXCEPTION 'Audit PostgreSQL defaults still auto-expose future public objects.';
             END IF;
             IF NOT has_table_privilege('service_role','public.novara_security_events','SELECT') OR
-               NOT has_table_privilege('service_role','public.novara_security_events','INSERT') THEN
-              RAISE EXCEPTION 'Restored Audit service_role lost required SELECT/INSERT privileges.';
+               NOT has_table_privilege('service_role','public.novara_security_events','INSERT') OR
+               NOT has_table_privilege('service_role','public.novara_ai_findings','SELECT') OR
+               NOT has_table_privilege('service_role','public.novara_ai_findings','INSERT') OR
+               has_table_privilege('service_role','public.novara_security_events','UPDATE') OR
+               has_table_privilege('service_role','public.novara_security_events','DELETE') OR
+               has_table_privilege('service_role','public.novara_ai_findings','UPDATE') OR
+               has_table_privilege('service_role','public.novara_ai_findings','DELETE') THEN
+              RAISE EXCEPTION 'Restored Audit service_role data privileges differ from the required SELECT/INSERT-only access.';
             END IF;
           END $$;
-          SELECT 'audit' AS restored_database, count(*) AS public_tables
-          FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+          SELECT 'audit' AS restored_database, count(*) AS novara_tables
+          FROM information_schema.tables
+          WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+            AND table_name LIKE 'novara\_%' ESCAPE '\';
           SQL
 
       - name: Report restore test scope

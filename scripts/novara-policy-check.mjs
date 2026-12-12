@@ -53,7 +53,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_minin
 }
 if (fs.existsSync(path.join(root, "index.html"))) {
   const html = read("index.html");
-  if (!html.includes("NOVARA Project Roadmap") || !html.includes("Blockchain token research")) failures.push("Mini App must show the full project roadmap beneath the supply dashboard.");
+  if (!html.includes("NOVARA Project Roadmap") || !html.includes("NOVARA Cloud ecosystem") || !html.includes("Token and exchange objective")) failures.push("Mini App must show the full project roadmap, Cloud ecosystem and future token/exchange phase beneath the supply dashboard.");
   for (const item of ["3,000,000,000", "2,000,000,000", "1,500,000,000", "500,000,000", "NOVARA Cloud ecosystem", "exchange listing"]) if (!html.includes(item)) failures.push("Mini App must display the complete proposed allocation and future ecosystem plan: " + item);
   if (!html.includes("Referral payout is disabled pending Indian legal review.")) failures.push("Mini App must clearly disclose that referral payouts are disabled pending legal review.");
 }

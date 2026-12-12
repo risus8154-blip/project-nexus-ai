@@ -21,7 +21,7 @@ begin
   if p_telegram_user_id is null or p_telegram_user_id <= 0 then
     return jsonb_build_object('ok', false, 'code', 'invalid_player');
   end if;
-  if p_stake not in (1, 3, 5) then
+  if p_stake is null or p_stake not in (1, 3, 5) then
     return jsonb_build_object('ok', false, 'code', 'invalid_stake');
   end if;
 
@@ -35,7 +35,7 @@ begin
   if v_status is distinct from 'active' then
     return jsonb_build_object('ok', false, 'code', 'account_review');
   end if;
-  if v_name is null or v_age not between 18 and 120 then
+  if v_name is null or v_age is null or v_age not between 18 and 120 then
     return jsonb_build_object('ok', false, 'code', 'profile_required');
   end if;
   if not exists (

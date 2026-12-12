@@ -4,6 +4,7 @@ const token = String(process.env.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN || "").tri
 const chatId = String(process.env.NOVARA_COMMUNITY_CHAT_ID || "").trim();
 const statsUrl = String(process.env.NOVARA_PUBLIC_STATS_URL || DEFAULT_STATS_URL).trim();
 const reportType = String(process.env.UPDATE_KIND || "daily").toLowerCase();
+const roadmapPath = new URL("../config/novara-public-roadmap.json", import.meta.url);
 
 if (!token || !chatId) {
   console.warn("Community update skipped safely: configure NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN and NOVARA_COMMUNITY_CHAT_ID as Actions secrets.");
@@ -12,8 +13,8 @@ if (!token || !chatId) {
 if (!/^https:\/\/[a-z0-9.-]+\/api\/public-stats$/i.test(statsUrl)) {
   throw new Error("NOVARA_PUBLIC_STATS_URL must be a trusted HTTPS /api/public-stats endpoint.");
 }
-if (!["daily", "weekly", "monthly"].includes(reportType)) {
-  throw new Error("UPDATE_KIND must be daily, weekly or monthly.");
+if (!["daily", "weekly", "monthly", "roadmap"].includes(reportType)) {
+  throw new Error("UPDATE_KIND must be daily, weekly, monthly or roadmap.");
 }
 
 const number = (value, label) => {
@@ -31,6 +32,30 @@ const date = new Intl.DateTimeFormat("en-IN", {
   month: "short",
   year: "numeric"
 }).format(new Date());
+
+let roadmap;
+try {
+  roadmap = JSON.parse(await (await import("node:fs/promises")).readFile(roadmapPath, "utf8"));
+} catch {
+  throw new Error("Approved NOVARA public roadmap file is missing or invalid; no Telegram post was sent.");
+}
+const allowedStatuses = new Set(["LIVE", "IN_DEVELOPMENT", "PROPOSED", "NOT_DECIDED"]);
+const roadmapItems = [
+  ["Current game", roadmap.currentGame],
+  ["Hourly mining", roadmap.hourlyMining],
+  ["Seven-level referrals", roadmap.sevenLevelReferrals],
+  ["Game supply", roadmap.gameSupply],
+  ["Blockchain token", roadmap.blockchainToken]
+];
+for (const [label, item] of roadmapItems) {
+  if (!item || !allowedStatuses.has(item.status) || typeof item.details !== "string" || !item.details.trim()) {
+    throw new Error("Approved NOVARA roadmap has invalid status data for " + label + "; no Telegram post was sent.");
+  }
+}
+if (!Array.isArray(roadmap.nextMilestones) || roadmap.nextMilestones.length > 8 ||
+    roadmap.nextMilestones.some(item => typeof item !== "string" || !item.trim())) {
+  throw new Error("Approved NOVARA next-milestone data is invalid; no Telegram post was sent.");
+}
 
 const response = await fetch(statsUrl, {
   method: "GET",
@@ -63,8 +88,18 @@ const title = reportType === "weekly"
   ? "NOVARA — Weekly Transparency Update"
   : reportType === "monthly"
     ? "NOVARA — Monthly Supply & Activity Report"
-    : "NOVARA — Daily Mining Update";
+    : reportType === "roadmap"
+      ? "NOVARA — Roadmap & Token Plan Update"
+      : "NOVARA — Daily Mining Update";
 
+const roadmapLines = [
+  "",
+  "Roadmap and token plan",
+  ...roadmapItems.map(([label, item]) => label + " — " + item.status.replaceAll("_", " ") + ": " + item.details),
+  "",
+  "Next milestones",
+  ...roadmap.nextMilestones.map((item, index) => String(index + 1) + ". " + item)
+];
 const lines = [
   title,
   "Report date: " + date + " (IST)",
@@ -83,6 +118,8 @@ const lines = [
   "Remaining game pool: " + format(remainingPool, 8),
   "",
   "These are server-reported off-chain game units, not an issued blockchain token. No token price, exchange listing, withdrawal or launch date is being announced.",
+  ...roadmapLines,
+  "",
   "Official game: https://t.me/NovaraTapGameBot"
 ];
 const message = lines.join("\n");

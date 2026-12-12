@@ -9,7 +9,7 @@
 - One NOVARA player record per verified Telegram user ID. This does not prove that one person owns only one Telegram account.
 - One mining claim awards 1 in-game unit after a one-hour interval.
 - Maximum 12 mining claims in any rolling 24-hour window. Missed hourly claims do not accumulate; the player can hold at most one available claim.
-- Seven-level referral tracking with proposed commission rates of 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, 0.0625%; commission payouts are disabled pending Indian legal review and separate approval.
+- Six-level referral tracking with proposed rates of 3%, 2%, 1%, 0.5%, 0.25% and 0.125%; invite attribution and network counts are tracked, while commission payouts remain disabled pending Indian legal review and separate approval.
 - Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
 - Proposed 10B allocation: 3B game/mining (30%), 2B NOVARA Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%) and 500M security reserve (5%). Only the 3B game bucket is intended for mining/game distribution; other buckets are not mineable by players.
 - Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.

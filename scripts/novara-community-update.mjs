@@ -57,6 +57,27 @@ if (!Array.isArray(roadmap.nextMilestones) || roadmap.nextMilestones.length > 8 
   throw new Error("Approved NOVARA next-milestone data is invalid; no Telegram post was sent.");
 }
 
+const allocation = roadmap.tokenAllocation;
+if (!allocation || allocation.total !== 10000000000 || allocation.status !== "PROPOSED" ||
+    allocation.onlyGameAllocationMineable !== true || allocation.otherAllocationsNotMineable !== true ||
+    !Array.isArray(allocation.allocations) || allocation.allocations.length !== 7) {
+  throw new Error("Approved NOVARA token allocation plan is missing or invalid; no Telegram post was sent.");
+}
+const allocationTotal = allocation.allocations.reduce((sum, item) => {
+  if (!item || typeof item.name !== "string" || !Number.isSafeInteger(item.amount) ||
+      item.amount < 0 || !Number.isFinite(item.percent) || item.status !== "PROPOSED" ||
+      typeof item.details !== "string" || !item.details.trim()) {
+    throw new Error("Approved NOVARA token allocation contains an invalid category.");
+  }
+  return sum + item.amount;
+}, 0);
+const allocationPercent = allocation.allocations.reduce((sum, item) => sum + item.percent, 0);
+const gameAllocation = allocation.allocations.find(item => item.name === "Game mining and game rewards");
+if (allocationTotal !== allocation.total || allocationPercent !== 100 ||
+    !gameAllocation || gameAllocation.amount !== 3000000000 || gameAllocation.percent !== 30) {
+  throw new Error("NOVARA 10B allocation arithmetic does not reconcile; no Telegram post was sent.");
+}
+
 let stats = null;
 if (reportType !== "roadmap") {
   const response = await fetch(statsUrl, {
@@ -105,6 +126,10 @@ const roadmapLines = [
   "",
   "Roadmap and token plan",
   ...roadmapItems.map(([label, item]) => label + " — " + item.status.replaceAll("_", " ") + ": " + item.details),
+  "",
+  "Proposed 10B allocation (not yet minted)",
+  ...allocation.allocations.map(item => item.name + ": " + format(item.amount) + " (" + item.percent + "%)"),
+  "Only the 3B game allocation is intended for player mining/game distribution; the other 7B is not mineable by players.",
   ...(roadmapPhases.length ? ["", "Project phases", ...roadmapPhases.map(phase => phase.name + " — " + phase.status.replaceAll("_", " ") + ": " + phase.details)] : []),
   "",
   "Next milestones",

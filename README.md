@@ -9,8 +9,8 @@
 - One NOVARA player record per verified Telegram user ID. This does not prove that one person owns only one Telegram account.
 - One mining claim awards 1 in-game unit after a one-hour interval.
 - Maximum 12 mining claims in any rolling 24-hour window. Missed hourly claims do not accumulate; the player can hold at most one available claim.
-- Seven-level referral commission rates on a referred player's actual successfully collected mining units: 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, 0.0625%.
-- Referral commissions are additional units funded from the same proposed 3 billion game pool. Referral credits do not generate further referral commission.
+- Seven-level referral tracking with proposed commission rates of 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, 0.0625%; commission payouts are disabled pending Indian legal review and separate approval.
+- Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
 - Proposed tokenomics display: 10 billion overall supply and 3 billion game allocation. The remaining 7 billion allocation is undecided.
 - Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.
 - Server-authoritative ledgers and supply accounting. Browser state is never authoritative.
@@ -39,12 +39,12 @@ AI agents are read-only security reviewers. They cannot access production secret
 
 ## Repository layout
 
-- index.html: Mining, Referral and Supply tabs.
+- index.html: Mining, Referral and Supply tabs plus the full project roadmap directly below the live supply counters.
 - scripts/novara-miniapp.js: Telegram sign-in, hourly claim timer, referral link and dashboard rendering.
 - worker/index.js: Telegram HMAC verification, signed sessions, Turnstile, mining and tokenomics APIs.
 - supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql: additive mining, referral, ledger and supply schema migration.
 - docs/NOVARA_TOKENOMICS.md: game supply and commission rules.
-- docs/NOVARA_ROADMAP.md: implementation and future-token phases.
+- docs/NOVARA_ROADMAP.md: current implementation, security, community transparency, later advertising consideration and undecided future-token research phases.
 - docs/NOVARA_COMMUNITY_UPDATES.md: transparent community reporting policy.
 - config/novara-public-roadmap.json: approved public feature/token roadmap statuses, used in Telegram community updates.
 - config/novara-security-team.json: read-only AI security roles.

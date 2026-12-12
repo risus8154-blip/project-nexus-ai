@@ -16,7 +16,7 @@ begin
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
       and c.relkind = 'r'
-      and c.relname like 'novara\\_%' escape '\\'
+      and c.relname like 'novara\_%' escape '\'
   loop
     execute format(
       'revoke truncate, references, trigger, maintain on table %I.%I from anon, authenticated, service_role',
@@ -28,14 +28,14 @@ end;
 $migration$;
 
 alter default privileges for role postgres in schema public
-  revoke all on tables from anon, authenticated, service_role;
+  revoke all on tables from public, anon, authenticated, service_role;
 
 alter default privileges for role postgres in schema public
-  revoke all on sequences from anon, authenticated, service_role;
+  revoke all on sequences from public, anon, authenticated, service_role;
 
 -- PostgreSQL grants EXECUTE on newly-created functions to PUBLIC by default.
 -- The global revoke is required; a schema-scoped REVOKE cannot remove it.
 alter default privileges for role postgres
-  revoke execute on functions from public;
+  revoke execute on functions from public, anon, authenticated, service_role;
 
 commit;

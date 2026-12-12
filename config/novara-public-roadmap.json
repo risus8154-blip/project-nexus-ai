@@ -11,7 +11,7 @@
   },
   "sevenLevelReferrals": {
     "status": "IN_DEVELOPMENT",
-    "details": "Proposed 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625% commissions on actual mined units only. Indian legal review is required before production enablement."
+    "details": "Referral links and up-to-seven-level network tracking are in development. Proposed commission rates are 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625%, but payouts are disabled pending Indian legal review and separate approval; no commissions are currently paid."
   },
   "gameSupply": {
     "status": "PROPOSED",
@@ -22,9 +22,42 @@
     "details": "No token ticker, blockchain, smart contract, wallet, price, exchange listing, withdrawal or launch date has been approved."
   },
   "nextMilestones": [
-    "Complete Staging Worker/UI runtime verification for hourly mining and referral links.",
-    "Complete Indian legal review of the seven-level commission structure.",
-    "Review and approve Production database migration, backup/restore and deployment separately.",
-    "Enable verified aggregate-only daily, weekly and monthly community reports after the Production public-statistics endpoint is deployed."
+    "Complete Staging functional verification for hourly mining, cooldown, 12-in-24h limit, referral attribution and pool exhaustion.",
+    "Complete Indian legal review before any seven-level referral commission payout is enabled.",
+    "Review Supabase security/performance advisors and complete backup/restore and rollback checks.",
+    "Configure a dedicated community announcement bot and destination before enabling daily, weekly and monthly aggregate reports.",
+    "Review and approve Production database migration and deployment separately."
+  ],
+  "phases": [
+    {
+      "name": "Live foundation",
+      "status": "LIVE",
+      "details": "Telegram Mini App, verified Telegram sign-in, Cloudflare Turnstile, Worker backend, Supabase Primary/Audit and read-only AI security review roles."
+    },
+    {
+      "name": "Mining and supply dashboard",
+      "status": "IN_DEVELOPMENT",
+      "details": "One unit per successful hourly claim, maximum 12 claims per rolling 24 hours, missed claims do not accumulate, and live aggregate supply counters."
+    },
+    {
+      "name": "Referral tracking",
+      "status": "IN_DEVELOPMENT",
+      "details": "First-inviter-only attribution and up-to-seven-level network tracking. Commission payouts remain disabled pending Indian legal review."
+    },
+    {
+      "name": "Community transparency",
+      "status": "PLANNED",
+      "details": "Daily, weekly and monthly aggregate updates after dedicated announcement bot and community destination configuration."
+    },
+    {
+      "name": "Game improvements and advertising",
+      "status": "LATER_PHASE",
+      "details": "Gameplay, retention, accessibility and performance improvements first; advertisements considered only after the core game is stable and policies are reviewed."
+    },
+    {
+      "name": "Blockchain token research",
+      "status": "NOT_DECIDED",
+      "details": "No network, ticker, contract, wallet, withdrawals, price, listing or launch date is approved."
+    }
   ]
 }

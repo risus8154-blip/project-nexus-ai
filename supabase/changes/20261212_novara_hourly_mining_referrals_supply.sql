@@ -547,16 +547,6 @@ begin
   values
     (p_telegram_user_id, 'mining', 1, p_claim_id, p_telegram_user_id, null);
 
-  with recursive ancestors(level, user_id, path) as (
-    select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
-    from public.novara_referrals r
-    where r.referred_user_id = p_telegram_user_id
-    union all
-    select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
-    from ancestors a
-    join public.novara_referrals r on r.referred_user_id = a.user_id
-    where a.level < 7 and not (r.inviter_user_id = any(a.path))
-  )
   -- Every ancestor credit is inserted in the same transaction as the mining award.
   for v_upline in
     with recursive ancestors(level, user_id, path) as (
@@ -603,6 +593,7 @@ revoke all on function public.novara_bind_telegram_account(bigint, text) from pu
 revoke all on function public.novara_get_player_stats(bigint) from public, anon, authenticated;
 revoke all on function public.novara_get_public_tokenomics() from public, anon, authenticated;
 revoke all on function public.novara_claim_mining(bigint, uuid) from public, anon, authenticated;
+revoke all on function public.novara_award_tap(bigint, uuid) from public, anon, authenticated, service_role;
 
 grant execute on function public.novara_bind_telegram_account(bigint, text) to service_role;
 grant execute on function public.novara_get_player_stats(bigint) to service_role;

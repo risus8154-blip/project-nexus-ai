@@ -112,3 +112,11 @@ test("existing players without an inviter can add exactly one referral code from
   assert.match(migration, /referral_depth_exceeded/);
   assert.match(migration, /v_existing_inviter/);
 });
+
+
+test("first-time and late referral graph writes share a lock and never exceed six levels", () => {
+  const graph = fs.readFileSync("supabase/changes/20261212_novara_referral_graph_serialization.sql", "utf8").toLowerCase();
+  assert.ok((graph.match(/pg_advisory_xact_lock\(734192821, 1\)/g) || []).length >= 2);
+  assert.match(graph, /v_ancestor_depth >= 6/);
+  assert.match(graph, /referral_depth_exceeded/);
+});

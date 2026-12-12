@@ -771,6 +771,9 @@ test("hourly mining claims use the verified Telegram session and are idempotent"
         calls.push({ name: "get_stats", payload });
         return Response.json(snapshot());
       }
+      if (path.endsWith("/rpc/novara_ludo_wallet_adjustment")) {
+        return Response.json(0);
+      }
       return new Response("unexpected request", { status: 404 });
     }
   };

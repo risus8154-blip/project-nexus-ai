@@ -31,6 +31,12 @@ let turnstileScriptPromise = null;
 let nextMiningAtMs = null;
 let miningAvailable = false;
 let latestStats = null;
+let selectedLudoStake = 1;
+let activeLudoMatchId = "";
+let currentLudoState = null;
+let ludoPollingTimer = null;
+let ludoBusy = false;
+let ludoFinishedMatchId = "";
 let countdownTimer = null;
 let refreshAfterCountdown = false;
 
@@ -548,6 +554,310 @@ async function copyReferralLink() {
     notice(gameNotice, copied ? "Referral link copied." : "Select and copy your referral link.", copied ? "ok" : "error");
   }
 }
+function updateLudoStakePreview(stake) {
+  selectedLudoStake = stake;
+  const pot = stake * 2;
+  byId("ludoPrizePreview").textContent = formatAmount(pot * 0.9, 2);
+  byId("ludoPoolPreview").textContent = formatAmount(pot * 0.1, 2);
+  for (const button of document.querySelectorAll("[data-ludo-stake]")) {
+    const active = Number(button.dataset.ludoStake) === stake;
+    button.classList.toggle("selected", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+}
+const LUDO_TRACK = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],
+  [0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],
+  [6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],
+  [8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],
+  [12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+  [7,0],[6,0]
+];
+const LUDO_SAFE_TRACK = new Set([0,8,13,21,26,34,39,47]);
+function ludoBoardCoordinate(color, progress) {
+  if (progress < 0) {
+    const yard = color === "red"
+      ? [[1,1],[1,4],[4,1],[4,4]]
+      : [[10,10],[10,13],[13,10],[13,13]];
+    return yard;
+  }
+  if (progress >= 57) return [[7,7]];
+  if (progress >= 52) {
+    const offset = progress - 52;
+    return [[7, color === "red" ? 1 + offset : 13 - offset]];
+  }
+  const global = ((color === "red" ? 0 : 26) + progress) % 52;
+  return [LUDO_TRACK[global]];
+}
+function renderLudoBoard(myColor, yourPieces, opponentPieces) {
+  const board = byId("ludoBoardGrid");
+  if (!board) return;
+  board.replaceChildren();
+  const cells = [];
+  for (let row = 0; row < 15; row++) {
+    for (let column = 0; column < 15; column++) {
+      const cell = document.createElement("div");
+      cell.className = "ludo-cell";
+      const isRedHome = row <= 5 && column <= 5;
+      const isBlueHome = row >= 9 && column >= 9;
+      if (isRedHome) cell.classList.add("red-home");
+      else if (isBlueHome) cell.classList.add("blue-home");
+      if (row === 7 && column === 7) {
+        cell.classList.add("centre");
+        cell.textContent = "★";
+      }
+      cells.push(cell);
+      board.append(cell);
+    }
+  }
+  for (let i = 0; i < LUDO_TRACK.length; i++) {
+    const [row,column] = LUDO_TRACK[i];
+    const cell = cells[row * 15 + column];
+    cell.classList.add("track");
+    if (LUDO_SAFE_TRACK.has(i)) cell.classList.add("safe");
+    const number = document.createElement("small");
+    number.textContent = String(i + 1);
+    cell.append(number);
+  }
+  for (let i = 0; i < 6; i++) {
+    const red = cells[7 * 15 + (i + 1)];
+    red.classList.add("red-lane");
+    const blue = cells[7 * 15 + (13 - i)];
+    blue.classList.add("blue-lane");
+  }
+  const pieces = [
+    {color:myColor === "blue" ? "blue" : "red", values:Array.isArray(yourPieces)?yourPieces:[]},
+    {color:myColor === "blue" ? "red" : "blue", values:Array.isArray(opponentPieces)?opponentPieces:[]}
+  ];
+  for (const group of pieces) {
+    const yard = group.color === "red"
+      ? [[1,1],[1,4],[4,1],[4,4]]
+      : [[10,10],[10,13],[13,10],[13,13]];
+    for (let i = 0; i < 4; i++) {
+      const progress = Number(group.values[i] ?? -1);
+      const coordinate = progress < 0 ? [yard[i]] : ludoBoardCoordinate(group.color, progress);
+      for (const [row,column] of coordinate) {
+        const cell = cells[row * 15 + column];
+        cell.classList.add("pawn-stacked");
+        const mark = document.createElement("span");
+        mark.className = "ludo-pawn-mark" + (group.color === "blue" ? " blue" : "");
+        mark.textContent = (group.color === "red" ? "R" : "B") + String(i + 1);
+        cell.append(mark);
+      }
+    }
+  }
+}
+function ludoPiecePosition(value) {
+  const position = Number(value);
+  if (position < 0) return "Yard";
+  if (position >= 57) return "Home";
+  return "Space " + String(position + 1);
+}
+function renderLudoPieces(container, pieces, legal = []) {
+  container.replaceChildren();
+  const positions = Array.isArray(pieces) ? pieces : [-1, -1, -1, -1];
+  for (let i = 0; i < 4; i++) {
+    const piece = document.createElement("div");
+    piece.className = "ludo-piece";
+    piece.textContent = "Pawn " + String(i + 1) + "\n" + ludoPiecePosition(positions[i] ?? -1);
+    if (legal.includes(i)) piece.classList.add("legal");
+    container.append(piece);
+  }
+}
+function renderLudoState(state) {
+  currentLudoState = state;
+  byId("ludoMatchArea").hidden = false;
+  byId("ludoYouName").textContent = state.youName || "You";
+  byId("ludoOpponentName").textContent = state.opponentName || "Opponent";
+  const yourColor = state.myColor === "blue" ? "BLUE" : "RED";
+  const opponentColor = state.myColor === "blue" ? "RED" : "BLUE";
+  byId("ludoYourColor").textContent = yourColor;
+  byId("ludoOpponentColor").textContent = opponentColor;
+  byId("ludoYourColor").className = "ludo-color " + (state.myColor === "blue" ? "blue" : "red");
+  byId("ludoOpponentColor").className = "ludo-color " + (state.myColor === "blue" ? "red" : "blue");
+  byId("ludoYourSideTitle").textContent = "Your pawns";
+  byId("ludoOpponentSideTitle").textContent = (state.opponentName || "Opponent") + " pawns";
+  const legal = Array.isArray(state.legalTokenIndices)
+    ? state.legalTokenIndices.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 3)
+    : [];
+  renderLudoPieces(byId("ludoYourPieces"), state.yourPieces, legal);
+  renderLudoPieces(byId("ludoOpponentPieces"), state.opponentPieces);
+  renderLudoBoard(state.myColor, state.yourPieces, state.opponentPieces);
+  byId("ludoDiceFace").textContent = state.dice ? ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][Number(state.dice) - 1] || "🎲" : "🎲";
+
+  const waiting = state.status === "waiting";
+  const active = state.status === "active";
+  const completed = state.status === "completed";
+  const cancelled = state.status === "cancelled";
+  byId("ludoCancelButton").hidden = !waiting;
+  byId("ludoRollButton").disabled = !(active && state.isYourTurn === true && !state.dice);
+  byId("ludoRollButton").textContent = active && state.isYourTurn ? "Roll dice" : "Waiting…";
+  byId("ludoFindButton").disabled = waiting || active;
+  byId("ludoFindButton").textContent = completed || cancelled ? "Find another match" : "Find an opponent";
+  byId("ludoTokenChoices").replaceChildren();
+  byId("ludoTokenChoices").hidden = !(active && state.isYourTurn && state.dice && legal.length);
+
+  if (active && state.isYourTurn && state.dice && legal.length) {
+    notice(byId("ludoMoveNotice"), "Dice: " + state.dice + ". Choose one of the highlighted pawns.", "ok");
+    for (const index of legal) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ludo-token-choice";
+      button.textContent = "Move pawn " + String(index + 1);
+      button.addEventListener("click", () => void moveLudoPawn(index));
+      byId("ludoTokenChoices").append(button);
+    }
+  } else if (waiting) {
+    notice(byId("ludoStatus"), "Entry reserved. Waiting for another player to choose " + formatAmount(state.stake, 0) + " token(s). A 5-minute timeout refunds your entry.");
+    notice(byId("ludoTurnNotice"), "Waiting for opponent to join…");
+    notice(byId("ludoMoveNotice"), "Your entry is held safely while matchmaking runs.");
+  } else if (active && state.isYourTurn) {
+    notice(byId("ludoStatus"), "Match started. Your turn is highlighted below.", "ok");
+    notice(byId("ludoTurnNotice"), "YOUR TURN · " + yourColor);
+    notice(byId("ludoMoveNotice"), "Roll the server-verified dice.");
+  } else if (active) {
+    notice(byId("ludoStatus"), "Match in progress. The board refreshes automatically.");
+    notice(byId("ludoTurnNotice"), "OPPONENT'S TURN · " + (state.currentTurnColor === "blue" ? "BLUE" : "RED"));
+    notice(byId("ludoMoveNotice"), "Waiting for your opponent's move…");
+  } else if (completed) {
+    if (state.winnerIsYou) {
+      const reason = state.cancelReason === "turn_timeout_forfeit"
+        ? "Your opponent's turn timed out. You won "
+        : "You won! ";
+      notice(byId("ludoStatus"), reason + formatAmount(state.prize, 2) + " tokens have been credited.", "ok");
+      notice(byId("ludoMoveNotice"), "10% (" + formatAmount(state.poolCut, 2) + ") returned to the NOVARA game pool.");
+    } else {
+      const reason = state.cancelReason === "turn_timeout_forfeit"
+        ? "Your turn timed out. Your opponent won this match."
+        : "Match completed. Your opponent won this game.";
+      notice(byId("ludoStatus"), reason);
+      notice(byId("ludoMoveNotice"), "The 10% pool contribution was " + formatAmount(state.poolCut, 2) + " tokens.");
+    }
+    byId("ludoTurnNotice").textContent = "MATCH FINISHED";
+  } else if (cancelled) {
+    notice(byId("ludoStatus"), state.cancelReason === "queue_timeout"
+      ? "No opponent joined in time. Your entry has been refunded."
+      : "Match search cancelled. Your entry has been refunded.", "ok");
+    notice(byId("ludoTurnNotice"), "SEARCH ENDED");
+    notice(byId("ludoMoveNotice"), "Choose an entry and find another match.");
+  }
+}
+async function pollLudoState() {
+  if (!sessionToken || !activeLudoMatchId || ludoBusy) return;
+  try {
+    const result = await api("/api/ludo/state", { matchId: activeLudoMatchId }, sessionToken);
+    if (!result?.ok) throw new Error("Ludo match could not be loaded.");
+    renderLudoState(result);
+    if (["completed", "cancelled"].includes(result.status) && ludoFinishedMatchId !== activeLudoMatchId) {
+      ludoFinishedMatchId = activeLudoMatchId;
+      if (ludoPollingTimer !== null) clearInterval(ludoPollingTimer);
+      ludoPollingTimer = null;
+      await refreshStats();
+    }
+  } catch (error) {
+    notice(byId("ludoStatus"), error.message || "Ludo connection interrupted. Retrying…", "error");
+  }
+}
+function startLudoPolling() {
+  if (ludoPollingTimer !== null) clearInterval(ludoPollingTimer);
+  void pollLudoState();
+  ludoPollingTimer = setInterval(() => { void pollLudoState(); }, 2500);
+}
+async function findLudoOpponent() {
+  if (!sessionToken || ludoBusy) return;
+  ludoBusy = true;
+  byId("ludoFindButton").disabled = true;
+  byId("ludoFindButton").textContent = "Finding…";
+  try {
+    const result = await api("/api/ludo/queue", { stake: selectedLudoStake }, sessionToken);
+    if (!result?.ok || !result.matchId) {
+      throw new Error(result?.code === "insufficient_balance"
+        ? "Your token balance is too low for this entry."
+        : result?.error || "Could not enter Ludo matchmaking.");
+    }
+    activeLudoMatchId = result.matchId;
+    selectedLudoStake = Number(result.stake || selectedLudoStake);
+    updateLudoStakePreview(selectedLudoStake);
+    ludoFinishedMatchId = "";
+    byId("ludoMatchArea").hidden = false;
+    notice(byId("ludoStatus"), result.status === "active"
+      ? "Opponent found. Starting your match…"
+      : "Entry reserved. Looking for an opponent…", "ok");
+    await refreshStats();
+  } catch (error) {
+    notice(byId("ludoStatus"), error.message || "Ludo matchmaking failed.", "error");
+  } finally {
+    ludoBusy = false;
+    if (activeLudoMatchId) startLudoPolling();
+    else byId("ludoFindButton").disabled = false;
+  }
+}
+async function rollLudoDice() {
+  if (!sessionToken || !activeLudoMatchId || ludoBusy) return;
+  ludoBusy = true;
+  byId("ludoRollButton").disabled = true;
+  byId("ludoRollButton").textContent = "Rolling…";
+  try {
+    const result = await api("/api/ludo/roll", {
+      matchId: activeLudoMatchId,
+      actionId: crypto.randomUUID()
+    }, sessionToken);
+    if (!result?.ok) throw new Error(result?.code === "not_your_turn"
+      ? "It is not your turn yet."
+      : "Dice roll was not accepted. Refreshing match…");
+    if (result.noLegalMove) {
+      notice(byId("ludoMoveNotice"), "No legal pawn can move. Turn passed to your opponent.");
+    } else {
+      notice(byId("ludoMoveNotice"), "You rolled " + result.dice + ". Choose a highlighted pawn.", "ok");
+    }
+    await pollLudoState();
+  } catch (error) {
+    notice(byId("ludoMoveNotice"), error.message || "Dice roll failed.", "error");
+  } finally {
+    ludoBusy = false;
+    await pollLudoState();
+  }
+}
+async function moveLudoPawn(tokenIndex) {
+  if (!sessionToken || !activeLudoMatchId || ludoBusy) return;
+  ludoBusy = true;
+  try {
+    const result = await api("/api/ludo/move", {
+      matchId: activeLudoMatchId,
+      tokenIndex,
+      actionId: crypto.randomUUID()
+    }, sessionToken);
+    if (!result?.ok) throw new Error("That pawn move was not accepted. Refreshing match…");
+    if (result.status === "completed") {
+      notice(byId("ludoMoveNotice"), "You won " + formatAmount(result.prize, 2) + " tokens!", "ok");
+    }
+    await pollLudoState();
+    await refreshStats();
+  } catch (error) {
+    notice(byId("ludoMoveNotice"), error.message || "Pawn move failed.", "error");
+  } finally {
+    ludoBusy = false;
+    await pollLudoState();
+  }
+}
+async function cancelLudoSearch() {
+  if (!sessionToken || !activeLudoMatchId || ludoBusy) return;
+  ludoBusy = true;
+  byId("ludoCancelButton").disabled = true;
+  try {
+    const result = await api("/api/ludo/cancel", { matchId: activeLudoMatchId }, sessionToken);
+    if (!result?.ok) throw new Error("This search can no longer be cancelled.");
+    await refreshStats();
+    await pollLudoState();
+  } catch (error) {
+    notice(byId("ludoStatus"), error.message || "Ludo search could not be cancelled.", "error");
+  } finally {
+    ludoBusy = false;
+    byId("ludoCancelButton").disabled = false;
+    await pollLudoState();
+  }
+}
+
 function setActiveTab(name) {
   for (const button of document.querySelectorAll("[data-tab]")) {
     const active = button.dataset.tab === name;
@@ -565,6 +875,15 @@ profileForm.addEventListener("submit", savePlayerProfile);
 byId("referralCodeForm").addEventListener("submit", submitReferralCode);
 mineButton.addEventListener("click", collectMiningToken);
 byId("copyReferralButton").addEventListener("click", copyReferralLink);
+for (const button of document.querySelectorAll("[data-ludo-stake]")) {
+  button.addEventListener("click", () => {
+    if (activeLudoMatchId && currentLudoState && ["waiting", "active"].includes(currentLudoState.status)) return;
+    updateLudoStakePreview(Number(button.dataset.ludoStake));
+  });
+}
+byId("ludoFindButton").addEventListener("click", findLudoOpponent);
+byId("ludoRollButton").addEventListener("click", rollLudoDice);
+byId("ludoCancelButton").addEventListener("click", cancelLudoSearch);
 byId("shareReferralLink").addEventListener("click", (event) => {
   if (tg?.openTelegramLink) {
     event.preventDefault();

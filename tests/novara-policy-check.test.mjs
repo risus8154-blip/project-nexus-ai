@@ -78,4 +78,5 @@ test("referral network is limited to six levels and deep links are handled by th
   assert.match(migration, /n\.level < 6/);
   assert.match(migration, /a\.level < 6/);
   assert.doesNotMatch(migration, /level', 7|level < 7|between 1 and 7/);
+  assert.doesNotMatch(migration, /referral_payouts_enabled\\s*=\\s*true/i);
 });

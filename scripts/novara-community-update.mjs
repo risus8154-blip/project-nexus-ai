@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+const DEFAULT_STATS_URL = "https://novara-telegram-mini-game.risus8154.workers.dev/api/public-stats";
+const token = String(process.env.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN || "").trim();
+const chatId = String(process.env.NOVARA_COMMUNITY_CHAT_ID || "").trim();
+const statsUrl = String(process.env.NOVARA_PUBLIC_STATS_URL || DEFAULT_STATS_URL).trim();
+const reportType = String(process.env.UPDATE_KIND || "daily").toLowerCase();
+
+if (!token || !chatId) {
+  console.warn("Community update skipped safely: configure NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN and NOVARA_COMMUNITY_CHAT_ID as Actions secrets.");
+  process.exit(0);
+}
+if (!/^https:\/\/[a-z0-9.-]+\/api\/public-stats$/i.test(statsUrl)) {
+  throw new Error("NOVARA_PUBLIC_STATS_URL must be a trusted HTTPS /api/public-stats endpoint.");
+}
+if (!["daily", "weekly", "monthly"].includes(reportType)) {
+  throw new Error("UPDATE_KIND must be daily, weekly or monthly.");
+}
+
+const number = (value, label) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) throw new Error("Public statistics returned an invalid " + label + ".");
+  return parsed;
+};
+const format = (value, digits = 0) => number(value, "numeric field").toLocaleString("en-IN", {
+  maximumFractionDigits: digits,
+  minimumFractionDigits: 0
+});
+const date = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric"
+}).format(new Date());
+
+const response = await fetch(statsUrl, {
+  method: "GET",
+  headers: { accept: "application/json", "cache-control": "no-store" },
+  signal: AbortSignal.timeout(12000)
+});
+if (!response.ok) {
+  throw new Error("NOVARA public statistics endpoint returned HTTP " + response.status + "; no Telegram post was sent.");
+}
+const stats = await response.json();
+if (stats?.ok !== true) throw new Error("NOVARA public statistics did not return a verified OK response.");
+
+const totalSupply = number(stats.totalSupply, "total supply");
+const gamePool = number(stats.gamePool, "game pool");
+const poolUsed = number(stats.poolUsed, "pool used");
+const remainingPool = number(stats.remainingPool, "remaining pool");
+const minedTotal = number(stats.minedTotal, "mined total");
+const referralDistributed = number(stats.referralDistributed, "referral distributed");
+const totalPlayers = number(stats.totalPlayers, "registered players");
+const activePlayers = number(stats.activePlayers24h, "active players");
+const activeMiners = number(stats.activeMiners24h, "active miners");
+if (gamePool > totalSupply || poolUsed > gamePool || remainingPool > gamePool) {
+  throw new Error("NOVARA public supply values failed consistency checks; no Telegram post was sent.");
+}
+if (Math.abs((poolUsed + remainingPool) - gamePool) > 0.0000001) {
+  throw new Error("NOVARA game-pool accounting does not reconcile; no Telegram post was sent.");
+}
+
+const title = reportType === "weekly"
+  ? "NOVARA — Weekly Transparency Update"
+  : reportType === "monthly"
+    ? "NOVARA — Monthly Supply & Activity Report"
+    : "NOVARA — Daily Mining Update";
+
+const lines = [
+  title,
+  "Report date: " + date + " (IST)",
+  "",
+  "Community overview",
+  "Registered players: " + format(totalPlayers),
+  "Active players (24h): " + format(activePlayers),
+  "Active miners (24h): " + format(activeMiners),
+  "",
+  "In-game supply snapshot",
+  "Proposed total supply: " + format(totalSupply),
+  "Proposed game allocation: " + format(gamePool),
+  "Total mining issued: " + format(minedTotal, 8),
+  "Referral rewards distributed: " + format(referralDistributed, 8),
+  "Game pool issued: " + format(poolUsed, 8),
+  "Remaining game pool: " + format(remainingPool, 8),
+  "",
+  "These are server-reported off-chain game units, not an issued blockchain token. No token price, exchange listing, withdrawal or launch date is being announced.",
+  "Official game: https://t.me/NovaraTapGameBot"
+];
+const message = lines.join("\n");
+if (message.length > 4000) throw new Error("Community report exceeded Telegram's safe message-size limit.");
+
+const telegramResponse = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    chat_id: chatId,
+    text: message,
+    disable_web_page_preview: true
+  }),
+  signal: AbortSignal.timeout(12000)
+});
+const telegramResult = await telegramResponse.json().catch(() => null);
+if (!telegramResponse.ok || telegramResult?.ok !== true) {
+  const description = typeof telegramResult?.description === "string"
+    ? telegramResult.description.slice(0, 200)
+    : "Telegram did not confirm the message.";
+  throw new Error("NOVARA community post failed: " + description);
+}
+console.log("NOVARA " + reportType + " transparency update posted successfully.");

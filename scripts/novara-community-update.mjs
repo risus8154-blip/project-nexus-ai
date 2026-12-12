@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 const DEFAULT_STATS_URL = "https://novara-telegram-mini-game.risus8154.workers.dev/api/public-stats";
-const token = String(process.env.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN || "").trim();
+const token = String(process.env.NOVARA_ANNOUNCEMENT_BOT_TOKEN || "").trim();
 const chatId = String(process.env.NOVARA_COMMUNITY_CHAT_ID || "").trim();
 const statsUrl = String(process.env.NOVARA_PUBLIC_STATS_URL || DEFAULT_STATS_URL).trim();
 const reportType = String(process.env.UPDATE_KIND || "daily").toLowerCase();
@@ -95,10 +95,17 @@ const title = reportType === "weekly"
       ? "NOVARA — Roadmap & Token Plan Update"
       : "NOVARA — Daily Mining Update";
 
+const roadmapPhases = Array.isArray(roadmap.phases) ? roadmap.phases : [];
+for (const phase of roadmapPhases) {
+  if (!phase || !allowedStatuses.has(phase.status) || typeof phase.name !== "string" || typeof phase.details !== "string") {
+    throw new Error("Approved NOVARA roadmap contains an invalid phase; no Telegram post was sent.");
+  }
+}
 const roadmapLines = [
   "",
   "Roadmap and token plan",
   ...roadmapItems.map(([label, item]) => label + " — " + item.status.replaceAll("_", " ") + ": " + item.details),
+  ...(roadmapPhases.length ? ["", "Project phases", ...roadmapPhases.map(phase => phase.name + " — " + phase.status.replaceAll("_", " ") + ": " + phase.details)] : []),
   "",
   "Next milestones",
   ...roadmap.nextMilestones.map((item, index) => String(index + 1) + ". " + item)
@@ -118,6 +125,7 @@ const lines = [
     "Proposed game allocation: " + format(stats.gamePool),
     "Total mining issued: " + format(stats.minedTotal, 8),
     "Referral rewards distributed: " + format(stats.referralDistributed, 8),
+    "Referral payouts enabled: " + (stats.referralPayoutsEnabled === true ? "YES" : "NO — pending legal review"),
     "Game pool issued: " + format(stats.poolUsed, 8),
     "Remaining game pool: " + format(stats.remainingPool, 8),
     "",

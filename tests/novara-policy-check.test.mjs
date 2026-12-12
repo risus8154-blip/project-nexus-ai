@@ -169,6 +169,7 @@ test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10
   const expiry = fs.readFileSync("supabase/changes/20261212_novara_ludo_active_expiry.sql", "utf8").toLowerCase();
   const timeout = fs.readFileSync("supabase/changes/20261212_novara_ludo_turn_timeout.sql", "utf8").toLowerCase();
   const fkIndexes = fs.readFileSync("supabase/changes/20261212_novara_ludo_fk_indexes.sql", "utf8").toLowerCase();
+  const eligibility = fs.readFileSync("supabase/changes/20261212_novara_ludo_player_eligibility.sql", "utf8").toLowerCase();
 
   assert.match(html, /data-tab="ludo"/);
   assert.match(html, /data-ludo-stake="1"/);
@@ -213,4 +214,8 @@ test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10
   assert.match(fkIndexes, /novara_ludo_player_two_idx/);
   assert.match(fkIndexes, /novara_ludo_current_turn_idx/);
   assert.match(fkIndexes, /novara_ludo_winner_idx/);
+  assert.match(eligibility, /age_attested_at is not null/);
+  assert.match(eligibility, /player_not_eligible/);
+  assert.match(eligibility, /p_roll is null or p_roll not between/);
+  assert.match(eligibility, /p_token_index is null or p_token_index not between/);
 });

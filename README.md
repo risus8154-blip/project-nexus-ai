@@ -80,4 +80,4 @@ Run the repository checks: check:novara, test:novara, check:html and check:worke
 
 ## Release policy
 
-Mining/referral changes are developed on an isolated branch and must pass static checks, unit/security tests, Staging database migration and Staging gameplay tests before a separate Production approval. This development branch does not update Production. Advertising is deliberately out of scope for this phase.
+Mining/referral and advertising changes are developed on isolated branches and must pass static checks, unit/security tests and Staging gameplay checks before a separate Production approval. The optional Monetag In-App Interstitial integration is non-rewarded, loads only on the exact Production hostname after the player's ad choice, and is configured for at most two ads per one-hour SDK session, at least 30 minutes apart, with a 60-second initial delay. Players can continue without ads; ad views never affect game balances. Production ad activation requires explicit release approval and verification inside Telegram WebView.

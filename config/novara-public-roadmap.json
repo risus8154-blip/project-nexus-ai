@@ -57,8 +57,8 @@
     },
     {
       "name": "Game improvements and advertising",
-      "status": "PROPOSED",
-      "details": "Gameplay, retention, accessibility and performance improvements first; advertisements considered only after the core game is stable and policies are reviewed."
+      "status": "IN_DEVELOPMENT",
+      "details": "An optional, non-rewarded Monetag In-App Interstitial integration is in development. The SDK is shown only after an ad disclosure and player choice, can be declined without blocking gameplay, and is restricted to the Production hostname. Ads are not live until release approval and Telegram WebView verification."
     },
     {
       "name": "Upcoming NOVARA token launch preparation",

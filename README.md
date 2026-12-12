@@ -46,6 +46,7 @@ AI agents are read-only security reviewers. They cannot access production secret
 - docs/NOVARA_TOKENOMICS.md: game supply and commission rules.
 - docs/NOVARA_ROADMAP.md: implementation and future-token phases.
 - docs/NOVARA_COMMUNITY_UPDATES.md: transparent community reporting policy.
+- config/novara-public-roadmap.json: approved public feature/token roadmap statuses, used in Telegram community updates.
 - config/novara-security-team.json: read-only AI security roles.
 
 Historical points remain in novara_points_ledger; the new in-game mining/referral units use the separate novara_token_ledger. No old points are deleted or silently converted.
@@ -60,7 +61,7 @@ The Worker accepts the referral value only when it arrives inside signed Telegra
 
 ## Community updates
 
-The public statistics endpoint /api/public-stats returns aggregate counts only. Daily, weekly and monthly Telegram updates are planned through a separately configured community announcer. The bot must not publish token price, listing, launch-date or allocation claims unless these are formally approved and documented. The community chat ID is a deployment secret; it must not be hard-coded.
+The public statistics endpoint /api/public-stats returns aggregate counts only. Daily, weekly and monthly Telegram updates include these aggregate figures plus approved roadmap statuses. Roadmap/token-plan changes on main trigger a separate roadmap-only announcement. The bot must not publish token price, listing, launch-date or allocation claims unless formally approved and documented. The community chat ID is a deployment secret; it must not be hard-coded.
 
 ## Local validation
 

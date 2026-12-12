@@ -11,6 +11,19 @@ All times are India Standard Time (IST, UTC+05:30).
 
 A single scheduled job builds the relevant daily/weekly/monthly message from the approved data sources. The push trigger is restricted to the public tokenomics/roadmap and public roadmap status file.
 
+## Supply allocation transparency
+
+Every roadmap or tokenomics report includes the proposed 10B category split:
+- Game mining and game rewards: 3B (30%) — the only player-mineable/game allocation.
+- NOVARA Cloud ecosystem: 2B (20%).
+- Treasury and development: 1.5B (15%).
+- Team and developers: 1B (10%).
+- Liquidity: 1B (10%).
+- Partnerships and marketing: 1B (10%).
+- Security reserve: 500M (5%).
+
+The report labels all seven buckets as proposed allocations, not minted or distributed balances. The 3B game cap must not be expanded by referral commissions; any separately approved future game/referral credits must fit inside it. The Cloud subscriptions payable-in-NOVARA plan and exchange-listing objective after full 3B game distribution are future goals, not live services or guaranteed outcomes.
+
 ## Data sources
 
 - Aggregate counters come only from the NOVARA public aggregate statistics endpoint.

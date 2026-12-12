@@ -623,6 +623,49 @@ test("hourly mining claims use the verified Telegram session and are idempotent"
   });
 });
 
+
+test("public tokenomics endpoint returns aggregate supply data without a player session", async () => {
+  let rpcPayload;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    FETCH: async (url, options) => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith("/rpc/novara_get_public_tokenomics")) {
+        rpcPayload = JSON.parse(options.body);
+        return Response.json({
+          ok: true,
+          totalSupply: 10000000000,
+          gamePool: 3000000000,
+          poolUsed: 4.125,
+          remainingPool: 2999999995.875,
+          minedTotal: 4,
+          referralDistributed: 0.125,
+          totalPlayers: 9,
+          activePlayers24h: 4,
+          activeMiners24h: 3
+        });
+      }
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/public-stats", {
+    method: "GET"
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.totalSupply, 10000000000);
+  assert.equal(body.remainingPool, 2999999995.875);
+  assert.equal(Object.hasOwn(body, "telegramUserId"), false);
+  assert.deepEqual(rpcPayload, {});
+});
+
 test("missing or malformed NOVARA session returns 401 before database access", async () => {
   let calls = 0;
   const env = {
@@ -645,7 +688,7 @@ test("missing or malformed NOVARA session returns 401 before database access", a
   assert.equal(calls, 0);
 });
 
-test("daily-limit responses are handled as a normal game state and are security-audited", async () => {
+test("rolling 12-claim limit is handled as a normal game state and is security-audited", async () => {
   const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
   const sessionToken = await createSessionToken("123456789", sessionSecret);
   const calls = [];

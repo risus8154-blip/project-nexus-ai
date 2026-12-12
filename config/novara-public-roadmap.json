@@ -46,12 +46,12 @@
     },
     {
       "name": "Community transparency",
-      "status": "PLANNED",
+      "status": "PROPOSED",
       "details": "Daily, weekly and monthly aggregate updates after dedicated announcement bot and community destination configuration."
     },
     {
       "name": "Game improvements and advertising",
-      "status": "LATER_PHASE",
+      "status": "PROPOSED",
       "details": "Gameplay, retention, accessibility and performance improvements first; advertisements considered only after the core game is stable and policies are reviewed."
     },
     {

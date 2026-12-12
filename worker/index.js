@@ -505,6 +505,39 @@ async function handleMe(request, env) {
   if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
   return json(result);
 }
+async function handlePlayerProfile(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (typeof body.playerName !== "string" || body.playerName.length > 100 ||
+      !Number.isSafeInteger(body.ageYears) || body.ageYears < 1 || body.ageYears > 120 ||
+      typeof body.adultAttested !== "boolean") {
+    return json({ ok: false, code: "invalid_profile", error: "Enter a valid player name, age and adult confirmation." }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_save_player_profile", {
+    p_telegram_user_id: session.userId,
+    p_player_name: body.playerName,
+    p_age_years: body.ageYears,
+    p_adult_attested: body.adultAttested
+  });
+  if (!result?.ok) {
+    const status = result?.code === "age_restriction" ? 403 : 400;
+    return json(result || { ok: false, code: "profile_rejected" }, status);
+  }
+  return json(result);
+}
+async function handleApplyReferralCode(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (typeof body.referralCode !== "string" || body.referralCode.length > 24) {
+    return json({ ok: false, code: "invalid_referral_code", error: "Enter a valid NOVARA referral code." }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_apply_referral_code", {
+    p_telegram_user_id: session.userId,
+    p_referral_code: body.referralCode
+  });
+  return json(result || { ok: false, code: "referral_request_failed" }, result?.ok ? 200 : 400);
+}
+
 async function handleMining(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -614,6 +647,8 @@ export default {
         if (url.pathname === "/api/public-stats" && request.method === "GET") return await handlePublicStats(env);
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
+        if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);
+        if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);

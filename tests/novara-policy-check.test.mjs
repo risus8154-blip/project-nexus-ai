@@ -80,3 +80,51 @@ test("referral network is limited to six levels and deep links are handled by th
   assert.doesNotMatch(migration, /level', 7|level < 7|between 1 and 7/);
   assert.equal(migration.includes("referral_payouts_enabled = true"), false);
 });
+
+
+test("every player must complete a server-enforced 18+ profile before mining", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  const worker = fs.readFileSync("worker/index.js", "utf8");
+  const migration = fs.readFileSync("supabase/changes/20261212_novara_adult_profile_referral_join.sql", "utf8").toLowerCase();
+  assert.match(html, /profileGate/);
+  assert.match(html, /playerAge/);
+  assert.match(html, /adultAttestation/);
+  assert.match(mini, /\/api\/profile/);
+  assert.match(worker, /novara_save_player_profile/);
+  assert.match(migration, /declared_age_years between 18 and 120/);
+  assert.match(migration, /p_adult_attested is distinct from true/);
+  assert.match(migration, /profile_required/);
+  assert.doesNotMatch(migration, /birth_date|date_of_birth|fingerprint|biometric/i);
+});
+
+test("existing players without an inviter can add exactly one referral code from the Referral page", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  const worker = fs.readFileSync("worker/index.js", "utf8");
+  const migration = fs.readFileSync("supabase/changes/20261212_novara_adult_profile_referral_join.sql", "utf8").toLowerCase();
+  assert.match(html, /manualReferralCode/);
+  assert.match(html, /referralLockedNotice/);
+  assert.match(mini, /\/api\/referral\/apply/);
+  assert.match(worker, /novara_apply_referral_code/);
+  assert.match(migration, /on conflict \(referred_user_id\) do nothing/);
+  assert.match(migration, /referral_cycle_rejected/);
+  assert.match(migration, /referral_depth_exceeded/);
+  assert.match(migration, /v_existing_inviter/);
+});
+
+
+test("first-time and late referral graph writes share a lock and never exceed six levels", () => {
+  const graph = fs.readFileSync("supabase/changes/20261212_novara_referral_graph_serialization.sql", "utf8").toLowerCase();
+  assert.ok((graph.match(/pg_advisory_xact_lock\(734192821, 1\)/g) || []).length >= 2);
+  assert.match(graph, /v_ancestor_depth >= 6/);
+  assert.match(graph, /referral_depth_exceeded/);
+});
+
+
+test("public roadmap declares the mandatory 18+ adult profile phase", () => {
+  const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
+  assert.ok(["LIVE", "IN_DEVELOPMENT"].includes(roadmap.adultProfileGate?.status));
+  assert.match(roadmap.adultProfileGate?.details || "", /18 or older/i);
+  assert.match(roadmap.adultProfileGate?.details || "", /does not independently verify/i);
+});

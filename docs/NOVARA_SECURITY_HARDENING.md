@@ -15,6 +15,7 @@ This document records the security controls and verification baseline for the NO
 - Verify Telegram HMAC on the Worker using the bot token held only as a server secret.
 - Reject stale/future timestamps, malformed users, duplicate query fields and invalid signatures.
 - Issue short-lived HMAC-signed sessions; never store session tokens in localStorage/sessionStorage.
+- Require every player to enter a display name, self-declared age of at least 18, and explicit adult attestation before gameplay. Enforce the gate in Worker and database RPCs, not only in browser code. Store only declared age and attestation time; do not collect DOB/ID documents in this flow.
 - Require JSON content type and enforce request-body size limits.
 - Do not use fingerprint, face recognition, biometric APIs, biometric tokens or biometric permissions.
 - Telegram account uniqueness is not proof of one-human uniqueness: a person can control multiple Telegram accounts.
@@ -24,7 +25,7 @@ This document records the security controls and verification baseline for the NO
 - Keep exposed NOVARA tables under RLS with direct `anon` and `authenticated` grants revoked.
 - Call database RPCs only from the Worker with server-side credentials.
 - Keep privileged RPCs `SECURITY DEFINER` only where required, with empty `search_path`, fixed schema-qualified object references, and EXECUTE restricted to `service_role`.
-- Preserve the historical points ledger, and use a separate server-authoritative mining/referral token ledger with UUID idempotency, hourly cooldown, 12-per-rolling-24-hour cap, immutable inviter attribution and a serialized 3B game-pool limit.
+- Preserve the historical points ledger, and use a separate server-authoritative mining/referral token ledger with UUID idempotency, hourly cooldown, 12-per-rolling-24-hour cap, immutable one-time inviter attribution and a serialized 3B game-pool limit. Existing players with no inviter may add one code once from the Referral page; a linked inviter can never be replaced.
 - Keep Production Primary and Audit Production changes behind separately reviewed migrations, backup/restore validation, legal review before any six-level commission payout is enabled and explicit release approval.
 
 ## Abuse and audit
@@ -51,7 +52,8 @@ This document records the security controls and verification baseline for the NO
 - [ ] Isolated Preview E2E passes against Staging Primary and Audit databases.
 - [ ] Valid Telegram Mini App login is tested by the owner in Telegram; forged/stale initData is rejected.
 - Staging mining verifies one unit per hour, rolling 12/24-hour limit, no missed-claim accumulation and idempotent replay.
-- Staging referral tests verify six-level attribution and the six proposed rate labels, immutable first inviter, self-referral rejection and no commission-on-commission.
+- Staging adult-profile tests verify age 17 rejection, age 18 acceptance, existing-account onboarding and server-side mining/challenge rejection until profile completion.
+- Staging referral tests verify six-level attribution, one-time late referral entry, immutable inviter, self-referral/cycle/depth rejection and payout-disabled accounting.
 - Staging supply tests prove mining and referral rewards reconcile against the shared 3B pool without overspend.
 - [ ] Audit event insertion is verified for all active event codes.
 - [ ] Production Primary and Audit schema compatibility is verified without modifying Production during staging tests.
@@ -59,6 +61,8 @@ This document records the security controls and verification baseline for the NO
 - [ ] Production readiness flag remains false until every gate is closed and release approval is explicit.
 
 ## Known limitations to close before Production
+
+- The 18+ gate is based on a user attestation and server-side age value; it does not independently verify legal identity or age. Do not describe it as government-ID or DOB verification.
 
 - Telegram initData can be replayed during its short validity window if an attacker steals it. Keep the window short and prevent leakage; a server-side revocable session registry is a separate follow-up if the threat model requires it.
 - Six-level attribution can be used for network tracking while payouts remain disabled. Indian legal review and separate approval are required before enabling commissions or any monetary, transfer, redemption or conversion feature.

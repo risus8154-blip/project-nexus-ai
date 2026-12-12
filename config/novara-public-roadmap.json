@@ -9,6 +9,10 @@
     "status": "IN_DEVELOPMENT",
     "details": "Proposed one successful 1-unit claim per hour, maximum 12 successful claims in a rolling 24-hour window. Missed claims do not accumulate."
   },
+  "adultProfileGate": {
+    "status": "IN_DEVELOPMENT",
+    "details": "Every player must submit a display name and self-declare an age of 18 or older before gameplay. The Worker and database enforce completion; this flow does not independently verify identity or collect date of birth."
+  },
   "sixLevelReferrals": {
     "status": "IN_DEVELOPMENT",
     "details": "Six-level referral attribution and network counts are in development through verified Telegram bot invite links. Proposed rates for levels 1–6 are 3%, 2%, 1%, 0.5%, 0.25% and 0.125%; commission payouts remain disabled pending Indian legal review and separate approval."

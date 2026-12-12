@@ -620,6 +620,111 @@ test("Telegram bootstrap fails if Telegram cannot verify the registered webhook"
   });
 });
 
+
+test("player profile is saved only for the signed-in Telegram account and requires 18+ attestation", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  const calls = [];
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async (url, options) => {
+      calls.push({ url: String(url), payload: JSON.parse(options.body) });
+      if (String(url).includes("/rpc/novara_save_player_profile")) {
+        return Response.json({
+          ok: true, profileComplete: true, playerName: "Test Player", ageYears: 18
+        });
+      }
+      return new Response("unexpected", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/profile", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + sessionToken },
+    body: JSON.stringify({
+      playerName: "Test Player", ageYears: 18, adultAttested: true,
+      telegramUserId: "987654321"
+    })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).profileComplete, true);
+  assert.deepEqual(calls[0].payload, {
+    p_telegram_user_id: "123456789",
+    p_player_name: "Test Player",
+    p_age_years: 18,
+    p_adult_attested: true
+  });
+});
+
+test("under-18 profile attestation is rejected by the profile RPC response", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  let rpcCalls = 0;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async () => {
+      rpcCalls += 1;
+      return Response.json({
+        ok: false, code: "age_restriction",
+        error: "NOVARA is available only to players aged 18 or older."
+      });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/profile", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + sessionToken },
+    body: JSON.stringify({ playerName: "Test Player", ageYears: 17, adultAttested: true })
+  }), env);
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "age_restriction");
+  assert.equal(rpcCalls, 1);
+});
+
+test("manual referral entry uses the signed session identity and never accepts a client Telegram ID", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  let binding;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async (url, options) => {
+      assert.match(String(url), /rpc\/novara_apply_referral_code$/);
+      binding = JSON.parse(options.body);
+      return Response.json({ ok: true, referralStatus: "linked", hasInviter: true, canAddReferralCode: false });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/referral/apply", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + sessionToken },
+    body: JSON.stringify({ referralCode: "ref_0123456789abcdef", telegramUserId: "987654321" })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).referralStatus, "linked");
+  assert.deepEqual(binding, {
+    p_telegram_user_id: "123456789",
+    p_referral_code: "ref_0123456789abcdef"
+  });
+});
+
 test("hourly mining claims use the verified Telegram session and are idempotent", async () => {
   const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
   const sessionToken = await createSessionToken("123456789", sessionSecret);

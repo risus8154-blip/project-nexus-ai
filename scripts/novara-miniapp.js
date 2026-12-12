@@ -676,11 +676,6 @@ function startLudoPolling() {
 }
 async function findLudoOpponent() {
   if (!sessionToken || ludoBusy) return;
-  const balance = Number(latestStats?.tokenBalance || 0);
-  if (balance < selectedLudoStake) {
-    notice(byId("ludoStatus"), "You need at least " + selectedLudoStake + " in-game tokens for this entry.", "error");
-    return;
-  }
   ludoBusy = true;
   byId("ludoFindButton").disabled = true;
   byId("ludoFindButton").textContent = "Finding…";
@@ -753,6 +748,7 @@ async function moveLudoPawn(tokenIndex) {
     notice(byId("ludoMoveNotice"), error.message || "Pawn move failed.", "error");
   } finally {
     ludoBusy = false;
+    await pollLudoState();
   }
 }
 async function cancelLudoSearch() {

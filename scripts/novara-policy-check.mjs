@@ -14,6 +14,7 @@ const required = [
   "supabase/changes/20261212_novara_token_ledger_source_index.sql",
   "supabase/changes/20261212_novara_six_level_referrals.sql",
   "supabase/changes/20261212_novara_adult_profile_referral_join.sql",
+  "supabase/changes/20261212_novara_referral_graph_serialization.sql",
   "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md",
   "config/novara-public-roadmap.json"
 ];
@@ -164,6 +165,19 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_adult_profil
       !adult.includes("grant execute on function public.novara_apply_referral_code") ||
       !adult.includes("from public, anon, authenticated")) {
     failures.push("Profile/referral RPCs must be service-role only.");
+  }
+}
+
+
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_referral_graph_serialization.sql"))) {
+  const graph = read("supabase/changes/20261212_novara_referral_graph_serialization.sql").toLowerCase();
+  if ((graph.match(/pg_advisory_xact_lock\(734192821, 1\)/g) || []).length < 2 ||
+      !graph.includes("v_ancestor_depth >= 6") ||
+      !graph.includes("referral_depth_exceeded")) {
+    failures.push("Referral graph writes must share the global lock and enforce the six-level cap on initial and late links.");
+  }
+  if (/referral_payouts_enabled\s*=\s*true/i.test(graph)) {
+    failures.push("Referral graph serialization migration must not enable commission payouts.");
   }
 }
 

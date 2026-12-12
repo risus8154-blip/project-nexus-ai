@@ -9,9 +9,9 @@
     "status": "IN_DEVELOPMENT",
     "details": "Proposed one successful 1-unit claim per hour, maximum 12 successful claims in a rolling 24-hour window. Missed claims do not accumulate."
   },
-  "sevenLevelReferrals": {
+  "sixLevelReferrals": {
     "status": "IN_DEVELOPMENT",
-    "details": "Referral links and up-to-seven-level network tracking are in development. Proposed commission rates are 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625%, but payouts are disabled pending Indian legal review and separate approval; no commissions are currently paid."
+    "details": "Referral links and up-to-six-level network tracking are in development. Proposed commission rates are 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625%, but payouts are disabled pending Indian legal review and separate approval; no commissions are currently paid."
   },
   "gameSupply": {
     "status": "PROPOSED",
@@ -23,7 +23,7 @@
   },
   "nextMilestones": [
     "Complete Staging functional verification for hourly mining, cooldown, 12-in-24h limit, referral attribution and the hard 3B game cap.",
-    "Complete Indian legal review before enabling any seven-level referral commission payout.",
+    "Complete Indian legal review before enabling any six-level referral commission payout.",
     "Complete security/performance review and backup/restore and rollback checks.",
     "Design NOVARA Cloud product architecture, subscription billing rules and secure token-payment integration as a separate future phase.",
     "Prepare token legal/economic design, vesting, treasury and reserve controls, contract audit and exchange-readiness research before considering listing after full 3B game distribution.",
@@ -44,7 +44,7 @@
     {
       "name": "Referral tracking",
       "status": "IN_DEVELOPMENT",
-      "details": "First-inviter-only attribution and up-to-seven-level network tracking. Commission payouts remain disabled pending Indian legal review."
+      "details": "First-inviter-only attribution and up-to-six-level network tracking. Commission payouts remain disabled pending Indian legal review."
     },
     {
       "name": "Community transparency",

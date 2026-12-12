@@ -1,0 +1,30 @@
+{
+  "lastReviewed": "2026-12-12",
+  "product": "NOVARA Telegram Mini Game",
+  "currentGame": {
+    "status": "LIVE",
+    "details": "The existing Telegram Mini App is live. This does not mean the new mining/referral feature branch is deployed."
+  },
+  "hourlyMining": {
+    "status": "IN_DEVELOPMENT",
+    "details": "Proposed one successful 1-unit claim per hour, maximum 12 successful claims in a rolling 24-hour window. Missed claims do not accumulate."
+  },
+  "sevenLevelReferrals": {
+    "status": "IN_DEVELOPMENT",
+    "details": "Proposed 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625% commissions on actual mined units only. Indian legal review is required before production enablement."
+  },
+  "gameSupply": {
+    "status": "PROPOSED",
+    "details": "10 billion proposed overall off-chain game units, with 3 billion proposed for the shared mining and referral pool. The remaining 7 billion allocation is undecided."
+  },
+  "blockchainToken": {
+    "status": "NOT_DECIDED",
+    "details": "No token ticker, blockchain, smart contract, wallet, price, exchange listing, withdrawal or launch date has been approved."
+  },
+  "nextMilestones": [
+    "Complete Staging Worker/UI runtime verification for hourly mining and referral links.",
+    "Complete Indian legal review of the seven-level commission structure.",
+    "Review and approve Production database migration, backup/restore and deployment separately.",
+    "Enable verified aggregate-only daily, weekly and monthly community reports after the Production public-statistics endpoint is deployed."
+  ]
+}

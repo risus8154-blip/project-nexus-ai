@@ -3,7 +3,7 @@
 ## Trust boundaries
 
 1. **Telegram client:** untrusted presentation layer. It sends raw Telegram.WebApp.initData; it never sends a trusted user ID, inviter ID, token amount or balance.
-2. **Cloudflare Worker:** verifies Telegram HMAC and auth_date, extracts only the signed start_param referral value, binds the verified Telegram user ID, issues a 10-minute signed session and exposes same-origin APIs.
+2. **Cloudflare Worker:** verifies Telegram HMAC and auth_date for Mini App sessions, and validates referral payloads received through the Telegram-authenticated bot /start webhook before binding the verified Telegram user ID. It issues a 10-minute signed session and exposes same-origin APIs.
 3. **Supabase Primary:** stores players, Telegram account bindings, legacy points history, mining/referral token ledger, referral graph, game-supply counter and challenges. Public client table access is revoked. The Worker calls narrow RPCs with a server-only Primary key.
 4. **Supabase Audit:** stores security events and AI findings only. The Worker writes minimal event metadata using a separate server-only Audit key.
 5. **AI reviewers:** read-only analysis of scoped diffs, configuration, tests and security evidence. They cannot operate production systems.
@@ -20,7 +20,7 @@ The original NEXUS Supabase project/data are separate and remain untouched.
 
 The Worker rebuilds Telegram's data-check string from all received fields except hash, sorts keys, derives the HMAC secret using WebAppData and the bot token, and compares the SHA-256 HMAC in constant time. It rejects duplicate fields, missing or malformed signatures, stale/future timestamps and invalid user IDs. The frontend's initDataUnsafe is never an authority.
 
-After signature verification, the Worker calls novara_bind_telegram_account(bigint,text) with the verified Telegram user ID and only the start_param carried in signed Telegram initData. Referral code validation, first-account attribution and inviter locking happen inside the database function. Existing accounts cannot change their inviter. Session payloads contain the Telegram user ID, issue/expiry times and a random nonce—no device hash or biometric material.
+The bot webhook verifies Telegram's secret webhook header and requires the sender ID to match the private chat ID. It passes a syntactically valid /start ref_<code> payload and the Telegram sender ID to novara_bind_telegram_account(bigint,text). The database validates the inviter code, creates the first-inviter-only edge and rejects self-referrals. The Mini App still uses signed Telegram initData as the only source of game-session identity; existing accounts cannot change their inviter. Session payloads contain the Telegram user ID, issue/expiry times and a random nonce—no device hash or biometric material.
 
 One Telegram account maps to one NOVARA player record. Multiple Telegram accounts can still represent the same person; the product does not claim one-human worldwide uniqueness.
 
@@ -30,9 +30,9 @@ One Telegram account maps to one NOVARA player record. Multiple Telegram account
 - Every mining claim has a UUID idempotency key and is processed inside one database transaction.
 - The database enforces one unit per claim, one-hour intervals and a maximum of 12 mining claims in a rolling 24-hour window.
 - Missed hourly claims do not accumulate. The browser's countdown is not an authorization control.
-- Referral graph attribution is immutable after first account creation; self-referrals are rejected and traversal is capped at seven levels.
-- Seven commission rates apply only to the referred player's successful mining amount. Referral bonuses are not commission-bearing.
-- A row lock on the single game economy record serializes all reward allocation. Both the miner's one unit and all eligible referral commissions increment the same pool_used counter, preventing overspend above the 3B game allocation.
+- Referral graph attribution is immutable after first account creation; self-referrals are rejected and traversal is capped at six levels.
+- Six proposed rates (3%, 2%, 1%, 0.5%, 0.25%, 0.125%) are informational only. Commission payouts stay disabled pending Indian legal review and separate approval; referral bonuses are never commission-bearing.
+- A row lock on the single game economy record serializes all reward allocation. While referral payouts remain disabled, only the miner's one unit increments pool_used. If separately approved in the future, the miner's unit and eligible six-level credits must increment the same counter to prevent overspend above the 3B game allocation.
 - The proposed total supply is 10B and game allocation is 3B. The remaining 7B is unallocated. These are off-chain game units, not an on-chain token.
 - A Turnstile challenge is triggered periodically; Siteverify validates the token, action and hostname server-side. Challenge records expire after 90 seconds.
 - These controls deter simple automation and abuse; they do not prove that one natural person worldwide has only one Telegram account.

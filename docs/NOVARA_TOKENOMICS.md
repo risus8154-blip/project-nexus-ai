@@ -45,10 +45,9 @@ NOVARA is building toward its blockchain-token roadmap. The figures below presen
 | 4 | 0.5% |
 | 5 | 0.25% |
 | 6 | 0.125% |
-| 7 | 0.0625% |
-| **Maximum combined rate** | **6.9375%** |
+| **Maximum combined rate** | **6.875%** |
 
-These rates are a proposal for transparency only. Referral attribution and network tracking can be tested, but payouts remain disabled pending Indian legal review and separate explicit approval. No referral commission is currently paid. If a future legal approval enables them, all such credits must come from within the 3B game allocation, not as extra supply above the cap.
+These six rates are proposed for transparency only. Six-level referral attribution and network counts are the tracking scope of this release; commission payouts remain disabled pending Indian legal review and separate explicit approval. No referral commission is currently paid. If a future legal approval enables them, all such credits must come from within the 3B game allocation, not as extra supply above the cap.
 
 ## Planned NOVARA Cloud utility
 
@@ -75,7 +74,7 @@ The public statistics endpoint must return aggregates only, never Telegram IDs, 
 - Each Telegram account can have only one inviter.
 - Existing accounts cannot change or add an inviter later.
 - Self-referrals, invalid codes and inactive inviters are rejected.
-- Referral depth is limited to seven levels.
+- Referral depth is limited to six levels.
 - Multiple Telegram accounts may belong to one person. NOVARA does not use fingerprint or device binding and does not claim to detect every multi-account user.
 
 ## Upcoming token launch preparation
@@ -84,4 +83,4 @@ The upcoming preparation phase will define the token ticker, blockchain network,
 
 ## Legal and economic review
 
-The seven-level activity-based commission model can raise pyramid/direct-selling regulatory questions. Obtain an Indian legal opinion before enabling any payout or any future cash, transfer, redemption, conversion or subscription-payment functionality. Obtain appropriate legal, tax and compliance advice before token issuance or exchange-listing activity. Do not market NOVARA as an investment, income guarantee or promised return.
+The six-level activity-based commission model can raise pyramid/direct-selling regulatory questions. Obtain an Indian legal opinion before enabling any payout or any future cash, transfer, redemption, conversion or subscription-payment functionality. Obtain appropriate legal, tax and compliance advice before token issuance or exchange-listing activity. Do not market NOVARA as an investment, income guarantee or promised return.

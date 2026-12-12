@@ -12,6 +12,7 @@ const required = [
   "supabase/changes/novara_telegram_account_only.sql",
   "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql",
   "supabase/changes/20261212_novara_token_ledger_source_index.sql",
+  "supabase/changes/20261212_novara_six_level_referrals.sql",
   "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md",
   "config/novara-public-roadmap.json"
 ];
@@ -29,7 +30,7 @@ if (fs.existsSync(path.join(root, "index.html"))) {
 }
 if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
   const app = read("scripts/novara-miniapp.js");
-  for (const requiredText of ["tg.initData", '"/api/session"', '"/api/mine"', "startapp="]) {
+  for (const requiredText of ["tg.initData", '"/api/session"', '"/api/mine"', "?start="]) {
     if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
   }
   if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
@@ -55,7 +56,7 @@ if (fs.existsSync(path.join(root, "index.html"))) {
   const html = read("index.html");
   if (!html.includes("NOVARA Project Roadmap") || !html.includes("NOVARA Cloud ecosystem") || !html.includes("Token and exchange objective")) failures.push("Mini App must show the full project roadmap, Cloud ecosystem and future token/exchange phase beneath the supply dashboard.");
   for (const item of ["3,000,000,000", "2,000,000,000", "1,500,000,000", "500,000,000", "NOVARA Cloud ecosystem", "exchange listing"]) if (!html.includes(item)) failures.push("Mini App must display the complete proposed allocation and future ecosystem plan: " + item);
-  if (!html.includes("Referral payout is disabled pending Indian legal review.")) failures.push("Mini App must clearly disclose that referral payouts are disabled pending legal review.");
+  if (!html.includes("Commission payouts remain disabled pending Indian legal review")) failures.push("Mini App must clearly disclose that referral payouts are disabled pending legal review.");
 }
 if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
   const config = JSON.parse(read("config/novara-security-team.json"));
@@ -79,7 +80,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_token_ledger
 if (fs.existsSync(path.join(root, "config/novara-public-roadmap.json"))) {
   const roadmap = JSON.parse(read("config/novara-public-roadmap.json"));
   const allowed = ["LIVE", "IN_DEVELOPMENT", "PROPOSED", "NOT_DECIDED"];
-  for (const field of ["currentGame", "hourlyMining", "sevenLevelReferrals", "gameSupply", "blockchainToken"]) {
+  for (const field of ["currentGame", "hourlyMining", "sixLevelReferrals", "gameSupply", "blockchainToken"]) {
     if (!allowed.includes(roadmap[field]?.status) || typeof roadmap[field]?.details !== "string" || !roadmap[field].details.trim()) {
       failures.push("Public roadmap status is missing or invalid: " + field);
     }
@@ -126,12 +127,19 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_minin
     /security definer/, /set search_path = ''/, /novara_claim_mining/,
     /interval '1 hour'/, /v_today_count >= 12/, /interval '24 hours'/,
     /10000000000/, /3000000000/, /0\.03/, /0\.02/, /0\.01/,
-    /0\.005/, /0\.0025/, /0\.00125/, /0\.000625/,
+    /0\.005/, /0\.0025/, /0\.00125/,
     /referral_level is not null/, /on conflict \(referred_user_id\) do nothing/
   ]) {
     if (!pattern.test(sql)) failures.push("Mining/referral migration is missing a requirement: " + pattern);
   }
   if (/device_hash|biometric|fingerprint/i.test(sql)) failures.push("New mining/referral migration must not introduce device fingerprinting or biometrics.");
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_six_level_referrals.sql"))) {
+  const six = read("supabase/changes/20261212_novara_six_level_referrals.sql").toLowerCase();
+  for (const pattern of [/referral_level between 1 and 6/, /n\.level < 6/, /a\.level < 6/, /referralnetworkbylevel/, /0\.00125/]) {
+    if (!pattern.test(six)) failures.push("Six-level referral migration is missing a requirement: " + pattern);
+  }
+  if (/level', 7|level < 7|between 1 and 7/.test(six) || six.includes("0.000625")) failures.push("Six-level referral migration must not keep a seventh referral level.");
+}
 }
 if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {
   const previewWorkflow = read(".github/workflows/novara-preview-e2e.yml");

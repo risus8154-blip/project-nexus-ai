@@ -2,7 +2,7 @@
 
 ## One product only
 
-NOVARA is a Telegram Mini App mining game with server-verified hourly claims, seven-level referral accounting, a proposed off-chain game-supply pool and a read-only multi-agent AI security review team.
+NOVARA is a Telegram Mini App mining game with server-verified hourly claims, six-level referral accounting, a proposed off-chain game-supply pool and a read-only multi-agent AI security review team.
 
 ### Included in this development phase
 
@@ -12,7 +12,7 @@ NOVARA is a Telegram Mini App mining game with server-verified hourly claims, se
 - Short-lived signed game sessions held in memory by the Mini App.
 - One mining claim awards 1 in-game unit every hour.
 - Maximum 12 mining claims in a rolling 24-hour window; missed claims do not accumulate.
-- Seven-level referral attribution and network tracking. Proposed commission rates are documented, but payouts are disabled by default pending Indian legal review and separate approval.
+- Six-level referral attribution and network tracking. Proposed commission rates are documented, but payouts are disabled by default pending Indian legal review and separate approval.
 - Referral credit is calculated only on the referred player's successfully collected mining unit, never on a referral bonus.
 - Proposed 10B supply allocation: 3B game (30%), 2B Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%), and 500M security reserve (5%). Only the 3B game allocation is intended for player mining/game distribution; any future legally approved referral credits must fit inside this same 3B cap.
 - Cloudflare Turnstile validation through Siteverify for periodic anti-abuse challenges.
@@ -34,9 +34,9 @@ The database is the only authority for claim availability. A successful claim cr
 
 ## Referral rules
 
-An invitee is attributed to one inviter only at first account creation. The inviter must already be an active, verified Telegram account. Self-referrals and invalid/inactive codes are rejected. Existing players cannot attach, replace or re-parent an inviter. Referral tree depth is limited to seven ancestors. The referral tree can be displayed up to seven levels. No commission is paid while the payout flag is disabled. Any future commission requires Indian legal review and a separate controlled enablement approval. Referral bonuses never generate commissions.
+An invitee is attributed to one inviter only at first account creation. The inviter must already be an active, verified Telegram account. Self-referrals and invalid/inactive codes are rejected. Existing players cannot attach, replace or re-parent an inviter. Referral tree depth is limited to six ancestors. The referral tree can be displayed up to six levels. No commission is paid while the payout flag is disabled. Any future commission requires Indian legal review and a separate controlled enablement approval. Referral bonuses never generate commissions.
 
-The seven-level model requires an Indian legal review before any production enablement or any future cash/transfer/redemption functionality. It must not be represented as legally approved or as an investment return.
+Six-level referral tracking can run with payouts disabled. Indian legal review and separate approval are required before enabling any commission payout or future cash/transfer/redemption functionality. It must not be represented as legally approved or as an investment return.
 
 ## Supply rules
 

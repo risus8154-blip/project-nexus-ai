@@ -1,7 +1,7 @@
 # NOVARA coding guardrails
 
 ## Product scope
-NOVARA is a single Telegram Mini Game with server-authoritative hourly in-game mining units, seven-level referral accounting and a proposed off-chain 10B/3B supply display. Ads, blockchain deployment, wallets, withdrawals and real-money features are not part of this development phase. Do not reintroduce crypto trading, market feeds, airdrop discovery, unrelated game research, third-party game automation or other legacy NEXUS features.
+NOVARA is a single Telegram Mini Game with server-authoritative hourly in-game mining units, six-level referral accounting and a proposed off-chain 10B/3B supply display. Ads, blockchain deployment, wallets, withdrawals and real-money features are not part of this development phase. Do not reintroduce crypto trading, market feeds, airdrop discovery, unrelated game research, third-party game automation or other legacy NEXUS features.
 
 ## Security invariants
 - Verify Telegram initData on the server using the bot token, HMAC-SHA-256 and a strict auth_date freshness window. Never trust initDataUnsafe.
@@ -9,8 +9,8 @@ NOVARA is a single Telegram Mini Game with server-authoritative hourly in-game m
 - Be honest: one Telegram account maps to one player record, but one person can control multiple Telegram accounts.
 - The client must never calculate or write mining amounts, referral commissions, inviter IDs or balances. All rewards are server/database transactions.
 - Enforce one mining unit every hour, at most 12 claims in a rolling 24-hour window, no accumulation of missed claims, UUID idempotency, and a shared 3B game-pool limit.
-- Apply seven referral rates only to a referred player's successfully collected mining units: 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625%. Referral bonuses do not generate further commission.
-- Accept an inviter only at first account creation from Telegram's signed start_param. Reject self-referrals, and do not allow existing accounts to replace or add an inviter. Cap referral traversal at seven levels.
+- Keep proposed six-level rates (3%, 2%, 1%, 0.5%, 0.25%, 0.125%) informational only while payouts are disabled. Do not pay commissions until Indian legal review and separate approval. Referral bonuses never generate further commission.
+- Accept an inviter only at first account creation from the Telegram-authenticated bot `/start ref_<code>` webhook payload. Reject self-referrals, and do not allow existing accounts to replace or add an inviter. Cap referral traversal at six levels.
 - Enable RLS on all NOVARA tables. Revoke direct anon and authenticated access; grant only the minimum service-role execution required by the Worker.
 - Keep the service-role key, bot token and session-signing secret in Cloudflare secrets only. Never put them in Git, frontend files, Wrangler vars, logs or issue comments.
 - AI reviewers are read-only. They may read scoped source diffs and test artifacts, write findings to a PR/report, and propose isolated patches. They may not access production secrets/data, run arbitrary SQL, ban users, merge, deploy or perform account actions.

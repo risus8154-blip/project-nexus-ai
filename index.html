@@ -113,8 +113,8 @@
       </section>
 
       <section id="panel-referral" class="panel tab-panel">
-        <div class="section-title"><h2>Your Referral Network</h2><span class="badge">7 levels</span></div>
-        <p>Share your personal invite link. Referral credit is calculated from the invited player's successfully collected mining tokens.</p>
+        <div class="section-title"><h2>Your Referral Network</h2><span class="badge">6 levels</span></div>
+        <p>Share your personal invite link. Verified new Telegram users are added to your network up to six levels deep.</p>
         <div class="link-row">
           <input id="referralLink" type="text" readonly aria-label="Your referral link" value="Loading referral link…">
           <button id="copyReferralButton" class="secondary" type="button">Copy</button>
@@ -122,24 +122,23 @@
         <a id="shareReferralLink" class="primary" href="https://t.me/NovaraTapGameBot" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">Share on Telegram</a>
         <div class="stats">
           <div class="stat"><strong id="directReferrals">0</strong><span>Direct referrals</span></div>
-          <div class="stat"><strong id="networkReferrals">0</strong><span>Network users (up to 7 levels)</span></div>
+          <div class="stat"><strong id="networkReferrals">0</strong><span>Network users (up to 6 levels)</span></div>
           <div class="stat"><strong id="referralRewards">0</strong><span>Total referral rewards</span></div>
           <div class="stat"><strong id="referralCodeDisplay">—</strong><span>Your referral code</span></div>
         </div>
         <h3 style="margin-top:18px">Proposed commission by level</h3>
         <table class="table">
-          <thead><tr><th>Level</th><th>Proposed rate</th><th>Paid</th></tr></thead>
+          <thead><tr><th>Level</th><th>Network users</th><th>Proposed rate</th><th>Credited</th></tr></thead>
           <tbody id="referralLevels">
-            <tr><td>1</td><td>3%</td><td>0</td></tr>
-            <tr><td>2</td><td>2%</td><td>0</td></tr>
-            <tr><td>3</td><td>1%</td><td>0</td></tr>
-            <tr><td>4</td><td>0.5%</td><td>0</td></tr>
-            <tr><td>5</td><td>0.25%</td><td>0</td></tr>
-            <tr><td>6</td><td>0.125%</td><td>0</td></tr>
-            <tr><td>7</td><td>0.0625%</td><td>0</td></tr>
+            <tr><td>1</td><td>0</td><td>3%</td><td>0</td></tr>
+            <tr><td>2</td><td>0</td><td>2%</td><td>0</td></tr>
+            <tr><td>3</td><td>0</td><td>1%</td><td>0</td></tr>
+            <tr><td>4</td><td>0</td><td>0.5%</td><td>0</td></tr>
+            <tr><td>5</td><td>0</td><td>0.25%</td><td>0</td></tr>
+            <tr><td>6</td><td>0</td><td>0.125%</td><td>0</td></tr>
           </tbody>
         </table>
-        <div id="referralPayoutStatus" class="notice-box" role="status">Referral payout is disabled pending Indian legal review. Referral links and network tracking can be tested; no commission is currently paid.</div><div class="small">Only the first valid inviter is recorded for a newly verified Telegram account. Existing accounts cannot change their inviter. Self-referrals are rejected. If approved in the future, proposed rates apply only to actual mining claims, never referral bonuses.</div>
+        <div id="referralPayoutStatus" class="notice-box" role="status">Six-level referral links and network tracking are active. Commission payouts remain disabled pending Indian legal review; no commission is currently paid.</div><div class="small">Only the first valid inviter is recorded for a newly verified Telegram account. Existing accounts cannot change their inviter. Self-referrals are rejected. If approved in the future, proposed rates apply only to actual mining claims, never referral bonuses.</div>
       </section>
 
       <section id="panel-supply" class="panel tab-panel">
@@ -176,7 +175,7 @@
           <h3>1. Live foundation</h3>
           <ul><li>Telegram Mini App and verified Telegram account sign-in.</li><li>Cloudflare Turnstile anti-abuse verification.</li><li>Cloudflare Worker backend with Supabase Primary and Audit security logging.</li><li>Read-only AI security review roles; no AI agent can deploy, merge, access production secrets or change player balances.</li></ul>
           <h3>2. Current development</h3>
-          <ul><li>Hourly mining: 1 in-game unit per successful claim, up to 12 claims in a rolling 24 hours; missed claims do not accumulate.</li><li>Referral links, one-time inviter attribution and a seven-level referral tree.</li><li>Live game-pool accounting and player mining/referral history.</li><li>Referral commission payouts stay disabled until Indian legal review and a separate approval.</li></ul>
+          <ul><li>Hourly mining: 1 in-game unit per successful claim, up to 12 claims in a rolling 24 hours; missed claims do not accumulate.</li><li>Referral links, one-time inviter attribution and a six-level referral tree.</li><li>Live game-pool accounting and player mining/referral history.</li><li>Referral commission payouts stay disabled until Indian legal review and a separate approval.</li></ul>
           <h3>3. Transparency and community</h3>
           <ul><li>Daily supply/activity report, weekly development report and monthly supply/security report in the official community channel.</li><li>Public roadmap showing what is live, in development, proposed or undecided.</li><li>Only verified aggregate statistics; no private Telegram IDs, usernames or personal balances.</li></ul>
           <h3>4. Future security and game improvements</h3>

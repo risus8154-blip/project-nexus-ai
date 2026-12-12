@@ -25,12 +25,12 @@ This document records the security controls and verification baseline for the NO
 - Call database RPCs only from the Worker with server-side credentials.
 - Keep privileged RPCs `SECURITY DEFINER` only where required, with empty `search_path`, fixed schema-qualified object references, and EXECUTE restricted to `service_role`.
 - Preserve the historical points ledger, and use a separate server-authoritative mining/referral token ledger with UUID idempotency, hourly cooldown, 12-per-rolling-24-hour cap, immutable inviter attribution and a serialized 3B game-pool limit.
-- Keep Production Primary and Audit Production changes behind separately reviewed migrations, backup/restore validation, legal review of the seven-level commission model and explicit release approval.
+- Keep Production Primary and Audit Production changes behind separately reviewed migrations, backup/restore validation, legal review before any six-level commission payout is enabled and explicit release approval.
 
 ## Abuse and audit
 
 - Verify Cloudflare Turnstile Siteverify server-side, including success, action and hostname.
-- Do not award mining units or referral commissions based on client values. Each successful mining claim awards one unit, and eligible upline commissions are calculated server-side from that mined unit only.
+- Do not award mining units or referral commissions based on client values. Each successful mining claim awards one unit, and any separately approved future upline commissions must be calculated server-side from the referred player's actual mined unit only; payouts remain disabled in this release.
 - Fail closed on session issuance when the required security audit event cannot be written.
 - Keep audit payloads bounded and avoid storing bot tokens, session tokens, raw initData or personal profile details.
 
@@ -51,7 +51,7 @@ This document records the security controls and verification baseline for the NO
 - [ ] Isolated Preview E2E passes against Staging Primary and Audit databases.
 - [ ] Valid Telegram Mini App login is tested by the owner in Telegram; forged/stale initData is rejected.
 - Staging mining verifies one unit per hour, rolling 12/24-hour limit, no missed-claim accumulation and idempotent replay.
-- Staging referral tests verify all seven rates, immutable first inviter, self-referral rejection and no commission-on-commission.
+- Staging referral tests verify six-level attribution and the six proposed rate labels, immutable first inviter, self-referral rejection and no commission-on-commission.
 - Staging supply tests prove mining and referral rewards reconcile against the shared 3B pool without overspend.
 - [ ] Audit event insertion is verified for all active event codes.
 - [ ] Production Primary and Audit schema compatibility is verified without modifying Production during staging tests.
@@ -61,7 +61,7 @@ This document records the security controls and verification baseline for the NO
 ## Known limitations to close before Production
 
 - Telegram initData can be replayed during its short validity window if an attacker steals it. Keep the window short and prevent leakage; a server-side revocable session registry is a separate follow-up if the threat model requires it.
-- The seven-level activity-based referral model requires an Indian legal review before production activation or any monetary, transfer, redemption or conversion feature.
+- Six-level attribution can be used for network tracking while payouts remain disabled. Indian legal review and separate approval are required before enabling commissions or any monetary, transfer, redemption or conversion feature.
 - Mining/referral credits are off-chain game units. The proposed 10B total and 3B game allocation are not a launched blockchain token or a promise of price/listing.
 - Telegram account identity cannot prove one natural person or one physical device without an additional factor. Fingerprint/biometric checks have been removed by product decision.
 - Staging and Production audit schemas must both accept the new Telegram account event codes. Only Staging is changed by the current migration.

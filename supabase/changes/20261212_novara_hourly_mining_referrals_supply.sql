@@ -1,4 +1,4 @@
--- NOVARA hourly mining, seven-level referrals and fixed off-chain game-token pool.
+-- NOVARA hourly mining, six-level referral tracking and fixed off-chain game-token pool.
 -- This migration is additive: historical point records are preserved unchanged.
 begin;
 
@@ -44,7 +44,7 @@ create table if not exists public.novara_token_ledger (
     (event_type = 'referral'
       and beneficiary_user_id <> source_telegram_user_id
       and referral_level is not null
-      and referral_level between 1 and 7)
+      and referral_level between 1 and 6)
   )
 );
 create unique index if not exists novara_token_ledger_mining_source_unique
@@ -228,6 +228,7 @@ declare
   v_referral_code text;
   v_direct_referrals bigint;
   v_network_referrals bigint;
+  v_referral_network_by_level jsonb;
   v_referral_by_level jsonb;
   v_total_supply numeric(24,8);
   v_game_pool numeric(24,8);
@@ -235,7 +236,7 @@ declare
   v_remaining numeric(24,8);
   v_referral_payouts_enabled boolean := false;
   v_commission_rate numeric(12,8) := 0;
-  v_rates numeric[] := array[0.03, 0.02, 0.01, 0.005, 0.0025, 0.00125, 0.000625]::numeric[];
+  v_rates numeric[] := array[0.03, 0.02, 0.01, 0.005, 0.0025, 0.00125]::numeric[];
   v_mining_available boolean := false;
 begin
   select status into v_player_status
@@ -288,9 +289,15 @@ begin
     select r.referred_user_id, n.level + 1, n.path || r.referred_user_id
     from network n
     join public.novara_referrals r on r.inviter_user_id = n.user_id
-    where n.level < 7 and not (r.referred_user_id = any(n.path))
+    where n.level < 6 and not (r.referred_user_id = any(n.path))
+  ),
+  counts as (
+    select level, count(*) as users from network group by level
   )
-  select count(*) into v_network_referrals from network;
+  select coalesce(sum(users), 0),
+         coalesce(jsonb_agg(jsonb_build_object('level', level, 'users', users) order by level), '[]'::jsonb)
+    into v_network_referrals, v_referral_network_by_level
+  from counts;
 
   select coalesce(jsonb_agg(
     jsonb_build_object('level', t.referral_level, 'earned', t.earned)
@@ -318,7 +325,7 @@ begin
       select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
       from ancestors a
       join public.novara_referrals r on r.referred_user_id = a.user_id
-      where a.level < 7 and not (r.inviter_user_id = any(a.path))
+      where a.level < 6 and not (r.inviter_user_id = any(a.path))
     )
     select coalesce(sum(v_rates[a.level]), 0) into v_commission_rate
     from ancestors a
@@ -352,6 +359,7 @@ begin
     'referralCode', v_referral_code,
     'directReferrals', v_direct_referrals,
     'networkReferrals', v_network_referrals,
+    'referralNetworkByLevel', v_referral_network_by_level,
     'referralRewards', v_referral_rewards,
     'referralPayoutsEnabled', v_referral_payouts_enabled,
     'referralByLevel', v_referral_by_level,
@@ -361,8 +369,7 @@ begin
       jsonb_build_object('level', 3, 'percent', 1),
       jsonb_build_object('level', 4, 'percent', 0.5),
       jsonb_build_object('level', 5, 'percent', 0.25),
-      jsonb_build_object('level', 6, 'percent', 0.125),
-      jsonb_build_object('level', 7, 'percent', 0.0625)
+      jsonb_build_object('level', 6, 'percent', 0.125)
     ),
     'totalSupply', v_total_supply,
     'gamePool', v_game_pool,
@@ -422,7 +429,7 @@ declare
   v_pool_used numeric(24,8);
   v_remaining numeric(24,8);
   v_referral_payouts_enabled boolean := false;
-  v_rates numeric[] := array[0.03, 0.02, 0.01, 0.005, 0.0025, 0.00125, 0.000625]::numeric[];
+  v_rates numeric[] := array[0.03, 0.02, 0.01, 0.005, 0.0025, 0.00125]::numeric[];
   v_commission_rate numeric(12,8) := 0;
   v_commission_total numeric(24,8) := 0;
   v_upline record;
@@ -517,7 +524,7 @@ begin
       select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
       from ancestors a
       join public.novara_referrals r on r.referred_user_id = a.user_id
-      where a.level < 7 and not (r.inviter_user_id = any(a.path))
+      where a.level < 6 and not (r.inviter_user_id = any(a.path))
     )
     select coalesce(sum(v_rates[a.level]), 0) into v_commission_rate
     from ancestors a
@@ -570,7 +577,7 @@ begin
       select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
       from ancestors a
       join public.novara_referrals r on r.referred_user_id = a.user_id
-      where a.level < 7 and not (r.inviter_user_id = any(a.path))
+      where a.level < 6 and not (r.inviter_user_id = any(a.path))
     )
     select a.level, a.user_id, v_rates[a.level] as rate
     from ancestors a

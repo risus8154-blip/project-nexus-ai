@@ -48,7 +48,7 @@ Apply `supabase/changes/novara_telegram_account_only.sql` after the core preview
 
 ## Hourly mining, referral and off-chain game-pool migration
 
-The additive migration supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql and its source-user index companion have been applied and transaction-tested on NOVARA-STAGING only. They create a separate token ledger, referral codes/edges, hourly mining claim RPC, seven-level commission accounting and the proposed 10B/3B game-economy counters. Existing novara_points_ledger history is preserved and not converted. Do not apply these migrations to Production until PR review, Staging Worker end-to-end validation, legal review of the seven-level reward model, backup/restore and separate explicit Production approval.
+The original additive migration supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql and its source-user index companion have been applied and transaction-tested on NOVARA-STAGING only. They create a separate token ledger, referral codes/edges, hourly mining claim RPC and the proposed 10B/3B game-economy counters while preserving historical novara_points_ledger data. The six-level follow-up migration in this change tightens the referral depth, adds per-level network counts and pairs with the Telegram bot /start referral webhook. Apply it to Staging and verify new-user attribution, all six network levels, immutable inviter binding, self-referral rejection and payout-disabled accounting before any Production release. Production needs its own backup/restore, release-gate checks and separate approval; commission payouts remain disabled pending legal review.
 
 ## Database and health checks
 

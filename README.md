@@ -1,6 +1,6 @@
 # NOVARA
 
-**NOVARA is a Telegram Mini App game with server-verified hourly mining, seven-level referral accounting, a proposed off-chain game-supply pool and a read-only AI security review team.**
+**NOVARA is a Telegram Mini App game with server-verified hourly mining, six-level referral accounting, a proposed off-chain game-supply pool and a read-only AI security review team.**
 
 ## Current game design
 
@@ -9,7 +9,7 @@
 - One NOVARA player record per verified Telegram user ID. This does not prove that one person owns only one Telegram account.
 - One mining claim awards 1 in-game unit after a one-hour interval.
 - Maximum 12 mining claims in any rolling 24-hour window. Missed hourly claims do not accumulate; the player can hold at most one available claim.
-- Seven-level referral tracking with proposed commission rates of 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, 0.0625%; commission payouts are disabled pending Indian legal review and separate approval.
+- Six-level referral tracking with proposed rates of 3%, 2%, 1%, 0.5%, 0.25% and 0.125%; invite attribution and network counts are tracked, while commission payouts remain disabled pending Indian legal review and separate approval.
 - Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
 - Proposed 10B allocation: 3B game/mining (30%), 2B NOVARA Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%) and 500M security reserve (5%). Only the 3B game bucket is intended for mining/game distribution; other buckets are not mineable by players.
 - Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.
@@ -35,7 +35,7 @@ Telegram initData remains untrusted until the Worker verifies its HMAC and fresh
 
 All public-schema game tables use RLS and direct anon/authenticated table access is revoked. Only narrowly scoped RPCs are executable by service_role. Database functions use an empty search_path. The browser cannot submit a Telegram user ID, token amount, commission amount or balance.
 
-Referral attribution comes only from Telegram's signed start_param, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to seven ancestors.
+Referral attribution comes from the Telegram-authenticated bot /start payload, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to six ancestors.
 
 AI agents are read-only security reviewers. They cannot access production secrets, alter production databases, ban users, merge pull requests or deploy.
 
@@ -63,9 +63,9 @@ Historical points remain in novara_points_ledger; the new in-game mining/referra
 
 Invite links use this Mini App start parameter format:
 
-https://t.me/NovaraTapGameBot?startapp=ref_<16-hex-code>
+https://t.me/NovaraTapGameBot?start=ref_<16-hex-code>
 
-The Worker accepts the referral value only when it arrives inside signed Telegram initData. It never trusts a browser-submitted inviter ID.
+The Telegram webhook accepts the referral payload from Telegram's authenticated private-chat update, validates it against a live inviter, and binds it only when the invitee's Telegram account is first created. The Mini App's signed initData remains the sole source of the game-session identity. It never trusts a browser-submitted inviter ID.
 
 ## Community updates
 

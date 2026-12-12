@@ -126,7 +126,7 @@ test("creates a game session from verified Telegram initData without biometric i
     FETCH: async (url, options) => {
       if (String(url).includes("/rpc/novara_bind_telegram_account")) {
         bindingPayload = JSON.parse(options.body);
-        return Response.json({ ok: true, existing: false });
+        return Response.json({ ok: true, existing: false, referralStatus: "linked" });
       }
       if (String(url).includes("/novara_security_events")) {
         auditEvents.push(JSON.parse(options.body));
@@ -144,11 +144,102 @@ test("creates a game session from verified Telegram initData without biometric i
   const result = await response.json();
   assert.equal(result.ok, true);
   assert.equal(typeof result.sessionToken, "string");
+  assert.equal(result.referralStatus, "linked");
   assert.equal(bindingPayload.p_telegram_user_id, "123456789");
   assert.deepEqual(bindingPayload, { p_telegram_user_id: "123456789", p_referral_code: "ref_0123456789abcdef" });
   assert.equal(auditEvents.some((event) => event.event_code === "telegram_account_bound"), true);
 });
 
+
+
+test("Telegram /start referral deep link binds a verified new invitee before Mini App launch", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const webhookSecretBytes = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode("NOVARA_TELEGRAM_WEBHOOK_V1:" + botToken)
+  );
+  const webhookSecret = [...new Uint8Array(webhookSecretBytes)]
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  let bindingPayload;
+  const telegramCalls = [];
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_MINIAPP_URL: "https://novara.example",
+    FETCH: async (url, options) => {
+      const target = String(url);
+      if (target.includes("/rpc/novara_bind_telegram_account")) {
+        bindingPayload = JSON.parse(options.body);
+        return Response.json({ ok: true, existing: false, referralStatus: "linked" });
+      }
+      if (target.startsWith("https://api.telegram.org/")) {
+        const method = target.split("/").at(-1);
+        telegramCalls.push({ method, payload: JSON.parse(options.body) });
+        return Response.json({
+          ok: true,
+          result: method === "sendMessage" ? { message_id: 1, chat: { id: 123456789 } } : true
+        });
+      }
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/telegram-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-telegram-bot-api-secret-token": webhookSecret
+    },
+    body: JSON.stringify({
+      message: {
+        chat: { id: 123456789, type: "private" },
+        from: { id: 123456789 },
+        text: "/start ref_0123456789abcdef"
+      }
+    })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(bindingPayload, {
+    p_telegram_user_id: "123456789",
+    p_referral_code: "ref_0123456789abcdef"
+  });
+  const sent = telegramCalls.find((call) => call.method === "sendMessage");
+  assert.match(sent.payload.text, /referral invite has been linked/i);
+  assert.equal(sent.payload.reply_markup.inline_keyboard[0][0].web_app.url, "https://novara.example");
+});
+
+test("Telegram referral webhook refuses a mismatched private-chat sender identity", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const webhookSecretBytes = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode("NOVARA_TELEGRAM_WEBHOOK_V1:" + botToken)
+  );
+  const webhookSecret = [...new Uint8Array(webhookSecretBytes)]
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  let calls = 0;
+  const env = {
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_MINIAPP_URL: "https://novara.example",
+    FETCH: async () => { calls += 1; return new Response("unexpected", { status: 404 }); }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/telegram-webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-telegram-bot-api-secret-token": webhookSecret
+    },
+    body: JSON.stringify({
+      message: {
+        chat: { id: 123456789, type: "private" },
+        from: { id: 987654321 },
+        text: "/start ref_0123456789abcdef"
+      }
+    })
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ignored, true);
+  assert.equal(calls, 0);
+});
 
 test("rejects duplicate Telegram initData fields before signature parsing", async () => {
   const botToken = "123456:unit-test-bot-token";
@@ -238,6 +329,7 @@ test("Telegram /start webhook sends a Web App button and sets the chat menu", as
       message: {
         message_id: 1,
         text: "/start",
+        from: { id: 123456789, is_bot: false },
         chat: { id: 123456789, type: "private" }
       }
     })
@@ -544,7 +636,7 @@ test("hourly mining claims use the verified Telegram session and are idempotent"
     referralRates: [
       { level: 1, percent: 3 }, { level: 2, percent: 2 }, { level: 3, percent: 1 },
       { level: 4, percent: 0.5 }, { level: 5, percent: 0.25 },
-      { level: 6, percent: 0.125 }, { level: 7, percent: 0.0625 }
+      { level: 6, percent: 0.125 }
     ],
     totalSupply: 10000000000, gamePool: 3000000000, poolUsed: tokenBalance,
     remainingPool: 3000000000 - tokenBalance, minedTotal: tokenBalance, referralDistributed: 0

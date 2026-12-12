@@ -63,6 +63,7 @@ create table if not exists public.novara_game_economy (
   id smallint primary key check (id = 1),
   total_supply numeric(24,8) not null check (total_supply = 10000000000),
   game_pool numeric(24,8) not null check (game_pool = 3000000000),
+  pool_used numeric(24,8) not null default 0 check (pool_used >= 0 and pool_used <= game_pool),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (game_pool <= total_supply)
@@ -151,7 +152,7 @@ begin
   -- Existing players cannot attach or replace an inviter by reopening a referral URL.
   if v_new_rows = 1 and nullif(trim(coalesce(p_referral_code, '')), '') is not null then
     v_code := lower(trim(p_referral_code));
-    if v_code like 'ref_%' then
+    if left(v_code, 4) = 'ref_' then
       v_code := substr(v_code, 5);
     end if;
 
@@ -296,11 +297,9 @@ begin
     group by referral_level
   ) t;
 
-  select total_supply, game_pool into v_total_supply, v_game_pool
+  select total_supply, game_pool, pool_used
+    into v_total_supply, v_game_pool, v_pool_used
   from public.novara_game_economy where id = 1;
-
-  select coalesce(sum(amount), 0) into v_pool_used
-  from public.novara_token_ledger;
 
   v_remaining := greatest(0, v_game_pool - v_pool_used);
 
@@ -376,8 +375,8 @@ as $$
     'ok', true,
     'totalSupply', e.total_supply,
     'gamePool', e.game_pool,
-    'poolUsed', coalesce((select sum(amount) from public.novara_token_ledger), 0),
-    'remainingPool', greatest(0, e.game_pool - coalesce((select sum(amount) from public.novara_token_ledger), 0)),
+    'poolUsed', e.pool_used,
+    'remainingPool', greatest(0, e.game_pool - e.pool_used),
     'minedTotal', coalesce((select sum(amount) from public.novara_token_ledger where event_type = 'mining'), 0),
     'referralDistributed', coalesce((select sum(amount) from public.novara_token_ledger where event_type = 'referral'), 0),
     'totalPlayers', (select count(*) from public.novara_players),
@@ -494,8 +493,8 @@ begin
   where id = 1
   for update;
 
-  select coalesce(sum(amount), 0) into v_pool_used
-  from public.novara_token_ledger;
+  select pool_used into v_pool_used
+  from public.novara_game_economy where id = 1;
   v_remaining := greatest(0, v_game_pool - v_pool_used);
 
   with recursive ancestors(level, user_id, path) as (
@@ -557,15 +556,7 @@ begin
     join public.novara_referrals r on r.referred_user_id = a.user_id
     where a.level < 7 and not (r.inviter_user_id = any(a.path))
   )
-  select a.level, a.user_id, v_rates[a.level] as rate
-  from ancestors a
-  join public.novara_players p on p.telegram_user_id = a.user_id and p.status = 'active'
-  join public.novara_telegram_account_bindings b
-    on b.telegram_user_id = a.user_id and b.revoked_at is null
-  order by a.level
-  into v_upline;
-
-  -- The loop below is written as a FOR query so every ancestor credit stays in this transaction.
+  -- Every ancestor credit is inserted in the same transaction as the mining award.
   for v_upline in
     with recursive ancestors(level, user_id, path) as (
       select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
@@ -591,6 +582,11 @@ begin
        p_claim_id, p_telegram_user_id, v_upline.level);
     v_commission_total := v_commission_total + round(v_upline.rate::numeric, 8);
   end loop;
+
+  update public.novara_game_economy
+    set pool_used = pool_used + 1 + v_commission_total,
+        updated_at = v_now
+    where id = 1;
 
   return public.novara_get_player_stats(p_telegram_user_id)
     || jsonb_build_object(

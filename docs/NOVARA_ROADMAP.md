@@ -18,6 +18,32 @@ The existing Telegram Mini App and Worker are already deployed. Production shoul
 - Add aggregate-only statistics for transparent community reports.
 - Validate the schema and all feature paths in Staging before any Production release.
 
+## Product roadmap shown in the Mini App
+
+### Live foundation
+- Telegram Mini App with server-verified Telegram identity and short-lived sessions.
+- Cloudflare Turnstile anti-abuse checks.
+- Cloudflare Worker backend with Supabase Primary and Audit logging.
+- Read-only AI security reviewers. Agents cannot deploy, merge, access production secrets, or alter player balances.
+
+### Current development
+- Server-authoritative mining: one in-game unit per successful hourly claim, maximum 12 claims in a rolling 24-hour window; missed claims do not accumulate.
+- First-inviter-only referral attribution and seven-level network tracking.
+- Supply dashboard with automatically refreshed aggregate game-pool counters.
+- Referral commission payouts remain disabled by default pending Indian legal review and separate approval. Referral links/network tracking can be tested without paying commissions.
+
+### Next reliability and transparency work
+- Complete functional Staging checks for mining cooldown, daily cap, referral attribution, pool accounting and exhaustion.
+- Complete database security/performance advisor review and backup/restore checks.
+- Activate aggregate-only daily, weekly and monthly community reports after a dedicated announcement bot and community destination are configured.
+- Improve gameplay, retention, accessibility and performance after core mining is stable.
+
+### Later, not part of this release
+- Consider advertisements only after the core game is stable and applicable platform/ad policies are reviewed.
+- Research whether a real blockchain token is appropriate only after legal and economic review.
+- If separately approved, decide the network, ticker, allocation, utility, vesting, contract, independent audit and release process.
+- Wallets, transfers, withdrawals, conversion, exchange listing, price and launch date remain undecided and are not promised.
+
 ## Community transparency phase
 
 - Publish daily aggregate activity reports.

@@ -1,6 +1,12 @@
 name: NOVARA Community Updates
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - docs/NOVARA_TOKENOMICS.md
+      - docs/NOVARA_ROADMAP.md
+      - config/novara-public-roadmap.json
   schedule:
     - cron: "30 15 * * *"
     - cron: "30 12 * * 0"
@@ -16,6 +22,7 @@ on:
           - daily
           - weekly
           - monthly
+          - roadmap
 
 permissions:
   contents: read
@@ -45,5 +52,5 @@ jobs:
           NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
           NOVARA_COMMUNITY_CHAT_ID: ${{ secrets.NOVARA_COMMUNITY_CHAT_ID }}
           NOVARA_PUBLIC_STATS_URL: https://novara-telegram-mini-game.risus8154.workers.dev/api/public-stats
-          UPDATE_KIND: ${{ inputs.report_type || (github.event.schedule == '30 12 * * 0' && 'weekly' || github.event.schedule == '30 15 1 * *' && 'monthly' || 'daily') }}
+          UPDATE_KIND: ${{ inputs.report_type || (github.event_name == 'push' && 'roadmap' || (github.event.schedule == '30 12 * * 0' && 'weekly' || github.event.schedule == '30 15 1 * *' && 'monthly' || 'daily')) }}
         run: npm run update:community

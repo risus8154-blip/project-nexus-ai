@@ -638,10 +638,16 @@ function renderLudoState(state) {
     notice(byId("ludoMoveNotice"), "Waiting for your opponent's move…");
   } else if (completed) {
     if (state.winnerIsYou) {
-      notice(byId("ludoStatus"), "You won! " + formatAmount(state.prize, 2) + " tokens have been credited.", "ok");
+      const reason = state.cancelReason === "turn_timeout_forfeit"
+        ? "Your opponent's turn timed out. You won "
+        : "You won! ";
+      notice(byId("ludoStatus"), reason + formatAmount(state.prize, 2) + " tokens have been credited.", "ok");
       notice(byId("ludoMoveNotice"), "10% (" + formatAmount(state.poolCut, 2) + ") returned to the NOVARA game pool.");
     } else {
-      notice(byId("ludoStatus"), "Match completed. Your opponent won this game.");
+      const reason = state.cancelReason === "turn_timeout_forfeit"
+        ? "Your turn timed out. Your opponent won this match."
+        : "Match completed. Your opponent won this game.";
+      notice(byId("ludoStatus"), reason);
       notice(byId("ludoMoveNotice"), "The 10% pool contribution was " + formatAmount(state.poolCut, 2) + " tokens.");
     }
     byId("ludoTurnNotice").textContent = "MATCH FINISHED";

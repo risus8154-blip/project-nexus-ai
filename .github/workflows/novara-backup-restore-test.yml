@@ -140,7 +140,33 @@ jobs:
         run: |
           set -euo pipefail
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-          DO $$
+          SELECT 'primary_default_acl_diagnostic' AS check_name,
+                 pg_get_userbyid(d.defaclrole) AS owner_role,
+                 d.defaclobjtype AS object_type,
+                 CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,
+                 a.privilege_type
+          FROM pg_default_acl d
+          CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+          WHERE d.defaclrole='postgres'::regrole
+            AND d.defaclnamespace='public'::regnamespace
+          ORDER BY 2,3,4,5;
+          SELECT EXISTS (
+            SELECT 1
+            FROM pg_default_acl d
+            CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+            WHERE d.defaclrole='postgres'::regrole
+              AND d.defaclnamespace='public'::regnamespace
+              AND (
+                (d.defaclobjtype IN ('r','S') AND a.grantee IN (
+                  0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
+                ))
+                OR
+                (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee IN (
+                  0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
+                ))
+              )
+          ) AS unsafe_default_acl;
+          DO $
           DECLARE
             expected text[] := ARRAY['novara_players','novara_telegram_account_bindings','novara_points_ledger','novara_game_challenges','novara_game_economy','novara_referral_codes','novara_referrals','novara_token_ledger'];
             item text;

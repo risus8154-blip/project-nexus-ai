@@ -223,10 +223,10 @@ jobs:
                 AND d.defaclnamespace='public'::regnamespace
                 AND (
                   (d.defaclobjtype IN ('r','S') AND a.grantee IN (
-                    0, 'anon'::regrole, 'authenticated'::regrole, 'service_role'::regrole
+                    0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
                   ))
                   OR
-                  (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee=0)
+                  (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid))
                 )
             ) THEN
               RAISE EXCEPTION 'PostgreSQL default privileges still auto-expose future public objects.';
@@ -377,7 +377,7 @@ jobs:
                 AND d.defaclnamespace='public'::regnamespace
                 AND (
                   (d.defaclobjtype IN ('r','S') AND a.grantee IN (
-                    0, 'anon'::regrole, 'authenticated'::regrole, 'service_role'::regrole
+                    0, 'anon'::regrole::oid, 'authenticated'::regrole::oid, 'service_role'::regrole::oid
                   ))
                   OR
                   (d.defaclobjtype='f' AND a.privilege_type='EXECUTE' AND a.grantee=0)

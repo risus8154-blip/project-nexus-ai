@@ -159,7 +159,7 @@ jobs:
             IF EXISTS (
               SELECT 1 FROM pg_class c
               JOIN pg_namespace n ON n.oid=c.relnamespace
-              WHERE n.nspname='public' AND c.relname LIKE 'novara\\_%' ESCAPE '\\'
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
                 AND (
                   has_table_privilege('anon',c.oid,'SELECT') OR
                   has_table_privilege('anon',c.oid,'INSERT') OR
@@ -172,7 +172,7 @@ jobs:
             IF EXISTS (
               SELECT 1 FROM pg_class c
               JOIN pg_namespace n ON n.oid=c.relnamespace
-              WHERE n.nspname='public' AND c.relname LIKE 'novara\\_%' ESCAPE '\\'
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
                 AND (
                   has_table_privilege('service_role',c.oid,'TRUNCATE') OR
                   has_table_privilege('service_role',c.oid,'REFERENCES') OR
@@ -247,7 +247,7 @@ jobs:
             IF EXISTS (
               SELECT 1 FROM pg_class c
               JOIN pg_namespace n ON n.oid=c.relnamespace
-              WHERE n.nspname='public' AND c.relname LIKE 'novara\\_%' ESCAPE '\\'
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
                 AND (
                   has_table_privilege('anon',c.oid,'SELECT') OR
                   has_table_privilege('anon',c.oid,'INSERT') OR
@@ -260,7 +260,7 @@ jobs:
             IF EXISTS (
               SELECT 1 FROM pg_class c
               JOIN pg_namespace n ON n.oid=c.relnamespace
-              WHERE n.nspname='public' AND c.relname LIKE 'novara\\_%' ESCAPE '\\'
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
                 AND (
                   has_table_privilege('service_role',c.oid,'TRUNCATE') OR
                   has_table_privilege('service_role',c.oid,'REFERENCES') OR

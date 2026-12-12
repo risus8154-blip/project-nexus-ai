@@ -65,10 +65,14 @@ create table if not exists public.novara_game_economy (
   total_supply numeric(24,8) not null check (total_supply = 10000000000),
   game_pool numeric(24,8) not null check (game_pool = 3000000000),
   pool_used numeric(24,8) not null default 0 check (pool_used >= 0 and pool_used <= game_pool),
+  referral_payouts_enabled boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (game_pool <= total_supply)
 );
+alter table public.novara_game_economy
+  add column if not exists referral_payouts_enabled boolean not null default false;
+
 insert into public.novara_game_economy (id, total_supply, game_pool)
 values (1, 10000000000, 3000000000)
 on conflict (id) do nothing;
@@ -229,6 +233,7 @@ declare
   v_game_pool numeric(24,8);
   v_pool_used numeric(24,8);
   v_remaining numeric(24,8);
+  v_referral_payouts_enabled boolean := false;
   v_commission_rate numeric(12,8) := 0;
   v_rates numeric[] := array[0.03, 0.02, 0.01, 0.005, 0.0025, 0.00125, 0.000625]::numeric[];
   v_mining_available boolean := false;
@@ -298,27 +303,29 @@ begin
     group by referral_level
   ) t;
 
-  select total_supply, game_pool, pool_used
-    into v_total_supply, v_game_pool, v_pool_used
+  select total_supply, game_pool, pool_used, referral_payouts_enabled
+    into v_total_supply, v_game_pool, v_pool_used, v_referral_payouts_enabled
   from public.novara_game_economy where id = 1;
 
   v_remaining := greatest(0, v_game_pool - v_pool_used);
 
-  with recursive ancestors(level, user_id, path) as (
-    select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
-    from public.novara_referrals r
-    where r.referred_user_id = p_telegram_user_id
-    union all
-    select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
+  if v_referral_payouts_enabled then
+    with recursive ancestors(level, user_id, path) as (
+      select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
+      from public.novara_referrals r
+      where r.referred_user_id = p_telegram_user_id
+      union all
+      select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
+      from ancestors a
+      join public.novara_referrals r on r.referred_user_id = a.user_id
+      where a.level < 7 and not (r.inviter_user_id = any(a.path))
+    )
+    select coalesce(sum(v_rates[a.level]), 0) into v_commission_rate
     from ancestors a
-    join public.novara_referrals r on r.referred_user_id = a.user_id
-    where a.level < 7 and not (r.inviter_user_id = any(a.path))
-  )
-  select coalesce(sum(v_rates[a.level]), 0) into v_commission_rate
-  from ancestors a
-  join public.novara_players p on p.telegram_user_id = a.user_id and p.status = 'active'
-  join public.novara_telegram_account_bindings b
-    on b.telegram_user_id = a.user_id and b.revoked_at is null;
+    join public.novara_players p on p.telegram_user_id = a.user_id and p.status = 'active'
+    join public.novara_telegram_account_bindings b
+      on b.telegram_user_id = a.user_id and b.revoked_at is null;
+  end if;
 
   if v_today_count >= 12 then
     v_next_mining := v_first_mining + interval '24 hours';
@@ -346,6 +353,7 @@ begin
     'directReferrals', v_direct_referrals,
     'networkReferrals', v_network_referrals,
     'referralRewards', v_referral_rewards,
+    'referralPayoutsEnabled', v_referral_payouts_enabled,
     'referralByLevel', v_referral_by_level,
     'referralRates', jsonb_build_array(
       jsonb_build_object('level', 1, 'percent', 3),
@@ -380,6 +388,7 @@ as $$
     'remainingPool', greatest(0, e.game_pool - e.pool_used),
     'minedTotal', coalesce((select sum(amount) from public.novara_token_ledger where event_type = 'mining'), 0),
     'referralDistributed', coalesce((select sum(amount) from public.novara_token_ledger where event_type = 'referral'), 0),
+    'referralPayoutsEnabled', e.referral_payouts_enabled,
     'totalPlayers', (select count(*) from public.novara_players),
     'activePlayers24h', (select count(*) from public.novara_players where last_seen_at >= now() - interval '24 hours'),
     'activeMiners24h', (select count(distinct beneficiary_user_id) from public.novara_token_ledger
@@ -412,6 +421,7 @@ declare
   v_game_pool numeric(24,8);
   v_pool_used numeric(24,8);
   v_remaining numeric(24,8);
+  v_referral_payouts_enabled boolean := false;
   v_rates numeric[] := array[0.03, 0.02, 0.01, 0.005, 0.0025, 0.00125, 0.000625]::numeric[];
   v_commission_rate numeric(12,8) := 0;
   v_commission_total numeric(24,8) := 0;
@@ -489,7 +499,7 @@ begin
       'nextMiningAt', v_last_mining + interval '1 hour');
   end if;
 
-  select game_pool into v_game_pool
+  select game_pool, referral_payouts_enabled into v_game_pool, v_referral_payouts_enabled
   from public.novara_game_economy
   where id = 1
   for update;
@@ -498,21 +508,23 @@ begin
   from public.novara_game_economy where id = 1;
   v_remaining := greatest(0, v_game_pool - v_pool_used);
 
-  with recursive ancestors(level, user_id, path) as (
-    select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
-    from public.novara_referrals r
-    where r.referred_user_id = p_telegram_user_id
-    union all
-    select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
+  if v_referral_payouts_enabled then
+    with recursive ancestors(level, user_id, path) as (
+      select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
+      from public.novara_referrals r
+      where r.referred_user_id = p_telegram_user_id
+      union all
+      select a.level + 1, r.inviter_user_id, a.path || r.inviter_user_id
+      from ancestors a
+      join public.novara_referrals r on r.referred_user_id = a.user_id
+      where a.level < 7 and not (r.inviter_user_id = any(a.path))
+    )
+    select coalesce(sum(v_rates[a.level]), 0) into v_commission_rate
     from ancestors a
-    join public.novara_referrals r on r.referred_user_id = a.user_id
-    where a.level < 7 and not (r.inviter_user_id = any(a.path))
-  )
-  select coalesce(sum(v_rates[a.level]), 0) into v_commission_rate
-  from ancestors a
-  join public.novara_players p on p.telegram_user_id = a.user_id and p.status = 'active'
-  join public.novara_telegram_account_bindings b
-    on b.telegram_user_id = a.user_id and b.revoked_at is null;
+    join public.novara_players p on p.telegram_user_id = a.user_id and p.status = 'active'
+    join public.novara_telegram_account_bindings b
+      on b.telegram_user_id = a.user_id and b.revoked_at is null;
+  end if;
 
   if v_remaining < (1 + v_commission_rate) then
     return jsonb_build_object('ok', false, 'code', 'pool_exhausted',
@@ -547,7 +559,8 @@ begin
   values
     (p_telegram_user_id, 'mining', 1, p_claim_id, p_telegram_user_id, null);
 
-  -- Every ancestor credit is inserted in the same transaction as the mining award.
+  -- Referral credits remain disabled until a separate legal approval and controlled enablement.
+  if v_referral_payouts_enabled then
   for v_upline in
     with recursive ancestors(level, user_id, path) as (
       select 1, r.inviter_user_id, array[p_telegram_user_id, r.inviter_user_id]::bigint[]
@@ -573,6 +586,7 @@ begin
        p_claim_id, p_telegram_user_id, v_upline.level);
     v_commission_total := v_commission_total + round(v_upline.rate::numeric, 8);
   end loop;
+  end if;
 
   update public.novara_game_economy
     set pool_used = pool_used + 1 + v_commission_total,
@@ -584,7 +598,8 @@ begin
       'ok', true,
       'duplicate', false,
       'awarded', 1,
-      'referralDistributedThisClaim', v_commission_total
+      'referralDistributedThisClaim', v_commission_total,
+      'referralPayoutsEnabled', v_referral_payouts_enabled
     );
 end;
 $$;

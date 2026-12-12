@@ -28,7 +28,7 @@ if (fs.existsSync(path.join(root, "index.html"))) {
 }
 if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
   const app = read("scripts/novara-miniapp.js");
-  for (const requiredText of ["tg.initData", '"\/api\/session"', '"/api/mine"', "startapp="]) {
+  for (const requiredText of ["tg.initData", '"/api/session"', '"/api/mine"', "startapp="]) {
     if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
   }
   if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
@@ -56,6 +56,31 @@ if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.s
   const sql = read("supabase/changes/novara_core_schema_preview.sql").toLowerCase();
   for (const pattern of [/enable row level security/, /revoke all on table/, /to service_role/, /security definer/, /set search_path = ''/, /novara_award_tap/, /idempotency_key/, /800 milliseconds/, /v_today >= 500/]) {
     if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_token_ledger_source_index.sql"))) {
+  const indexSql = read("supabase/changes/20261212_novara_token_ledger_source_index.sql").toLowerCase();
+  if (!/create index if not exists novara_token_ledger_source_user_idx/.test(indexSql)) {
+    failures.push("Token ledger source account foreign key must have its covering index.");
+  }
+}
+if (fs.existsSync(path.join(root, "scripts/novara-community-update.mjs"))) {
+  const announcer = read("scripts/novara-community-update.mjs");
+  for (const text of ["NOVARA_PUBLIC_STATS_URL", "NOVARA_COMMUNITY_CHAT_ID", "sendMessage", "off-chain game units"]) {
+    if (!announcer.includes(text)) failures.push("Community update publisher is missing safe reporting behavior: " + text);
+  }
+  if (/SUPABASE_SERVICE_ROLE_KEY|telegram_user_id|referral_code/i.test(announcer)) {
+    failures.push("Community report publisher must not expose service keys or individual player/referral identifiers.");
+  }
+}
+if (fs.existsSync(path.join(root, ".github/workflows/novara-community-updates.yml"))) {
+  const updateWorkflow = read(".github/workflows/novara-community-updates.yml");
+  if (!updateWorkflow.includes('cron: "30 15 * * *"') ||
+      !updateWorkflow.includes('cron: "30 12 * * 0"') ||
+      !updateWorkflow.includes('cron: "30 15 1 * *"') ||
+      !updateWorkflow.includes("NOVARA_COMMUNITY_CHAT_ID") ||
+      !updateWorkflow.includes("contents: read")) {
+    failures.push("Community update workflow must include daily/weekly/monthly IST schedules and minimal permissions.");
   }
 }
 if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql"))) {

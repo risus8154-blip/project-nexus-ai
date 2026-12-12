@@ -15,6 +15,6 @@
     "update:community": "node scripts/novara-community-update.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.170.0"
+    "wrangler": "4.171.0"
   }
 }

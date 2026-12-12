@@ -4,7 +4,7 @@
 
 1. **Telegram client:** untrusted presentation layer. It sends raw Telegram.WebApp.initData; it never sends a trusted user ID, inviter ID, token amount or balance.
 2. **Cloudflare Worker:** verifies Telegram HMAC and auth_date for Mini App sessions, and validates referral payloads received through the Telegram-authenticated bot /start webhook before binding the verified Telegram user ID. It issues a 10-minute signed session and exposes same-origin APIs.
-3. **Supabase Primary:** stores players, Telegram account bindings, legacy points history, mining/referral token ledger, referral graph, game-supply counter and challenges. Public client table access is revoked. The Worker calls narrow RPCs with a server-only Primary key.
+3. **Supabase Primary:** stores players, mandatory display-name/18+ age-attestation fields, Telegram account bindings, legacy points history, mining/referral token ledger, referral graph, game-supply counter and challenges. Public client table access is revoked. The Worker calls narrow RPCs with a server-only Primary key.
 4. **Supabase Audit:** stores security events and AI findings only. The Worker writes minimal event metadata using a separate server-only Audit key.
 5. **AI reviewers:** read-only analysis of scoped diffs, configuration, tests and security evidence. They cannot operate production systems.
 
@@ -24,13 +24,17 @@ The bot webhook verifies Telegram's secret webhook header and requires the sende
 
 One Telegram account maps to one NOVARA player record. Multiple Telegram accounts can still represent the same person; the product does not claim one-human worldwide uniqueness.
 
+## Adult profile gate
+
+Every player must provide a display name, self-declared age from 18 to 120, and explicit 18+ attestation before gameplay. The Worker derives the Telegram user ID from the signed session and calls the service-role-only profile RPC. The stats, mining-claim and challenge-solve RPCs reject incomplete profiles, so hiding the form in the browser is not a security boundary. Only the declared age and attestation time are stored; NOVARA does not collect DOB or identity documents in this flow, so this is self-attestation, not independent age verification.
+
 ## Mining and referral integrity
 
 - New in-game units use a separate novara_token_ledger; legacy novara_points_ledger records are retained and not silently converted.
 - Every mining claim has a UUID idempotency key and is processed inside one database transaction.
 - The database enforces one unit per claim, one-hour intervals and a maximum of 12 mining claims in a rolling 24-hour window.
 - Missed hourly claims do not accumulate. The browser's countdown is not an authorization control.
-- Referral graph attribution is immutable after first account creation; self-referrals are rejected and traversal is capped at six levels.
+- Referral graph attribution is one-time and immutable after first successful attachment. New users may arrive through the authenticated bot /start payload; existing accounts with no inviter may use the in-app Referral page to add one. Accounts already attached cannot replace an inviter. Self-referrals, graph cycles and depth overflow are rejected; traversal is capped at six levels.
 - Six proposed rates (3%, 2%, 1%, 0.5%, 0.25%, 0.125%) are informational only. Commission payouts stay disabled pending Indian legal review and separate approval; referral bonuses are never commission-bearing.
 - A row lock on the single game economy record serializes all reward allocation. While referral payouts remain disabled, only the miner's one unit increments pool_used. If separately approved in the future, the miner's unit and eligible six-level credits must increment the same counter to prevent overspend above the 3B game allocation.
 - The proposed total supply is 10B and game allocation is 3B. The remaining 7B is unallocated. These are off-chain game units, not an on-chain token.

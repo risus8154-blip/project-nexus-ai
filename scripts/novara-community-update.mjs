@@ -125,12 +125,12 @@ for (const phase of roadmapPhases) {
 const roadmapLines = [
   "",
   "Roadmap and token plan",
-  ...roadmapItems.map(([label, item]) => label + " — " + item.status.replaceAll("_", " ") + ": " + item.details),
+  ...roadmapItems.map(([label, item]) => label + " — " + (label === "Blockchain token" ? "UPCOMING" : item.status.replaceAll("_", " ")) + ": " + item.details),
   "",
-  "Proposed 10B allocation (not yet minted)",
+  "Planned 10B token allocation roadmap",
   ...allocation.allocations.map(item => item.name + ": " + format(item.amount) + " (" + item.percent + "%)"),
   "Only the 3B game allocation is intended for player mining/game distribution; the other 7B is not mineable by players.",
-  ...(roadmapPhases.length ? ["", "Project phases", ...roadmapPhases.map(phase => phase.name + " — " + phase.status.replaceAll("_", " ") + ": " + phase.details)] : []),
+  ...(roadmapPhases.length ? ["", "Project phases", ...roadmapPhases.map(phase => phase.name + " — " + (phase.name.toLowerCase().includes("upcoming") ? "UPCOMING" : phase.status.replaceAll("_", " ")) + ": " + phase.details)] : []),
   "",
   "Next milestones",
   ...roadmap.nextMilestones.map((item, index) => String(index + 1) + ". " + item)
@@ -154,7 +154,7 @@ const lines = [
     "Game pool issued: " + format(stats.poolUsed, 8),
     "Remaining game pool: " + format(stats.remainingPool, 8),
     "",
-    "These are server-reported off-chain game units, not an issued blockchain token. No token price, exchange listing, withdrawal or launch date is being announced."
+    "These are server-reported off-chain game units. Blockchain-token preparation and exchange-readiness are upcoming NOVARA roadmap milestones; updates will be shared as each formal milestone is completed and verified."
   ] : []),
   ...roadmapLines,
   "",

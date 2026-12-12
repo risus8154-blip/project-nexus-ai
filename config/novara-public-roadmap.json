@@ -18,8 +18,8 @@
     "details": "10B proposed total supply. Only the 3B game allocation (30%) is intended for player mining/game distribution. The other 7B is allocated across Cloud (2B), treasury/development (1.5B), team/developers (1B), liquidity (1B), partnerships/marketing (1B) and security reserve (500M); these are proposed allocations, not minted balances."
   },
   "blockchainToken": {
-    "status": "NOT_DECIDED",
-    "details": "The intended plan is to distribute no more than 3B through the game, then explore exchange listing subject to law, audits, token readiness and exchange approval. The planned NOVARA Cloud service is intended to accept NOVARA for subscriptions after a real token and secure billing system are built. No ticker, blockchain, contract, wallet, subscription payment, listing, price or launch date is live or guaranteed."
+    "status": "PROPOSED",
+    "details": "UPCOMING: NOVARA plans to progress its blockchain-token preparation, define the ticker, network, contract, utility and launch milestones, and build the secure billing path for future NOVARA Cloud subscriptions. After the 3B game allocation is fully distributed, the project plans to pursue exchange-readiness and suitable exchange applications through legal reviews, independent audits, liquidity planning and exchange due diligence. Each exchange determines its own listing decisions and timelines."
   },
   "nextMilestones": [
     "Complete Staging functional verification for hourly mining, cooldown, 12-in-24h limit, referral attribution and the hard 3B game cap.",
@@ -57,9 +57,9 @@
       "details": "Gameplay, retention, accessibility and performance improvements first; advertisements considered only after the core game is stable and policies are reviewed."
     },
     {
-      "name": "Blockchain token research",
-      "status": "NOT_DECIDED",
-      "details": "No network, ticker, contract, wallet, withdrawals, price, listing or launch date is approved."
+      "name": "Upcoming NOVARA token launch preparation",
+      "status": "PROPOSED",
+      "details": "Prepare the blockchain network, ticker, contract, utility, vesting, wallet roadmap, legal and economic reviews, audits and launch milestones."
     },
     {
       "name": "NOVARA Cloud ecosystem",
@@ -67,9 +67,9 @@
       "details": "Build a separate cloud platform. Future subscriptions are intended to be payable in NOVARA after token issuance, billing integration, legal review and service operations are ready."
     },
     {
-      "name": "Token readiness and exchange exploration",
+      "name": "Upcoming token readiness and exchange applications",
       "status": "PROPOSED",
-      "details": "After the 3B game allocation has been fully distributed, explore token readiness and exchange applications. Listing depends on legal compliance, independent audits and exchange approval; it is not guaranteed."
+      "details": "After the 3B game allocation has been fully distributed, advance token readiness and pursue suitable exchange applications through legal compliance, independent audits, liquidity planning and exchange due diligence. Each exchange determines its own review outcome and timeline."
     }
   ],
   "tokenAllocation": {
@@ -113,7 +113,7 @@
         "amount": 1000000000,
         "percent": 10,
         "status": "PROPOSED",
-        "details": "Potential liquidity allocation; no exchange listing or liquidity availability is guaranteed."
+        "details": "Planned liquidity allocation to support future token-market readiness and ecosystem growth, following the required compliance and liquidity-planning work."
       },
       {
         "name": "Partnerships and marketing",

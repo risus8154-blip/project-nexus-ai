@@ -1,8 +1,8 @@
-# NOVARA proposed tokenomics and supply allocation
+# NOVARA tokenomics and upcoming supply roadmap
 
 ## Status and important distinction
 
-NOVARA currently records off-chain in-game units. The figures below are the project's **proposed 10 billion total token allocation plan**; they are not proof that an on-chain token has been created, minted, issued or listed. The real token contract, network, ticker, token utility, vesting and launch require separate legal, economic and technical approval.
+NOVARA is building toward its blockchain-token roadmap. The figures below present the project's **planned 10 billion total token allocation**. The live game currently records off-chain in-game units; the upcoming token-preparation phase will define the network, contract, ticker, utility, vesting and launch plan through the required legal, economic and technical reviews.
 
 ## Proposed total supply allocation
 
@@ -12,7 +12,7 @@ NOVARA currently records off-chain in-game units. The figures below are the proj
 | NOVARA Cloud ecosystem | 2,000,000,000 | 20% | Build the NOVARA cloud platform; planned subscription utility payable in NOVARA, subject to product, legal and technical design. |
 | Treasury and development | 1,500,000,000 | 15% | Project treasury, operations and ongoing platform development. |
 | Team and developers | 1,000,000,000 | 10% | Team and developer allocation; vesting and release schedule not yet decided. |
-| Liquidity | 1,000,000,000 | 10% | Potential liquidity allocation; exchange listing and liquidity arrangements are not guaranteed. |
+| Liquidity | 1,000,000,000 | 10% | Planned liquidity allocation to support future token-market readiness and ecosystem growth, alongside the required compliance reviews and liquidity planning. |
 | Partnerships and marketing | 1,000,000,000 | 10% | Partnerships, ecosystem outreach and marketing. |
 | Security reserve | 500,000,000 | 5% | Dedicated reserve for security and resilience; detailed release controls to be defined. |
 | **Total** | **10,000,000,000** | **100%** | **Proposed total supply** |
@@ -52,11 +52,11 @@ These rates are a proposal for transparency only. Referral attribution and netwo
 
 ## Planned NOVARA Cloud utility
 
-A future NOVARA Cloud ecosystem is planned as a separate product phase. The intent is to build a cloud platform with services and subscriptions payable in NOVARA. Before accepting a real token for subscriptions, the project must decide and build the actual token/network integration, pricing and billing rules, service credits, refunds, accounting, support, uptime and security operations, and obtain legal/tax advice. The cloud service and subscription payments are planned, not currently available.
+The NOVARA Cloud ecosystem is an upcoming product phase focused on a developer cloud platform with services and subscriptions intended to be payable in NOVARA. This phase will deliver the token/network integration, pricing and billing rules, service credits, refunds, accounting, support, uptime and security operations, alongside the required legal and tax reviews.
 
-## Exchange listing objective
+## Upcoming token and exchange roadmap
 
-The project goal is to explore exchange listing after the 3B game allocation has been fully distributed through the game. This is a target, not a promise: listing depends on applicable law, regulatory compliance, token readiness, independent audits, exchange due diligence and the exchange's own decision. No listing, price, liquidity, return or launch date is guaranteed. The 1B liquidity allocation is a proposed bucket, not proof of available market liquidity.
+NOVARA's roadmap is to complete the planned 3B game distribution, advance token readiness and pursue exchange applications as the ecosystem matures. Preparation includes applicable legal and regulatory reviews, token design, independent audits, liquidity planning and exchange-readiness requirements. Each exchange performs its own due diligence and makes its listing decisions and timing. The 1B liquidity allocation is a planned project bucket intended to support future market-readiness work.
 
 ## Transparency dashboard
 
@@ -78,9 +78,9 @@ The public statistics endpoint must return aggregates only, never Telegram IDs, 
 - Referral depth is limited to seven levels.
 - Multiple Telegram accounts may belong to one person. NOVARA does not use fingerprint or device binding and does not claim to detect every multi-account user.
 
-## Decisions still required before a real token
+## Upcoming token launch preparation
 
-Token ticker, blockchain network, token contract, actual minting process, final token utility, team vesting, treasury governance, liquidity arrangements, partnership distribution, security-reserve controls, subscription billing mechanics, exchange selection, legal treatment, launch timing and independent audits are not finalized. The proposed allocation percentages and purposes may be changed only through a reviewed and publicly documented decision before token issuance.
+The upcoming preparation phase will define the token ticker, blockchain network, contract and minting model, token utility, team vesting, treasury governance, liquidity arrangements, partnership distribution, security-reserve controls, subscription billing mechanics, exchange-readiness plan, legal treatment, launch milestones and independent audits. The allocation plan will remain documented transparently as these workstreams progress.
 
 ## Legal and economic review
 

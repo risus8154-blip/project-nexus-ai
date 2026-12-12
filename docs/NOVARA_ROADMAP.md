@@ -39,13 +39,13 @@ The existing Telegram Mini App and Worker are already deployed. Production shoul
 - Activate aggregate-only daily, weekly and monthly community reports after a dedicated announcement bot and community destination are configured.
 - Improve gameplay, retention, accessibility and performance after core mining is stable.
 
-### Future ecosystem plans — not live yet
+### Upcoming ecosystem plans
 - Build a separate NOVARA Cloud platform, with a proposed 2B allocation (20%). The planned product utility is paying cloud-service subscriptions in NOVARA after a real token and secure billing integration are approved and built.
 - Keep the other proposed non-mining allocations reserved for treasury/development (1.5B), team/developers (1B), liquidity (1B), partnerships/marketing (1B) and security reserve (500M).
-- The project's exchange-listing objective is to explore listing after the full 3B game allocation has been distributed. Listing is not guaranteed and depends on legal compliance, audit, token readiness and exchange approval.
+- NOVARA's upcoming objective is to complete the 3B game distribution, progress token readiness and pursue suitable exchange applications. Preparation includes legal and compliance reviews, independent audits, liquidity planning and exchange due diligence; each exchange sets its own admission decisions and timelines.
 - Before any real token launch, decide network, ticker, token contract, minting, utility, team vesting, treasury governance, liquidity controls, security reserve controls and independent audits.
 - Consider advertisements only after core gameplay is stable and applicable policies are reviewed.
-- Wallets, withdrawals, transfers, conversion, subscription payments and exchange listing are not live in this release.
+- Wallets, withdrawals, transfers, conversion, subscription payments and exchange listing are planned as future ecosystem milestones, following token implementation, operational readiness and the relevant reviews.
 
 ## Community transparency phase
 
@@ -56,11 +56,11 @@ The existing Telegram Mini App and Worker are already deployed. Production shoul
 - Clearly label planned, testing, live and not-decided items.
 - Never invent a price, listing, launch date, supply allocation or partnership.
 
-## Future token research — not approved or scheduled
+## Upcoming NOVARA token launch preparation
 
-The real blockchain token is not part of the present release. The proposed allocation plan is 10B with fixed categories: Game 3B, Cloud ecosystem 2B, Treasury/development 1.5B, Team/developers 1B, Liquidity 1B, Partnerships/marketing 1B and Security reserve 500M. Only the 3B game bucket is intended for mining/game distribution; the remaining 7B is not mineable by players under this plan. The actual blockchain, ticker, minting, vesting, distribution controls, contracts, legal review and launch process still require separate approval.
+The upcoming blockchain-token phase builds on the planned 10B allocation: Game 3B, Cloud ecosystem 2B, Treasury/development 1.5B, Team/developers 1B, Liquidity 1B, Partnerships/marketing 1B and Security reserve 500M. Only the 3B game bucket is intended for mining/game distribution; the remaining 7B is allocated to non-mining ecosystem purposes. Token preparation will cover the blockchain, ticker, minting model, vesting, distribution controls, contract design, legal review and launch planning.
 
-The target is to explore exchange listing only after the 3B game allocation has been fully distributed, but no exchange listing, price, wallet, withdrawal or conversion is promised.
+After the 3B game allocation has been fully distributed, NOVARA plans to advance token readiness and pursue suitable exchange applications. Exchange decisions and timelines follow each platform's review and applicable requirements.
 
 ## Release gates
 

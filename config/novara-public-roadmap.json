@@ -58,7 +58,7 @@
     {
       "name": "Game improvements and advertising",
       "status": "IN_DEVELOPMENT",
-      "details": "An optional, non-rewarded Monetag In-App Interstitial integration is in development. The SDK is shown only after an ad disclosure and player choice, can be declined without blocking gameplay, and is restricted to the Production hostname. Ads are not live until release approval and Telegram WebView verification."
+      "details": "Automatic, non-rewarded Monetag In-App Interstitial ads are being enabled for eligible players on the Production hostname. The provider/data-practice disclosure and Privacy Policy link appear before Telegram sign-in; no separate ad-choice screen is shown. Actual impressions depend on Monetag inventory and Telegram WebView compatibility."
     },
     {
       "name": "Upcoming NOVARA token launch preparation",

@@ -57,31 +57,34 @@ if (!Array.isArray(roadmap.nextMilestones) || roadmap.nextMilestones.length > 8 
   throw new Error("Approved NOVARA next-milestone data is invalid; no Telegram post was sent.");
 }
 
-const response = await fetch(statsUrl, {
-  method: "GET",
-  headers: { accept: "application/json", "cache-control": "no-store" },
-  signal: AbortSignal.timeout(12000)
-});
-if (!response.ok) {
-  throw new Error("NOVARA public statistics endpoint returned HTTP " + response.status + "; no Telegram post was sent.");
-}
-const stats = await response.json();
-if (stats?.ok !== true) throw new Error("NOVARA public statistics did not return a verified OK response.");
+let stats = null;
+if (reportType !== "roadmap") {
+  const response = await fetch(statsUrl, {
+    method: "GET",
+    headers: { accept: "application/json", "cache-control": "no-store" },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) {
+    throw new Error("NOVARA public statistics endpoint returned HTTP " + response.status + "; no Telegram post was sent.");
+  }
+  stats = await response.json();
+  if (stats?.ok !== true) throw new Error("NOVARA public statistics did not return a verified OK response.");
 
-const totalSupply = number(stats.totalSupply, "total supply");
-const gamePool = number(stats.gamePool, "game pool");
-const poolUsed = number(stats.poolUsed, "pool used");
-const remainingPool = number(stats.remainingPool, "remaining pool");
-const minedTotal = number(stats.minedTotal, "mined total");
-const referralDistributed = number(stats.referralDistributed, "referral distributed");
-const totalPlayers = number(stats.totalPlayers, "registered players");
-const activePlayers = number(stats.activePlayers24h, "active players");
-const activeMiners = number(stats.activeMiners24h, "active miners");
-if (gamePool > totalSupply || poolUsed > gamePool || remainingPool > gamePool) {
-  throw new Error("NOVARA public supply values failed consistency checks; no Telegram post was sent.");
-}
-if (Math.abs((poolUsed + remainingPool) - gamePool) > 0.0000001) {
-  throw new Error("NOVARA game-pool accounting does not reconcile; no Telegram post was sent.");
+  const totalSupply = number(stats.totalSupply, "total supply");
+  const gamePool = number(stats.gamePool, "game pool");
+  const poolUsed = number(stats.poolUsed, "pool used");
+  const remainingPool = number(stats.remainingPool, "remaining pool");
+  const minedTotal = number(stats.minedTotal, "mined total");
+  const referralDistributed = number(stats.referralDistributed, "referral distributed");
+  const totalPlayers = number(stats.totalPlayers, "registered players");
+  const activePlayers = number(stats.activePlayers24h, "active players");
+  const activeMiners = number(stats.activeMiners24h, "active miners");
+  if (gamePool > totalSupply || poolUsed > gamePool || remainingPool > gamePool) {
+    throw new Error("NOVARA public supply values failed consistency checks; no Telegram post was sent.");
+  }
+  if (Math.abs((poolUsed + remainingPool) - gamePool) > 0.0000001) {
+    throw new Error("NOVARA game-pool accounting does not reconcile; no Telegram post was sent.");
+  }
 }
 
 const title = reportType === "weekly"
@@ -103,21 +106,23 @@ const roadmapLines = [
 const lines = [
   title,
   "Report date: " + date + " (IST)",
-  "",
-  "Community overview",
-  "Registered players: " + format(totalPlayers),
-  "Active players (24h): " + format(activePlayers),
-  "Active miners (24h): " + format(activeMiners),
-  "",
-  "In-game supply snapshot",
-  "Proposed total supply: " + format(totalSupply),
-  "Proposed game allocation: " + format(gamePool),
-  "Total mining issued: " + format(minedTotal, 8),
-  "Referral rewards distributed: " + format(referralDistributed, 8),
-  "Game pool issued: " + format(poolUsed, 8),
-  "Remaining game pool: " + format(remainingPool, 8),
-  "",
-  "These are server-reported off-chain game units, not an issued blockchain token. No token price, exchange listing, withdrawal or launch date is being announced.",
+  ...(stats ? [
+    "",
+    "Community overview",
+    "Registered players: " + format(stats.totalPlayers),
+    "Active players (24h): " + format(stats.activePlayers24h),
+    "Active miners (24h): " + format(stats.activeMiners24h),
+    "",
+    "In-game supply snapshot",
+    "Proposed total supply: " + format(stats.totalSupply),
+    "Proposed game allocation: " + format(stats.gamePool),
+    "Total mining issued: " + format(stats.minedTotal, 8),
+    "Referral rewards distributed: " + format(stats.referralDistributed, 8),
+    "Game pool issued: " + format(stats.poolUsed, 8),
+    "Remaining game pool: " + format(stats.remainingPool, 8),
+    "",
+    "These are server-reported off-chain game units, not an issued blockchain token. No token price, exchange listing, withdrawal or launch date is being announced."
+  ] : []),
   ...roadmapLines,
   "",
   "Official game: https://t.me/NovaraTapGameBot"

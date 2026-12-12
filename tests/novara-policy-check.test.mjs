@@ -175,6 +175,13 @@ test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10
   assert.match(html, /data-ludo-stake="3"/);
   assert.match(html, /data-ludo-stake="5"/);
   assert.match(html, /ludoMatchArea/);
+  assert.match(html, /ludoBoardGrid/);
+  assert.match(mini, /function renderLudoBoard\(/);
+  const trackSource = mini.match(/const LUDO_TRACK = \[([\\s\\S]*?)\];/)?.[1] || "";
+  const trackCoordinates = [...trackSource.matchAll(/\[(\d+),(\d+)\]/g)]
+    .map((match) => match[1] + "," + match[2]);
+  assert.equal(trackCoordinates.length, 52);
+  assert.equal(new Set(trackCoordinates).size, 52);
   assert.match(mini, /\/api\/ludo\/queue/);
   assert.match(mini, /\/api\/ludo\/state/);
   assert.match(mini, /\/api\/ludo\/roll/);

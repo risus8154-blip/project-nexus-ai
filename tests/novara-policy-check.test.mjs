@@ -199,6 +199,8 @@ test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10
   assert.match(guards, /v_age is null or v_age not between/);
   assert.match(expiry, /alter column expires_at drop not null/);
   assert.match(timeout, /turn_timeout_forfeit/);
+  assert.match(timeout, /p_stake is null or p_stake not in/);
+  assert.match(timeout, /v_age is null or v_age not between/);
   assert.match(timeout, /expires_at = now\(\) \+ interval '5 minutes'/);
   assert.match(timeout, /public\.novara_ludo_get_state\(p_telegram_user_id, p_match_id\)/);
   assert.match(fkIndexes, /novara_ludo_player_two_idx/);

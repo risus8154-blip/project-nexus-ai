@@ -47,7 +47,7 @@ NOVARA is building toward its blockchain-token roadmap. The figures below presen
 | 6 | 0.125% |
 | **Maximum combined rate** | **6.875%** |
 
-These rates are a proposal for transparency only. Referral attribution and network tracking can be tested, but six-level network attribution and counts are enabled; commission payouts remain disabled pending Indian legal review and separate explicit approval. No referral commission is currently paid. If a future legal approval enables them, all such credits must come from within the 3B game allocation, not as extra supply above the cap.
+These six rates are proposed for transparency only. Six-level referral attribution and network counts are the tracking scope of this release; commission payouts remain disabled pending Indian legal review and separate explicit approval. No referral commission is currently paid. If a future legal approval enables them, all such credits must come from within the 3B game allocation, not as extra supply above the cap.
 
 ## Planned NOVARA Cloud utility
 

@@ -12,7 +12,8 @@ const required = [
   "supabase/changes/novara_telegram_account_only.sql",
   "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql",
   "supabase/changes/20261212_novara_token_ledger_source_index.sql",
-  "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md"
+  "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md",
+  "config/novara-public-roadmap.json"
 ];
 const failures = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
@@ -62,6 +63,18 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_token_ledger
   const indexSql = read("supabase/changes/20261212_novara_token_ledger_source_index.sql").toLowerCase();
   if (!/create index if not exists novara_token_ledger_source_user_idx/.test(indexSql)) {
     failures.push("Token ledger source account foreign key must have its covering index.");
+  }
+}
+if (fs.existsSync(path.join(root, "config/novara-public-roadmap.json"))) {
+  const roadmap = JSON.parse(read("config/novara-public-roadmap.json"));
+  const allowed = ["LIVE", "IN_DEVELOPMENT", "PROPOSED", "NOT_DECIDED"];
+  for (const field of ["currentGame", "hourlyMining", "sevenLevelReferrals", "gameSupply", "blockchainToken"]) {
+    if (!allowed.includes(roadmap[field]?.status) || typeof roadmap[field]?.details !== "string" || !roadmap[field].details.trim()) {
+      failures.push("Public roadmap status is missing or invalid: " + field);
+    }
+  }
+  if (!Array.isArray(roadmap.nextMilestones) || roadmap.nextMilestones.length > 8) {
+    failures.push("Public roadmap must contain at most eight approved next milestones.");
   }
 }
 if (fs.existsSync(path.join(root, "scripts/novara-community-update.mjs"))) {

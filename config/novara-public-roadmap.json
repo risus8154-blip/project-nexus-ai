@@ -11,7 +11,7 @@
   },
   "sixLevelReferrals": {
     "status": "IN_DEVELOPMENT",
-    "details": "Six-level referral attribution and network counts are being implemented through verified Telegram bot invite links. Proposed rates for levels 1–6 are 3%, 2%, 1%, 0.5%, 0.25% and 0.125%; commission payouts remain disabled pending Indian legal review and separate approval."
+    "details": "Six-level referral attribution and network counts are in development through verified Telegram bot invite links. Proposed rates for levels 1–6 are 3%, 2%, 1%, 0.5%, 0.25% and 0.125%; commission payouts remain disabled pending Indian legal review and separate approval."
   },
   "gameSupply": {
     "status": "PROPOSED",

@@ -6,9 +6,10 @@
 
 - Telegram Mini App authentication using server-verified Telegram.WebApp.initData only.
 - No fingerprint, biometric, face recognition, physical-device identity or device binding.
-- One NOVARA player record per verified Telegram user ID. This does not prove that one person owns only one Telegram account.
+- One NOVARA player record per verified Telegram user ID. Every player must complete a display-name and self-declared age profile and attest that they are 18 or older before gameplay; the server enforces profile completion on account stats, mining claims and security-challenge solves. This does not prove that one person owns only one Telegram account.
 - One mining claim awards 1 in-game unit after a one-hour interval.
 - Maximum 12 mining claims in any rolling 24-hour window. Missed hourly claims do not accumulate; the player can hold at most one available claim.
+- Player onboarding stores a display name, declared age (18–120) and attestation time. NOVARA does not collect date of birth or ID documents in this flow; self-declared age is not independent identity/age verification.
 - Six-level referral tracking with proposed rates of 3%, 2%, 1%, 0.5%, 0.25% and 0.125%; invite attribution and network counts are tracked, while commission payouts remain disabled pending Indian legal review and separate approval.
 - Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
 - Proposed 10B allocation: 3B game/mining (30%), 2B NOVARA Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%) and 500M security reserve (5%). Only the 3B game bucket is intended for mining/game distribution; other buckets are not mineable by players.
@@ -35,7 +36,7 @@ Telegram initData remains untrusted until the Worker verifies its HMAC and fresh
 
 All public-schema game tables use RLS and direct anon/authenticated table access is revoked. Only narrowly scoped RPCs are executable by service_role. Database functions use an empty search_path. The browser cannot submit a Telegram user ID, token amount, commission amount or balance.
 
-Referral attribution comes from the Telegram-authenticated bot /start payload, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to six ancestors.
+Referral attribution can come from the Telegram-authenticated bot /start payload or the in-app Referral page for an existing account that has no inviter. It can be attached only once and cannot be replaced after linking. Self-referrals, cycles, depth overflow and invalid/inactive invite codes are rejected. Referral tree traversal is limited to six ancestors.
 
 AI agents are read-only security reviewers. They cannot access production secrets, alter production databases, ban users, merge pull requests or deploy.
 

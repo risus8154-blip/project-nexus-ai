@@ -12,7 +12,7 @@ NOVARA is a Telegram Mini App mining game with server-verified hourly claims, se
 - Short-lived signed game sessions held in memory by the Mini App.
 - One mining claim awards 1 in-game unit every hour.
 - Maximum 12 mining claims in a rolling 24-hour window; missed claims do not accumulate.
-- Seven-level referral attribution and server-side commission credits at 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, and 0.0625%.
+- Seven-level referral attribution and network tracking. Proposed commission rates are documented, but payouts are disabled by default pending Indian legal review and separate approval.
 - Referral credit is calculated only on the referred player's successfully collected mining unit, never on a referral bonus.
 - Fixed proposed in-game supply dashboard: 10,000,000,000 overall units, of which 3,000,000,000 are allocated to the game pool. Mining and referral credits both consume the same game pool.
 - Cloudflare Turnstile validation through Siteverify for periodic anti-abuse challenges.
@@ -34,7 +34,7 @@ The database is the only authority for claim availability. A successful claim cr
 
 ## Referral rules
 
-An invitee is attributed to one inviter only at first account creation. The inviter must already be an active, verified Telegram account. Self-referrals and invalid/inactive codes are rejected. Existing players cannot attach, replace or re-parent an inviter. Referral tree depth is limited to seven ancestors. Each successful mining claim can trigger at most one commission for each eligible active ancestor at the corresponding level. Referral bonuses do not generate commissions.
+An invitee is attributed to one inviter only at first account creation. The inviter must already be an active, verified Telegram account. Self-referrals and invalid/inactive codes are rejected. Existing players cannot attach, replace or re-parent an inviter. Referral tree depth is limited to seven ancestors. The referral tree can be displayed up to seven levels. No commission is paid while the payout flag is disabled. Any future commission requires Indian legal review and a separate controlled enablement approval. Referral bonuses never generate commissions.
 
 The seven-level model requires an Indian legal review before any production enablement or any future cash/transfer/redemption functionality. It must not be represented as legally approved or as an investment return.
 

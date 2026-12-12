@@ -497,13 +497,23 @@ async function sessionFromRequest(request, env) {
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
   return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
 }
+async function addLudoWalletBalance(env, userId, stats) {
+  if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
+  const adjustment = await supabaseRpc(env, "novara_ludo_wallet_adjustment", {
+    p_telegram_user_id: userId
+  });
+  const balance = Number(stats.tokenBalance || 0) + Number(adjustment || 0);
+  stats.tokenBalance = balance;
+  stats.points = balance;
+  return stats;
+}
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);
   const result = await supabaseRpc(env, "novara_get_player_stats", {
     p_telegram_user_id: session.userId
   });
   if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
-  return json(result);
+  return json(await addLudoWalletBalance(env, session.userId, result));
 }
 async function handlePlayerProfile(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -557,6 +567,9 @@ async function handleMining(request, env) {
       details: { dailyMiningCount: Number(result.dailyMiningCount || result.todayPoints || 0) }
     });
   }
+  if (result?.tokenBalance !== undefined) {
+    await addLudoWalletBalance(env, session.userId, result);
+  }
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
 }
@@ -565,6 +578,78 @@ async function handlePublicStats(env) {
   if (!result?.ok) return json({ ok: false, error: "Public NOVARA statistics are temporarily unavailable." }, 503);
   return json(result, 200, { "cache-control": "public, max-age=60, stale-while-revalidate=60" });
 }
+function secureDieRoll() {
+  const limit = Math.floor(0x100000000 / 6) * 6;
+  const buffer = new Uint32Array(1);
+  do { crypto.getRandomValues(buffer); } while (buffer[0] >= limit);
+  return (buffer[0] % 6) + 1;
+}
+function isUuid(value) {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+async function handleLudoQueue(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (![1, 3, 5].includes(body.stake)) {
+    return json({ ok: false, code: "invalid_stake", error: "Choose a 1, 3 or 5 token entry." }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_ludo_queue", {
+    p_telegram_user_id: session.userId,
+    p_stake: body.stake
+  });
+  return json(result, result?.ok ? 200 : 403);
+}
+async function handleLudoState(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!isUuid(body.matchId)) return json({ ok: false, code: "invalid_match" }, 400);
+  const result = await supabaseRpc(env, "novara_ludo_get_state", {
+    p_telegram_user_id: session.userId,
+    p_match_id: body.matchId
+  });
+  return json(result, result?.ok ? 200 : 404);
+}
+async function handleLudoCancel(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!isUuid(body.matchId)) return json({ ok: false, code: "invalid_match" }, 400);
+  const result = await supabaseRpc(env, "novara_ludo_cancel_waiting", {
+    p_telegram_user_id: session.userId,
+    p_match_id: body.matchId
+  });
+  return json(result, result?.ok ? 200 : 400);
+}
+async function handleLudoRoll(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!isUuid(body.matchId) || !isUuid(body.actionId)) {
+    return json({ ok: false, code: "invalid_roll_request" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_ludo_roll", {
+    p_telegram_user_id: session.userId,
+    p_match_id: body.matchId,
+    p_roll: secureDieRoll(),
+    p_action_id: body.actionId
+  });
+  return json(result, result?.ok ? 200 : 400);
+}
+async function handleLudoMove(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!isUuid(body.matchId) || !isUuid(body.actionId) ||
+      !Number.isSafeInteger(body.tokenIndex) || body.tokenIndex < 0 || body.tokenIndex > 3) {
+    return json({ ok: false, code: "invalid_move_request" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_ludo_move", {
+    p_telegram_user_id: session.userId,
+    p_match_id: body.matchId,
+    p_token_index: body.tokenIndex,
+    p_action_id: body.actionId
+  });
+  return json(result, result?.ok ? 200 : 400);
+}
+
 async function handleChallengeSolve(request, env, hostname) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -650,6 +735,11 @@ export default {
         if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
+        if (url.pathname === "/api/ludo/queue" && request.method === "POST") return await handleLudoQueue(request, env);
+        if (url.pathname === "/api/ludo/state" && request.method === "POST") return await handleLudoState(request, env);
+        if (url.pathname === "/api/ludo/cancel" && request.method === "POST") return await handleLudoCancel(request, env);
+        if (url.pathname === "/api/ludo/roll" && request.method === "POST") return await handleLudoRoll(request, env);
+        if (url.pathname === "/api/ludo/move" && request.method === "POST") return await handleLudoMove(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {

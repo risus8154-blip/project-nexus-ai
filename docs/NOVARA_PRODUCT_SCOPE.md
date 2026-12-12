@@ -14,15 +14,15 @@ NOVARA is a Telegram Mini App mining game with server-verified hourly claims, se
 - Maximum 12 mining claims in a rolling 24-hour window; missed claims do not accumulate.
 - Seven-level referral attribution and network tracking. Proposed commission rates are documented, but payouts are disabled by default pending Indian legal review and separate approval.
 - Referral credit is calculated only on the referred player's successfully collected mining unit, never on a referral bonus.
-- Fixed proposed in-game supply dashboard: 10,000,000,000 overall units, of which 3,000,000,000 are allocated to the game pool. Mining and referral credits both consume the same game pool.
+- Proposed 10B supply allocation: 3B game (30%), 2B Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%), and 500M security reserve (5%). Only the 3B game allocation is intended for player mining/game distribution; any future legally approved referral credits must fit inside this same 3B cap.
 - Cloudflare Turnstile validation through Siteverify for periodic anti-abuse challenges.
 - Server-side mining/referral ledgers, public aggregate tokenomics statistics and read-only AI review roles.
 
 ### Explicitly excluded in this release
 
-Blockchain token deployment, wallet connections, withdrawals, transfer, redemption, cash value, exchange listing, price promises, crypto trading, airdrops, rewards research, game discovery, third-party game accounts, game autoplay, Fractal Arena, leaderboards with cash value, fingerprint/biometric checks, physical-device uniqueness, advertisements and unrelated integrations.
+Blockchain token deployment, wallet connections, withdrawals, transfers, redemption, cash value, exchange listing, price promises, NOVARA Cloud subscriptions, crypto trading, airdrops, rewards research, game discovery, third-party game accounts, game autoplay, Fractal Arena, leaderboards with cash value, fingerprint/biometric checks, physical-device uniqueness, advertisements and unrelated integrations.
 
-The 7,000,000,000 units outside the game allocation have no finalized allocation yet. The 10B/3B figures are proposed off-chain game-tokenomics display values, not proof of an issued on-chain token.
+The other 7,000,000,000 units have proposed category allocations but are not mineable by players. The 10B/3B figures remain proposed off-chain tokenomics display values, not proof of an issued on-chain token.
 
 ## Telegram account uniqueness
 
@@ -40,8 +40,15 @@ The seven-level model requires an Indian legal review before any production enab
 
 ## Supply rules
 
-The proposed total is 10B and the proposed game allocation is 3B. Player mining and referral rewards both consume the same 3B pool; referral rewards are additional to the miner's 1 unit and do not deduct units from the miner. The database serializes pool claims and prevents allocation overspend. The remaining 7B is unallocated until separately approved. These remain off-chain game units in this release.
+The proposed total is 10B and the proposed game allocation is 3B. Only the 3B game allocation is intended for mining/game distribution; no other allocation bucket is mineable. Any future legally approved referral rewards must come from within the same 3B cap, not on top of it. The database serializes pool claims and prevents overspend. The other 7B has proposed Cloud, treasury/development, team/developer, liquidity, partnerships/marketing and security-reserve categories but remains off-chain and undistributed in this release.
 
 ## Release gates
 
 No production feature rollout until the Staging schema migration, five repeated static/security test runs, Staging game smoke tests, referral attribution scenarios, pool-exhaustion scenarios, database security advisors, backup/rollback gates and final production health checks pass. Production changes require a separate explicit approval.
+
+
+## Planned future utility and listing objective
+
+A future NOVARA Cloud service is planned with subscriptions intended to be payable in NOVARA. It is not live. Real token billing requires a blockchain/token design, secure payment integration, pricing, service credit/refund rules, accounting, compliance and operations.
+
+The project objective is to explore exchange listing after the full 3B game allocation has been distributed. This is not guaranteed and depends on legal compliance, independent audits, token readiness and exchange approval. No listing, price or launch date is promised.

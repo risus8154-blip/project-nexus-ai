@@ -1,69 +1,73 @@
 # NOVARA
 
-**NOVARA is a Telegram Mini App with one simple human-operated tap game, server-authoritative off-chain points and a read-only AI security review team.**
+**NOVARA is a Telegram Mini App game with server-verified hourly mining, seven-level referral accounting, a proposed off-chain game-supply pool and a read-only AI security review team.**
 
-## Product boundary
+## Current game design
 
-- One Telegram Mini App game: human-operated tap gameplay.
-- Authentication uses server-verified Telegram `initData` only.
-- No fingerprint, biometric, face recognition, physical-device identity or device-binding requirement.
-- One NOVARA player record per verified Telegram user ID. This does not prove one human owns only one Telegram account.
-- Server-authoritative off-chain points with idempotency, cooldown, daily cap and Cloudflare Turnstile verification.
-- AI security reviewers inspect code, configuration, tests and security evidence only.
-- Free-first deployment on Cloudflare Workers and Supabase, subject to available quotas.
+- Telegram Mini App authentication using server-verified Telegram.WebApp.initData only.
+- No fingerprint, biometric, face recognition, physical-device identity or device binding.
+- One NOVARA player record per verified Telegram user ID. This does not prove that one person owns only one Telegram account.
+- One mining claim awards 1 in-game unit after a one-hour interval.
+- Maximum 12 mining claims in any rolling 24-hour window. Missed hourly claims do not accumulate; the player can hold at most one available claim.
+- Seven-level referral commission rates on a referred player's actual successfully collected mining units: 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, 0.0625%.
+- Referral commissions are additional units funded from the same proposed 3 billion game pool. Referral credits do not generate further referral commission.
+- Proposed tokenomics display: 10 billion overall supply and 3 billion game allocation. The remaining 7 billion allocation is undecided.
+- Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.
+- Server-authoritative ledgers and supply accounting. Browser state is never authoritative.
 
-This project does **not** include crypto trading, market intelligence, airdrops, rewards research, game discovery, third-party game automation, Fractal Arena, wallet connections, token launch, withdrawals or real-money functionality.
+## Important supply and token status
+
+The 10 billion total and 3 billion game allocation are the **proposed off-chain in-game supply model for this release**. They are not a deployed blockchain token, mint, wallet or on-chain contract. No token symbol, network, market price, exchange listing, withdrawal, transfer, redemption or conversion is promised. Any future blockchain token would require a separate decision, legal review and technical/security release.
+
+The game pool is consumed by both player mining credits and referral credits. The pool cannot be over-issued. Once there is insufficient allocation for a full mining claim plus its eligible referral commissions, new mining claims pause.
 
 ## Security facts
 
-Telegram Mini App `initData` is untrusted until the Worker verifies its HMAC and freshness using the bot token. The Worker then binds the verified Telegram user ID in `novara_telegram_account_bindings` and issues a short-lived signed session. Session tokens are kept in memory only; the browser never decides the user's ID or point balance.
+Telegram initData remains untrusted until the Worker verifies its HMAC and freshness using the bot token. The Worker binds the verified Telegram user ID and issues a short-lived signed session. The session token remains in browser memory only.
 
-All NOVARA tables use RLS. Direct `anon` and `authenticated` table grants are revoked. The four game RPCs are executable only by `service_role` and use an empty `search_path`. Security-event writes fail closed before a session is issued.
+All public-schema game tables use RLS and direct anon/authenticated table access is revoked. Only narrowly scoped RPCs are executable by service_role. Database functions use an empty search_path. The browser cannot submit a Telegram user ID, token amount, commission amount or balance.
 
-AI agents are read-only reviewers. They cannot access production secrets, modify production databases, ban users, merge pull requests or deploy.
+Referral attribution comes only from Telegram's signed start_param, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to seven ancestors.
+
+AI agents are read-only security reviewers. They cannot access production secrets, alter production databases, ban users, merge pull requests or deploy.
 
 ## Supabase environments
 
-- **NOVARA Staging:** `hzritlnejleigokmrimy` — combined gameplay and audit schema.
-- **NOVARA Production Primary:** `elsgnfjsvrbrkbakojno` — gameplay schema.
-- **NOVARA Production Audit:** `pnhdychwvhbbdcrfxvny` — audit schema.
-
+- **NOVARA Staging:** hzritlnejleigokmrimy — gameplay and audit verification environment.
+- **NOVARA Production Primary:** elsgnfjsvrbrkbakojno.
+- **NOVARA Production Audit:** pnhdychwvhbbdcrfxvny.
 
 ## Repository layout
 
-- `index.html`: Telegram Mini App shell.
-- `scripts/novara-miniapp.js`: Telegram `initData` login, in-memory session and game UI.
-- `worker/index.js`: Telegram HMAC verification, signed sessions, Turnstile and server-side game API.
-- `supabase/changes/novara_core_schema_preview.sql`: clean Telegram-account-only gameplay schema blueprint.
-- `supabase/changes/novara_telegram_account_only.sql`: upgrade from the legacy device/biometric schema; applied and verified on Staging only.
-- `supabase/changes/novara_audit_schema.sql` and `novara_telegram_audit_events.sql`: audit schema and Telegram event-code migration.
-- `config/novara-security-team.json`: read-only AI security roles and permissions.
-- `docs/NOVARA_*.md`: product scope, architecture, release gates and security baseline.
+- index.html: Mining, Referral and Supply tabs.
+- scripts/novara-miniapp.js: Telegram sign-in, hourly claim timer, referral link and dashboard rendering.
+- worker/index.js: Telegram HMAC verification, signed sessions, Turnstile, mining and tokenomics APIs.
+- supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql: additive mining, referral, ledger and supply schema migration.
+- docs/NOVARA_TOKENOMICS.md: game supply and commission rules.
+- docs/NOVARA_ROADMAP.md: implementation and future-token phases.
+- docs/NOVARA_COMMUNITY_UPDATES.md: transparent community reporting policy.
+- config/novara-security-team.json: read-only AI security roles.
 
-Historical SQL under `supabase/migrations/` is retained as audit history.
+Historical points remain in novara_points_ledger; the new in-game mining/referral units use the separate novara_token_ledger. No old points are deleted or silently converted.
 
-## Telegram bot launch
+## Telegram referrals
 
-- The Worker accepts Telegram webhook updates at `/api/telegram-webhook` and verifies Telegram's `X-Telegram-Bot-Api-Secret-Token` header before processing them.
-- Private-chat `/start` and `/help` commands send a **Play NOVARA** Web App button and configure the chat menu button.
-- The webhook secret is derived from the existing `TELEGRAM_BOT_TOKEN` using the domain-separated `NOVARA_TELEGRAM_WEBHOOK_V1:` prefix. A separate plaintext webhook secret is not stored.
-- For Staging, no GitHub `TELEGRAM_BOT_TOKEN` secret is needed: the Staging setup workflow uses the token already stored in the Cloudflare Preview, plus a one-time random setup credential that is deleted after verification.
-- For Production only, after the isolated Production Worker exists and is healthy, add the same bot token as a GitHub Actions repository secret named `TELEGRAM_BOT_TOKEN`. Never commit it or paste it into chat.
-- For a Staging Telegram test, run **Actions → NOVARA Staging Telegram Bot Setup → Run workflow**, select branch `novara-no-fingerprint`, and choose `YES`. This points the bot webhook and default chat menu to the isolated Staging Preview; the bot's `/start` command then replies with a Play button for Staging.
-- After the Production Worker is deployed and healthy, run **Actions → NOVARA Telegram Bot Setup → Run workflow** on `main`, choose `YES`, and verify the Production webhook. This switches the bot from Staging to Production.
-- The Staging Preview uses `wrangler.preview.jsonc` only with `wrangler preview`. It reuses the existing Cloudflare service name as an isolated Preview host; it does not deploy or overwrite that service's Production version and uses only the NOVARA Staging Supabase project. Never use this file with `wrangler deploy`.
+Invite links use this Mini App start parameter format:
+
+https://t.me/NovaraTapGameBot?startapp=ref_<16-hex-code>
+
+The Worker accepts the referral value only when it arrives inside signed Telegram initData. It never trusts a browser-submitted inviter ID.
+
+## Community updates
+
+The public statistics endpoint /api/public-stats returns aggregate counts only. Daily, weekly and monthly Telegram updates are planned through a separately configured community announcer. The bot must not publish token price, listing, launch-date or allocation claims unless these are formally approved and documented. The community chat ID is a deployment secret; it must not be hard-coded.
 
 ## Local validation
 
 Requires Node.js 22+.
 
-```sh
-npm run check:novara
-npm run test:novara
-npm run check:html
-npm run check:worker
-```
+Run the repository checks: check:novara, test:novara, check:html and check:worker.
 
-## Release status
+## Release policy
 
-The current branch is a release candidate and PR #134 is still open. The isolated Cloudflare Preview and automated security checks are being verified; the E2E workflow runs unit and API security checks five times sequentially. A real valid Telegram login and gameplay test is still required. Production Audit migration, main-branch protection and explicit production release approval remain outstanding. `NOVARA_PRODUCTION_READY=false`; no Production database migration or Production Worker deployment has been performed.
+Mining/referral changes are developed on an isolated branch and must pass static checks, unit/security tests, Staging database migration and Staging gameplay tests before a separate Production approval. This development branch does not update Production. Advertising is deliberately out of scope for this phase.

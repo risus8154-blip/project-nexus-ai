@@ -26,7 +26,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.backup_run_id != '') ||
       (github.event_name == 'push' &&
        github.ref == 'refs/heads/novara-no-fingerprint' &&
-       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 after SQL delimiter fix')
+       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48956864409 after security hardening')
     name: Restore both encrypted production dumps into disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -44,7 +44,7 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
-      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48557163556' }}
+      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48956864409' }}
       PGPASSWORD: disposable-restore-only
     steps:
       - name: Validate backup run identifier
@@ -56,7 +56,7 @@ jobs:
       - name: Download the exact encrypted Production backup artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48557163556' }}
+          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48956864409' }}
           path: backup-artifact
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
@@ -116,7 +116,7 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
           DECLARE
-            expected text[] := ARRAY['novara_players','novara_telegram_account_bindings','novara_points_ledger','novara_game_challenges'];
+            expected text[] := ARRAY['novara_players','novara_telegram_account_bindings','novara_points_ledger','novara_game_challenges','novara_game_economy','novara_referral_codes','novara_referrals','novara_token_ledger'];
             item text;
           BEGIN
             FOREACH item IN ARRAY expected LOOP
@@ -140,6 +140,59 @@ jobs:
                 AND column_name='device_id_hash'
             ) THEN
               RAISE EXCEPTION 'Legacy device_id_hash column unexpectedly exists.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM public.novara_game_economy
+              WHERE id=1
+                AND total_supply=10000000000
+                AND game_pool=3000000000
+                AND pool_used >= 0
+                AND pool_used <= game_pool
+                AND referral_payouts_enabled=false
+            ) THEN
+              RAISE EXCEPTION 'Restored NOVARA economy singleton or capped supply invariants are invalid.';
+            END IF;
+            IF (SELECT coalesce(sum(amount),0) FROM public.novara_token_ledger) <>
+               (SELECT pool_used FROM public.novara_game_economy WHERE id=1) THEN
+              RAISE EXCEPTION 'Restored token ledger does not reconcile to the game-pool used counter.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_class c
+              JOIN pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
+                AND (
+                  has_table_privilege('anon',c.oid,'SELECT') OR
+                  has_table_privilege('anon',c.oid,'INSERT') OR
+                  has_table_privilege('authenticated',c.oid,'SELECT') OR
+                  has_table_privilege('authenticated',c.oid,'INSERT')
+                )
+            ) THEN
+              RAISE EXCEPTION 'Restored NOVARA tables grant direct data access to anon/authenticated roles.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_class c
+              JOIN pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
+                AND (
+                  has_table_privilege('service_role',c.oid,'TRUNCATE') OR
+                  has_table_privilege('service_role',c.oid,'REFERENCES') OR
+                  has_table_privilege('service_role',c.oid,'TRIGGER') OR
+                  has_table_privilege('service_role',c.oid,'MAINTAIN')
+                )
+            ) THEN
+              RAISE EXCEPTION 'Restored NOVARA service_role has unnecessary structural table privileges.';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_proc p
+              JOIN pg_namespace n ON n.oid=p.pronamespace
+              WHERE n.nspname='public' AND p.proname='novara_claim_mining'
+                AND p.prosecdef
+                AND p.proconfig @> ARRAY['search_path=""']::text[]
+                AND has_function_privilege('service_role',p.oid,'EXECUTE')
+                AND NOT has_function_privilege('anon',p.oid,'EXECUTE')
+                AND NOT has_function_privilege('authenticated',p.oid,'EXECUTE')
+            ) THEN
+              RAISE EXCEPTION 'Restored mining RPC security-definer or execution grants are invalid.';
             END IF;
           END $$;
           SELECT 'primary' AS restored_database, count(*) AS public_tables
@@ -190,6 +243,36 @@ jobs:
                 AND pg_get_constraintdef(oid) ILIKE '%telegram_account_binding_rejected%'
             ) THEN
               RAISE EXCEPTION 'Restored audit schema is missing Telegram-only authentication event codes.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_class c
+              JOIN pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
+                AND (
+                  has_table_privilege('anon',c.oid,'SELECT') OR
+                  has_table_privilege('anon',c.oid,'INSERT') OR
+                  has_table_privilege('authenticated',c.oid,'SELECT') OR
+                  has_table_privilege('authenticated',c.oid,'INSERT')
+                )
+            ) THEN
+              RAISE EXCEPTION 'Restored Audit tables grant direct data access to anon/authenticated roles.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_class c
+              JOIN pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relname ~ '^novara_'
+                AND (
+                  has_table_privilege('service_role',c.oid,'TRUNCATE') OR
+                  has_table_privilege('service_role',c.oid,'REFERENCES') OR
+                  has_table_privilege('service_role',c.oid,'TRIGGER') OR
+                  has_table_privilege('service_role',c.oid,'MAINTAIN')
+                )
+            ) THEN
+              RAISE EXCEPTION 'Restored Audit service_role has unnecessary structural table privileges.';
+            END IF;
+            IF NOT has_table_privilege('service_role','public.novara_security_events','SELECT') OR
+               NOT has_table_privilege('service_role','public.novara_security_events','INSERT') THEN
+              RAISE EXCEPTION 'Restored Audit service_role lost required SELECT/INSERT privileges.';
             END IF;
           END $$;
           SELECT 'audit' AS restored_database, count(*) AS public_tables

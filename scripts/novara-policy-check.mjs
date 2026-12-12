@@ -13,6 +13,7 @@ const required = [
   "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql",
   "supabase/changes/20261212_novara_token_ledger_source_index.sql",
   "supabase/changes/20261212_novara_six_level_referrals.sql",
+  "supabase/changes/20261212_novara_adult_profile_referral_join.sql",
   "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md",
   "config/novara-public-roadmap.json"
 ];
@@ -141,6 +142,31 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_six_level_re
   if (/level', 7|level < 7|between 1 and 7/.test(six) || six.includes("0.000625")) failures.push("Six-level referral migration must not keep a seventh referral level.");
 }
 }
+
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_adult_profile_referral_join.sql"))) {
+  const adult = read("supabase/changes/20261212_novara_adult_profile_referral_join.sql").toLowerCase();
+  for (const pattern of [
+    /declared_age_years between 18 and 120/,
+    /p_adult_attested is distinct from true/,
+    /novara_save_player_profile/,
+    /novara_apply_referral_code/,
+    /referral_depth_exceeded/,
+    /referral_cycle_rejected/,
+    /age_attested_at is not null/,
+    /profile_required/
+  ]) {
+    if (!pattern.test(adult)) failures.push("Adult profile / late referral migration is missing a guardrail: " + pattern);
+  }
+  if (/birth_date|date_of_birth|fingerprint|biometric|device_hash/i.test(adult)) {
+    failures.push("Adult profile migration must not collect DOB or reintroduce device fingerprinting.");
+  }
+  if (!adult.includes("grant execute on function public.novara_save_player_profile") ||
+      !adult.includes("grant execute on function public.novara_apply_referral_code") ||
+      !adult.includes("from public, anon, authenticated")) {
+    failures.push("Profile/referral RPCs must be service-role only.");
+  }
+}
+
 if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {
   const previewWorkflow = read(".github/workflows/novara-preview-e2e.yml");
   if ((previewWorkflow.match(/for attempt in 1 2 3 4 5/g) || []).length < 2) {

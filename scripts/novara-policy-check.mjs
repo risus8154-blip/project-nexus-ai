@@ -138,7 +138,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_six_level_re
   for (const pattern of [/referral_level between 1 and 6/, /n\.level < 6/, /a\.level < 6/, /referralnetworkbylevel/, /0\.00125/]) {
     if (!pattern.test(six)) failures.push("Six-level referral migration is missing a requirement: " + pattern);
   }
-  if (/level', 7|level < 7|between 1 and 7|0\\.000625/.test(six)) failures.push("Six-level referral migration must not keep a seventh referral level.");
+  if (/level', 7|level < 7|between 1 and 7/.test(six) || six.includes("0.000625")) failures.push("Six-level referral migration must not keep a seventh referral level.");
 }
 }
 if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {

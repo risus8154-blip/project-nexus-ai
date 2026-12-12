@@ -92,7 +92,10 @@ begin
   join public.novara_players p on p.telegram_user_id = m.player_one_id and p.status = 'active'
   join public.novara_telegram_account_bindings b
     on b.telegram_user_id = m.player_one_id and b.revoked_at is null
-  where m.status = 'waiting'
+  where p.display_name is not null
+    and p.declared_age_years between 18 and 120
+    and p.age_attested_at is not null
+    and m.status = 'waiting'
     and m.player_two_id is null
     and m.stake_amount = p_stake
     and m.player_one_id <> p_telegram_user_id

@@ -53,7 +53,12 @@
     .table th:last-child,.table td:last-child { text-align:right; }
     .table th { color:var(--muted); font-weight:650; }
     .link-row { display:flex; gap:8px; align-items:stretch; margin-top:12px; }
-    #referralLink { flex:1; min-width:0; padding:11px; border:1px solid var(--line); border-radius:11px; background:#101724; color:var(--text); font-size:11px; }
+    #referralLink, #manualReferralCode { flex:1; min-width:0; padding:11px; border:1px solid var(--line); border-radius:11px; background:#101724; color:var(--text); font-size:11px; }
+    .profile-form { display:grid; gap:9px; margin-top:14px; }
+    .profile-form > label:not(.checkbox-row) { color:var(--text); font-size:12px; font-weight:700; }
+    .profile-form input[type="text"], .profile-form input[type="number"] { width:100%; padding:12px; border:1px solid var(--line); border-radius:11px; background:#101724; color:var(--text); font-size:14px; }
+    .checkbox-row { display:flex; gap:9px; align-items:flex-start; color:var(--text); font-size:12px; line-height:1.45; margin:6px 0; }
+    .checkbox-row input { margin-top:2px; flex:0 0 auto; }
     .secondary { border:1px solid var(--line); border-radius:11px; background:#29334a; color:white; padding:10px 12px; font-size:12px; font-weight:750; cursor:pointer; }
     .notice-box { border:1px solid #665334; background:#352b1b66; border-radius:13px; padding:11px; color:#f2d7a7; font-size:11px; margin-top:13px; }
     .allocation-table { table-layout:fixed; margin:8px 0 7px; font-size:11px; }
@@ -84,6 +89,24 @@
       <p>Your Telegram account is verified securely by NOVARA's server.</p>
       <button id="startButton" class="primary" type="button">Continue with Telegram</button>
       <div id="gateNotice" class="notice" role="status" aria-live="polite">Open this Mini App from your NOVARA bot in Telegram.</div>
+    </section>
+
+    <section id="profileGate" class="panel gate" hidden>
+      <h2>18+ Player Registration</h2>
+      <p>NOVARA is available only to players aged 18 or older. Complete this required profile before entering the game.</p>
+      <form id="profileForm" class="profile-form" novalidate>
+        <label for="playerName">Player name</label>
+        <input id="playerName" name="playerName" type="text" minlength="2" maxlength="60" autocomplete="name" required placeholder="Enter your name">
+        <label for="playerAge">Age (years)</label>
+        <input id="playerAge" name="playerAge" type="number" min="1" max="120" step="1" inputmode="numeric" required placeholder="Enter your age">
+        <label class="checkbox-row" for="adultAttestation">
+          <input id="adultAttestation" name="adultAttestation" type="checkbox" required>
+          <span>I confirm that I am at least 18 years old and that the name and age above are accurate.</span>
+        </label>
+        <button id="saveProfileButton" class="primary" type="submit">Confirm 18+ and continue</button>
+      </form>
+      <div id="profileNotice" class="notice" role="status" aria-live="polite">Your name and 18+ age confirmation are required to play.</div>
+      <p class="small">Age is self-declared. NOVARA stores your stated age and confirmation time; this form does not verify a government ID or collect your date of birth. Players under 18 cannot use NOVARA.</p>
     </section>
 
     <section id="game" hidden>
@@ -126,6 +149,16 @@
           <div class="stat"><strong id="referralRewards">0</strong><span>Total referral rewards</span></div>
           <div class="stat"><strong id="referralCodeDisplay">—</strong><span>Your referral code</span></div>
         </div>
+        <div id="manualReferralBox" class="notice-box">
+          <h3>Add a referral code</h3>
+          <p>You joined without a referral code. You can add one now; it can be saved only once and cannot be changed later.</p>
+          <form id="referralCodeForm" class="link-row" novalidate>
+            <input id="manualReferralCode" type="text" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Referral code" placeholder="Enter ref_… or 16-character code" required>
+            <button id="applyReferralButton" class="secondary" type="submit">Add code</button>
+          </form>
+          <div id="referralApplyNotice" class="notice" role="status" aria-live="polite">Referral code is optional. Once linked, the inviter is locked.</div>
+        </div>
+        <div id="referralLockedNotice" class="notice-box" hidden>Your inviter is already set. Referral attribution cannot be replaced or changed.</div>
         <h3 style="margin-top:18px">Proposed commission by level</h3>
         <table class="table">
           <thead><tr><th>Level</th><th>Network users</th><th>Proposed rate</th><th>Credited</th></tr></thead>

@@ -109,6 +109,19 @@
       <p class="small">Age is self-declared. NOVARA stores your stated age and confirmation time; this form does not verify a government ID or collect your date of birth. Players under 18 cannot use NOVARA.</p>
     </section>
 
+    <section id="adConsentGate" class="panel gate" hidden>
+      <h2>Support NOVARA with optional ads</h2>
+      <p>Choose whether to enable non-rewarded, full-screen ads during this app session. Your game remains available either way.</p>
+      <div class="notice-box" role="note">
+        <strong>Advertising and data notice</strong>
+        <p>Ads are provided by Monetag. If enabled, Monetag may process your IP address, country or geographic area, browser and operating system, the page URL and referral URL to deliver relevant ads and detect fraud. Monetag's Telegram Mini App FAQ says its SDK also sends the Telegram ID separately when the Telegram WebApp API is initialized.</p>
+        <p style="margin-top:8px"><a href="https://monetag.com/privacy/" target="_blank" rel="noopener noreferrer">Read Monetag's Privacy Policy</a>.</p>
+      </div>
+      <button id="enableAdsButton" class="primary" type="button">Continue with ads</button>
+      <button id="continueWithoutAdsButton" class="secondary" type="button" style="width:100%;margin-top:10px">Continue without ads</button>
+      <p class="small" style="margin-top:12px">Viewing an ad does not award NOVARA tokens, points or any in-game reward. This choice applies to this app session and will be asked again the next time you open NOVARA.</p>
+    </section>
+
     <section id="game" hidden>
       <div class="balance-card">
         <div class="eyebrow">Your NOVARA in-game token balance</div>

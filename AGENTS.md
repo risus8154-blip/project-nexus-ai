@@ -1,7 +1,7 @@
 # NOVARA coding guardrails
 
 ## Product scope
-NOVARA is a single Telegram Mini Game with server-authoritative hourly in-game mining units, six-level referral accounting and a proposed off-chain 10B/3B supply display. Ads, blockchain deployment, wallets, withdrawals and real-money features are not part of this development phase. Do not reintroduce crypto trading, market feeds, airdrop discovery, unrelated game research, third-party game automation or other legacy NEXUS features.
+NOVARA is a single Telegram Mini Game with server-authoritative hourly in-game mining units, six-level referral accounting, a proposed off-chain 10B/3B supply display and an optional non-rewarded Monetag In-App Interstitial integration. Ads must be disclosed before the SDK is loaded, the player must be able to continue without ads, the production zone must run only on the exact Production hostname, and ad views must never create game rewards or affect balances. Keep the frequency moderate and use HTTPS. Blockchain deployment, wallets, withdrawals and real-money features remain out of scope. Do not reintroduce crypto trading, market feeds, airdrop discovery, unrelated game research, third-party game automation or other legacy NEXUS features.
 
 ## Security invariants
 - Verify Telegram initData on the server using the bot token, HMAC-SHA-256 and a strict auth_date freshness window. Never trust initDataUnsafe.

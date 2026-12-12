@@ -44,7 +44,7 @@ The existing Telegram Mini App and Worker are already deployed. Production shoul
 - Keep the other proposed non-mining allocations reserved for treasury/development (1.5B), team/developers (1B), liquidity (1B), partnerships/marketing (1B) and security reserve (500M).
 - NOVARA's upcoming objective is to complete the 3B game distribution, progress token readiness and pursue suitable exchange applications. Preparation includes legal and compliance reviews, independent audits, liquidity planning and exchange due diligence; each exchange sets its own admission decisions and timelines.
 - Before any real token launch, decide network, ticker, token contract, minting, utility, team vesting, treasury governance, liquidity controls, security reserve controls and independent audits.
-- Consider advertisements only after core gameplay is stable and applicable policies are reviewed.
+- Develop an optional, non-rewarded Monetag In-App Interstitial integration. Disclose the provider and its data practices before loading the SDK, offer a continue-without-ads path, load the supplied zone only on the exact Production hostname, and never change game balances for ad views. Initial limits: at most two ads per one-hour SDK session, at least 30 minutes between ads, and a 60-second delay before the first ad is eligible. Use a separate Monetag zone for development; test in Telegram WebView on iOS and Android, review publisher/platform policies, and obtain separate Production approval before activation.
 - Wallets, withdrawals, transfers, conversion, subscription payments and exchange listing are planned as future ecosystem milestones, following token implementation, operational readiness and the relevant reviews.
 
 ## Community transparency phase

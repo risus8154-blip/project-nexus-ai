@@ -128,3 +128,33 @@ test("public roadmap declares the mandatory 18+ adult profile phase", () => {
   assert.match(roadmap.adultProfileGate?.details || "", /18 or older/i);
   assert.match(roadmap.adultProfileGate?.details || "", /does not independently verify/i);
 });
+
+test("Monetag interstitials are disclosed, optional, production-host-only and never reward players", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  const worker = fs.readFileSync("worker/index.js", "utf8");
+  const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
+
+  assert.match(html, /id="adConsentGate"/);
+  assert.match(html, /Continue with ads/);
+  assert.match(html, /Continue without ads/);
+  assert.match(html, /Monetag's Privacy Policy/);
+  assert.match(html, /Telegram ID/);
+  assert.match(mini, /MONETAG_ZONE_ID = "12478231"/);
+  assert.match(mini, /window\.location\.hostname !== MONETAG_PRODUCTION_HOST/);
+  assert.match(mini, /type: "inApp"/);
+  assert.match(mini, /frequency: 2/);
+  assert.match(mini, /capping: 1/);
+  assert.match(mini, /interval: 1800/);
+  assert.match(mini, /timeout: 60/);
+  assert.match(mini, /everyPage: false/);
+  assert.match(mini, /https:\/\/libtl\.com\/sdk\.js/);
+  assert.doesNotMatch(mini, /reward_event_type|giveReward|awardReward/i);
+
+  const csp = worker.match(/content-security-policy", "([^"]+)"/)?.[1] || "";
+  assert.match(csp, /script-src[^;]*https:\/\/libtl\.com/);
+  assert.match(csp, /connect-src[^;]*https:\/\/libtl\.com/);
+  assert.match(csp, /frame-src[^;]*https:\/\/libtl\.com/);
+  assert.doesNotMatch(csp, /script-src[^;]*https:\s*(?:;|$)/);
+  assert.equal(roadmap.phases.find((phase) => phase.name === "Game improvements and advertising")?.status, "IN_DEVELOPMENT");
+});

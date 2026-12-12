@@ -111,17 +111,21 @@ function renderReferralLevels(stats) {
   const body = byId("referralLevels");
   body.replaceChildren();
   const rates = Array.isArray(stats.referralRates) ? stats.referralRates : [];
+  const network = new Map((Array.isArray(stats.referralNetworkByLevel) ? stats.referralNetworkByLevel : [])
+    .map((item) => [Number(item.level), Number(item.users || 0)]));
   const earned = new Map((Array.isArray(stats.referralByLevel) ? stats.referralByLevel : [])
     .map((item) => [Number(item.level), Number(item.earned || 0)]));
   for (const item of rates) {
     const row = document.createElement("tr");
     const level = document.createElement("td");
+    const users = document.createElement("td");
     const commission = document.createElement("td");
     const reward = document.createElement("td");
     level.textContent = String(item.level);
+    users.textContent = formatAmount(network.get(Number(item.level)) || 0, 0);
     commission.textContent = formatAmount(item.percent, 4) + "%";
     reward.textContent = formatAmount(earned.get(Number(item.level)) || 0);
-    row.append(level, commission, reward);
+    row.append(level, users, commission, reward);
     body.append(row);
   }
 }
@@ -162,7 +166,7 @@ function renderStats(stats) {
 
   const botUrl = "https://t.me/NovaraTapGameBot";
   const referralUrl = stats.referralCode
-    ? botUrl + "?startapp=" + encodeURIComponent("ref_" + stats.referralCode)
+    ? botUrl + "?start=" + encodeURIComponent("ref_" + stats.referralCode)
     : botUrl;
   byId("referralLink").value = referralUrl;
   byId("shareReferralLink").href =
@@ -207,7 +211,13 @@ async function startSession() {
     if (!stats?.ok) throw new Error("NOVARA could not load your account.");
     showGame();
     renderStats(stats);
-    notice(gameNotice, "Telegram account connected. Your mining and referral balances are server-controlled.", "ok");
+    if (result.referralStatus === "linked") {
+      notice(gameNotice, "Telegram account connected. Your referral invite was linked successfully.", "ok");
+    } else if (result.referralStatus === "existing_account_not_reassigned") {
+      notice(gameNotice, "Telegram account connected. This account was registered earlier, so a new inviter cannot be added.", "ok");
+    } else {
+      notice(gameNotice, "Telegram account connected. Your mining and referral network are server-controlled.", "ok");
+    }
     startCountdown();
   } catch (error) {
     sessionToken = "";

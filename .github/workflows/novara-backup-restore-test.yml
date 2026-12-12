@@ -106,6 +106,8 @@ jobs:
             REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
             REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres
             REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
           SQL
@@ -316,6 +318,8 @@ jobs:
             REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
             REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres
             REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
           SQL

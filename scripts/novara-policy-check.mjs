@@ -82,7 +82,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_token_ledger
 if (fs.existsSync(path.join(root, "config/novara-public-roadmap.json"))) {
   const roadmap = JSON.parse(read("config/novara-public-roadmap.json"));
   const allowed = ["LIVE", "IN_DEVELOPMENT", "PROPOSED", "NOT_DECIDED"];
-  for (const field of ["currentGame", "hourlyMining", "sixLevelReferrals", "gameSupply", "blockchainToken"]) {
+  for (const field of ["currentGame", "hourlyMining", "adultProfileGate", "sixLevelReferrals", "gameSupply", "blockchainToken"]) {
     if (!allowed.includes(roadmap[field]?.status) || typeof roadmap[field]?.details !== "string" || !roadmap[field].details.trim()) {
       failures.push("Public roadmap status is missing or invalid: " + field);
     }

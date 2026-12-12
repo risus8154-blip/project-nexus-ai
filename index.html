@@ -4,78 +4,162 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10131d">
-  <meta name="description" content="NOVARA — a simple Telegram mini game with secure Telegram sign-in and server-verified points.">
-  <title>NOVARA — Play securely</title>
+  <meta name="description" content="NOVARA — Telegram mining game with server-verified hourly claims, referrals and transparent in-game supply.">
+  <title>NOVARA — Mining Game</title>
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
   <style>
-    :root { color-scheme: dark; --bg:#10131d; --line:#2d3549; --text:#f4f6fb; --muted:#a4aec2; --accent:#8c7bff; --ok:#52d5a2; }
+    :root { color-scheme:dark; --bg:#10131d; --panel:#1b2233; --line:#303950; --text:#f4f6fb; --muted:#a4aec2; --accent:#8c7bff; --ok:#52d5a2; --warn:#ffc979; }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; background:radial-gradient(90% 50% at 50% 0%,#252445 0%,var(--bg) 65%); color:var(--text); font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); }
-    main { width:min(100%,480px); margin:0 auto; }
-    header { display:flex; align-items:center; justify-content:space-between; margin:4px 2px 24px; }
-    .brand { font-weight:850; letter-spacing:.16em; font-size:20px; }
-    .pill { border:1px solid var(--line); border-radius:999px; color:var(--muted); padding:6px 10px; font-size:12px; }
-    .hero { text-align:center; margin:14px 0 22px; }
-    h1 { font-size:28px; line-height:1.12; margin:0 0 8px; }
+    body { margin:0; min-height:100vh; background:radial-gradient(90% 50% at 50% 0%,#252445 0%,var(--bg) 65%); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; padding:calc(16px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom)); }
+    main { width:min(100%,520px); margin:0 auto; }
+    header { display:flex; align-items:center; justify-content:space-between; margin:4px 2px 18px; }
+    .brand { font-weight:900; letter-spacing:.18em; font-size:20px; }
+    .pill { border:1px solid var(--line); border-radius:999px; color:var(--muted); padding:6px 10px; font-size:11px; }
+    .hero { text-align:center; margin:12px 0 18px; }
+    h1 { font-size:27px; line-height:1.15; margin:0 0 7px; }
+    h2 { font-size:18px; margin:0 0 7px; }
+    h3 { font-size:14px; margin:0 0 8px; }
     p { margin:0; color:var(--muted); }
-    .panel { background:linear-gradient(180deg,#1d2435,#171d2a); border:1px solid var(--line); border-radius:24px; padding:20px; box-shadow:0 18px 50px #0004; }
-    .balance-label { font-size:12px; text-transform:uppercase; letter-spacing:.13em; color:var(--muted); }
-    .balance { font-size:44px; line-height:1.1; font-weight:850; margin:6px 0 2px; font-variant-numeric:tabular-nums; }
-    .balance-note { font-size:12px; }
-    .tap-wrap { display:flex; justify-content:center; padding:25px 0 15px; }
-    #tapButton { width:210px; height:210px; border:0; border-radius:50%; background:radial-gradient(circle at 35% 28%,#c6baff 0%,#8c7bff 34%,#5949bd 76%); color:white; font-size:24px; font-weight:900; box-shadow:0 14px 0 #3d337f,0 22px 38px #0007,inset 0 3px 12px #fff8; cursor:pointer; touch-action:manipulation; }
-    #tapButton:active { transform:translateY(8px); box-shadow:0 6px 0 #3d337f,0 13px 24px #0007,inset 0 3px 12px #fff8; }
-    #tapButton:disabled { opacity:.42; cursor:not-allowed; }
-    .stats { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:16px; margin-top:10px; }
-    .stat strong { display:block; font-size:18px; }
-    .stat span { color:var(--muted); font-size:12px; }
-    .gate,.human-check { text-align:center; }
-    .primary { width:100%; border:0; border-radius:14px; padding:15px 18px; margin-top:18px; background:var(--accent); color:white; font-size:15px; font-weight:750; cursor:pointer; }
-    .primary:disabled { opacity:.5; cursor:wait; }
-    .notice { margin-top:14px; min-height:22px; color:var(--muted); font-size:13px; text-align:center; }
+    .panel { background:linear-gradient(180deg,#1d2435,#171d2a); border:1px solid var(--line); border-radius:22px; padding:18px; box-shadow:0 18px 48px #0004; }
+    .gate { text-align:center; }
+    .primary { width:100%; border:0; border-radius:14px; padding:15px 18px; margin-top:16px; background:var(--accent); color:white; font-size:15px; font-weight:800; cursor:pointer; }
+    .primary:disabled { opacity:.45; cursor:wait; }
+    .notice { margin-top:12px; min-height:21px; color:var(--muted); font-size:13px; text-align:center; }
     .notice.error { color:#ff9c9c; }
     .notice.ok { color:var(--ok); }
+    .balance-card { text-align:center; background:linear-gradient(145deg,#28234b,#1d2440); border:1px solid #494078; border-radius:18px; padding:17px 12px; }
+    .eyebrow { color:var(--muted); font-size:11px; letter-spacing:.13em; text-transform:uppercase; }
+    .balance { font-size:39px; line-height:1.1; font-weight:900; margin:5px 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .small { color:var(--muted); font-size:11px; }
+    .tap-wrap { display:flex; justify-content:center; padding:20px 0 14px; }
+    #tapButton { width:190px; height:190px; border:0; border-radius:50%; background:radial-gradient(circle at 35% 28%,#c6baff 0%,#8c7bff 34%,#5949bd 76%); color:white; font-size:20px; font-weight:900; box-shadow:0 12px 0 #3d337f,0 20px 34px #0007,inset 0 3px 12px #fff8; cursor:pointer; touch-action:manipulation; padding:20px; }
+    #tapButton:active { transform:translateY(7px); box-shadow:0 5px 0 #3d337f,0 13px 22px #0007,inset 0 3px 12px #fff8; }
+    #tapButton:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+    .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+    .stat { background:#12192788; border:1px solid var(--line); border-radius:14px; padding:12px; min-width:0; }
+    .stat strong { display:block; font-size:18px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    .stat span { color:var(--muted); font-size:11px; }
+    .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; }
+    .tab { border:1px solid var(--line); border-radius:12px; background:#20283a; color:var(--muted); padding:11px 6px; font-weight:750; font-size:12px; cursor:pointer; }
+    .tab[aria-selected="true"] { color:white; border-color:var(--accent); background:#38305f; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+    .section-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .badge { border:1px solid #3d4961; border-radius:999px; padding:4px 8px; color:var(--muted); font-size:10px; white-space:nowrap; }
+    .progress { height:12px; background:#111724; border-radius:999px; overflow:hidden; margin:10px 0 6px; border:1px solid var(--line); }
+    .progress > span { display:block; height:100%; width:0; background:linear-gradient(90deg,#52d5a2,#8c7bff); border-radius:999px; transition:width .25s ease; }
+    .table { width:100%; border-collapse:collapse; font-size:12px; }
+    .table th,.table td { border-bottom:1px solid var(--line); padding:9px 5px; text-align:left; }
+    .table th:last-child,.table td:last-child { text-align:right; }
+    .table th { color:var(--muted); font-weight:650; }
+    .link-row { display:flex; gap:8px; align-items:stretch; margin-top:12px; }
+    #referralLink { flex:1; min-width:0; padding:11px; border:1px solid var(--line); border-radius:11px; background:#101724; color:var(--text); font-size:11px; }
+    .secondary { border:1px solid var(--line); border-radius:11px; background:#29334a; color:white; padding:10px 12px; font-size:12px; font-weight:750; cursor:pointer; }
+    .notice-box { border:1px solid #665334; background:#352b1b66; border-radius:13px; padding:11px; color:#f2d7a7; font-size:11px; margin-top:13px; }
+    .foot { text-align:center; color:var(--muted); font-size:10px; margin:18px 8px 0; }
     .choices { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px; }
-    .choice { min-height:58px; border:1px solid var(--line); border-radius:14px; background:#252d42; color:var(--text); font-size:16px; font-weight:750; cursor:pointer; }
-    .choice:disabled { opacity:.45; }
-    .foot { text-align:center; color:var(--muted); font-size:11px; margin:20px 8px 0; }
     [hidden] { display:none !important; }
-    @media (max-width:360px) { #tapButton { width:180px;height:180px; } .balance { font-size:38px; } }
+    @media (max-width:360px) { #tapButton { width:166px;height:166px; } .balance { font-size:33px; } .panel { padding:14px; } }
   </style>
 </head>
 <body>
   <main>
-    <header><div class="brand">NOVARA</div><div class="pill">TELEGRAM ACCOUNT</div></header>
+    <header><div class="brand">NOVARA</div><div class="pill">TELEGRAM MINI APP</div></header>
     <section class="hero">
-      <h1>Play fair. Stay secure.</h1>
-      <p>Sign in with Telegram. Play fairly. Earn server-verified points.</p>
+      <h1>Mine one token every hour.</h1>
+      <p>Collect steadily. Invite friends. Track the game pool.</p>
     </section>
+
     <section id="gate" class="panel gate">
       <h2>Continue with Telegram</h2>
       <p>Your Telegram account is verified securely by NOVARA's server.</p>
       <button id="startButton" class="primary" type="button">Continue with Telegram</button>
       <div id="gateNotice" class="notice" role="status" aria-live="polite">Open this Mini App from your NOVARA bot in Telegram.</div>
     </section>
-    <section id="game" class="panel" hidden>
-      <div class="balance-label">Your NOVARA points</div>
-      <div id="balance" class="balance">0</div>
-      <p class="balance-note">Off-chain game points · no cash or token value</p>
-      <div class="tap-wrap"><button id="tapButton" type="button" disabled>TAP</button></div>
-      <div class="stats">
-        <div class="stat"><strong id="todayPoints">0</strong><span>Today</span></div>
-        <div class="stat"><strong id="statusText">Secure</strong><span>Session</span></div>
+
+    <section id="game" hidden>
+      <div class="balance-card">
+        <div class="eyebrow">Your NOVARA in-game token balance</div>
+        <div id="balance" class="balance">0</div>
+        <div class="small">Off-chain game units · no cash, transfer or redemption value in this release</div>
       </div>
-      <div id="gameNotice" class="notice" role="status" aria-live="polite">Telegram account connected. Ready to play.</div>
+
+      <nav class="tabs" aria-label="Game sections">
+        <button class="tab" type="button" data-tab="mining" aria-selected="true">Mining</button>
+        <button class="tab" type="button" data-tab="referral" aria-selected="false">Referral</button>
+        <button class="tab" type="button" data-tab="supply" aria-selected="false">Supply</button>
+      </nav>
+
+      <section id="panel-mining" class="panel tab-panel active">
+        <div class="section-title"><h2>Hourly Mining</h2><span class="badge">1 token / hour</span></div>
+        <div class="tap-wrap"><button id="tapButton" type="button" disabled>COLLECT<br>1 TOKEN</button></div>
+        <div id="miningTimer" class="notice" role="status" aria-live="polite">Checking mining availability…</div>
+        <div class="stats">
+          <div class="stat"><strong id="todayPoints">0 / 12</strong><span>Collected in last 24 hours</span></div>
+          <div class="stat"><strong id="minedByYou">0</strong><span>Total tokens mined by you</span></div>
+          <div class="stat"><strong id="referralEarnedMini">0</strong><span>Referral rewards earned</span></div>
+          <div class="stat"><strong id="statusText">Secure</strong><span>Session status</span></div>
+        </div>
+        <div id="gameNotice" class="notice" role="status" aria-live="polite">Telegram account connected. Ready to play.</div>
+      </section>
+
+      <section id="panel-referral" class="panel tab-panel">
+        <div class="section-title"><h2>Your Referral Network</h2><span class="badge">7 levels</span></div>
+        <p>Share your personal invite link. Referral credit is calculated from the invited player's successfully collected mining tokens.</p>
+        <div class="link-row">
+          <input id="referralLink" type="text" readonly aria-label="Your referral link" value="Loading referral link…">
+          <button id="copyReferralButton" class="secondary" type="button">Copy</button>
+        </div>
+        <a id="shareReferralLink" class="primary" href="https://t.me/NovaraTapGameBot" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">Share on Telegram</a>
+        <div class="stats">
+          <div class="stat"><strong id="directReferrals">0</strong><span>Direct referrals</span></div>
+          <div class="stat"><strong id="networkReferrals">0</strong><span>Network users (up to 7 levels)</span></div>
+          <div class="stat"><strong id="referralRewards">0</strong><span>Total referral rewards</span></div>
+          <div class="stat"><strong id="referralCodeDisplay">—</strong><span>Your referral code</span></div>
+        </div>
+        <h3 style="margin-top:18px">Commission by level</h3>
+        <table class="table">
+          <thead><tr><th>Level</th><th>Commission</th><th>Earned</th></tr></thead>
+          <tbody id="referralLevels">
+            <tr><td>1</td><td>3%</td><td>0</td></tr>
+            <tr><td>2</td><td>2%</td><td>0</td></tr>
+            <tr><td>3</td><td>1%</td><td>0</td></tr>
+            <tr><td>4</td><td>0.5%</td><td>0</td></tr>
+            <tr><td>5</td><td>0.25%</td><td>0</td></tr>
+            <tr><td>6</td><td>0.125%</td><td>0</td></tr>
+            <tr><td>7</td><td>0.0625%</td><td>0</td></tr>
+          </tbody>
+        </table>
+        <div class="notice-box">Only the first valid inviter is recorded for a newly verified Telegram account. Existing accounts cannot change their inviter. Self-referrals are rejected. Commissions are based on actual mining claims, not account creation or referral bonuses.</div>
+      </section>
+
+      <section id="panel-supply" class="panel tab-panel">
+        <div class="section-title"><h2>In-game Supply</h2><span class="badge">Off-chain plan</span></div>
+        <div class="stats">
+          <div class="stat"><strong id="totalSupply">10,000,000,000</strong><span>Planned total supply</span></div>
+          <div class="stat"><strong id="gamePool">3,000,000,000</strong><span>Game allocation</span></div>
+          <div class="stat"><strong id="poolUsed">0</strong><span>Issued from game pool</span></div>
+          <div class="stat"><strong id="remainingPool">3,000,000,000</strong><span>Remaining game pool</span></div>
+          <div class="stat"><strong id="minedTotal">0</strong><span>Total mining issued</span></div>
+          <div class="stat"><strong id="referralDistributed">0</strong><span>Total referral distributed</span></div>
+        </div>
+        <div class="eyebrow" style="margin-top:17px">Game pool usage</div>
+        <div class="progress" aria-label="Game pool usage"><span id="poolProgress"></span></div>
+        <div id="poolProgressLabel" class="small">0% used</div>
+        <div class="notice-box">10 billion is the proposed overall supply and 3 billion is the proposed game allocation. The remaining 7 billion has no final allocation yet. These are in-game off-chain units, not an issued blockchain token. No listing, price, withdrawal or conversion is promised.</div>
+      </section>
     </section>
-    <section id="humanCheck" class="panel human-check" hidden>
-      <div class="challenge-icon" aria-hidden="true">◎</div>
+
+    <section id="humanCheck" class="panel gate" hidden>
+      <div aria-hidden="true" style="font-size:28px">◎</div>
       <h2>Quick human check</h2>
-      <p id="challengePrompt">Select the symbol shown.</p>
+      <p id="challengePrompt">Complete Cloudflare's security check.</p>
       <div id="challengeChoices" class="choices" aria-live="polite"></div>
       <div id="challengeNotice" class="notice" role="status" aria-live="polite"></div>
       <button id="retryChallengeButton" class="primary" type="button" hidden>Retry security check</button>
     </section>
-    <p class="foot">Points are verified by NOVARA's server. Random checks help deter simple AutoTap tools but cannot prove one human worldwide.</p>
+
+    <p class="foot">Mining is limited to one server-verified claim per hour and 12 claims in any rolling 24-hour window. Referral and supply balances are server-controlled.</p>
   </main>
   <script type="module" src="/scripts/novara-miniapp.js"></script>
 </body>

@@ -54,6 +54,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_minin
 if (fs.existsSync(path.join(root, "index.html"))) {
   const html = read("index.html");
   if (!html.includes("NOVARA Project Roadmap") || !html.includes("Blockchain token research")) failures.push("Mini App must show the full project roadmap beneath the supply dashboard.");
+  for (const item of ["3,000,000,000", "2,000,000,000", "1,500,000,000", "500,000,000", "NOVARA Cloud ecosystem", "exchange listing"]) if (!html.includes(item)) failures.push("Mini App must display the complete proposed allocation and future ecosystem plan: " + item);
   if (!html.includes("Referral payout is disabled pending Indian legal review.")) failures.push("Mini App must clearly disclose that referral payouts are disabled pending legal review.");
 }
 if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
@@ -85,6 +86,18 @@ if (fs.existsSync(path.join(root, "config/novara-public-roadmap.json"))) {
   }
   if (!Array.isArray(roadmap.nextMilestones) || roadmap.nextMilestones.length > 8) {
     failures.push("Public roadmap must contain at most eight approved next milestones.");
+  }
+  const tokenAllocation = roadmap.tokenAllocation;
+  const categories = tokenAllocation?.allocations;
+  const amountTotal = Array.isArray(categories) ? categories.reduce((sum, item) => sum + Number(item?.amount || 0), 0) : -1;
+  const percentTotal = Array.isArray(categories) ? categories.reduce((sum, item) => sum + Number(item?.percent || 0), 0) : -1;
+  const gameBucket = Array.isArray(categories) ? categories.find(item => item?.name === "Game mining and game rewards") : null;
+  if (tokenAllocation?.total !== 10000000000 || tokenAllocation?.status !== "PROPOSED" ||
+      tokenAllocation?.onlyGameAllocationMineable !== true || tokenAllocation?.otherAllocationsNotMineable !== true ||
+      !Array.isArray(categories) || categories.length !== 7 || amountTotal !== 10000000000 ||
+      percentTotal !== 100 || gameBucket?.amount !== 3000000000 || gameBucket?.percent !== 30 ||
+      categories.some(item => item?.status !== "PROPOSED")) {
+    failures.push("Proposed NOVARA supply allocation must total 10B/100%, with exactly 3B/30% as the only mineable game allocation.");
   }
 }
 if (fs.existsSync(path.join(root, "scripts/novara-community-update.mjs"))) {

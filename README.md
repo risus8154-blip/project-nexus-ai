@@ -11,15 +11,23 @@
 - Maximum 12 mining claims in any rolling 24-hour window. Missed hourly claims do not accumulate; the player can hold at most one available claim.
 - Seven-level referral tracking with proposed commission rates of 3%, 2%, 1%, 0.5%, 0.25%, 0.125%, 0.0625%; commission payouts are disabled pending Indian legal review and separate approval.
 - Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
-- Proposed tokenomics display: 10 billion overall supply and 3 billion game allocation. The remaining 7 billion allocation is undecided.
+- Proposed 10B allocation: 3B game/mining (30%), 2B NOVARA Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%) and 500M security reserve (5%). Only the 3B game bucket is intended for mining/game distribution; other buckets are not mineable by players.
 - Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.
 - Server-authoritative ledgers and supply accounting. Browser state is never authoritative.
 
 ## Important supply and token status
 
-The 10 billion total and 3 billion game allocation are the **proposed off-chain in-game supply model for this release**. They are not a deployed blockchain token, mint, wallet or on-chain contract. No token symbol, network, market price, exchange listing, withdrawal, transfer, redemption or conversion is promised. Any future blockchain token would require a separate decision, legal review and technical/security release.
+The 10B supply breakdown is a **proposed allocation plan**. The live game uses off-chain units; it is not a deployed blockchain token, mint, wallet or on-chain contract. The project intends to explore exchange listing after the full 3B game allocation has been distributed, but listing depends on law, audits, token readiness and exchange approval and is not guaranteed. No token symbol, network, market price, withdrawal, transfer, redemption or conversion is currently available.
 
-The game pool is consumed by both player mining credits and referral credits. The pool cannot be over-issued. Once there is insufficient allocation for a full mining claim plus its eligible referral commissions, new mining claims pause.
+The game pool is the only allocation intended for player mining/game rewards and is hard-capped at 3B. Any future legally approved referral credits must fit inside this same 3B cap and cannot add supply above it. New mining claims pause when the remaining game pool cannot cover the award.
+
+## Planned NOVARA Cloud ecosystem
+
+The project intends to build a Supabase-style cloud platform with managed database, authentication, storage, APIs, serverless/edge functions and a developer dashboard. Its proposed allocation is 2B NOVARA (20%). The product plan is to let customers pay cloud subscriptions in NOVARA after a real token, secure billing and payment integration, service-credit/refund policies, operations and legal checks are completed. This Cloud product and subscription-payment utility are not live.
+
+## Planned exchange objective
+
+The project's objective is to explore exchange listing after the full 3B game allocation has been distributed. This is only a goal, not a listing promise; exchange admission and timing are outside NOVARA's control and depend on compliance, independent audits and the exchange's approval.
 
 ## Security facts
 

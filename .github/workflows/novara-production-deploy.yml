@@ -201,6 +201,24 @@ jobs:
             console.log("Production Telegram bot identity preflight PASS.");
           '
 
+          # Confirm the live Telegram webhook points only to the NOVARA Production Worker.
+          telegram_webhook_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/production-telegram-webhook.json" --write-out '%{http_code}' "https://api.telegram.org/bot${PROD_TELEGRAM_BOT_TOKEN}/getWebhookInfo" || true)"
+          if [[ "$telegram_webhook_status" != '200' ]]; then
+            echo "::error::Production Telegram getWebhookInfo returned HTTP ${telegram_webhook_status}. Production is blocked until the bot webhook is verified."
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/production-telegram-webhook.json', 'utf8'));
+          const expected = 'https://novara-telegram-mini-game.risus8154.workers.dev/api/telegram-webhook';
+          if (value?.ok !== true || value?.result?.url !== expected ||
+              !Array.isArray(value?.result?.allowed_updates) ||
+              !value.result.allowed_updates.includes('message')) {
+            throw new Error('Production Telegram webhook URL or allowed update list does not match NOVARA Production.');
+          }
+          console.log('Production Telegram webhook URL and message-update configuration preflight PASS.');
+          NODE
+
           # Confirm the Turnstile key pair belongs to the Production hostname.
           curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_TURNSTILE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/challenges/widgets/$PROD_TURNSTILE_SITE_KEY" > "$RUNNER_TEMP/novara-production-turnstile-widget.json"
           export NOVARA_EXPECTED_TURNSTILE_SITE_KEY="$PROD_TURNSTILE_SITE_KEY"

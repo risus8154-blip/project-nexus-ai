@@ -12,7 +12,7 @@ This is the proposed tokenomics display for the current game phase. NOVARA curre
 | Game mining and referral pool | 3,000,000,000 | Proposed game allocation |
 | Remaining allocation | 7,000,000,000 | Unallocated; decision pending |
 
-The game pool pays both mining claims and referral commissions. Every unit awarded to a player or a referrer reduces the remaining game pool. The system pauses new mining when the pool cannot cover one full mining unit plus all eligible referral commissions.
+The game pool pays mining claims and, only if separately enabled after legal review, referral commissions. Every unit actually awarded reduces the remaining game pool. While referral payouts are disabled, each successful mining claim consumes exactly one game-pool unit. The system pauses new mining when the pool cannot cover the required award.
 
 ## Mining
 
@@ -22,7 +22,7 @@ The game pool pays both mining claims and referral commissions. Every unit award
 - Missed claim windows do not accumulate. Only one claim can be available at a time.
 - The database is authoritative; the browser timer is presentation only.
 
-## Seven-level referral commissions
+## Seven-level referral model (payouts currently disabled)
 
 | Level | Commission rate |
 |---|---:|
@@ -35,9 +35,9 @@ The game pool pays both mining claims and referral commissions. Every unit award
 | 7 | 0.0625% |
 | **Maximum combined rate** | **6.9375%** |
 
-Each rate applies to the referred user's successfully collected mining unit. It is an additional credit from the same game pool; it is not deducted from the miner's earned unit. Referral bonuses do not themselves generate referral commissions.
+These are proposed rates for design transparency only. Referral attribution and network tracking can be tested, but commission payouts are disabled by default pending Indian legal review and a separate explicit enablement approval. No referral commission is currently paid. If a future legal approval enables them, each rate would apply only to the referred user's successfully collected mining unit, funded as an additional credit from the same game pool; it would not be deducted from the miner's earned unit. Referral bonuses would not themselves generate commissions.
 
-For a single mining claim with every seven ancestor levels active, the player receives 1 unit and the eligible upline receives a combined 0.069375 units. The total game-pool deduction is therefore 1.069375 units for that claim. When fewer ancestors qualify, the deduction is lower.
+If the proposed model is legally approved and separately enabled, a claim with all seven eligible ancestors would allocate up to 0.069375 additional units to the upline. Until then, the actual referral distribution remains zero and a mining claim consumes exactly 1 game-pool unit.
 
 ## Referral integrity
 

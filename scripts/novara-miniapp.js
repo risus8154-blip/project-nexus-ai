@@ -295,6 +295,7 @@ async function savePlayerProfile(event) {
     busy = false;
     saveProfileButton.disabled = false;
     saveProfileButton.textContent = "Confirm 18+ and continue";
+    if (!game.hidden) setMiningState();
   }
 }
 
@@ -326,6 +327,7 @@ async function submitReferralCode(event) {
     busy = false;
     applyReferralButton.disabled = latestStats?.hasInviter === true;
     applyReferralButton.textContent = "Add code";
+    if (!game.hidden) setMiningState();
   }
 }
 async function loadTurnstile() {

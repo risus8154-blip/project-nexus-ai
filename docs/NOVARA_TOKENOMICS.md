@@ -52,7 +52,7 @@ These rates are a proposal for transparency only. Referral attribution and netwo
 
 ## Planned NOVARA Cloud utility
 
-A future NOVARA Cloud ecosystem is planned as a separate product phase. The intent is to build a cloud platform with services and subscriptions payable in NOVARA. Before accepting a real token for subscriptions, the project must decide and build the actual token/network integration, pricing and billing rules, service credits, refunds, accounting, support, uptime and security operations, and obtain legal/tax advice. The cloud service and subscription payments are planned, not currently available.
+The NOVARA Cloud ecosystem is an upcoming product phase focused on a developer cloud platform with services and subscriptions intended to be payable in NOVARA. This phase will deliver the token/network integration, pricing and billing rules, service credits, refunds, accounting, support, uptime and security operations, alongside the required legal and tax reviews.
 
 ## Upcoming token and exchange roadmap
 

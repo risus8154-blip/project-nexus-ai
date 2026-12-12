@@ -31,7 +31,7 @@ The announcer must not invent token price, ticker, exchange listing, launch date
 
 - The bot posts only to the explicitly configured community chat/channel ID.
 - Bot token and community chat ID are GitHub Actions secrets, never committed.
-- The community bot needs only permission to post messages in the target chat.
+- Use a dedicated NOVARA announcement bot token, separate from the live gameplay bot token. The community bot needs only permission to post messages in the target chat.
 - If the aggregate endpoint is unavailable, daily/weekly/monthly reports fail without sending fabricated numbers. A roadmap-only report uses the approved status file and does not require the aggregate endpoint.
 - If bot credentials or chat ID are unavailable, the job skips safely with a warning.
 - Manual test mode supports daily, weekly, monthly and roadmap messages.
@@ -39,4 +39,4 @@ The announcer must not invent token price, ticker, exchange listing, launch date
 
 ## Activation status
 
-The workflow and report publisher are prepared in the feature branch. Actual automatic group posting is not active until this branch is reviewed/merged, the community chat ID secret is configured, and the aggregate endpoint is deployed. Roadmap-only reporting can activate when the workflow is merged and configured.
+The workflow and report publisher are prepared in the feature branch. Automatic posting remains inactive until a dedicated announcement bot token and the community chat ID are configured as Actions secrets. Actual automatic group posting is not active until this branch is reviewed/merged, the community chat ID secret is configured, and the aggregate endpoint is deployed. Roadmap-only reporting can activate when the workflow is merged and configured.

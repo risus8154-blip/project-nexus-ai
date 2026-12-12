@@ -125,6 +125,28 @@ function renderReferralLevels(stats) {
     body.append(row);
   }
 }
+function renderSupplyStats(stats) {
+  if (!stats || stats.ok !== true) return;
+  renderSupplyStats(stats);
+  byId("referralPayoutStatus").textContent = stats.referralPayoutsEnabled === true
+    ? "Referral payouts are enabled under an approved policy."
+    : "Referral payout is disabled pending Indian legal review. Referral links and network tracking can be tested; no commission is currently paid.";
+  const updated = stats.snapshotAt ? new Date(stats.snapshotAt) : new Date();
+  byId("supplyUpdatedAt").textContent = "Live aggregate snapshot · updated " + updated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " IST";
+}
+async function refreshPublicSupply() {
+  try {
+    const response = await fetch("/api/public-stats", {
+      method: "GET", credentials: "same-origin", cache: "no-store",
+      headers: { accept: "application/json" }
+    });
+    if (!response.ok) return;
+    const stats = await response.json();
+    if (stats?.ok === true) renderSupplyStats(stats);
+  } catch {
+    // Keep the last verified snapshot visible if the aggregate endpoint is temporarily unavailable.
+  }
+}
 function renderStats(stats) {
   latestStats = stats;
   const balance = Number(stats.tokenBalance ?? stats.points ?? 0);
@@ -385,6 +407,8 @@ byId("shareReferralLink").addEventListener("click", (event) => {
 retryChallengeButton.addEventListener("click", () => {
   if (currentChallenge && !busy) void showChallenge(currentChallenge);
 });
+void refreshPublicSupply();
+setInterval(() => { void refreshPublicSupply(); }, 60_000);
 if (tg) {
   tg.ready();
   tg.expand();

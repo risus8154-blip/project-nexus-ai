@@ -143,6 +143,6 @@
   },
   "ludoArena": {
     "status": "IN_DEVELOPMENT",
-    "details": "A two-player Ludo Arena is being built with 1, 3 or 5 existing off-chain game-point entries, server-generated dice, validated pawn moves, and atomic settlement. The winner receives 90% of the two entries and the remaining 10% returns to the existing 3B game pool. Points are non-purchasable, non-transferable and non-redeemable in this release."
+    "details": "A two-player Ludo Arena is being built with 1, 3 or 5 existing off-chain game-point entries, server-generated dice, validated pawn moves, and atomic settlement. The winner receives 90% of the two entries and the remaining 10% returns to the existing 3B game pool. Points are non-purchasable, non-transferable and non-redeemable in this release. Waiting queue entries are refunded after five minutes; an active player who does not complete a turn within five minutes forfeits the match."
   }
 }

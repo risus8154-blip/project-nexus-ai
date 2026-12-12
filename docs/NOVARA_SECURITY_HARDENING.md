@@ -24,13 +24,13 @@ This document records the security controls and verification baseline for the NO
 - Keep exposed NOVARA tables under RLS with direct `anon` and `authenticated` grants revoked.
 - Call database RPCs only from the Worker with server-side credentials.
 - Keep privileged RPCs `SECURITY DEFINER` only where required, with empty `search_path`, fixed schema-qualified object references, and EXECUTE restricted to `service_role`.
-- Preserve server-authoritative points, transaction locks, idempotency, cooldowns and daily limits.
-- Keep Production and Audit Production changes behind a separately reviewed release migration.
+- Preserve the historical points ledger, and use a separate server-authoritative mining/referral token ledger with UUID idempotency, hourly cooldown, 12-per-rolling-24-hour cap, immutable inviter attribution and a serialized 3B game-pool limit.
+- Keep Production Primary and Audit Production changes behind separately reviewed migrations, backup/restore validation, legal review of the seven-level commission model and explicit release approval.
 
 ## Abuse and audit
 
 - Verify Cloudflare Turnstile Siteverify server-side, including success, action and hostname.
-- Do not award points based on client values.
+- Do not award mining units or referral commissions based on client values. Each successful mining claim awards one unit, and eligible upline commissions are calculated server-side from that mined unit only.
 - Fail closed on session issuance when the required security audit event cannot be written.
 - Keep audit payloads bounded and avoid storing bot tokens, session tokens, raw initData or personal profile details.
 
@@ -50,6 +50,9 @@ This document records the security controls and verification baseline for the NO
 - [ ] Latest CodeQL and zizmor results reviewed; no unresolved critical/high findings.
 - [ ] Isolated Preview E2E passes against Staging Primary and Audit databases.
 - [ ] Valid Telegram Mini App login is tested by the owner in Telegram; forged/stale initData is rejected.
+- Staging mining verifies one unit per hour, rolling 12/24-hour limit, no missed-claim accumulation and idempotent replay.
+- Staging referral tests verify all seven rates, immutable first inviter, self-referral rejection and no commission-on-commission.
+- Staging supply tests prove mining and referral rewards reconcile against the shared 3B pool without overspend.
 - [ ] Audit event insertion is verified for all active event codes.
 - [ ] Production Primary and Audit schema compatibility is verified without modifying Production during staging tests.
 - [ ] Backup restore and rollback procedure are verified.
@@ -57,7 +60,9 @@ This document records the security controls and verification baseline for the NO
 
 ## Known limitations to close before Production
 
-- The Telegram initData can be replayed during its short validity window if an attacker steals it. Keep the window short and prevent leakage; a server-side one-time/revocable session registry is a separate follow-up if the threat model requires it.
+- Telegram initData can be replayed during its short validity window if an attacker steals it. Keep the window short and prevent leakage; a server-side revocable session registry is a separate follow-up if the threat model requires it.
+- The seven-level activity-based referral model requires an Indian legal review before production activation or any monetary, transfer, redemption or conversion feature.
+- Mining/referral credits are off-chain game units. The proposed 10B total and 3B game allocation are not a launched blockchain token or a promise of price/listing.
 - Telegram account identity cannot prove one natural person or one physical device without an additional factor. Fingerprint/biometric checks have been removed by product decision.
 - Staging and Production audit schemas must both accept the new Telegram account event codes. Only Staging is changed by the current migration.
 - Actual Telegram login and human gameplay have not been proven by automated fake-initData tests.

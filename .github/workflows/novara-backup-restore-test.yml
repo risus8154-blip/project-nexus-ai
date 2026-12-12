@@ -1,4 +1,5 @@
 name: NOVARA Encrypted Backup Restore Test
+# Restores a pinned encrypted backup only in disposable PostgreSQL before Production hardening.
 
 on:
   push:

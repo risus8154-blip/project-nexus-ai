@@ -11,7 +11,7 @@ The existing Telegram Mini App and Worker are already deployed. Production shoul
 - Limit mining to 12 successful claims in a rolling 24-hour window.
 - Keep missed claims from accumulating.
 - Add immutable first-invite referral attribution and a maximum seven-level referral tree.
-- Apply the proposed commission rates only to successfully collected mining units.
+- Keep the proposed seven-level commission rates visible as a design proposal; keep all payouts disabled pending Indian legal review and separate approval.
 - Pay mining and referral credits from one 3B game pool with a hard no-overspend check.
 - Display proposed 10B total and 3B game allocation, pool use, remaining pool and aggregate issue totals.
 - Preserve the historical points ledger without converting or deleting old points.
@@ -64,8 +64,8 @@ No wallet, withdrawal, exchange listing, price or conversion is promised.
 1. Static policy, syntax, HTML and unit/security tests pass repeatedly.
 2. Staging migration applies successfully and schema matches the migration.
 3. Mining tests cover immediate first claim, hourly cooldown, 12-in-24h cap, non-accumulating missed windows, duplicate claim replay and pool exhaustion.
-4. Referral tests cover each of seven levels, immutable attribution, self-referral rejection, invalid codes, inactive inviters and no commission-on-commission.
-5. Supply tests prove pool usage includes player and referral credits and cannot exceed 3B under concurrent claim attempts.
+4. Referral tests cover up-to-seven-level attribution, immutable inviter binding, self-referral rejection, invalid/inactive codes, and zero commission credits while payouts are disabled. Any future enabled payout path must also prove no commission-on-commission.
+5. Supply tests prove mining-only pool usage while referral payouts are disabled, and prove mining plus referral credits cannot exceed 3B if a separately approved future release enables payouts.
 6. Supabase security/performance advisors are reviewed and critical issues resolved.
 7. Staging Telegram gameplay and rollback/backup checks pass.
 8. Production migration/deployment occurs only after a separate explicit approval.

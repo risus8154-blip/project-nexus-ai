@@ -329,6 +329,7 @@ test("Telegram /start webhook sends a Web App button and sets the chat menu", as
       message: {
         message_id: 1,
         text: "/start",
+        from: { id: 123456789, is_bot: false },
         chat: { id: 123456789, type: "private" }
       }
     })

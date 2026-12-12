@@ -2,7 +2,7 @@ name: NOVARA Encrypted Backup Restore Test
 
 on:
   push:
-    branches: [novara-no-fingerprint]
+    branches: [novara-default-privileges-hardening]
     paths:
       - ".github/workflows/novara-backup-restore-test.yml"
   workflow_dispatch:
@@ -25,8 +25,8 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.backup_run_id != '') ||
       (github.event_name == 'push' &&
-       github.ref == 'refs/heads/novara-no-fingerprint' &&
-       github.event.head_commit.message == 'Re-run restore test for fresh NOVARA backup 48557163556 after SQL delimiter fix')
+       github.ref == 'refs/heads/novara-default-privileges-hardening' &&
+       github.event.head_commit.message == 'Run isolated restore verification against fresh NOVARA backup after ACL test fix')
     name: Restore both encrypted production dumps into disposable PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -44,7 +44,7 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     env:
-      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48557163556' }}
+      BACKUP_RUN_ID: ${{ inputs.backup_run_id || '48956864409' }}
       PGPASSWORD: disposable-restore-only
     steps:
       - name: Validate backup run identifier
@@ -61,7 +61,7 @@ jobs:
       - name: Download the exact encrypted Production backup artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48557163556' }}
+          name: novara-encrypted-production-backup-${{ inputs.backup_run_id || '48956864409' }}
           path: backup-artifact
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
@@ -102,11 +102,11 @@ jobs:
           set -euo pipefail
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-            REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+            REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-            REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+            REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres
-            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
           SQL
 
       - name: Create isolated Supabase compatibility helpers
@@ -162,7 +162,7 @@ jobs:
             IF EXISTS (
               SELECT 1 FROM information_schema.columns
               WHERE table_schema='public'
-                AND table_name LIKE 'novara\\_%' ESCAPE '\\'
+                AND table_name LIKE 'novara\_%' ESCAPE '\'
                 AND column_name ~* '(device|fingerprint|biometric)'
             ) THEN
               RAISE EXCEPTION 'Legacy device, fingerprint, or biometric column unexpectedly exists.';
@@ -234,7 +234,7 @@ jobs:
             IF EXISTS (
               SELECT 1 FROM pg_proc p
               JOIN pg_namespace n ON n.oid=p.pronamespace
-              WHERE n.nspname='public' AND p.proname LIKE 'novara\\_%' ESCAPE '\\'
+              WHERE n.nspname='public' AND p.proname LIKE 'novara\_%' ESCAPE '\'
                 AND p.prosecdef
                 AND (
                   NOT (p.proconfig @> ARRAY['search_path=""']::text[]) OR
@@ -262,7 +262,7 @@ jobs:
           SELECT 'primary' AS restored_database, count(*) AS novara_tables
           FROM information_schema.tables
           WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-            AND table_name LIKE 'novara\\_%' ESCAPE '\\';
+            AND table_name LIKE 'novara\_%' ESCAPE '\';
           SQL
 
       - name: Reset only the disposable database before audit restore
@@ -278,11 +278,11 @@ jobs:
           set -euo pipefail
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-            REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+            REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-            REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+            REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
           ALTER DEFAULT PRIVILEGES FOR ROLE postgres
-            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+            REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
           SQL
 
       - name: Restore NOVARA audit Production public schema and data
@@ -321,6 +321,14 @@ jobs:
                 RAISE EXCEPTION 'RLS is not enabled on restored audit table: %', item;
               END IF;
             END LOOP;
+            IF EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public'
+                AND table_name LIKE 'novara\_%' ESCAPE '\'
+                AND column_name ~* '(device|fingerprint|biometric)'
+            ) THEN
+              RAISE EXCEPTION 'Legacy device, fingerprint, or biometric column unexpectedly exists in Audit.';
+            END IF;
             IF NOT EXISTS (
               SELECT 1 FROM pg_constraint
               WHERE conrelid='public.novara_security_events'::regclass
@@ -337,8 +345,14 @@ jobs:
                 AND (
                   has_table_privilege('anon',c.oid,'SELECT') OR
                   has_table_privilege('anon',c.oid,'INSERT') OR
+                  has_table_privilege('anon',c.oid,'UPDATE') OR
+                  has_table_privilege('anon',c.oid,'DELETE') OR
                   has_table_privilege('authenticated',c.oid,'SELECT') OR
                   has_table_privilege('authenticated',c.oid,'INSERT') OR
+                  has_table_privilege('authenticated',c.oid,'UPDATE') OR
+                  has_table_privilege('authenticated',c.oid,'DELETE') OR
+                  has_table_privilege('service_role',c.oid,'UPDATE') OR
+                  has_table_privilege('service_role',c.oid,'DELETE') OR
                   has_table_privilege('anon',c.oid,'TRUNCATE') OR
                   has_table_privilege('anon',c.oid,'REFERENCES') OR
                   has_table_privilege('anon',c.oid,'TRIGGER') OR
@@ -379,7 +393,7 @@ jobs:
           SELECT 'audit' AS restored_database, count(*) AS novara_tables
           FROM information_schema.tables
           WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-            AND table_name LIKE 'novara\\_%' ESCAPE '\\';
+            AND table_name LIKE 'novara\_%' ESCAPE '\';
           SQL
 
       - name: Report restore test scope

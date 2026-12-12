@@ -13,5 +13,5 @@ test("NOVARA service_role does not retain unnecessary table-structure privileges
   assert.match(sql, /where n\.nspname = 'public'/);
   assert.match(sql, /c\.relname like 'novara/);
   assert.doesNotMatch(sql, /revoke all privileges/);
-  assert.match(sql, /select\/insert permissions unchanged/);
+  assert.match(sql, /select\/insert\/update\/delete permissions unchanged/);
 });

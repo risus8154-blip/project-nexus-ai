@@ -70,7 +70,7 @@ test("referral network is limited to six levels and deep links are handled by th
   const migration = fs.readFileSync("supabase/changes/20261212_novara_six_level_referrals.sql", "utf8").toLowerCase();
   assert.match(worker, /novara_bind_telegram_account/);
   assert.match(worker, /startPayload/);
-  assert.match(worker, /ref_[a-f0-9]\{16\}/);
+  assert.match(worker, /ref_\[a-f0-9\]\{16\}/);
   assert.match(mini, /\?start=/);
   assert.doesNotMatch(mini, /\?startapp=/);
   assert.match(html, /6 levels/);

@@ -2,7 +2,7 @@
 
 ## One product only
 
-NOVARA is a Telegram Mini App mining game with server-verified hourly claims, six-level referral accounting, a proposed off-chain game-supply pool and a read-only multi-agent AI security review team.
+NOVARA is a Telegram Mini App mining game with server-verified hourly claims, a mandatory 18+ player profile, six-level referral accounting, a proposed off-chain game-supply pool and a read-only multi-agent AI security review team.
 
 ### Included in this development phase
 
@@ -12,7 +12,8 @@ NOVARA is a Telegram Mini App mining game with server-verified hourly claims, si
 - Short-lived signed game sessions held in memory by the Mini App.
 - One mining claim awards 1 in-game unit every hour.
 - Maximum 12 mining claims in a rolling 24-hour window; missed claims do not accumulate.
-- Six-level referral attribution and network tracking. Proposed commission rates are documented, but payouts are disabled by default pending Indian legal review and separate approval.
+- Mandatory player display name and self-declared age (18–120) before gameplay; the Worker and database block gameplay until the profile is complete. The app does not collect DOB/ID documents, so age is self-attested rather than independently verified.
+- Six-level referral attribution and network tracking, including a one-time code-entry option for existing accounts that have not yet selected an inviter. Proposed commission rates are documented, but payouts are disabled by default pending Indian legal review and separate approval.
 - Referral credit is calculated only on the referred player's successfully collected mining unit, never on a referral bonus.
 - Proposed 10B supply allocation: 3B game (30%), 2B Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%), and 500M security reserve (5%). Only the 3B game allocation is intended for player mining/game distribution; any future legally approved referral credits must fit inside this same 3B cap.
 - Cloudflare Turnstile validation through Siteverify for periodic anti-abuse challenges.
@@ -34,7 +35,7 @@ The database is the only authority for claim availability. A successful claim cr
 
 ## Referral rules
 
-An invitee is attributed to one inviter only at first account creation. The inviter must already be an active, verified Telegram account. Self-referrals and invalid/inactive codes are rejected. Existing players cannot attach, replace or re-parent an inviter. Referral tree depth is limited to six ancestors. The referral tree can be displayed up to six levels. No commission is paid while the payout flag is disabled. Any future commission requires Indian legal review and a separate controlled enablement approval. Referral bonuses never generate commissions.
+An invitee is attributed to one inviter only at first account creation. The inviter must already be an active, verified Telegram account. Self-referrals and invalid/inactive codes are rejected. Existing players with no inviter may attach one valid code from the Referral page; accounts with an inviter cannot replace or re-parent it. Referral tree depth is limited to six ancestors. The referral tree can be displayed up to six levels. No commission is paid while the payout flag is disabled. Any future commission requires Indian legal review and a separate controlled enablement approval. Referral bonuses never generate commissions.
 
 Six-level referral tracking can run with payouts disabled. Indian legal review and separate approval are required before enabling any commission payout or future cash/transfer/redemption functionality. It must not be represented as legally approved or as an investment return.
 

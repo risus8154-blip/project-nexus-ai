@@ -158,3 +158,42 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
   assert.doesNotMatch(csp, /script-src[^;]*https:\s*(?:;|$)/);
   assert.equal(roadmap.phases.find((phase) => phase.name === "Game improvements and advertising")?.status, "IN_DEVELOPMENT");
 });
+
+
+test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10% game-pool return", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
+  const worker = fs.readFileSync("worker/index.js", "utf8");
+  const migration = fs.readFileSync("supabase/changes/20261212_novara_ludo_1v1.sql", "utf8").toLowerCase();
+  const guards = fs.readFileSync("supabase/changes/20261212_novara_ludo_queue_guards.sql", "utf8").toLowerCase();
+  const expiry = fs.readFileSync("supabase/changes/20261212_novara_ludo_active_expiry.sql", "utf8").toLowerCase();
+
+  assert.match(html, /data-tab="ludo"/);
+  assert.match(html, /data-ludo-stake="1"/);
+  assert.match(html, /data-ludo-stake="3"/);
+  assert.match(html, /data-ludo-stake="5"/);
+  assert.match(html, /ludoMatchArea/);
+  assert.match(mini, /\/api\/ludo\/queue/);
+  assert.match(mini, /\/api\/ludo\/state/);
+  assert.match(mini, /\/api\/ludo\/roll/);
+  assert.match(mini, /\/api\/ludo\/move/);
+  assert.match(mini, /\/api\/ludo\/cancel/);
+
+  assert.match(worker, /function secureDieRoll\(\)/);
+  assert.match(worker, /crypto\.getRandomValues\(buffer\)/);
+  assert.match(worker, /p_roll: secureDieRoll\(\)/);
+  assert.doesNotMatch(worker, /p_roll:\s*body\.(?:roll|dice)/i);
+
+  assert.match(migration, /stake_amount in \(1, 3, 5\)/);
+  assert.match(migration, /'entry_fee'/);
+  assert.match(migration, /'winner_prize'/);
+  assert.match(migration, /p_token_index = any\(v_legal\)/);
+  assert.match(migration, /round\(v_match\.stake_amount \* 2 \* 0\.90, 8\)/);
+  assert.match(migration, /round\(v_match\.stake_amount \* 2 \* 0\.10, 8\)/);
+  assert.match(migration, /pool_used = pool_used - v_cut/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /revoke all on function public\.novara_ludo_queue/);
+  assert.match(guards, /p_stake is null or p_stake not in/);
+  assert.match(guards, /v_age is null or v_age not between/);
+  assert.match(expiry, /alter column expires_at drop not null/);
+});

@@ -168,7 +168,7 @@ jobs:
                 ))
               )
           ) AS unsafe_default_acl;
-          DO $
+          DO $primary_restore_check$
           DECLARE
             expected text[] := ARRAY['novara_players','novara_telegram_account_bindings','novara_points_ledger','novara_game_challenges','novara_game_economy','novara_referral_codes','novara_referrals','novara_token_ledger'];
             item text;
@@ -295,7 +295,7 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'Restored mining RPC security-definer or execution grants are invalid.';
             END IF;
-          END $$;
+          END $primary_restore_check$;
           SELECT 'primary' AS restored_database, count(*) AS novara_tables
           FROM information_schema.tables
           WHERE table_schema = 'public' AND table_type = 'BASE TABLE'

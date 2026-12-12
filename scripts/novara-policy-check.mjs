@@ -64,24 +64,43 @@ if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) 
     failures.push("Preview API smoke test must call the Telegram-account-only RPC signature.");
   }
 }
-if (fs.existsSync(path.join(root, ".github/workflows/deploy-cloudflare-workers.yml"))) {
-  const deployWorkflow = read(".github/workflows/deploy-cloudflare-workers.yml");
-  if (!/if \[\[ "\$NOVARA_PRODUCTION_READY" != "true" \]\]; then[\s\S]*?exit 1/.test(deployWorkflow)) {
-    failures.push("Production deployment must fail closed when NOVARA_PRODUCTION_READY is not true.");
+if (fs.existsSync(path.join(root, "supabase/changes/novara_telegram_audit_events.sql"))) {
+  const auditSql = read("supabase/changes/novara_telegram_audit_events.sql").toLowerCase();
+  for (const eventCode of ["daily_limit_reached", "turnstile_verification_rejected", "telegram_account_bound", "telegram_account_binding_rejected"]) {
+    if (!auditSql.includes(eventCode)) failures.push("Audit schema does not permit event code: " + eventCode);
   }
-  if (!deployWorkflow.includes("confirm_production_release == 'YES'")) {
-    failures.push("Production deployment must require explicit manual YES confirmation.");
+  if (/device_bound|biometric_type_rejected|device_binding_rejected|fingerprint|biometric/i.test(auditSql)) {
+    failures.push("NOVARA audit schema must not retain fingerprint or biometric event codes.");
   }
-  if (!deployWorkflow.includes("Verify previous Worker version is healthy after rollback") ||
-      !deployWorkflow.includes("always() && steps.production_rollback.outcome == 'success'")) {
+}
+const productionWorkflowPath = path.join(root, ".github/workflows/novara-production-deploy.yml");
+if (!fs.existsSync(productionWorkflowPath)) {
+  failures.push("The single approved NOVARA Production deployment workflow is missing.");
+} else {
+  const productionWorkflow = read(".github/workflows/novara-production-deploy.yml");
+  if (!productionWorkflow.includes("if [[ \"$EVENT_NAME\" != 'workflow_dispatch' ]]")) {
+    failures.push("Production must never deploy automatically on push; manual workflow dispatch is required.");
+  }
+  if (!productionWorkflow.includes("if [[ \"$CONFIRM_DEPLOY\" != 'YES' ]]")) {
+    failures.push("Production deployment must require an explicit manual YES.");
+  }
+  if (!productionWorkflow.includes("NOVARA_PRODUCTION_READY") ||
+      !productionWorkflow.includes("if [[ \"$NOVARA_PRODUCTION_READY\" != 'true' ]]")) {
+    failures.push("Production deployment must require the explicit Production readiness flag.");
+  }
+  if (!productionWorkflow.includes("NOVARA Staging Worker E2E") ||
+      !productionWorkflow.includes("NOVARA Security CI") ||
+      !productionWorkflow.includes("NOVARA CodeQL Security Analysis") ||
+      !productionWorkflow.includes("NOVARA GitHub Actions Supply-Chain Security") ||
+      !productionWorkflow.includes("NOVARA Full Git History Secret Scan")) {
+    failures.push("Production must require every same-commit security and Staging workflow.");
+  }
+  if (!productionWorkflow.includes("Verify previous Worker version is healthy after rollback")) {
     failures.push("Production rollback must be followed by a health verification.");
   }
 }
-if (fs.existsSync(path.join(root, "supabase/changes/novara_telegram_audit_events.sql"))) {
-  const auditSql = read("supabase/changes/novara_telegram_audit_events.sql").toLowerCase();
-  for (const eventCode of ["telegram_account_bound", "telegram_account_binding_rejected"]) {
-    if (!auditSql.includes(eventCode)) failures.push("Audit schema does not permit event code: " + eventCode);
-  }
+if (fs.existsSync(path.join(root, ".github/workflows/deploy-cloudflare-workers.yml"))) {
+  failures.push("Legacy duplicate Cloudflare deployment workflow must be removed; use NOVARA Production Deployment only.");
 }
 if (fs.existsSync(path.join(root, "supabase/migrations"))) {
   const migrations = fs.readdirSync(path.join(root, "supabase/migrations"));

@@ -127,7 +127,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_minin
     /security definer/, /set search_path = ''/, /novara_claim_mining/,
     /interval '1 hour'/, /v_today_count >= 12/, /interval '24 hours'/,
     /10000000000/, /3000000000/, /0\.03/, /0\.02/, /0\.01/,
-    /0\.005/, /0\.0025/, /0\.00125/, /0\.000625/,
+    /0\.005/, /0\.0025/, /0\.00125/,
     /referral_level is not null/, /on conflict \(referred_user_id\) do nothing/
   ]) {
     if (!pattern.test(sql)) failures.push("Mining/referral migration is missing a requirement: " + pattern);
@@ -135,7 +135,7 @@ if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_minin
   if (/device_hash|biometric|fingerprint/i.test(sql)) failures.push("New mining/referral migration must not introduce device fingerprinting or biometrics.");
 if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_six_level_referrals.sql"))) {
   const six = read("supabase/changes/20261212_novara_six_level_referrals.sql").toLowerCase();
-  for (const pattern of [/referral_level between 1 and 6/, /n\\.level < 6/, /a\\.level < 6/, /referralnetworkbylevel/, /0\\.00125/]) {
+  for (const pattern of [/referral_level between 1 and 6/, /n\.level < 6/, /a\.level < 6/, /referralnetworkbylevel/, /0\.00125/]) {
     if (!pattern.test(six)) failures.push("Six-level referral migration is missing a requirement: " + pattern);
   }
   if (/level', 7|level < 7|between 1 and 7|0\\.000625/.test(six)) failures.push("Six-level referral migration must not keep a seventh referral level.");

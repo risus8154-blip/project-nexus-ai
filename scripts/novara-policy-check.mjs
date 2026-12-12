@@ -46,6 +46,16 @@ if (fs.existsSync(path.join(root, "worker/index.js"))) {
   if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
   if (/deviceHash|p_device_id_hash|p_biometric_token_hash|novara_bind_device|fingerprint|biometric/i.test(worker)) failures.push("Worker must use Telegram account identity only, with no biometric or device binding.");
 }
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql"))) {
+  const miningSql = read("supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql").toLowerCase();
+  if (!/referral_payouts_enabled boolean not null default false/.test(miningSql)) failures.push("Referral payouts must be disabled by default.");
+  if ((miningSql.match(/if v_referral_payouts_enabled then/g) || []).length < 2) failures.push("Referral commission calculation and ledger credits must both be gated by the payout flag.");
+}
+if (fs.existsSync(path.join(root, "index.html"))) {
+  const html = read("index.html");
+  if (!html.includes("NOVARA Project Roadmap") || !html.includes("Blockchain token research")) failures.push("Mini App must show the full project roadmap beneath the supply dashboard.");
+  if (!html.includes("Referral payout is disabled pending Indian legal review.")) failures.push("Mini App must clearly disclose that referral payouts are disabled pending legal review.");
+}
 if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
   const config = JSON.parse(read("config/novara-security-team.json"));
   if (config.purpose !== "security_review_only" || config.execution_mode !== "read_only") failures.push("AI team must be security-only and read-only.");

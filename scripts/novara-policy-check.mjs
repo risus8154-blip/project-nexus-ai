@@ -9,7 +9,9 @@ const required = [
   "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
   "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md", "docs/NOVARA_SECURITY_HARDENING.md",
   "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql",
-  "supabase/changes/novara_telegram_account_only.sql"
+  "supabase/changes/novara_telegram_account_only.sql",
+  "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql",
+  "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md"
 ];
 const failures = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
@@ -25,7 +27,7 @@ if (fs.existsSync(path.join(root, "index.html"))) {
 }
 if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
   const app = read("scripts/novara-miniapp.js");
-  for (const requiredText of ["tg.initData", '"\/api\/session"', '"\/api\/tap"']) {
+  for (const requiredText of ["tg.initData", '"\/api\/session"', '"/api/mine"', "startapp="]) {
     if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
   }
   if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
@@ -33,7 +35,7 @@ if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");
-  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara_bind_telegram_account/, /seenKeys/]) {
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara_bind_telegram_account/, /novara_claim_mining/, /startParam/, /p_referral_code/, /seenKeys/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
   }
   for (const requiredText of ["Content-Type application/json is required.", "if (!audited)"]) {
@@ -54,6 +56,20 @@ if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.s
   for (const pattern of [/enable row level security/, /revoke all on table/, /to service_role/, /security definer/, /set search_path = ''/, /novara_award_tap/, /idempotency_key/, /800 milliseconds/, /v_today >= 500/]) {
     if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
   }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql"))) {
+  const sql = read("supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql").toLowerCase();
+  for (const pattern of [
+    /enable row level security/, /revoke all on table/, /to service_role/,
+    /security definer/, /set search_path = ''/, /novara_claim_mining/,
+    /interval '1 hour'/, /v_today_count >= 12/, /interval '24 hours'/,
+    /10000000000/, /3000000000/, /0\.03/, /0\.02/, /0\.01/,
+    /0\.005/, /0\.0025/, /0\.00125/, /0\.000625/,
+    /referral_level is not null/, /on conflict \(referred_user_id\) do nothing/
+  ]) {
+    if (!pattern.test(sql)) failures.push("Mining/referral migration is missing a requirement: " + pattern);
+  }
+  if (/device_hash|biometric|fingerprint/i.test(sql)) failures.push("New mining/referral migration must not introduce device fingerprinting or biometrics.");
 }
 if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {
   const previewWorkflow = read(".github/workflows/novara-preview-e2e.yml");

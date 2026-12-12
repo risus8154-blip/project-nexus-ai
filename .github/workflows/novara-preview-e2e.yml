@@ -261,6 +261,17 @@ jobs:
               if (value.ok !== true || typeof value.turnstileSiteKey !== "string" || value.turnstileSiteKey.length < 10) throw new Error("Staging public Turnstile configuration is unavailable.");
               console.log("Staging public Turnstile configuration PASS.");
             '
+            public_stats="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/public-stats")"
+            echo "$public_stats" | node --input-type=module -e '
+              let input = "";
+              for await (const chunk of process.stdin) input += chunk;
+              const value = JSON.parse(input);
+              if (value.ok !== true || Number(value.totalSupply) !== 10000000000 || Number(value.gamePool) !== 3000000000) throw new Error("Staging public supply snapshot is invalid.");
+              if (Number(value.poolUsed) < 0 || Number(value.poolUsed) > Number(value.gamePool) || Number(value.remainingPool) !== Number(value.gamePool) - Number(value.poolUsed)) throw new Error("Staging public supply counters do not reconcile.");
+              if (value.referralPayoutsEnabled !== false) throw new Error("Staging referral payouts must remain disabled.");
+              for (const key of ["telegram_user_id", "telegramUserId", "username", "referralCode", "referral_code"]) if (Object.hasOwn(value, key)) throw new Error("Public supply response leaked private account data: " + key);
+              console.log("Staging public aggregate supply endpoint PASS; referral payouts disabled and pool arithmetic reconciles.");
+            '
             session_status=000
             for retry in 1 2 3 4 5 6; do
               header_file="$RUNNER_TEMP/novara-invalid-session-headers.txt"

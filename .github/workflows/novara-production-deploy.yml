@@ -6,11 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production_deploy:
-        description: 'YES only after Production readiness and secrets have been verified'
+        description: 'Enable only when explicitly approving the Production release after readiness and secrets have been verified'
         required: true
-        type: choice
-        options: [NO, YES]
-        default: NO
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -56,7 +55,7 @@ jobs:
             echo 'Production skipped: push events run checks only; a separate manual YES is required to deploy.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ "$CONFIRM_DEPLOY" != 'YES' ]]; then
+          if [[ "$CONFIRM_DEPLOY" != 'true' ]]; then
             echo 'Production skipped: manual release requires explicit YES input.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

@@ -11,6 +11,7 @@ const required = [
   "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql",
   "supabase/changes/novara_telegram_account_only.sql",
   "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql",
+  "supabase/changes/20261212_novara_token_ledger_source_index.sql",
   "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md"
 ];
 const failures = [];

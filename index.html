@@ -117,9 +117,9 @@
           <div class="stat"><strong id="referralRewards">0</strong><span>Total referral rewards</span></div>
           <div class="stat"><strong id="referralCodeDisplay">—</strong><span>Your referral code</span></div>
         </div>
-        <h3 style="margin-top:18px">Commission by level</h3>
+        <h3 style="margin-top:18px">Proposed commission by level</h3>
         <table class="table">
-          <thead><tr><th>Level</th><th>Commission</th><th>Earned</th></tr></thead>
+          <thead><tr><th>Level</th><th>Proposed rate</th><th>Paid</th></tr></thead>
           <tbody id="referralLevels">
             <tr><td>1</td><td>3%</td><td>0</td></tr>
             <tr><td>2</td><td>2%</td><td>0</td></tr>
@@ -130,7 +130,7 @@
             <tr><td>7</td><td>0.0625%</td><td>0</td></tr>
           </tbody>
         </table>
-        <div class="notice-box">Only the first valid inviter is recorded for a newly verified Telegram account. Existing accounts cannot change their inviter. Self-referrals are rejected. Commissions are based on actual mining claims, not account creation or referral bonuses.</div>
+        <div id="referralPayoutStatus" class="notice-box" role="status">Referral payout is disabled pending Indian legal review. Referral links and network tracking can be tested; no commission is currently paid.</div><div class="small">Only the first valid inviter is recorded for a newly verified Telegram account. Existing accounts cannot change their inviter. Self-referrals are rejected. If approved in the future, proposed rates apply only to actual mining claims, never referral bonuses.</div>
       </section>
 
       <section id="panel-supply" class="panel tab-panel">
@@ -147,6 +147,22 @@
         <div class="progress" aria-label="Game pool usage"><span id="poolProgress"></span></div>
         <div id="poolProgressLabel" class="small">0% used</div>
         <div class="notice-box">10 billion is the proposed overall supply and 3 billion is the proposed game allocation. The remaining 7 billion has no final allocation yet. These are in-game off-chain units, not an issued blockchain token. No listing, price, withdrawal or conversion is promised.</div>
+        <section class="roadmap" aria-labelledby="roadmapTitle" style="margin-top:22px">
+          <h2 id="roadmapTitle">NOVARA Project Roadmap</h2>
+          <p class="small">Project status is shown honestly: live means deployed; development means still being built or tested; proposed means not approved; undecided means no final decision.</p>
+          <h3>1. Live foundation</h3>
+          <ul><li>Telegram Mini App and verified Telegram account sign-in.</li><li>Cloudflare Turnstile anti-abuse verification.</li><li>Cloudflare Worker backend with Supabase Primary and Audit security logging.</li><li>Read-only AI security review roles; no AI agent can deploy, merge, access production secrets or change player balances.</li></ul>
+          <h3>2. Current development</h3>
+          <ul><li>Hourly mining: 1 in-game unit per successful claim, up to 12 claims in a rolling 24 hours; missed claims do not accumulate.</li><li>Referral links, one-time inviter attribution and a seven-level referral tree.</li><li>Live game-pool accounting and player mining/referral history.</li><li>Referral commission payouts stay disabled until Indian legal review and a separate approval.</li></ul>
+          <h3>3. Transparency and community</h3>
+          <ul><li>Daily supply/activity report, weekly development report and monthly supply/security report in the official community channel.</li><li>Public roadmap showing what is live, in development, proposed or undecided.</li><li>Only verified aggregate statistics; no private Telegram IDs, usernames or personal balances.</li></ul>
+          <h3>4. Future security and game improvements</h3>
+          <ul><li>More automated security tests, abuse monitoring, backup/restore checks and performance testing.</li><li>Improve gameplay, retention and user experience after the mining release is stable.</li><li>Consider advertisements only in a later phase, after core features and platform-policy review.</li></ul>
+          <h3>5. Future token research — not confirmed</h3>
+          <ul><li>Legal and economic review, then decide whether a real blockchain token is appropriate.</li><li>Only after approval: decide network, ticker, final supply allocation, utility, vesting, smart contract and independent audit.</li><li>Wallets, transfers, withdrawals, exchange listing, price and launch date are not promised or scheduled.</li></ul>
+          <p class="small">Current 10B total and 3B game pool are proposed off-chain game units, not an issued cryptocurrency. The remaining 7B allocation is undecided. Ads are not part of this release.</p>
+        </section>
+        <div id="supplyUpdatedAt" class="small" aria-live="polite">Supply snapshot will refresh automatically.</div>
       </section>
     </section>
 

@@ -87,6 +87,20 @@
     .ludo-color.blue { color:#a8c8ff; background:#294b7b66; }
     .ludo-board { margin-top:12px; padding:13px; border:1px solid var(--line); border-radius:17px; background:linear-gradient(160deg,#222c41,#151c2b); }
     .ludo-board-title { text-align:center; color:var(--muted); font-size:10px; letter-spacing:.12em; font-weight:800; margin-bottom:12px; }
+    .ludo-board-grid { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:1px; padding:5px; border:1px solid var(--line); border-radius:10px; background:#0e1420; aspect-ratio:1; width:100%; max-width:390px; margin:0 auto 12px; }
+    .ludo-cell { position:relative; min-width:0; min-height:0; aspect-ratio:1; display:grid; place-items:center; background:#202b3d; border-radius:2px; overflow:hidden; }
+    .ludo-cell.track { background:#e7eaf2; color:#586174; }
+    .ludo-cell.safe { background:#fff0c9; }
+    .ludo-cell.red-home { background:#7e2e40; }
+    .ludo-cell.blue-home { background:#244f85; }
+    .ludo-cell.red-lane { background:#f0b6c0; }
+    .ludo-cell.blue-lane { background:#b2d1f4; }
+    .ludo-cell.centre { background:linear-gradient(135deg,#d15b6c 0 50%,#4a82c3 50%); }
+    .ludo-cell small { font-size:clamp(5px,1.25vw,8px); line-height:1; opacity:.72; }
+    .ludo-pawn-mark { position:absolute; z-index:1; display:grid; place-items:center; width:88%; height:88%; border-radius:50%; border:1px solid #ffffffcc; color:white; font-size:clamp(5px,1.4vw,9px); font-weight:900; text-shadow:0 1px 2px #000; background:#d95c70; box-shadow:0 1px 3px #0008; }
+    .ludo-pawn-mark.blue { background:#4287d4; }
+    .ludo-cell.pawn-stacked .ludo-pawn-mark { width:62%; height:62%; }
+    .ludo-cell.pawn-stacked .ludo-pawn-mark:nth-child(2) { transform:translate(30%,30%); }
     .ludo-sides { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .ludo-side { border:1px solid var(--line); border-radius:12px; padding:9px; min-width:0; }
     .ludo-side strong { font-size:12px; }
@@ -187,7 +201,8 @@
             <div class="ludo-player-card"><span class="small">OPPONENT</span><strong id="ludoOpponentName">Waiting…</strong><span id="ludoOpponentColor" class="ludo-color blue">BLUE</span></div>
           </div>
           <div class="ludo-board">
-            <div class="ludo-board-title">LUDO RACE · 4 PAWNS EACH</div>
+            <div class="ludo-board-title">TWO-PLAYER LUDO · 4 PAWNS EACH</div>
+            <div id="ludoBoardGrid" class="ludo-board-grid" role="img" aria-label="Live Ludo board"></div>
             <div class="ludo-sides">
               <div class="ludo-side">
                 <strong id="ludoYourSideTitle">Your pawns</strong>

@@ -17,7 +17,7 @@
 
 ## Important supply and token status
 
-The 10B supply breakdown is a **proposed allocation plan**. The live game uses off-chain units; it is not a deployed blockchain token, mint, wallet or on-chain contract. The project intends to explore exchange listing after the full 3B game allocation has been distributed, but listing depends on law, audits, token readiness and exchange approval and is not guaranteed. No token symbol, network, market price, withdrawal, transfer, redemption or conversion is currently available.
+The 10B supply breakdown is NOVARA's **planned allocation roadmap**. The live game currently records off-chain units. The upcoming blockchain-token phase will define the token symbol, network, contract, utility, minting model and launch milestones. After the full 3B game allocation has been distributed, NOVARA plans to progress exchange-readiness and pursue suitable exchange applications through the required legal reviews, independent audits, liquidity planning and exchange due diligence. Each exchange determines its own listing decisions and timelines. Wallet, withdrawal, transfer, redemption and conversion capabilities are planned as future milestones alongside token implementation and operational readiness.
 
 The game pool is the only allocation intended for player mining/game rewards and is hard-capped at 3B. Any future legally approved referral credits must fit inside this same 3B cap and cannot add supply above it. New mining claims pause when the remaining game pool cannot cover the award.
 
@@ -25,9 +25,9 @@ The game pool is the only allocation intended for player mining/game rewards and
 
 The project intends to build a Supabase-style cloud platform with managed database, authentication, storage, APIs, serverless/edge functions and a developer dashboard. Its proposed allocation is 2B NOVARA (20%). The product plan is to let customers pay cloud subscriptions in NOVARA after a real token, secure billing and payment integration, service-credit/refund policies, operations and legal checks are completed. This Cloud product and subscription-payment utility are not live.
 
-## Planned exchange objective
+## Upcoming exchange roadmap
 
-The project's objective is to explore exchange listing after the full 3B game allocation has been distributed. This is only a goal, not a listing promise; exchange admission and timing are outside NOVARA's control and depend on compliance, independent audits and the exchange's approval.
+NOVARA's upcoming objective is to complete the 3B game distribution, advance token readiness and pursue exchange applications. Preparation includes compliance reviews, independent audits, liquidity planning and exchange due diligence; each exchange sets its own admission decisions and timelines.
 
 ## Security facts
 

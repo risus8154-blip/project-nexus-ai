@@ -134,7 +134,7 @@ function renderSupplyStats(stats) {
   renderSupplyStats(stats);
   byId("referralPayoutStatus").textContent = stats.referralPayoutsEnabled === true
     ? "Referral payouts are enabled under an approved policy."
-    : "Referral payout is disabled pending Indian legal review. Referral links and network tracking can be tested; no commission is currently paid.";
+    : "Six-level referral links and network tracking are active. Commission payouts remain disabled pending Indian legal review; no commission is currently paid.";
   const updated = stats.snapshotAt ? new Date(stats.snapshotAt) : new Date();
   byId("supplyUpdatedAt").textContent = "Live aggregate snapshot · updated " + updated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " IST";
 }

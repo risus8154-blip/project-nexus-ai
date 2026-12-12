@@ -129,17 +129,17 @@ test("public roadmap declares the mandatory 18+ adult profile phase", () => {
   assert.match(roadmap.adultProfileGate?.details || "", /does not independently verify/i);
 });
 
-test("Monetag interstitials are disclosed, optional, production-host-only and never reward players", () => {
+test("Monetag interstitials are automatic, disclosed, production-host-only and never reward players", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const worker = fs.readFileSync("worker/index.js", "utf8");
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
-  assert.match(html, /id="adConsentGate"/);
-  assert.match(html, /Continue with ads/);
-  assert.match(html, /Continue without ads/);
-  assert.match(html, /Monetag's Privacy Policy/);
-  assert.match(html, /Telegram ID/);
+  assert.doesNotMatch(html, /adConsentGate|Continue with ads|Continue without ads/);
+  assert.match(html, /automatic, non-rewarded ads from Monetag/i);
+  assert.match(html, /https:\/\/monetag\.com\/privacy\//);
+  assert.doesNotMatch(mini, /showAdConsent|continueWithoutAds|enableAdsButton|continueWithoutAdsButton|continueWithAds/i);
+  assert.match(mini, /function showGame\(\)\s*\{[\s\S]*?startMonetagInAppInterstitial\(\)/);
   assert.match(mini, /MONETAG_ZONE_ID = "12478231"/);
   assert.match(mini, /window\.location\.hostname !== MONETAG_PRODUCTION_HOST/);
   assert.match(mini, /type: "inApp"/);

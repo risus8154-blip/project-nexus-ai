@@ -26,6 +26,7 @@
     "details": "UPCOMING: NOVARA plans to progress its blockchain-token preparation, define the ticker, network, contract, utility and launch milestones, and build the secure billing path for future NOVARA Cloud subscriptions. After the 3B game allocation is fully distributed, the project plans to pursue exchange-readiness and suitable exchange applications through legal reviews, independent audits, liquidity planning and exchange due diligence. Each exchange determines its own listing decisions and timelines."
   },
   "nextMilestones": [
+    "Complete Ludo Staging tests for matchmaking, turn validation, dice fairness, queue refunds, wallet accounting and game-pool settlement.",
     "Complete Staging functional verification for hourly mining, cooldown, 12-in-24h limit, referral attribution and the hard 3B game cap.",
     "Complete Indian legal review before enabling any six-level referral commission payout.",
     "Complete security/performance review and backup/restore and rollback checks.",
@@ -49,6 +50,11 @@
       "name": "Referral tracking",
       "status": "IN_DEVELOPMENT",
       "details": "First-inviter-only attribution and up-to-six-level network tracking. Commission payouts remain disabled pending Indian legal review."
+    },
+    {
+      "name": "1v1 Ludo Arena",
+      "status": "IN_DEVELOPMENT",
+      "details": "Two-player Ludo using server-controlled dice and validated moves. Entry choices are 1, 3 or 5 existing off-chain game points. Winner receives 90% of the combined entry; 10% returns to the 3B game pool. No purchase, cash-out, transfer or redemption is part of this release."
     },
     {
       "name": "Community transparency",
@@ -134,5 +140,9 @@
         "details": "Dedicated security and resilience reserve; release controls to be defined."
       }
     ]
+  },
+  "ludoArena": {
+    "status": "IN_DEVELOPMENT",
+    "details": "A two-player Ludo Arena is being built with 1, 3 or 5 existing off-chain game-point entries, server-generated dice, validated pawn moves, and atomic settlement. The winner receives 90% of the two entries and the remaining 10% returns to the existing 3B game pool. Points are non-purchasable, non-transferable and non-redeemable in this release."
   }
 }

@@ -565,6 +565,88 @@ function updateLudoStakePreview(stake) {
     button.setAttribute("aria-pressed", active ? "true" : "false");
   }
 }
+const LUDO_TRACK = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],
+  [0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],
+  [6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],
+  [8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],
+  [12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+  [7,0],[6,0]
+];
+const LUDO_SAFE_TRACK = new Set([0,8,13,21,26,34,39,47]);
+function ludoBoardCoordinate(color, progress) {
+  if (progress < 0) {
+    const yard = color === "red"
+      ? [[1,1],[1,4],[4,1],[4,4]]
+      : [[10,10],[10,13],[13,10],[13,13]];
+    return yard;
+  }
+  if (progress >= 57) return [[7,7]];
+  if (progress >= 52) {
+    const offset = progress - 52;
+    return [[7, color === "red" ? 1 + offset : 13 - offset]];
+  }
+  const global = ((color === "red" ? 0 : 26) + progress) % 52;
+  return [LUDO_TRACK[global]];
+}
+function renderLudoBoard(myColor, yourPieces, opponentPieces) {
+  const board = byId("ludoBoardGrid");
+  if (!board) return;
+  board.replaceChildren();
+  const cells = [];
+  for (let row = 0; row < 15; row++) {
+    for (let column = 0; column < 15; column++) {
+      const cell = document.createElement("div");
+      cell.className = "ludo-cell";
+      const isRedHome = row <= 5 && column <= 5;
+      const isBlueHome = row >= 9 && column >= 9;
+      if (isRedHome) cell.classList.add("red-home");
+      else if (isBlueHome) cell.classList.add("blue-home");
+      if (row === 7 && column === 7) {
+        cell.classList.add("centre");
+        cell.textContent = "★";
+      }
+      cells.push(cell);
+      board.append(cell);
+    }
+  }
+  for (let i = 0; i < LUDO_TRACK.length; i++) {
+    const [row,column] = LUDO_TRACK[i];
+    const cell = cells[row * 15 + column];
+    cell.classList.add("track");
+    if (LUDO_SAFE_TRACK.has(i)) cell.classList.add("safe");
+    const number = document.createElement("small");
+    number.textContent = String(i + 1);
+    cell.append(number);
+  }
+  for (let i = 0; i < 6; i++) {
+    const red = cells[7 * 15 + (i + 1)];
+    red.classList.add("red-lane");
+    const blue = cells[7 * 15 + (13 - i)];
+    blue.classList.add("blue-lane");
+  }
+  const pieces = [
+    {color:myColor === "blue" ? "blue" : "red", values:Array.isArray(yourPieces)?yourPieces:[]},
+    {color:myColor === "blue" ? "red" : "blue", values:Array.isArray(opponentPieces)?opponentPieces:[]}
+  ];
+  for (const group of pieces) {
+    const yard = group.color === "red"
+      ? [[1,1],[1,4],[4,1],[4,4]]
+      : [[10,10],[10,13],[13,10],[13,13]];
+    for (let i = 0; i < 4; i++) {
+      const progress = Number(group.values[i] ?? -1);
+      const coordinate = progress < 0 ? [yard[i]] : ludoBoardCoordinate(group.color, progress);
+      for (const [row,column] of coordinate) {
+        const cell = cells[row * 15 + column];
+        cell.classList.add("pawn-stacked");
+        const mark = document.createElement("span");
+        mark.className = "ludo-pawn-mark" + (group.color === "blue" ? " blue" : "");
+        mark.textContent = (group.color === "red" ? "R" : "B") + String(i + 1);
+        cell.append(mark);
+      }
+    }
+  }
+}
 function ludoPiecePosition(value) {
   const position = Number(value);
   if (position < 0) return "Yard";
@@ -600,6 +682,7 @@ function renderLudoState(state) {
     : [];
   renderLudoPieces(byId("ludoYourPieces"), state.yourPieces, legal);
   renderLudoPieces(byId("ludoOpponentPieces"), state.opponentPieces);
+  renderLudoBoard(state.myColor, state.yourPieces, state.opponentPieces);
   byId("ludoDiceFace").textContent = state.dice ? ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][Number(state.dice) - 1] || "🎲" : "🎲";
 
   const waiting = state.status === "waiting";

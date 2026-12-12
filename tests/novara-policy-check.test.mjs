@@ -120,3 +120,11 @@ test("first-time and late referral graph writes share a lock and never exceed si
   assert.match(graph, /v_ancestor_depth >= 6/);
   assert.match(graph, /referral_depth_exceeded/);
 });
+
+
+test("public roadmap declares the mandatory 18+ adult profile phase", () => {
+  const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
+  assert.ok(["LIVE", "IN_DEVELOPMENT"].includes(roadmap.adultProfileGate?.status));
+  assert.match(roadmap.adultProfileGate?.details || "", /18 or older/i);
+  assert.match(roadmap.adultProfileGate?.details || "", /does not independently verify/i);
+});

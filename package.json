@@ -10,8 +10,9 @@
     "check:novara": "node scripts/novara-policy-check.mjs",
     "test:novara": "node --test tests/*.test.mjs",
     "check:html": "node scripts/validate-html.mjs",
-    "check:worker": "node --check worker/index.js && node --check scripts/novara-miniapp.js",
-    "configure:telegram": "node scripts/configure-telegram-bot.mjs"
+    "check:worker": "node --check worker/index.js && node --check scripts/novara-miniapp.js && node --check scripts/novara-community-update.mjs",
+    "configure:telegram": "node scripts/configure-telegram-bot.mjs",
+    "update:community": "node scripts/novara-community-update.mjs"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

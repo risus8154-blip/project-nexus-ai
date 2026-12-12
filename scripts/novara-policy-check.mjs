@@ -9,7 +9,11 @@ const required = [
   "docs/NOVARA_PRODUCT_SCOPE.md", "docs/NOVARA_SECURITY_ARCHITECTURE.md",
   "docs/NOVARA_UPSTREAM_REPOSITORIES.md", "docs/NOVARA_SETUP_AND_RELEASE.md", "docs/NOVARA_SECURITY_HARDENING.md",
   "supabase/changes/novara_core_schema_preview.sql", "supabase/changes/novara_telegram_audit_events.sql",
-  "supabase/changes/novara_telegram_account_only.sql"
+  "supabase/changes/novara_telegram_account_only.sql",
+  "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql",
+  "supabase/changes/20261212_novara_token_ledger_source_index.sql",
+  "docs/NOVARA_TOKENOMICS.md", "docs/NOVARA_ROADMAP.md", "docs/NOVARA_COMMUNITY_UPDATES.md",
+  "config/novara-public-roadmap.json"
 ];
 const failures = [];
 for (const file of required) if (!fs.existsSync(path.join(root, file))) failures.push("Required file missing: " + file);
@@ -25,7 +29,7 @@ if (fs.existsSync(path.join(root, "index.html"))) {
 }
 if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
   const app = read("scripts/novara-miniapp.js");
-  for (const requiredText of ["tg.initData", '"\/api\/session"', '"\/api\/tap"']) {
+  for (const requiredText of ["tg.initData", '"/api/session"', '"/api/mine"', "startapp="]) {
     if (!app.includes(requiredText)) failures.push("Mini App is missing a security invariant: " + requiredText);
   }
   if (/BiometricManager|biometricToken|fingerprint|initDataUnsafe|localStorage|sessionStorage/i.test(app)) failures.push("Mini App must not use biometrics, trust initDataUnsafe, or persist session tokens in browser storage.");
@@ -33,7 +37,7 @@ if (fs.existsSync(path.join(root, "scripts/novara-miniapp.js"))) {
 }
 if (fs.existsSync(path.join(root, "worker/index.js"))) {
   const worker = read("worker/index.js");
-  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara_bind_telegram_account/, /seenKeys/]) {
+  for (const pattern of [/verifyTelegramInitData/, /auth_date/, /WebAppData/, /constantTimeEqual/, /NOVARA_SESSION_SECRET/, /SUPABASE_SERVICE_ROLE_KEY/, /Cross-origin requests are not allowed/, /SESSION_TTL_SECONDS/, /novara_bind_telegram_account/, /novara_claim_mining/, /startParam/, /p_referral_code/, /seenKeys/]) {
     if (!pattern.test(worker)) failures.push("Worker is missing a required security boundary: " + pattern);
   }
   for (const requiredText of ["Content-Type application/json is required.", "if (!audited)"]) {
@@ -41,6 +45,17 @@ if (fs.existsSync(path.join(root, "worker/index.js"))) {
   }
   if (/sb_secret_[A-Za-z0-9_-]{10,}|SUPABASE_(?:AUDIT_)?SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']+/i.test(worker)) failures.push("Do not embed Supabase secrets in source.");
   if (/deviceHash|p_device_id_hash|p_biometric_token_hash|novara_bind_device|fingerprint|biometric/i.test(worker)) failures.push("Worker must use Telegram account identity only, with no biometric or device binding.");
+}
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql"))) {
+  const miningSql = read("supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql").toLowerCase();
+  if (!/referral_payouts_enabled boolean not null default false/.test(miningSql)) failures.push("Referral payouts must be disabled by default.");
+  if ((miningSql.match(/if v_referral_payouts_enabled then/g) || []).length < 2) failures.push("Referral commission calculation and ledger credits must both be gated by the payout flag.");
+}
+if (fs.existsSync(path.join(root, "index.html"))) {
+  const html = read("index.html");
+  if (!html.includes("NOVARA Project Roadmap") || !html.includes("NOVARA Cloud ecosystem") || !html.includes("Token and exchange objective")) failures.push("Mini App must show the full project roadmap, Cloud ecosystem and future token/exchange phase beneath the supply dashboard.");
+  for (const item of ["3,000,000,000", "2,000,000,000", "1,500,000,000", "500,000,000", "NOVARA Cloud ecosystem", "exchange listing"]) if (!html.includes(item)) failures.push("Mini App must display the complete proposed allocation and future ecosystem plan: " + item);
+  if (!html.includes("Referral payout is disabled pending Indian legal review.")) failures.push("Mini App must clearly disclose that referral payouts are disabled pending legal review.");
 }
 if (fs.existsSync(path.join(root, "config/novara-security-team.json"))) {
   const config = JSON.parse(read("config/novara-security-team.json"));
@@ -54,6 +69,69 @@ if (fs.existsSync(path.join(root, "supabase/changes/novara_core_schema_preview.s
   for (const pattern of [/enable row level security/, /revoke all on table/, /to service_role/, /security definer/, /set search_path = ''/, /novara_award_tap/, /idempotency_key/, /800 milliseconds/, /v_today >= 500/]) {
     if (!pattern.test(sql)) failures.push("Database preview is missing a guardrail: " + pattern);
   }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_token_ledger_source_index.sql"))) {
+  const indexSql = read("supabase/changes/20261212_novara_token_ledger_source_index.sql").toLowerCase();
+  if (!/create index if not exists novara_token_ledger_source_user_idx/.test(indexSql)) {
+    failures.push("Token ledger source account foreign key must have its covering index.");
+  }
+}
+if (fs.existsSync(path.join(root, "config/novara-public-roadmap.json"))) {
+  const roadmap = JSON.parse(read("config/novara-public-roadmap.json"));
+  const allowed = ["LIVE", "IN_DEVELOPMENT", "PROPOSED", "NOT_DECIDED"];
+  for (const field of ["currentGame", "hourlyMining", "sevenLevelReferrals", "gameSupply", "blockchainToken"]) {
+    if (!allowed.includes(roadmap[field]?.status) || typeof roadmap[field]?.details !== "string" || !roadmap[field].details.trim()) {
+      failures.push("Public roadmap status is missing or invalid: " + field);
+    }
+  }
+  if (!Array.isArray(roadmap.nextMilestones) || roadmap.nextMilestones.length > 8) {
+    failures.push("Public roadmap must contain at most eight approved next milestones.");
+  }
+  const tokenAllocation = roadmap.tokenAllocation;
+  const categories = tokenAllocation?.allocations;
+  const amountTotal = Array.isArray(categories) ? categories.reduce((sum, item) => sum + Number(item?.amount || 0), 0) : -1;
+  const percentTotal = Array.isArray(categories) ? categories.reduce((sum, item) => sum + Number(item?.percent || 0), 0) : -1;
+  const gameBucket = Array.isArray(categories) ? categories.find(item => item?.name === "Game mining and game rewards") : null;
+  if (tokenAllocation?.total !== 10000000000 || tokenAllocation?.status !== "PROPOSED" ||
+      tokenAllocation?.onlyGameAllocationMineable !== true || tokenAllocation?.otherAllocationsNotMineable !== true ||
+      !Array.isArray(categories) || categories.length !== 7 || amountTotal !== 10000000000 ||
+      percentTotal !== 100 || gameBucket?.amount !== 3000000000 || gameBucket?.percent !== 30 ||
+      categories.some(item => item?.status !== "PROPOSED")) {
+    failures.push("Proposed NOVARA supply allocation must total 10B/100%, with exactly 3B/30% as the only mineable game allocation.");
+  }
+}
+if (fs.existsSync(path.join(root, "scripts/novara-community-update.mjs"))) {
+  const announcer = read("scripts/novara-community-update.mjs");
+  for (const text of ["NOVARA_PUBLIC_STATS_URL", "NOVARA_COMMUNITY_CHAT_ID", "sendMessage", "off-chain game units"]) {
+    if (!announcer.includes(text)) failures.push("Community update publisher is missing safe reporting behavior: " + text);
+  }
+  if (/SUPABASE_SERVICE_ROLE_KEY|telegram_user_id|referral_code/i.test(announcer)) {
+    failures.push("Community report publisher must not expose service keys or individual player/referral identifiers.");
+  }
+}
+if (fs.existsSync(path.join(root, ".github/workflows/novara-community-updates.yml"))) {
+  const updateWorkflow = read(".github/workflows/novara-community-updates.yml");
+  if (!updateWorkflow.includes('cron: "30 15 * * *"') ||
+      !updateWorkflow.includes('cron: "30 12 * * 0"') ||
+      !updateWorkflow.includes('cron: "30 15 1 * *"') ||
+      !updateWorkflow.includes("NOVARA_COMMUNITY_CHAT_ID") ||
+      !updateWorkflow.includes("contents: read")) {
+    failures.push("Community update workflow must include daily/weekly/monthly IST schedules and minimal permissions.");
+  }
+}
+if (fs.existsSync(path.join(root, "supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql"))) {
+  const sql = read("supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql").toLowerCase();
+  for (const pattern of [
+    /enable row level security/, /revoke all on table/, /to service_role/,
+    /security definer/, /set search_path = ''/, /novara_claim_mining/,
+    /interval '1 hour'/, /v_today_count >= 12/, /interval '24 hours'/,
+    /10000000000/, /3000000000/, /0\.03/, /0\.02/, /0\.01/,
+    /0\.005/, /0\.0025/, /0\.00125/, /0\.000625/,
+    /referral_level is not null/, /on conflict \(referred_user_id\) do nothing/
+  ]) {
+    if (!pattern.test(sql)) failures.push("Mining/referral migration is missing a requirement: " + pattern);
+  }
+  if (/device_hash|biometric|fingerprint/i.test(sql)) failures.push("New mining/referral migration must not introduce device fingerprinting or biometrics.");
 }
 if (fs.existsSync(path.join(root, ".github/workflows/novara-preview-e2e.yml"))) {
   const previewWorkflow = read(".github/workflows/novara-preview-e2e.yml");

@@ -1,0 +1,134 @@
+{
+  "lastReviewed": "2026-12-12",
+  "product": "NOVARA Telegram Mini Game",
+  "currentGame": {
+    "status": "LIVE",
+    "details": "The existing Telegram Mini App is live. This does not mean the new mining/referral feature branch is deployed."
+  },
+  "hourlyMining": {
+    "status": "IN_DEVELOPMENT",
+    "details": "Proposed one successful 1-unit claim per hour, maximum 12 successful claims in a rolling 24-hour window. Missed claims do not accumulate."
+  },
+  "sevenLevelReferrals": {
+    "status": "IN_DEVELOPMENT",
+    "details": "Referral links and up-to-seven-level network tracking are in development. Proposed commission rates are 3%, 2%, 1%, 0.5%, 0.25%, 0.125% and 0.0625%, but payouts are disabled pending Indian legal review and separate approval; no commissions are currently paid."
+  },
+  "gameSupply": {
+    "status": "PROPOSED",
+    "details": "10B proposed total supply. Only the 3B game allocation (30%) is intended for player mining/game distribution. The other 7B is allocated across Cloud (2B), treasury/development (1.5B), team/developers (1B), liquidity (1B), partnerships/marketing (1B) and security reserve (500M); these are proposed allocations, not minted balances."
+  },
+  "blockchainToken": {
+    "status": "NOT_DECIDED",
+    "details": "The intended plan is to distribute no more than 3B through the game, then explore exchange listing subject to law, audits, token readiness and exchange approval. The planned NOVARA Cloud service is intended to accept NOVARA for subscriptions after a real token and secure billing system are built. No ticker, blockchain, contract, wallet, subscription payment, listing, price or launch date is live or guaranteed."
+  },
+  "nextMilestones": [
+    "Complete Staging functional verification for hourly mining, cooldown, 12-in-24h limit, referral attribution and the hard 3B game cap.",
+    "Complete Indian legal review before enabling any seven-level referral commission payout.",
+    "Complete security/performance review and backup/restore and rollback checks.",
+    "Design NOVARA Cloud product architecture, subscription billing rules and secure token-payment integration as a separate future phase.",
+    "Prepare token legal/economic design, vesting, treasury and reserve controls, contract audit and exchange-readiness research before considering listing after full 3B game distribution.",
+    "Configure a dedicated community announcement bot and destination before enabling daily, weekly and monthly aggregate reports.",
+    "Review and approve Production database migration and deployment separately."
+  ],
+  "phases": [
+    {
+      "name": "Live foundation",
+      "status": "LIVE",
+      "details": "Telegram Mini App, verified Telegram sign-in, Cloudflare Turnstile, Worker backend, Supabase Primary/Audit and read-only AI security review roles."
+    },
+    {
+      "name": "Mining and supply dashboard",
+      "status": "IN_DEVELOPMENT",
+      "details": "One unit per successful hourly claim, maximum 12 claims per rolling 24 hours, missed claims do not accumulate, and live aggregate supply counters."
+    },
+    {
+      "name": "Referral tracking",
+      "status": "IN_DEVELOPMENT",
+      "details": "First-inviter-only attribution and up-to-seven-level network tracking. Commission payouts remain disabled pending Indian legal review."
+    },
+    {
+      "name": "Community transparency",
+      "status": "PROPOSED",
+      "details": "Daily, weekly and monthly aggregate updates after dedicated announcement bot and community destination configuration."
+    },
+    {
+      "name": "Game improvements and advertising",
+      "status": "PROPOSED",
+      "details": "Gameplay, retention, accessibility and performance improvements first; advertisements considered only after the core game is stable and policies are reviewed."
+    },
+    {
+      "name": "Blockchain token research",
+      "status": "NOT_DECIDED",
+      "details": "No network, ticker, contract, wallet, withdrawals, price, listing or launch date is approved."
+    },
+    {
+      "name": "NOVARA Cloud ecosystem",
+      "status": "PROPOSED",
+      "details": "Build a separate cloud platform. Future subscriptions are intended to be payable in NOVARA after token issuance, billing integration, legal review and service operations are ready."
+    },
+    {
+      "name": "Token readiness and exchange exploration",
+      "status": "PROPOSED",
+      "details": "After the 3B game allocation has been fully distributed, explore token readiness and exchange applications. Listing depends on legal compliance, independent audits and exchange approval; it is not guaranteed."
+    }
+  ],
+  "tokenAllocation": {
+    "total": 10000000000,
+    "unit": "proposed NOVARA tokens",
+    "status": "PROPOSED",
+    "onlyGameAllocationMineable": true,
+    "gameMiningCap": 3000000000,
+    "otherAllocationsNotMineable": true,
+    "allocations": [
+      {
+        "name": "Game mining and game rewards",
+        "amount": 3000000000,
+        "percent": 30,
+        "status": "PROPOSED",
+        "details": "Only player mining/game allocation; total game distribution hard-capped at 3B."
+      },
+      {
+        "name": "NOVARA Cloud ecosystem",
+        "amount": 2000000000,
+        "percent": 20,
+        "status": "PROPOSED",
+        "details": "Planned NOVARA Cloud platform build; intended future utility includes paying subscriptions in NOVARA after token and billing systems are approved and built."
+      },
+      {
+        "name": "Treasury and development",
+        "amount": 1500000000,
+        "percent": 15,
+        "status": "PROPOSED",
+        "details": "Treasury, operations and platform development."
+      },
+      {
+        "name": "Team and developers",
+        "amount": 1000000000,
+        "percent": 10,
+        "status": "PROPOSED",
+        "details": "Team/developer allocation; vesting and release schedule not decided."
+      },
+      {
+        "name": "Liquidity",
+        "amount": 1000000000,
+        "percent": 10,
+        "status": "PROPOSED",
+        "details": "Potential liquidity allocation; no exchange listing or liquidity availability is guaranteed."
+      },
+      {
+        "name": "Partnerships and marketing",
+        "amount": 1000000000,
+        "percent": 10,
+        "status": "PROPOSED",
+        "details": "Partnerships, ecosystem outreach and marketing."
+      },
+      {
+        "name": "Security reserve",
+        "amount": 500000000,
+        "percent": 5,
+        "status": "PROPOSED",
+        "details": "Dedicated security and resilience reserve; release controls to be defined."
+      }
+    ]
+  }
+}

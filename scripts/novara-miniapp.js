@@ -4,22 +4,25 @@ const gate = byId("gate");
 const game = byId("game");
 const humanCheck = byId("humanCheck");
 const startButton = byId("startButton");
-const tapButton = byId("tapButton");
+const mineButton = byId("tapButton");
 const gateNotice = byId("gateNotice");
 const gameNotice = byId("gameNotice");
+const miningTimer = byId("miningTimer");
 const challengePrompt = byId("challengePrompt");
 const challengeChoices = byId("challengeChoices");
 const challengeNotice = byId("challengeNotice");
 const retryChallengeButton = byId("retryChallengeButton");
-const balanceNode = byId("balance");
-const todayNode = byId("todayPoints");
-const statusNode = byId("statusText");
 
 let sessionToken = "";
 let busy = false;
 let currentChallenge = null;
 let turnstileWidgetId = null;
 let turnstileScriptPromise = null;
+let nextMiningAtMs = null;
+let miningAvailable = false;
+let latestStats = null;
+let countdownTimer = null;
+let refreshAfterCountdown = false;
 
 function notice(node, message, type = "") {
   node.textContent = message;
@@ -35,14 +38,13 @@ function showGame() {
   gate.hidden = true;
   game.hidden = false;
   humanCheck.hidden = true;
-  tapButton.disabled = false;
-  tapButton.textContent = "TAP";
-  statusNode.textContent = "Secure";
+  byId("statusText").textContent = "Secure";
 }
-async function api(path, body, token = "") {
+async function api(path, body = {}, token = "") {
   const response = await fetch(path, {
     method: "POST",
     credentials: "same-origin",
+    cache: "no-store",
     headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) },
     body: JSON.stringify(body)
   });
@@ -57,6 +59,134 @@ async function api(path, body, token = "") {
   }
   return data;
 }
+function formatAmount(value, maximumFractionDigits = 8) {
+  const amount = Number(value || 0);
+  return Number.isFinite(amount)
+    ? amount.toLocaleString(undefined, { maximumFractionDigits, minimumFractionDigits: 0 })
+    : "0";
+}
+function formatDuration(milliseconds) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remaining = seconds % 60;
+  return [hours, minutes, remaining].map((part) => String(part).padStart(2, "0")).join(":");
+}
+function setMiningState(message = "") {
+  if (!sessionToken || currentChallenge || busy) {
+    mineButton.disabled = true;
+    return;
+  }
+  if (miningAvailable) {
+    mineButton.disabled = false;
+    mineButton.innerHTML = "COLLECT<br>1 TOKEN";
+    notice(miningTimer, message || "Your next hourly mining claim is ready.", "ok");
+    return;
+  }
+  mineButton.disabled = true;
+  mineButton.innerHTML = "MINING<br>LOCKED";
+  if (nextMiningAtMs !== null) {
+    const remaining = nextMiningAtMs - Date.now();
+    if (remaining <= 0) {
+      notice(miningTimer, "Checking your next mining claim…");
+      if (!refreshAfterCountdown) {
+        refreshAfterCountdown = true;
+        void refreshStats().catch((error) => notice(gameNotice, error.message, "error"))
+          .finally(() => { refreshAfterCountdown = false; });
+      }
+    } else {
+      notice(miningTimer, "Next token in " + formatDuration(remaining) + ".");
+    }
+  } else if (Number(latestStats?.dailyMiningCount || 0) >= 12) {
+    notice(miningTimer, "Daily mining limit reached. Your 24-hour window will refresh automatically.");
+  } else {
+    notice(miningTimer, "Mining pool is exhausted. New claims are paused.");
+  }
+}
+function startCountdown() {
+  if (countdownTimer !== null) clearInterval(countdownTimer);
+  countdownTimer = setInterval(() => setMiningState(), 1000);
+}
+function renderReferralLevels(stats) {
+  const body = byId("referralLevels");
+  body.replaceChildren();
+  const rates = Array.isArray(stats.referralRates) ? stats.referralRates : [];
+  const earned = new Map((Array.isArray(stats.referralByLevel) ? stats.referralByLevel : [])
+    .map((item) => [Number(item.level), Number(item.earned || 0)]));
+  for (const item of rates) {
+    const row = document.createElement("tr");
+    const level = document.createElement("td");
+    const commission = document.createElement("td");
+    const reward = document.createElement("td");
+    level.textContent = String(item.level);
+    commission.textContent = formatAmount(item.percent, 4) + "%";
+    reward.textContent = formatAmount(earned.get(Number(item.level)) || 0);
+    row.append(level, commission, reward);
+    body.append(row);
+  }
+}
+function renderSupplyStats(stats) {
+  if (!stats || stats.ok !== true) return;
+  renderSupplyStats(stats);
+  byId("referralPayoutStatus").textContent = stats.referralPayoutsEnabled === true
+    ? "Referral payouts are enabled under an approved policy."
+    : "Referral payout is disabled pending Indian legal review. Referral links and network tracking can be tested; no commission is currently paid.";
+  const updated = stats.snapshotAt ? new Date(stats.snapshotAt) : new Date();
+  byId("supplyUpdatedAt").textContent = "Live aggregate snapshot · updated " + updated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " IST";
+}
+async function refreshPublicSupply() {
+  try {
+    const response = await fetch("/api/public-stats", {
+      method: "GET", credentials: "same-origin", cache: "no-store",
+      headers: { accept: "application/json" }
+    });
+    if (!response.ok) return;
+    const stats = await response.json();
+    if (stats?.ok === true) renderSupplyStats(stats);
+  } catch {
+    // Keep the last verified snapshot visible if the aggregate endpoint is temporarily unavailable.
+  }
+}
+function renderStats(stats) {
+  latestStats = stats;
+  const balance = Number(stats.tokenBalance ?? stats.points ?? 0);
+  byId("balance").textContent = formatAmount(balance);
+  byId("todayPoints").textContent =
+    String(Number(stats.dailyMiningCount || 0)) + " / " + String(Number(stats.dailyMiningLimit || 12));
+  byId("minedByYou").textContent = formatAmount(stats.minedByYou);
+  byId("referralEarnedMini").textContent = formatAmount(stats.referralRewards);
+  byId("directReferrals").textContent = formatAmount(stats.directReferrals, 0);
+  byId("networkReferrals").textContent = formatAmount(stats.networkReferrals, 0);
+  byId("referralRewards").textContent = formatAmount(stats.referralRewards);
+  byId("referralCodeDisplay").textContent = stats.referralCode || "—";
+
+  const botUrl = "https://t.me/NovaraTapGameBot";
+  const referralUrl = stats.referralCode
+    ? botUrl + "?startapp=" + encodeURIComponent("ref_" + stats.referralCode)
+    : botUrl;
+  byId("referralLink").value = referralUrl;
+  byId("shareReferralLink").href =
+    "https://t.me/share/url?url=" + encodeURIComponent(referralUrl) +
+    "&text=" + encodeURIComponent("Join me on NOVARA and collect tokens every hour!");
+
+  byId("totalSupply").textContent = formatAmount(stats.totalSupply, 0);
+  byId("gamePool").textContent = formatAmount(stats.gamePool, 0);
+  byId("poolUsed").textContent = formatAmount(stats.poolUsed);
+  byId("remainingPool").textContent = formatAmount(stats.remainingPool);
+  byId("minedTotal").textContent = formatAmount(stats.minedTotal);
+  byId("referralDistributed").textContent = formatAmount(stats.referralDistributed);
+  const pool = Number(stats.gamePool || 0);
+  const used = Number(stats.poolUsed || 0);
+  const percent = pool > 0 ? Math.min(100, Math.max(0, used / pool * 100)) : 0;
+  byId("poolProgress").style.width = percent.toFixed(4) + "%";
+  byId("poolProgressLabel").textContent = percent.toFixed(4) + "% of the proposed game allocation issued";
+
+  miningAvailable = stats.miningAvailable === true;
+  nextMiningAtMs = stats.nextMiningAt ? Date.parse(stats.nextMiningAt) : null;
+  if (nextMiningAtMs !== null && !Number.isFinite(nextMiningAtMs)) nextMiningAtMs = null;
+  setMiningState();
+  renderReferralLevels(stats);
+}
 async function startSession() {
   if (busy) return;
   busy = true;
@@ -69,11 +199,16 @@ async function startSession() {
     tg.ready();
     tg.expand();
     const result = await api("/api/session", { initData: tg.initData });
-    if (!result?.ok || typeof result.sessionToken !== "string") throw new Error("NOVARA could not establish a secure Telegram session.");
+    if (!result?.ok || typeof result.sessionToken !== "string") {
+      throw new Error("NOVARA could not establish a secure Telegram session.");
+    }
     sessionToken = result.sessionToken;
-    await refreshStats();
+    const stats = await api("/api/me", {}, sessionToken);
+    if (!stats?.ok) throw new Error("NOVARA could not load your account.");
     showGame();
-    notice(gameNotice, "Telegram account connected. Points are controlled by the server.", "ok");
+    renderStats(stats);
+    notice(gameNotice, "Telegram account connected. Your mining and referral balances are server-controlled.", "ok");
+    startCountdown();
   } catch (error) {
     sessionToken = "";
     showGate(error.message || "Telegram sign-in failed.", "error");
@@ -81,12 +216,15 @@ async function startSession() {
     busy = false;
     startButton.disabled = false;
     startButton.textContent = "Continue with Telegram";
+    if (!game.hidden) setMiningState();
   }
 }
 async function refreshStats() {
+  if (!sessionToken) return null;
   const result = await api("/api/me", {}, sessionToken);
-  balanceNode.textContent = Number(result.points || 0).toLocaleString();
-  todayNode.textContent = Number(result.todayPoints || 0).toLocaleString();
+  if (!result?.ok) throw new Error("NOVARA could not load your account.");
+  renderStats(result);
+  return result;
 }
 async function loadTurnstile() {
   if (window.turnstile) return window.turnstile;
@@ -96,7 +234,9 @@ async function loadTurnstile() {
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
       script.defer = true;
-      script.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error("Cloudflare security check did not initialize."));
+      script.onload = () => window.turnstile
+        ? resolve(window.turnstile)
+        : reject(new Error("Cloudflare security check did not initialize."));
       script.onerror = () => reject(new Error("Cloudflare security check could not load."));
       document.head.append(script);
     });
@@ -112,19 +252,21 @@ function clearTurnstileWidget() {
 async function showChallenge(challenge) {
   if (!challenge || typeof challenge.id !== "string") {
     notice(gameNotice, "A security check could not be loaded. Please retry.", "error");
-    tapButton.disabled = false;
+    setMiningState();
     return;
   }
   currentChallenge = challenge;
-  tapButton.disabled = true;
+  setMiningState();
   retryChallengeButton.hidden = true;
   clearTurnstileWidget();
   humanCheck.hidden = false;
-  challengePrompt.textContent = "Complete Cloudflare's security check to continue.";
+  challengePrompt.textContent = "Complete Cloudflare's security check to continue mining.";
   challengeChoices.replaceChildren();
   notice(challengeNotice, "Loading secure human verification…");
   try {
-    const configResponse = await fetch("/api/config", { method: "GET", credentials: "same-origin", cache: "no-store" });
+    const configResponse = await fetch("/api/config", {
+      method: "GET", credentials: "same-origin", cache: "no-store"
+    });
     const config = await configResponse.json();
     if (!configResponse.ok || typeof config.turnstileSiteKey !== "string" || !config.turnstileSiteKey) {
       throw new Error("Cloudflare security verification is not configured.");
@@ -143,7 +285,7 @@ async function showChallenge(challenge) {
         retryChallengeButton.hidden = false;
       }
     });
-    notice(challengeNotice, "Complete the check to continue earning points.");
+    notice(challengeNotice, "Complete the check to continue mining.");
   } catch (error) {
     notice(challengeNotice, error.message || "Security check could not be loaded.", "error");
     retryChallengeButton.hidden = false;
@@ -163,16 +305,16 @@ async function solveChallenge(token) {
       retryChallengeButton.hidden = true;
       challengeChoices.replaceChildren();
       humanCheck.hidden = true;
-      tapButton.disabled = false;
-      notice(gameNotice, "Security check passed. Continue playing.", "ok");
+      notice(gameNotice, "Security check passed. Your hourly mining claim is ready to retry.", "ok");
+      await refreshStats();
     } else if (result.code === "challenge_expired") {
       currentChallenge = null;
       clearTurnstileWidget();
       retryChallengeButton.hidden = true;
       challengeChoices.replaceChildren();
       humanCheck.hidden = true;
-      tapButton.disabled = false;
-      notice(gameNotice, "Challenge expired. Tap once to continue.", "error");
+      notice(gameNotice, "Challenge expired. Check mining availability and retry.", "error");
+      await refreshStats();
     } else {
       notice(challengeNotice, "Security check was not accepted. Complete a fresh check.", "error");
       if (turnstileWidgetId !== null && window.turnstile) window.turnstile.reset(turnstileWidgetId);
@@ -184,49 +326,93 @@ async function solveChallenge(token) {
     retryChallengeButton.hidden = false;
   } finally {
     busy = false;
+    setMiningState();
   }
 }
-async function tapOnce() {
-  if (!sessionToken || busy || currentChallenge) return;
+async function collectMiningToken() {
+  if (!sessionToken || busy || currentChallenge || !miningAvailable) return;
   busy = true;
-  tapButton.disabled = true;
+  mineButton.disabled = true;
+  mineButton.textContent = "VERIFYING…";
   try {
-    const result = await api("/api/tap", { tapId: crypto.randomUUID() }, sessionToken);
+    const result = await api("/api/mine", { claimId: crypto.randomUUID() }, sessionToken);
     if (result.code === "challenge_required") {
       await showChallenge(result.challenge);
-    } else if (result.ok) {
-      balanceNode.textContent = Number(result.points || 0).toLocaleString();
-      todayNode.textContent = Number(result.todayPoints || 0).toLocaleString();
-      notice(gameNotice, "+1 point verified by server.", "ok");
+      notice(gameNotice, "Complete the security check, then collect your hourly token.", "ok");
+    } else if (result.ok && result.awarded === 1) {
+      renderStats(result);
+      notice(gameNotice, "+1 NOVARA in-game token verified by the server.", "ok");
       tg?.HapticFeedback?.impactOccurred?.("light");
-      if (result.challenge) await showChallenge(result.challenge);
     } else if (result.code === "cooldown") {
-      notice(gameNotice, "Please tap naturally. Try again in a moment.");
+      notice(gameNotice, "Your next token is not ready yet.", "error");
+      await refreshStats();
     } else if (result.code === "daily_limit") {
-      notice(gameNotice, "Today's point limit has been reached.");
+      notice(gameNotice, "Your 12-token rolling 24-hour mining limit has been reached.");
+      await refreshStats();
+    } else if (result.code === "pool_exhausted") {
+      miningAvailable = false;
+      nextMiningAtMs = null;
+      notice(gameNotice, "The 3-billion game pool is exhausted. New mining claims are paused.", "error");
+      await refreshStats();
     } else {
-      notice(gameNotice, "Tap was not accepted. Verify your session again.", "error");
+      notice(gameNotice, "Mining claim was not accepted. Refresh your account and retry.", "error");
+      await refreshStats();
     }
   } catch (error) {
-    notice(gameNotice, error.message || "Tap could not be verified.", "error");
+    notice(gameNotice, error.message || "Mining claim could not be verified.", "error");
     if (error.status === 401) {
       sessionToken = "";
       showGate("Your secure session expired. Reopen NOVARA from Telegram.");
     }
   } finally {
     busy = false;
-    if (!game.hidden && !currentChallenge && sessionToken) tapButton.disabled = false;
+    setMiningState();
   }
 }
+async function copyReferralLink() {
+  const input = byId("referralLink");
+  const value = input.value;
+  if (!value || value === "Loading referral link…") return;
+  try {
+    await navigator.clipboard.writeText(value);
+    notice(gameNotice, "Referral link copied.", "ok");
+  } catch {
+    input.focus();
+    input.select();
+    const copied = document.execCommand("copy");
+    notice(gameNotice, copied ? "Referral link copied." : "Select and copy your referral link.", copied ? "ok" : "error");
+  }
+}
+function setActiveTab(name) {
+  for (const button of document.querySelectorAll("[data-tab]")) {
+    const active = button.dataset.tab === name;
+    button.setAttribute("aria-selected", active ? "true" : "false");
+  }
+  for (const panel of document.querySelectorAll(".tab-panel")) {
+    panel.classList.toggle("active", panel.id === "panel-" + name);
+  }
+}
+for (const button of document.querySelectorAll("[data-tab]")) {
+  button.addEventListener("click", () => setActiveTab(button.dataset.tab));
+}
 startButton.addEventListener("click", startSession);
-tapButton.addEventListener("click", tapOnce);
+mineButton.addEventListener("click", collectMiningToken);
+byId("copyReferralButton").addEventListener("click", copyReferralLink);
+byId("shareReferralLink").addEventListener("click", (event) => {
+  if (tg?.openTelegramLink) {
+    event.preventDefault();
+    tg.openTelegramLink(event.currentTarget.href);
+  }
+});
 retryChallengeButton.addEventListener("click", () => {
   if (currentChallenge && !busy) void showChallenge(currentChallenge);
 });
+void refreshPublicSupply();
+setInterval(() => { void refreshPublicSupply(); }, 60_000);
 if (tg) {
   tg.ready();
   tg.expand();
-  showGate("Connect your verified Telegram account to start playing.");
+  showGate("Connect your verified Telegram account to start mining.");
 } else {
   showGate("This game runs only as a Telegram Mini App. Open it from your NOVARA bot.");
 }

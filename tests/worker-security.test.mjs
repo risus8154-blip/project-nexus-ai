@@ -11,11 +11,12 @@ async function sign(keyBytes, message) {
   const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function telegramFixture(botToken, authDate = Math.floor(Date.now() / 1000)) {
+async function telegramFixture(botToken, authDate = Math.floor(Date.now() / 1000), startParam = "") {
   const entries = [
     ["auth_date", String(authDate)],
     ["query_id", "AAExample"],
-    ["user", JSON.stringify({ id: 123456789, first_name: "Test" })]
+    ["user", JSON.stringify({ id: 123456789, first_name: "Test" })],
+    ...(startParam ? [["start_param", startParam]] : [])
   ];
   const check = entries.slice().sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([k, v]) => k + "=" + v).join("\n");
   const secret = await sign(encoder.encode("WebAppData"), botToken);
@@ -23,11 +24,12 @@ async function telegramFixture(botToken, authDate = Math.floor(Date.now() / 1000
   return new URLSearchParams([...entries, ["hash", signature]]).toString();
 }
 
-test("accepts valid Telegram initData and returns verified user id", async () => {
+test("accepts valid Telegram initData and verifies its referral start parameter", async () => {
   const token = "123456:unit-test-bot-token";
-  const initData = await telegramFixture(token);
+  const initData = await telegramFixture(token, Math.floor(Date.now() / 1000), "ref_0123456789abcdef");
   const verified = await verifyTelegramInitData(initData, token);
   assert.equal(verified.userId, "123456789");
+  assert.equal(verified.startParam, "ref_0123456789abcdef");
 });
 
 test("rejects forged Telegram initData", async () => {
@@ -109,7 +111,7 @@ test("rejects Siteverify failure, wrong action, and missing secret", async () =>
 
 test("creates a game session from verified Telegram initData without biometric inputs", async () => {
   const botToken = "123456:unit-test-bot-token";
-  const initData = await telegramFixture(botToken);
+  const initData = await telegramFixture(botToken, Math.floor(Date.now() / 1000), "ref_0123456789abcdef");
   let bindingPayload;
   const auditEvents = [];
   const env = {
@@ -143,7 +145,7 @@ test("creates a game session from verified Telegram initData without biometric i
   assert.equal(result.ok, true);
   assert.equal(typeof result.sessionToken, "string");
   assert.equal(bindingPayload.p_telegram_user_id, "123456789");
-  assert.deepEqual(bindingPayload, { p_telegram_user_id: "123456789" });
+  assert.deepEqual(bindingPayload, { p_telegram_user_id: "123456789", p_referral_code: "ref_0123456789abcdef" });
   assert.equal(auditEvents.some((event) => event.event_code === "telegram_account_bound"), true);
 });
 
@@ -526,13 +528,27 @@ test("Telegram bootstrap fails if Telegram cannot verify the registered webhook"
   });
 });
 
-test("tap awards are bound to the verified Telegram session and score refresh reads server state", async () => {
+test("hourly mining claims use the verified Telegram session and are idempotent", async () => {
   const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
   const sessionToken = await createSessionToken("123456789", sessionSecret);
-  const tapId = "a9a9a9a9-1111-4111-8111-a9a9a9a9a9a9";
-  const seenTapIds = new Set();
+  const claimId = "a9a9a9a9-1111-4111-8111-a9a9a9a9a9a9";
+  const seenClaims = new Set();
   const calls = [];
-  let points = 20;
+  let tokenBalance = 20;
+  const snapshot = () => ({
+    ok: true, tokenBalance, points: tokenBalance, minedByYou: tokenBalance,
+    todayPoints: 1, dailyMiningCount: 1, dailyMiningLimit: 12,
+    miningAvailable: false, nextMiningAt: "2026-12-12T13:00:00Z",
+    referralCode: "0123456789abcdef", directReferrals: 0, networkReferrals: 0,
+    referralRewards: 0, referralByLevel: [],
+    referralRates: [
+      { level: 1, percent: 3 }, { level: 2, percent: 2 }, { level: 3, percent: 1 },
+      { level: 4, percent: 0.5 }, { level: 5, percent: 0.25 },
+      { level: 6, percent: 0.125 }, { level: 7, percent: 0.0625 }
+    ],
+    totalSupply: 10000000000, gamePool: 3000000000, poolUsed: tokenBalance,
+    remainingPool: 3000000000 - tokenBalance, minedTotal: tokenBalance, referralDistributed: 0
+  });
   const env = {
     SUPABASE_URL: "https://primary.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
@@ -545,50 +561,52 @@ test("tap awards are bound to the verified Telegram session and score refresh re
     FETCH: async (url, options) => {
       const path = new URL(String(url)).pathname;
       const payload = options?.body ? JSON.parse(options.body) : {};
-      if (path.endsWith("/rpc/novara_award_tap")) {
-        calls.push({ name: "award_tap", payload });
-        if (seenTapIds.has(payload.p_tap_id)) {
-          return Response.json({ ok: true, duplicate: true, points, todayPoints: points });
+      if (path.endsWith("/rpc/novara_claim_mining")) {
+        calls.push({ name: "claim_mining", payload });
+        if (seenClaims.has(payload.p_claim_id)) {
+          return Response.json({ ...snapshot(), duplicate: true, awarded: 0 });
         }
-        seenTapIds.add(payload.p_tap_id);
-        points += 1;
-        return Response.json({ ok: true, duplicate: false, points, todayPoints: points });
+        seenClaims.add(payload.p_claim_id);
+        tokenBalance += 1;
+        return Response.json({ ...snapshot(), duplicate: false, awarded: 1, referralDistributedThisClaim: 0 });
       }
       if (path.endsWith("/rpc/novara_get_player_stats")) {
         calls.push({ name: "get_stats", payload });
-        return Response.json({ ok: true, points, todayPoints: points });
+        return Response.json(snapshot());
       }
       return new Response("unexpected request", { status: 404 });
     }
   };
 
-  const tapRequest = () => new Request("https://novara.example/api/tap", {
+  const claimRequest = () => new Request("https://novara.example/api/mine", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       authorization: "Bearer " + sessionToken
     },
-    // A caller-supplied Telegram ID must be ignored; identity comes from the signed session.
-    body: JSON.stringify({ tapId, telegramUserId: "999999999" })
+    body: JSON.stringify({ claimId, telegramUserId: "999999999" })
   });
-  const firstTap = await worker.fetch(tapRequest(), env);
-  assert.equal(firstTap.status, 200);
-  assert.deepEqual(await firstTap.json(), {
-    ok: true, duplicate: false, points: 21, todayPoints: 21
-  });
+  const firstClaim = await worker.fetch(claimRequest(), env);
+  assert.equal(firstClaim.status, 200);
+  const firstBody = await firstClaim.json();
+  assert.equal(firstBody.ok, true);
+  assert.equal(firstBody.awarded, 1);
+  assert.equal(firstBody.tokenBalance, 21);
 
-  const replayedTap = await worker.fetch(tapRequest(), env);
-  assert.equal(replayedTap.status, 200);
-  assert.deepEqual(await replayedTap.json(), {
-    ok: true, duplicate: true, points: 21, todayPoints: 21
-  });
+  const replayedClaim = await worker.fetch(claimRequest(), env);
+  assert.equal(replayedClaim.status, 200);
+  const replayBody = await replayedClaim.json();
+  assert.equal(replayBody.ok, true);
+  assert.equal(replayBody.duplicate, true);
+  assert.equal(replayBody.awarded, 0);
+  assert.equal(replayBody.tokenBalance, 21);
 
-  assert.deepEqual(calls.filter((call) => call.name === "award_tap").map((call) => call.payload), [
-    { p_telegram_user_id: "123456789", p_tap_id: tapId },
-    { p_telegram_user_id: "123456789", p_tap_id: tapId }
+  assert.deepEqual(calls.filter((call) => call.name === "claim_mining").map((call) => call.payload), [
+    { p_telegram_user_id: "123456789", p_claim_id: claimId },
+    { p_telegram_user_id: "123456789", p_claim_id: claimId }
   ]);
 
-  points = 22;
+  tokenBalance = 22;
   const statsResponse = await worker.fetch(new Request("https://novara.example/api/me", {
     method: "POST",
     headers: {
@@ -598,11 +616,54 @@ test("tap awards are bound to the verified Telegram session and score refresh re
     body: "{}"
   }), env);
   assert.equal(statsResponse.status, 200);
-  assert.deepEqual(await statsResponse.json(), { ok: true, points: 22, todayPoints: 22 });
+  assert.equal((await statsResponse.json()).tokenBalance, 22);
   assert.deepEqual(calls.at(-1), {
     name: "get_stats",
     payload: { p_telegram_user_id: "123456789" }
   });
+});
+
+
+test("public tokenomics endpoint returns aggregate supply data without a player session", async () => {
+  let rpcPayload;
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    FETCH: async (url, options) => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith("/rpc/novara_get_public_tokenomics")) {
+        rpcPayload = JSON.parse(options.body);
+        return Response.json({
+          ok: true,
+          totalSupply: 10000000000,
+          gamePool: 3000000000,
+          poolUsed: 4.125,
+          remainingPool: 2999999995.875,
+          minedTotal: 4,
+          referralDistributed: 0.125,
+          totalPlayers: 9,
+          activePlayers24h: 4,
+          activeMiners24h: 3
+        });
+      }
+      return new Response("unexpected request", { status: 404 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/public-stats", {
+    method: "GET"
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.totalSupply, 10000000000);
+  assert.equal(body.remainingPool, 2999999995.875);
+  assert.equal(Object.hasOwn(body, "telegramUserId"), false);
+  assert.deepEqual(rpcPayload, {});
 });
 
 test("missing or malformed NOVARA session returns 401 before database access", async () => {
@@ -627,7 +688,7 @@ test("missing or malformed NOVARA session returns 401 before database access", a
   assert.equal(calls, 0);
 });
 
-test("daily-limit responses are handled as a normal game state and are security-audited", async () => {
+test("rolling 12-claim limit is handled as a normal game state and is security-audited", async () => {
   const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
   const sessionToken = await createSessionToken("123456789", sessionSecret);
   const calls = [];
@@ -644,23 +705,23 @@ test("daily-limit responses are handled as a normal game state and are security-
       const path = new URL(String(url)).pathname;
       const payload = options?.body ? JSON.parse(options.body) : {};
       calls.push({ path, payload });
-      if (path.endsWith("/rpc/novara_award_tap")) {
-        return Response.json({ ok: false, code: "daily_limit", todayPoints: 500 });
+      if (path.endsWith("/rpc/novara_claim_mining")) {
+        return Response.json({ ok: false, code: "daily_limit", todayPoints: 12, dailyMiningCount: 12 });
       }
       if (path.endsWith("/novara_security_events")) return new Response(null, { status: 201 });
       return new Response("unexpected request", { status: 404 });
     }
   };
-  const response = await worker.fetch(new Request("https://novara.example/api/tap", {
+  const response = await worker.fetch(new Request("https://novara.example/api/mine", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       authorization: "Bearer " + sessionToken
     },
-    body: JSON.stringify({ tapId: "b8b8b8b8-1111-4111-8111-b8b8b8b8b8b8" })
+    body: JSON.stringify({ claimId: "b8b8b8b8-1111-4111-8111-b8b8b8b8b8b8" })
   }), env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: false, code: "daily_limit", todayPoints: 500 });
+  assert.deepEqual(await response.json(), { ok: false, code: "daily_limit", todayPoints: 12, dailyMiningCount: 12 });
   const audit = calls.find((call) => call.path.endsWith("/novara_security_events"));
   assert.ok(audit);
   assert.equal(audit.payload.event_code, "daily_limit_reached");

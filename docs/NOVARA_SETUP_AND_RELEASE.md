@@ -46,6 +46,10 @@ Do not copy Production keys into Previews. The old Version URLs are not isolated
 
 Apply `supabase/changes/novara_telegram_account_only.sql` after the core preview schema on Staging. It creates the Telegram-account binding table, preserves existing Telegram account IDs, removes the obsolete biometric/device-hash table and challenge field, and replaces all four game RPC signatures. The migration retains player, points-ledger and challenge rows. It has been applied and verified on NOVARA-STAGING only. Do not apply it to Production Primary or Production Audit until the explicit Production release gate is approved. The Production Audit database separately requires the Telegram event-code constraint migration.
 
+## Hourly mining, referral and off-chain game-pool migration
+
+The additive migration supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql and its source-user index companion have been applied and transaction-tested on NOVARA-STAGING only. They create a separate token ledger, referral codes/edges, hourly mining claim RPC, seven-level commission accounting and the proposed 10B/3B game-economy counters. Existing novara_points_ledger history is preserved and not converted. Do not apply these migrations to Production until PR review, Staging Worker end-to-end validation, legal review of the seven-level reward model, backup/restore and separate explicit Production approval.
+
 ## Database and health checks
 
 - NOVARA-PRODUCTION has four gameplay tables and four restricted server RPCs; all gameplay tables have RLS enabled.

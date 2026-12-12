@@ -13,6 +13,8 @@ on:
       - index.html
       - scripts/**
       - tests/**
+      - supabase/**
+      - docs/**
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: novara-isolated-staging-worker-${{ github.event.pull_request.number || github.ref }}
+  group: novara-staging-worker-deploy
   cancel-in-progress: false
 
 jobs:
@@ -54,14 +56,14 @@ jobs:
     permissions:
       contents: read
       deployments: write
-    if: github.event_name != 'pull_request' && github.repository == 'risus8154-blip/project-nexus-ai' && github.ref == 'refs/heads/main'
+    if: github.repository == 'risus8154-blip/project-nexus-ai' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
       name: novara-staging
       url: https://novara-staging-mini-game.risus8154.workers.dev
     steps:
-      - name: Checkout NOVARA main commit
+      - name: Checkout same-repository PR or NOVARA main commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -258,6 +260,17 @@ jobs:
               const value = JSON.parse(input);
               if (value.ok !== true || typeof value.turnstileSiteKey !== "string" || value.turnstileSiteKey.length < 10) throw new Error("Staging public Turnstile configuration is unavailable.");
               console.log("Staging public Turnstile configuration PASS.");
+            '
+            public_stats="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/public-stats")"
+            echo "$public_stats" | node --input-type=module -e '
+              let input = "";
+              for await (const chunk of process.stdin) input += chunk;
+              const value = JSON.parse(input);
+              if (value.ok !== true || Number(value.totalSupply) !== 10000000000 || Number(value.gamePool) !== 3000000000) throw new Error("Staging public supply snapshot is invalid.");
+              if (Number(value.poolUsed) < 0 || Number(value.poolUsed) > Number(value.gamePool) || Number(value.remainingPool) !== Number(value.gamePool) - Number(value.poolUsed)) throw new Error("Staging public supply counters do not reconcile.");
+              if (value.referralPayoutsEnabled !== false) throw new Error("Staging referral payouts must remain disabled.");
+              for (const key of ["telegram_user_id", "telegramUserId", "username", "referralCode", "referral_code"]) if (Object.hasOwn(value, key)) throw new Error("Public supply response leaked private account data: " + key);
+              console.log("Staging public aggregate supply endpoint PASS; referral payouts disabled and pool arithmetic reconciles.");
             '
             session_status=000
             for retry in 1 2 3 4 5 6; do

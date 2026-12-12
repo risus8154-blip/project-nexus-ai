@@ -69,7 +69,7 @@ export async function verifyTelegramInitData(initData, botToken, nowSeconds = Ma
   if (!user || !Number.isSafeInteger(user.id) || user.id <= 0 || user.id > Number.MAX_SAFE_INTEGER) {
     throw new Error("A valid Telegram user is required.");
   }
-  return { userId: String(user.id), authDate };
+  return { userId: String(user.id), authDate, startParam: params.get("start_param") || "" };
 }
 
 async function createSessionToken(userId, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
@@ -439,8 +439,12 @@ async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
   // Use the server-verified Telegram account as the sole identity.
+  const referralCode = /^ref_[a-f0-9]{16}$/i.test(telegram.startParam)
+    ? telegram.startParam.toLowerCase()
+    : null;
   const binding = await supabaseRpc(env, "novara_bind_telegram_account", {
-    p_telegram_user_id: telegram.userId
+    p_telegram_user_id: telegram.userId,
+    p_referral_code: referralCode
   });
   if (!binding?.ok) {
     const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_binding_rejected", severity: "medium", details: { code: String(binding?.code || "binding_failed").slice(0, 80) } });
@@ -467,25 +471,32 @@ async function handleMe(request, env) {
   if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
   return json(result);
 }
-async function handleTap(request, env) {
+async function handleMining(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
-  if (typeof body.tapId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.tapId)) {
-    return json({ ok: false, error: "A valid tap request ID is required." }, 400);
+  const claimId = typeof body.claimId === "string" ? body.claimId : body.tapId;
+  if (typeof claimId !== "string" || !/^[0-9a-f-]{36}$/i.test(claimId)) {
+    return json({ ok: false, error: "A valid mining claim ID is required." }, 400);
   }
-  const result = await supabaseRpc(env, "novara_award_tap", {
-    p_telegram_user_id: session.userId, p_tap_id: body.tapId
+  const result = await supabaseRpc(env, "novara_claim_mining", {
+    p_telegram_user_id: session.userId,
+    p_claim_id: claimId
   });
   if (result?.code === "daily_limit") {
     await auditEvent(env, {
       telegram_user_id: Number(session.userId),
       event_code: "daily_limit_reached",
       severity: "low",
-      details: { todayPoints: Number(result.todayPoints || 0) }
+      details: { dailyMiningCount: Number(result.dailyMiningCount || result.todayPoints || 0) }
     });
   }
-  const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required"].includes(result?.code);
+  const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
+}
+async function handlePublicStats(env) {
+  const result = await supabaseRpc(env, "novara_get_public_tokenomics", {});
+  if (!result?.ok) return json({ ok: false, error: "Public NOVARA statistics are temporarily unavailable." }, 503);
+  return json(result, 200, { "cache-control": "public, max-age=60, stale-while-revalidate=60" });
 }
 async function handleChallengeSolve(request, env, hostname) {
   const session = await sessionFromRequest(request, env);
@@ -566,9 +577,10 @@ export default {
           return json({ ok: true, turnstileSiteKey: siteKey });
         }
         if (!configured(env)) return json({ ok: false, error: "NOVARA backend secrets are not configured." }, 503);
+        if (url.pathname === "/api/public-stats" && request.method === "GET") return await handlePublicStats(env);
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
-        if (url.pathname === "/api/tap" && request.method === "POST") return await handleTap(request, env);
+        if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {

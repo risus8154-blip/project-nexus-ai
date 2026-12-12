@@ -241,7 +241,11 @@ jobs:
                   NOT (p.proconfig @> ARRAY['search_path=""']::text[]) OR
                   has_function_privilege('anon',p.oid,'EXECUTE') OR
                   has_function_privilege('authenticated',p.oid,'EXECUTE') OR
-                  has_function_privilege('public',p.oid,'EXECUTE')
+                  EXISTS (
+                    SELECT 1
+                    FROM aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+                    WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+                  )
                 )
             ) THEN
               RAISE EXCEPTION 'A NOVARA SECURITY DEFINER function has an unsafe search_path or public execution grant.';
@@ -255,7 +259,11 @@ jobs:
                 AND has_function_privilege('service_role',p.oid,'EXECUTE')
                 AND NOT has_function_privilege('anon',p.oid,'EXECUTE')
                 AND NOT has_function_privilege('authenticated',p.oid,'EXECUTE')
-                AND NOT has_function_privilege('public',p.oid,'EXECUTE')
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) acl
+                  WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+                )
             ) THEN
               RAISE EXCEPTION 'Restored mining RPC security-definer or execution grants are invalid.';
             END IF;
@@ -387,8 +395,14 @@ jobs:
               RAISE EXCEPTION 'Audit PostgreSQL defaults still auto-expose future public objects.';
             END IF;
             IF NOT has_table_privilege('service_role','public.novara_security_events','SELECT') OR
-               NOT has_table_privilege('service_role','public.novara_security_events','INSERT') THEN
-              RAISE EXCEPTION 'Restored Audit service_role lost required SELECT/INSERT privileges.';
+               NOT has_table_privilege('service_role','public.novara_security_events','INSERT') OR
+               NOT has_table_privilege('service_role','public.novara_ai_findings','SELECT') OR
+               NOT has_table_privilege('service_role','public.novara_ai_findings','INSERT') OR
+               has_table_privilege('service_role','public.novara_security_events','UPDATE') OR
+               has_table_privilege('service_role','public.novara_security_events','DELETE') OR
+               has_table_privilege('service_role','public.novara_ai_findings','UPDATE') OR
+               has_table_privilege('service_role','public.novara_ai_findings','DELETE') THEN
+              RAISE EXCEPTION 'Restored Audit service_role data privileges differ from the required SELECT/INSERT-only access.';
             END IF;
           END $$;
           SELECT 'audit' AS restored_database, count(*) AS novara_tables

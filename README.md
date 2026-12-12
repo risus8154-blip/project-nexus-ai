@@ -1,6 +1,6 @@
 # NOVARA
 
-**NOVARA is a Telegram Mini App game with server-verified hourly mining, seven-level referral accounting, a proposed off-chain game-supply pool and a read-only AI security review team.**
+**NOVARA is a Telegram Mini App game with server-verified hourly mining, six-level referral accounting, a proposed off-chain game-supply pool and a read-only AI security review team.**
 
 ## Current game design
 
@@ -35,7 +35,7 @@ Telegram initData remains untrusted until the Worker verifies its HMAC and fresh
 
 All public-schema game tables use RLS and direct anon/authenticated table access is revoked. Only narrowly scoped RPCs are executable by service_role. Database functions use an empty search_path. The browser cannot submit a Telegram user ID, token amount, commission amount or balance.
 
-Referral attribution comes only from Telegram's signed start_param, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to seven ancestors.
+Referral attribution comes only from Telegram's signed start_param, is accepted at first account creation, and cannot be changed later. Self-referrals and invalid/inactive invite codes are rejected. Referral tree traversal is limited to six ancestors.
 
 AI agents are read-only security reviewers. They cannot access production secrets, alter production databases, ban users, merge pull requests or deploy.
 
@@ -63,9 +63,9 @@ Historical points remain in novara_points_ledger; the new in-game mining/referra
 
 Invite links use this Mini App start parameter format:
 
-https://t.me/NovaraTapGameBot?startapp=ref_<16-hex-code>
+https://t.me/NovaraTapGameBot?start=ref_<16-hex-code>
 
-The Worker accepts the referral value only when it arrives inside signed Telegram initData. It never trusts a browser-submitted inviter ID.
+The Telegram webhook accepts the referral payload from Telegram's authenticated private-chat update, validates it against a live inviter, and binds it only when the invitee's Telegram account is first created. The Mini App's signed initData remains the sole source of the game-session identity. It never trusts a browser-submitted inviter ID.
 
 ## Community updates
 

@@ -517,7 +517,9 @@ async function farmingStateForUser(env, userId) {
   if (!dailyBoard?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_daily_board_unavailable" } };
   const workshop = await supabaseRpc(env, "novara_farm_get_workshop_state", { p_telegram_user_id: userId });
   if (!workshop?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_workshop_unavailable" } };
-  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering } };
+  const animals = await supabaseRpc(env, "novara_farm_get_animal_state", { p_telegram_user_id: userId });
+  if (!animals?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_animals_unavailable" } };
+  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals } };
 }
 async function handleFarmingState(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -624,6 +626,27 @@ async function handleFarmingWorkshop(request, env) {
     p_action: body.action,
     p_item_id: body.itemId,
     p_quantity: quantity,
+    p_action_id: body.actionId
+  });
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+}
+async function handleFarmingAnimals(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  const actions = ["buy", "feed", "collect"];
+  const animalTypes = ["chicken", "cow", "sheep"];
+  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
+      (body.action === "buy" && !animalTypes.includes(body.animalType)) ||
+      (body.action !== "buy" && (!isUuid(body.animalId) || !animalTypes.includes(body.animalType)))) {
+    return json({ ok: false, code: "invalid_animal_action" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_animal_action", {
+    p_telegram_user_id: session.userId,
+    p_action: body.action,
+    p_animal_type: body.animalType,
+    p_animal_id: body.animalId || null,
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
@@ -911,6 +934,7 @@ export default {
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
         if (url.pathname === "/api/farming/fruit-action" && request.method === "POST") return await handleFarmingFruitAction(request, env);
         if (url.pathname === "/api/farming/workshop" && request.method === "POST") return await handleFarmingWorkshop(request, env);
+        if (url.pathname === "/api/farming/animals" && request.method === "POST") return await handleFarmingAnimals(request, env);
         if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
         if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
         if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);

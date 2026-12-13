@@ -36,6 +36,7 @@ as $function$
   else array[]::text[]
  end;
 $function$;
+
 create or replace function public.novara_farm_get_season(p_at timestamptz default clock_timestamp())
 returns jsonb
 language sql stable
@@ -61,16 +62,18 @@ as $function$
   'nextSeasonAt',starts_at+interval '7 days'
  ) from season;
 $function$;
+
 revoke all on function public.novara_farm_crop_seasons(text) from public,anon,authenticated;
 revoke all on function public.novara_farm_get_season(timestamptz) from public,anon,authenticated;
 grant execute on function public.novara_farm_crop_seasons(text) to service_role;
 grant execute on function public.novara_farm_get_season(timestamptz) to service_role;
+
 do $migration$
 declare v_def text; v_old text; v_new text;
 begin
  v_def:=pg_get_functiondef('public.novara_farm_get_state(bigint)'::regprocedure);
- v_old:=$q
- v_new:=$q
+ v_old:=$q$'inventory',v_inventory,'market',v_market$q$;
+ v_new:=$q$'inventory',v_inventory,'market',v_market,'season',public.novara_farm_get_season(clock_timestamp())$q$;
  if position(v_old in v_def)=0 then raise exception 'Farm state JSON insertion point not found'; end if;
  execute replace(v_def,v_old,v_new);
 
@@ -83,82 +86,13 @@ begin
  v_new:='  v_season:=public.novara_farm_get_season(v_now)->>''name'';'||chr(10)||v_old;
  if position(v_old in v_def)=0 then raise exception 'Farm buy-seed branch not found'; end if;
  v_def:=replace(v_def,v_old,v_new);
+
  v_old:=$q$    if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') then return jsonb_build_object('ok',false,'code','invalid_crop'); end if;$q$;
  v_new:=v_old||chr(10)||'    if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
  if position(v_old in v_def)=0 then raise exception 'Buy-seed crop validation not found'; end if;
  v_def:=replace(v_def,v_old,v_new);
+
  v_old:=$q$      if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') or v_plot.crop_id is not null then return jsonb_build_object('ok',false,'code','plot_not_empty_or_invalid_crop'); end if;$q$;
- v_new:=v_old||chr(10)||'      if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
- if position(v_old in v_def)=0 then raise exception 'Plant crop validation not found'; end if;
- execute replace(v_def,v_old,v_new);
-end;
-$migration$;
-inventory',v_inventory,'market',v_market$q$;
- v_new:=''inventory',v_inventory,'market',v_market,'season',public.novara_farm_get_season(clock_timestamp())';
- if position(v_old in v_def)=0 then raise exception 'Farm state JSON insertion point not found'; end if;
- execute replace(v_def,v_old,v_new);
-
- v_def:=pg_get_functiondef('public.novara_farm_action(bigint,text,integer,text,uuid)'::regprocedure);
- v_old:='v_required_level integer;';
- v_new:='v_required_level integer; v_season text;';
- if position(v_old in v_def)=0 then raise exception 'Farm action declaration not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='  if p_action=''buy_seed'' then';
- v_new:='  v_season:=public.novara_farm_get_season(v_now)->>''name'';'||chr(10)||v_old;
- if position(v_old in v_def)=0 then raise exception 'Farm buy-seed branch not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='    if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') then return jsonb_build_object(''ok'',false,''code'',''invalid_crop''); end if;';
- v_new:=v_old||chr(10)||'    if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
- if position(v_old in v_def)=0 then raise exception 'Buy-seed crop validation not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='      if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') or v_plot.crop_id is not null then return jsonb_build_object(''ok'',false,''code'',''plot_not_empty_or_invalid_crop''); end if;';
- v_new:=v_old||chr(10)||'      if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
- if position(v_old in v_def)=0 then raise exception 'Plant crop validation not found'; end if;
- execute replace(v_def,v_old,v_new);
-end;
-$migration$;
-inventory',v_inventory,'market',v_market,'season',public.novara_farm_get_season(clock_timestamp())$q$;
- if position(v_old in v_def)=0 then raise exception 'Farm state JSON insertion point not found'; end if;
- execute replace(v_def,v_old,v_new);
-
- v_def:=pg_get_functiondef('public.novara_farm_action(bigint,text,integer,text,uuid)'::regprocedure);
- v_old:='v_required_level integer;';
- v_new:='v_required_level integer; v_season text;';
- if position(v_old in v_def)=0 then raise exception 'Farm action declaration not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='  if p_action=''buy_seed'' then';
- v_new:='  v_season:=public.novara_farm_get_season(v_now)->>''name'';'||chr(10)||v_old;
- if position(v_old in v_def)=0 then raise exception 'Farm buy-seed branch not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='    if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') then return jsonb_build_object(''ok'',false,''code'',''invalid_crop''); end if;';
- v_new:=v_old||chr(10)||'    if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
- if position(v_old in v_def)=0 then raise exception 'Buy-seed crop validation not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='      if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') or v_plot.crop_id is not null then return jsonb_build_object(''ok'',false,''code'',''plot_not_empty_or_invalid_crop''); end if;';
- v_new:=v_old||chr(10)||'      if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
- if position(v_old in v_def)=0 then raise exception 'Plant crop validation not found'; end if;
- execute replace(v_def,v_old,v_new);
-end;
-$migration$;
-inventory',v_inventory,'market',v_market$q$;
- v_new:=''inventory',v_inventory,'market',v_market,'season',public.novara_farm_get_season(clock_timestamp())';
- if position(v_old in v_def)=0 then raise exception 'Farm state JSON insertion point not found'; end if;
- execute replace(v_def,v_old,v_new);
-
- v_def:=pg_get_functiondef('public.novara_farm_action(bigint,text,integer,text,uuid)'::regprocedure);
- v_old:='v_required_level integer;';
- v_new:='v_required_level integer; v_season text;';
- if position(v_old in v_def)=0 then raise exception 'Farm action declaration not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='  if p_action=''buy_seed'' then';
- v_new:='  v_season:=public.novara_farm_get_season(v_now)->>''name'';'||chr(10)||v_old;
- if position(v_old in v_def)=0 then raise exception 'Farm buy-seed branch not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='    if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') then return jsonb_build_object(''ok'',false,''code'',''invalid_crop''); end if;';
- v_new:=v_old||chr(10)||'    if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
- if position(v_old in v_def)=0 then raise exception 'Buy-seed crop validation not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:='      if p_crop_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley') or v_plot.crop_id is not null then return jsonb_build_object(''ok'',false,''code'',''plot_not_empty_or_invalid_crop''); end if;';
  v_new:=v_old||chr(10)||'      if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object(''ok'',false,''code'',''crop_out_of_season'',''season'',v_season); end if;';
  if position(v_old in v_def)=0 then raise exception 'Plant crop validation not found'; end if;
  execute replace(v_def,v_old,v_new);

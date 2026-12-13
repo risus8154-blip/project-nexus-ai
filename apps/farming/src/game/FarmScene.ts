@@ -82,8 +82,9 @@ export class FarmScene extends Phaser.Scene {
     });
   }
   setReducedMotion(reduced:boolean){
-    // Respect the device accessibility preference while keeping the farm readable.
-    // Freeze decorative tweens and sprite animations while reduced motion is requested.
+    // Respect the device accessibility preference without freezing gameplay.
+    // Ambient callbacks and seasonal particles are suppressed; remaining motion
+    // is slowed so movement and farming feedback remain understandable.
     // Gameplay timers and server-authoritative crop progression remain unchanged.
     if(this.reducedMotion!==reduced){
       this.reducedMotion=reduced;

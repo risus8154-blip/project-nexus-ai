@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addGuideCourier(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -46,6 +46,7 @@ export class FarmScene extends Phaser.Scene {
     const darkness=this.worldHour<5?0.34:this.worldHour<7?0.34*(1-(this.worldHour-5)/2):this.worldHour<18?0:this.worldHour<20?0.34*((this.worldHour-18)/2):0.34;
     this.nightOverlay?.setAlpha(darkness);
     this.nightSky?.setAlpha(Phaser.Math.Clamp(darkness/0.34,0,1));
+    this.events.emit("novara-night-alpha",Phaser.Math.Clamp(darkness/0.34,0,1));
   }
   getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
   applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number;market?:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>}){
@@ -125,6 +126,19 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:sheepHead,y:sheepHead.y+5,duration:780,yoyo:true,repeat:-1,repeatDelay:1250,ease:"Sine.InOut"});
     this.tweens.add({targets:headShape,scaleY:0.94,duration:310,yoyo:true,repeat:-1,repeatDelay:700,ease:"Sine.InOut"});
     this.tweens.add({targets:legs,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+  }
+  private addCowCompanion(){
+    const cow=this.add.container(435,438).setDepth(3);
+    const shadow=this.add.ellipse(0,13,42,10,0x405b3c,0.2);
+    const legs=this.add.graphics();legs.fillStyle(0x5a4a3b);legs.fillRoundedRect(-14,4,5,15,2);legs.fillRoundedRect(-3,5,5,14,2);legs.fillRoundedRect(10,4,5,15,2);
+    const body=this.add.graphics();body.fillStyle(0xf5edda);body.fillEllipse(0,-2,43,27);body.fillStyle(0x5d5145);body.fillEllipse(-10,-7,11,9);body.fillEllipse(8,3,9,8);body.fillEllipse(13,-8,7,6);body.fillStyle(0xe4d8c1);body.fillEllipse(-4,-4,19,13);
+    const tail=this.add.graphics();tail.lineStyle(3,0x8a6951);tail.lineBetween(19,-7,26,3);tail.fillStyle(0x5d5145);tail.fillTriangle(24,2,30,5,25,9);
+    const head=this.add.container(20,-9);const face=this.add.graphics();face.fillStyle(0xf3e8d3);face.fillEllipse(0,0,17,17);face.fillStyle(0x8c5e50);face.fillEllipse(1,6,12,7);face.fillStyle(0x47382f);face.fillCircle(-4,-2,1.2);face.fillCircle(5,-2,1.2);face.fillStyle(0xe8d9bd);face.fillTriangle(-5,-8,-9,-14,-2,-11);face.fillTriangle(5,-8,9,-14,2,-11);head.add(face);
+    cow.add([shadow,legs,body,tail,head]);
+    this.tweens.add({targets:cow,x:cow.x-15,duration:5200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:head,y:head.y+2,duration:1250,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
+    this.tweens.add({targets:tail,angle:16,duration:440,yoyo:true,repeat:-1,repeatDelay:1500,ease:"Sine.InOut"});
+    this.tweens.add({targets:legs,angle:1.8,duration:980,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
@@ -208,6 +222,17 @@ export class FarmScene extends Phaser.Scene {
     bee.add(beeBody);this.ambient.add(bee);
     this.tweens.add({targets:bee,x:bee.x+25,y:bee.y-8,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:beeBody,angle:12,duration:130,yoyo:true,repeat:-1});
+    // Fireflies appear at dusk and fade with the server-synchronised night layer.
+    const fireflies=this.add.container(0,0).setAlpha(0);
+    for(let i=0;i<9;i++){
+      const x=35+((i*61)%485),y=190+((i*43)%285);
+      const glow=this.add.circle(x,y,5,0xffe88b,0.1);const core=this.add.circle(x,y,1.7,0xfff4b3,0.95);
+      fireflies.add([glow,core]);
+      this.tweens.add({targets:[glow,core],x:x+(i%2?7:-7),y:y-9,duration:1800+(i%4)*360,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:i*180});
+      this.tweens.add({targets:glow,alpha:0.03,scale:0.55,duration:850,yoyo:true,repeat:-1,delay:i*120,ease:"Sine.InOut"});
+    }
+    this.ambient.add(fireflies);
+    this.events.on("novara-night-alpha",(alpha:number)=>fireflies.setAlpha(alpha));
   }
   // Layered environmental animation; independent from the redrawable crop board.
   private addEnvironmentEffects(){

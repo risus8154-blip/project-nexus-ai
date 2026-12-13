@@ -203,6 +203,12 @@ describe("NOVARA Farming server authority",()=>{
     await expect(getFarmingState("")).rejects.toThrow("secure NOVARA session is missing");
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("shows a retryable connection message when a farming action loses network access",async()=>{
+    const fetchMock=vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));vi.stubGlobal("fetch",fetchMock);
+    await expect(submitFarmingAction("farm-session","water",2)).rejects.toThrow("could not reach the server");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/action");
+  });
   it("loads the persisted farm with the short-lived Telegram session",async()=>{
     const payload={ok:true,tokens:42,xp:9,plots:[],seeds:{sunflower:2},inventory:{},market:[]};
     const fetchMock=vi.fn().mockResolvedValue(response(payload));vi.stubGlobal("fetch",fetchMock);

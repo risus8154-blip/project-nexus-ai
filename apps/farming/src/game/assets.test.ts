@@ -222,4 +222,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("button{font:inherit;cursor:pointer;touch-action:manipulation}");
     expect(cssSource).toContain(".action-row button,.seed-tile,.market-row button{min-height:44px}");
   });
+
+  it("respects reduced-motion preferences and mobile safe-area insets", () => {
+    expect(cssSource).toContain("@media(prefers-reduced-motion:reduce)");
+    expect(cssSource).toContain("animation-duration:.01ms!important");
+    expect(cssSource).toContain("transition-duration:.01ms!important");
+    expect(cssSource).toContain("padding-bottom:max(24px,env(safe-area-inset-bottom))");
+  });
 });

@@ -2,7 +2,7 @@ name: NOVARA Staging Worker E2E
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/novara-farming-prototype]
     paths:
       - .github/workflows/novara-preview-e2e.yml
       - .github/workflows/novara-production-deploy.yml

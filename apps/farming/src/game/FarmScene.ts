@@ -1,0 +1,154 @@
+import Phaser from "phaser";
+import { CROPS, cropStage, emptyPlots, type CropId, type PlotState } from "./crops";
+import { EventBus } from "./EventBus";
+
+const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
+
+export class FarmScene extends Phaser.Scene {
+  private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:CropId="sunflower";
+  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,tomato:1};
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
+  constructor(){super("FarmScene");}
+  create(){
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter(); this.addChickenCompanion();
+    this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
+      const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
+      if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
+    });
+    this.time.addEvent({delay:1000,loop:true,callback:()=>{this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}});
+    EventBus.emit("farm-ready",this.getSnapshot());
+  }
+  getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
+  applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number;market?:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>}){
+    this.plots=state.plots.map(p=>({...p}));
+    this.seeds={...state.seeds};this.inventory={...state.inventory};
+    this.tokens=state.tokens;this.xp=state.xp;this.market=state.market||[];
+    this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());
+  }
+  selectSeed(id:CropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}
+  buySeed(id:CropId){const crop=CROPS.find(x=>x.id===id)!;if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
+  plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
+  water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
+  harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
+  private changed(){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}
+  // Build an original four-frame pixel sprite sheet at runtime so no third-party art is bundled.
+  private createFarmerSpriteSheet(){
+    if(this.textures.exists("novara-farmer-walk"))return;
+    const texture=this.textures.createCanvas("novara-farmer-walk",128,32);
+    if(!texture)return;
+    const ctx=texture.getContext();ctx.imageSmoothingEnabled=false;
+    for(let frame=0;frame<4;frame++){
+      const x=frame*32;
+      const px=(dx:number,dy:number,w:number,h:number,color:string)=>{ctx.fillStyle=color;ctx.fillRect(x+dx,dy,w,h);};
+      // boots and alternating walking legs
+      px(10,24,5,5,"#77503b");px(18+(frame%2?2:0),24,5,5,"#77503b");
+      px(11,20,4,5,"#416c9d");px(18+(frame%2?2:0),20,4,5,"#416c9d");
+      // blue overalls and warm shirt
+      px(10,13,14,8,"#d98b55");px(11,14,12,9,"#477fb0");px(13,14,3,7,"#f0c16b");px(18,14,3,7,"#f0c16b");
+      // arms swing gently with the gait
+      px(7+(frame%2),15,4,7,"#e8ad79");px(22-(frame%2),15,4,7,"#e8ad79");
+      // face, ears and eyes
+      px(11,6,12,8,"#efbd8c");px(9,8,2,4,"#d99569");px(23,8,2,4,"#d99569");
+      px(14,10,2,2,"#49372d");px(19,10,2,2,"#49372d");px(16,13,3,1,"#a85c51");
+      // straw hat brim and crown
+      px(6,5,22,3,"#9a673d");px(10,1,14,5,"#e7b94f");px(12,0,10,2,"#f4d477");px(8,4,18,2,"#d69a3f");
+    }
+    for(let frame=0;frame<4;frame++)texture.add(String(frame),0,frame*32,0,32,32);
+    texture.refresh();
+    this.anims.create({key:"novara-farmer-walk",frames:[0,1,2,3].map(frame=>({key:"novara-farmer-walk",frame:String(frame)})),frameRate:7,repeat:-1});
+  }
+  private addChickenCompanion(){
+    const chicken=this.add.container(358,145).setDepth(3);
+    const body=this.add.graphics();
+    body.fillStyle(0xfff8e8);body.fillEllipse(0,0,22,16);body.fillCircle(8,-8,7);
+    body.fillStyle(0xd96b59);body.fillCircle(5,-16,3);body.fillCircle(10,-15,3);
+    body.fillStyle(0x45372e);body.fillCircle(10,-9,1.4);
+    body.fillStyle(0xe9a63e);body.fillTriangle(14,-7,21,-5,14,-3);
+    body.fillStyle(0xd98c36);body.fillRect(-5,7,2,6);body.fillRect(5,7,2,6);
+    const wing=this.add.graphics();wing.fillStyle(0xe9e0cb);wing.fillEllipse(-3,-1,11,7);
+    chicken.add([body,wing]);
+    this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:wing,angle:12,duration:280,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+  }
+  private addFarmerCharacter(){
+    const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
+    const farmer=this.add.sprite(286,151,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35).setDepth(3);
+    farmer.play("novara-farmer-walk");
+    this.tweens.add({targets:farmer,x:farmer.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:shadow,x:shadow.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+  }
+  // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
+  // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.
+  private drawAmbientLife(){
+    this.ambient=this.add.container(0,0);
+    const makeButterfly=(x:number,y:number,color:number,delay:number)=>{
+      const bug=this.add.container(x,y);
+      const wings=this.add.graphics();
+      wings.fillStyle(color,0.95);wings.fillEllipse(-7,-2,12,9);wings.fillEllipse(7,-2,12,9);
+      wings.fillStyle(0xfff4d4,0.85);wings.fillCircle(-8,-3,2);wings.fillCircle(8,-3,2);
+      const body=this.add.graphics();body.fillStyle(0x536d43);body.fillRoundedRect(-1,-5,2,11,1);
+      bug.add([wings,body]);this.ambient.add(bug);
+      this.tweens.add({targets:bug,y:y-13,duration:1450+delay,yoyo:true,repeat:-1,ease:"Sine.InOut",delay});
+      this.tweens.add({targets:wings,scaleX:0.48,duration:170,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:bug,angle:7,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    };
+    const makeCloud=(x:number,y:number,scale:number,duration:number)=>{
+      const cloud=this.add.graphics();cloud.fillStyle(0xffffff,0.52);
+      cloud.fillEllipse(0,0,44*scale,13*scale);cloud.fillCircle(-11*scale,-4*scale,8*scale);cloud.fillCircle(2*scale,-7*scale,10*scale);cloud.fillCircle(14*scale,-2*scale,7*scale);
+      cloud.setPosition(x,y);this.ambient.add(cloud);
+      this.tweens.add({targets:cloud,x:x+18,duration,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    };
+    makeCloud(210,28,0.72,5200);makeCloud(300,82,0.48,6900);
+    makeButterfly(178,127,0xffa9c5,0);makeButterfly(337,137,0xffe08b,430);makeButterfly(72,286,0xb9b2f2,850);
+    const bee=this.add.container(270,145);
+    const beeBody=this.add.graphics();beeBody.fillStyle(0xf3c84f);beeBody.fillEllipse(0,0,12,8);beeBody.fillStyle(0x594b37);beeBody.fillRect(-2,-4,2,8);beeBody.fillRect(3,-4,2,8);
+    beeBody.fillStyle(0xffffff,0.8);beeBody.fillEllipse(-3,-7,6,5);beeBody.fillEllipse(4,-7,6,5);
+    bee.add(beeBody);this.ambient.add(bee);
+    this.tweens.add({targets:bee,x:bee.x+25,y:bee.y-8,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:beeBody,angle:12,duration:130,yoyo:true,repeat:-1});
+  }
+  private drawTree(g:Phaser.GameObjects.Graphics,x:number,y:number,s=1){g.fillStyle(0x805638);g.fillRect(x-4*s,y+13*s,9*s,25*s);g.fillStyle(0x477d49);g.fillCircle(x,y,19*s);g.fillStyle(0x5e9852);g.fillCircle(x-10*s,y-8*s,12*s);g.fillCircle(x+10*s,y-9*s,12*s);g.fillStyle(0x83b967);g.fillCircle(x-5*s,y-12*s,6*s);g.fillStyle(C.flower);g.fillCircle(x+8*s,y-4*s,2*s);}
+  private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
+  private drawWorld(){
+    this.board.removeAll(true);const g=this.add.graphics();this.board.add(g);
+    g.fillStyle(C.grass);g.fillRect(0,0,560,520);
+    g.fillStyle(C.grassLight,0.34);for(let y=12;y<520;y+=34)for(let x=12+(Math.floor(y/34)%2)*17;x<560;x+=42)g.fillRect(x,y,3,3);
+    // winding stream and stepping stones
+    g.fillStyle(0x6bbdcc);g.fillEllipse(75,72,155,90);g.fillStyle(C.water);g.fillEllipse(72,66,150,84);
+    g.fillStyle(0xc4edf0,0.8);g.fillEllipse(40,48,32,5);g.fillEllipse(91,78,42,4);g.fillEllipse(112,48,20,3);
+    for(const [x,y] of [[28,99],[55,108],[91,103],[124,91]] as number[][]){g.fillStyle(0xb7b39a);g.fillEllipse(x,y,15,8);}
+    // garden path and cottage
+    g.fillStyle(0xd8bd83);g.fillEllipse(285,474,360,72);g.fillStyle(0xe8d3a2);g.fillEllipse(285,474,340,58);
+    g.fillStyle(C.wood);g.fillRoundedRect(383,23,148,105,9);g.fillStyle(0x704b3a);g.fillTriangle(368,55,456,2,546,55);
+    g.fillStyle(0xf3dfad);g.fillRect(402,57,108,68);g.fillStyle(0x9ac7d1);g.fillRect(415,70,25,22);g.fillRect(471,70,25,22);
+    g.lineStyle(3,0x80573d);g.lineBetween(427,70,427,92);g.lineBetween(415,81,440,81);g.lineBetween(483,70,483,92);g.lineBetween(471,81,496,81);
+    g.fillStyle(0x9b6946);g.fillRect(448,91,25,34);g.fillStyle(0xe4c37a);g.fillCircle(467,108,2);
+    g.fillStyle(0xb85c49);g.fillTriangle(377,56,456,7,535,56);
+    // fence and shrubs
+    g.lineStyle(5,0xe6d3a2);g.lineBetween(84,151,477,151);g.lineBetween(84,463,477,463);
+    for(let x=88;x<=476;x+=32){g.fillStyle(0xf1dfb5);g.fillRoundedRect(x-3,143,6,17,2);g.fillRoundedRect(x-3,455,6,17,2);}
+    this.drawTree(g,45,208,1.15);this.drawTree(g,510,255,.95);this.drawTree(g,44,402,.72);
+    for(let i=0;i<13;i++){this.drawFlower(g,160+(i%7)*46,139+(i%2)*7,[0xf8d46d,0xf3a5a0,0xf4e7dc][i%3]);}
+    // garden plots with wooden edging
+    for(let i=0;i<16;i++){
+      const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropStage(p);
+      g.fillStyle(i===this.selected?0xffd86e:0x76503a);g.fillRoundedRect(x-5,y-5,74,74,8);
+      g.fillStyle(0xd1a16b);g.fillRoundedRect(x-2,y-2,68,68,6);
+      g.fillStyle(C.soil);g.fillRoundedRect(x,y,64,64,5);
+      g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
+      if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}
+      if(i===this.selected){g.lineStyle(2,0xfff3bd,1);g.strokeRoundedRect(x-7,y-7,78,78,9);}
+    }
+    this.addLabel("MEADOWBROOK",199,495,11,0x557144);
+    this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
+  }
+  private drawCrop(g:Phaser.GameObjects.Graphics,id:CropId,stage:number,x:number,y:number,watered:boolean){
+    const crop=CROPS.find(c=>c.id===id)!;
+    if(stage===0){g.fillStyle(0x70a64c);g.fillRect(x+30,y+30,4,12);}
+    if(stage>=1){g.fillStyle(C.leaf);g.fillRect(x+30,y+25,4,26);g.fillStyle(0x69a95a);g.fillEllipse(x+22,y+34,17,8);g.fillEllipse(x+42,y+39,17,8);}
+    if(stage>=2){g.fillStyle(crop.color);g.fillCircle(x+32,y+23,9);g.fillStyle(0xfff1c9);g.fillCircle(x+29,y+20,2);g.fillCircle(x+35,y+20,2);if(id==="wheat"){g.fillRect(x+20,y+7,4,15);g.fillRect(x+42,y+8,4,14);}if(id==="carrot")g.fillTriangle(x+25,y+28,x+39,y+28,x+32,y+47);if(id==="tomato"){g.fillCircle(x+24,y+27,6);g.fillCircle(x+39,y+29,6);}}
+    if(stage===3){g.fillStyle(0xfff4d4,.9);g.fillCircle(x+48,y+13,3);g.fillCircle(x+52,y+9,2);}
+    if(watered){g.fillStyle(C.water);g.fillCircle(x+52,y+10,4);g.fillStyle(0xffffff);g.fillCircle(x+51,y+9,1);}
+  }
+  private addLabel(text:string,x:number,y:number,size:number,color:number){const t=this.add.text(x,y,text,{fontFamily:"monospace",fontSize:size,color:"#"+color.toString(16).padStart(6,"0"),fontStyle:"bold",stroke:"#526c43",strokeThickness:2});this.board.add(t);}
+}

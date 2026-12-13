@@ -1,0 +1,4 @@
+/farming/
+/apps/farming/node_modules/
+/apps/farming/dist/
+/apps/farming/*.tsbuildinfo

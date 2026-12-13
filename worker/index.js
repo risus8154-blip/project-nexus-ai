@@ -499,13 +499,63 @@ async function sessionFromRequest(request, env) {
 }
 async function addLudoWalletBalance(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
-  const adjustment = await supabaseRpc(env, "novara_ludo_wallet_adjustment", {
-    p_telegram_user_id: userId
-  });
-  const balance = Number(stats.tokenBalance || 0) + Number(adjustment || 0);
+  const [ludoAdjustment, farmAdjustment] = await Promise.all([
+    supabaseRpc(env, "novara_ludo_wallet_adjustment", { p_telegram_user_id: userId }),
+    supabaseRpc(env, "novara_farm_wallet_adjustment", { p_telegram_user_id: userId })
+  ]);
+  const balance = Number(stats.tokenBalance || 0) + Number(ludoAdjustment || 0) + Number(farmAdjustment || 0);
   stats.tokenBalance = balance;
   stats.points = balance;
   return stats;
+}
+async function handleFarmingState(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const result = await supabaseRpc(env, "novara_farm_get_state", {
+    p_telegram_user_id: session.userId
+  });
+  return json(result, result?.ok ? 200 : 403);
+}
+async function handleFarmingAction(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  const actions = ["buy_seed", "plant", "water", "harvest"];
+  const crops = ["sunflower", "wheat", "potato", "carrot", "tomato"];
+  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
+      (body.action !== "buy_seed" && (!Number.isSafeInteger(body.plotIndex) || body.plotIndex < 0 || body.plotIndex > 15)) ||
+      (body.action === "buy_seed" || body.action === "plant") && !crops.includes(body.cropId)) {
+    return json({ ok: false, code: "invalid_farming_action" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_action", {
+    p_telegram_user_id: session.userId,
+    p_action: body.action,
+    p_plot_index: Number.isSafeInteger(body.plotIndex) ? body.plotIndex : null,
+    p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
+    p_action_id: body.actionId
+  });
+  return json(result, result?.ok ? 200 : 400);
+}
+async function handleFarmingMarket(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  const actions = ["list", "buy", "cancel"];
+  const crops = ["sunflower", "wheat", "potato", "carrot", "tomato"];
+  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
+      (body.action !== "list" && !isUuid(body.listingId)) ||
+      (body.action === "list" && (!crops.includes(body.itemId) ||
+        !Number.isSafeInteger(body.quantity) || body.quantity < 1 || body.quantity > 10000 ||
+        typeof body.priceEach !== "number" || !Number.isFinite(body.priceEach) || body.priceEach <= 0 || body.priceEach > 1000000000))) {
+    return json({ ok: false, code: "invalid_market_action" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_market_action", {
+    p_telegram_user_id: session.userId,
+    p_action: body.action,
+    p_action_id: body.actionId,
+    p_listing_id: body.listingId || null,
+    p_item_id: body.itemId || null,
+    p_quantity: body.quantity || null,
+    p_price_each: body.priceEach || null
+  });
+  return json(result, result?.ok ? 200 : 400);
 }
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -740,6 +790,9 @@ export default {
         if (url.pathname === "/api/ludo/cancel" && request.method === "POST") return await handleLudoCancel(request, env);
         if (url.pathname === "/api/ludo/roll" && request.method === "POST") return await handleLudoRoll(request, env);
         if (url.pathname === "/api/ludo/move" && request.method === "POST") return await handleLudoMove(request, env);
+        if (url.pathname === "/api/farming/state" && request.method === "POST") return await handleFarmingState(request, env);
+        if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
+        if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {

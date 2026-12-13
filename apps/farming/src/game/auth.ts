@@ -91,9 +91,10 @@ export type FarmApiState = {
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
   chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
   gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string} };
-  animals: Array<{id:string;type:"chicken"|"cow"|"sheep";sex:"female"|"male";matureAt:string;mature:boolean;motherId:string|null;fatherId:string|null;breedReadyAt:string|null;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool"}>;
+  animals: Array<{id:string;type:"chicken"|"cow"|"sheep";sex:"female"|"male";matureAt:string;mature:boolean;motherId:string|null;fatherId:string|null;breedReadyAt:string|null;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool";disease:string|null;sick:boolean}>;
   maxAnimals:number;
   barnLevel:number;
+  animalBuildings:Record<string,{level:number;updatedAt:string}>;
   season: { name:SeasonName; day:number; week:number; timezone:"UTC"; serverTime:string; startsAt:string; nextSeason:SeasonName; nextSeasonAt:string };
 };
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
@@ -136,4 +137,14 @@ export async function submitFarmingBreedAnimals(sessionToken:string,motherId:str
 }
 export async function submitFarmingBarnUpgrade(sessionToken:string):Promise<FarmApiState>{
  return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_barn",actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingAnimalCareAction(sessionToken:string,animalId:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"treat",animalType:"chicken",animalId,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingAnimalFeedProduction(sessionToken:string,batches:number):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"produce_feed",batches,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingAnimalBuildingUpgrade(sessionToken:string,buildingId:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_building",buildingId,actionId:crypto.randomUUID()},sessionToken);
 }

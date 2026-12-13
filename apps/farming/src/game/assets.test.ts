@@ -271,4 +271,17 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("@media(prefers-reduced-motion:reduce){");
   });
 
+  it("keeps animal care, workshop and fruit growing alongside the farm on desktop", () => {
+    const farmColumn = appSource.indexOf('className="farm-column"');
+    const animalYard = appSource.indexOf("<AnimalYard state=");
+    const workshop = appSource.indexOf("<GatheringWorkshop state=");
+    const fruitPatch = appSource.indexOf("<FruitPatch season=");
+    const marketSidebar = appSource.indexOf('<aside className="side-column">');
+    expect(farmColumn).toBeGreaterThanOrEqual(0);
+    expect(animalYard).toBeGreaterThan(farmColumn);
+    expect(workshop).toBeGreaterThan(animalYard);
+    expect(fruitPatch).toBeGreaterThan(workshop);
+    expect(marketSidebar).toBeGreaterThan(fruitPatch);
+  });
+
 });

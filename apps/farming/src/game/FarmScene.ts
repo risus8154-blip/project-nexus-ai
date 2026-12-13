@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -303,6 +303,52 @@ export class FarmScene extends Phaser.Scene {
     this.events.on("novara-night-alpha",(alpha:number)=>fireflies.setAlpha(alpha));
   }
   // Layered environmental animation; independent from the redrawable crop board.
+  private addGroundDetails(){
+    const details=this.add.container(0,0).setDepth(1.6);
+    const tufts=[
+      [22,160],[42,210],[78,245],[27,310],[84,420],[116,486],[552,150],[530,238],[555,290],[515,462],
+      [154,34],[226,142],[292,32],[385,145],[472,151],[485,474],[360,493],[190,490]
+    ];
+    tufts.forEach(([x,y],i)=>{
+      const grass=this.add.graphics();
+      grass.lineStyle(1.4,i%3===0?0x456d3b:0x5c8545,0.9);
+      grass.lineBetween(x,y+5,x-3,y-2);grass.lineBetween(x,y+5,x+1,y-5);grass.lineBetween(x,y+5,x+4,y-1);
+      grass.fillStyle(0x91b86a,0.7);grass.fillEllipse(x+3,y+2,5,2);
+      details.add(grass);
+      this.tweens.add({targets:grass,angle:i%2?5:-5,duration:1450+(i%4)*170,yoyo:true,repeat:-1,delay:i*55,ease:"Sine.InOut"});
+    });
+    const stones=[
+      [31,185,7],[54,194,5],[68,333,6],[45,348,4],[543,214,7],[520,226,4],
+      [539,382,6],[512,394,5],[104,476,4],[128,464,6],[458,493,5],[477,482,4]
+    ];
+    stones.forEach(([x,y,r],i)=>{
+      const stone=this.add.ellipse(x,y,r*1.6,r, i%2?0x9b9b88:0xb3aa91,0.88).setStrokeStyle(1,0x777d6a,0.45);
+      const shine=this.add.ellipse(x-r*0.25,y-r*0.2,r*0.55,r*0.22,0xe6dfc7,0.55);
+      details.add([stone,shine]);
+      if(i%3===0){
+        const moss=this.add.ellipse(x+r*0.35,y-r*0.2,r*0.65,r*0.3,0x66894c,0.78);
+        details.add(moss);
+      }
+    });
+    // Fallen branch accents frame the outer meadow without blocking plots or walkways.
+    const branches=[[18,258,-18],[548,430,22],[88,505,-12]];
+    branches.forEach(([x,y,angle])=>{
+      const log=this.add.container(x,y).setAngle(angle);
+      const bark=this.add.graphics();bark.fillStyle(0x80583c);bark.fillRoundedRect(-13,-3,26,6,3);
+      bark.lineStyle(1,0xb58a60,0.9);bark.lineBetween(-8,-1,8,-1);
+      bark.fillStyle(0x526f3e);bark.fillEllipse(-5,-4,8,4);bark.fillEllipse(5,-4,7,4);
+      log.add(bark);details.add(log);
+    });
+    // A few tiny mushroom clusters add scale and depth to the shaded edges.
+    [[47,275],[535,315],[100,445],[495,455]].forEach(([x,y],i)=>{
+      const group=this.add.container(x,y);
+      const art=this.add.graphics();art.fillStyle(0xe9dfc8);art.fillRect(-1,0,2,5);
+      art.fillStyle(i%2?0xc87559:0xd9a75f);art.fillEllipse(0,-1,9,5);
+      art.fillStyle(0xfff0d4,0.8);art.fillCircle(-2,-2,1);
+      group.add(art);details.add(group);
+      this.tweens.add({targets:group,scaleY:0.94,duration:1700+i*130,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+  }
   private addFlowerMeadows(){
     // Decorative pollinator-friendly flower pockets add a softer transition between paths and fields.
     const beds=[

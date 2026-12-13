@@ -180,6 +180,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("Enter/Space for actions");
   });
 
+  it("associates visible keyboard guidance with the interactive farm region", () => {
+    expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
+    expect(appSource).toContain('id="farm-keyboard-help"');
+    expect(appSource).toContain("Tap or use arrow keys · Enter/Space for actions");
+  });
+
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
     expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
     expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');

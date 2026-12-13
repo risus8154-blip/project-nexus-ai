@@ -1146,7 +1146,14 @@ export class FarmScene extends Phaser.Scene {
   }
   // Seasonal weather lives outside the redrawable world so crop updates never reset it.
   private createSeasonWeather(){
-    this.weatherLayer?.destroy(true);
+    // Remove the previous season's particle tweens before destroying their
+    // targets. This prevents invisible weather tweens accumulating after
+    // repeated season changes on long-running mobile sessions.
+    if(this.weatherLayer){
+      for(const child of [...this.weatherLayer.list])this.tweens.killTweensOf(child);
+      this.weatherLayer.destroy(true);
+      this.weatherLayer=undefined;
+    }
     const layer=this.add.container(0,0).setDepth(8);
     this.weatherLayer=layer;
     const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain")=>{

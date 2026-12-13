@@ -48,6 +48,9 @@ describe("NOVARA Farming visual assets", () => {
 
   it("respects the operating system reduced-motion accessibility preference", () => {
     expect(appSource).toContain("prefers-reduced-motion: reduce");
+    expect(appSource).toContain('document.addEventListener("visibilitychange",syncVisibility)');
+    expect(appSource).toContain("game.loop.sleep()");
+    expect(appSource).toContain("game.loop.wake()");
     expect(appSource).toContain('removeEventListener("change",syncMotionPreference)');
     expect(sceneSource).toContain("setReducedMotion(reduced:boolean)");
     expect(sceneSource).toContain("this.tweens.timeScale=reduced?0.35:1");

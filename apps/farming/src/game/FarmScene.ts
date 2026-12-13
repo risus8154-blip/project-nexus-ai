@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -321,6 +321,24 @@ export class FarmScene extends Phaser.Scene {
     this.events.on("novara-night-alpha",(alpha:number)=>fireflies.setAlpha(alpha));
   }
   // Layered environmental animation; independent from the redrawable crop board.
+  private addBarnWeatherVane(){
+    // A small rooftop weather vane adds a readable moving detail to the barn.
+    const vane=this.add.container(224,24).setDepth(7);
+    const mast=this.add.graphics();
+    mast.fillStyle(0x72513a);mast.fillRect(-1,-1,2,22);
+    mast.fillStyle(0xd8b56e);mast.fillCircle(0,0,2.4);
+    const spinner=this.add.container(0,0);
+    const art=this.add.graphics();
+    art.fillStyle(0xb66d43);art.fillTriangle(0,-2,17,-6,17,2);
+    art.fillStyle(0xe8c36d);art.fillTriangle(0,-2,-10,-8,-10,4);
+    art.fillStyle(0x80563b);art.fillRect(-1,-2,19,3);
+    spinner.add(art);vane.add([mast,spinner]);
+    this.tweens.add({targets:spinner,angle:360,duration:7800,repeat:-1,ease:"Linear"});
+    const glint=this.add.circle(0,-1,2,0xffe8a4,0.8).setDepth(8);
+    vane.add(glint);
+    this.tweens.add({targets:glint,alpha:0.25,scale:0.7,duration:1100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.board.add(vane);
+  }
   private addScarecrowLandmark(){
     const x=468,y=466;
     const shadow=this.add.ellipse(x,y+15,35,9,0x354b32,0.2).setDepth(2);

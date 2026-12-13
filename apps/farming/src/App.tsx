@@ -94,6 +94,13 @@ export default function App() {
     return()=>{active=false;};
   },[authState,sessionToken]);
   useEffect(()=>{
+    if(authState!=="ready"||!farmLoaded)return;
+    const timer=window.setInterval(()=>{
+      getFarmingState(sessionToken).then(data=>{const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);}).catch(()=>{});
+    },60000);
+    return()=>window.clearInterval(timer);
+  },[authState,farmLoaded,sessionToken]);
+  useEffect(()=>{
     if ((authState !== "ready" && authState !== "preview") || (authState==="ready"&&!farmLoaded)) return;
     const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
     setGame(instance);

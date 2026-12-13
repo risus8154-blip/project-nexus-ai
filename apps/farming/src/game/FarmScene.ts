@@ -169,10 +169,26 @@ export class FarmScene extends Phaser.Scene {
     headArt.fillStyle(0x45372e);headArt.fillCircle(2,-1,1.4);
     headArt.fillStyle(0xffffff,0.95);headArt.fillCircle(2.35,-1.45,0.45);
     headArt.fillStyle(0xe9a63e);headArt.fillTriangle(5,1,12,3,5,4);
-    head.add(headArt);chicken.add([body,wing,head]);
+    head.add(headArt);
+    // Feather scallops, warm cheek and tiny feet give the hen more character
+    // while keeping the silhouette crisp at small Telegram viewport sizes.
+    const featherDetails=this.add.graphics();
+    featherDetails.fillStyle(0xfffdf3,0.92);
+    featherDetails.fillEllipse(-5,-3,5,3);featherDetails.fillEllipse(-1,-4,5,3);
+    featherDetails.fillEllipse(3,-2,4,3);
+    featherDetails.fillStyle(0xf1b1a0,0.82);featherDetails.fillCircle(4,2,1.3);
+    const feet=this.add.graphics();
+    feet.lineStyle(1.6,0xd98c36,0.95);
+    feet.lineBetween(-5,7,-5,12);feet.lineBetween(-5,12,-9,14);feet.lineBetween(-5,12,-2,14);
+    feet.lineBetween(5,7,5,12);feet.lineBetween(5,12,2,14);feet.lineBetween(5,12,9,14);
+    const wingFeathers=this.add.graphics();
+    wingFeathers.lineStyle(1,0xb9aa91,0.8);
+    wingFeathers.lineBetween(-8,-1,-2,2);wingFeathers.lineBetween(-8,1,-1,4);wingFeathers.lineBetween(-7,3,0,5);
+    chicken.add([feet,body,featherDetails,wing,wingFeathers,head]);
     this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:head,y:head.y+3,duration:460,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:wing,angle:-18,duration:260,yoyo:true,repeat:-1,repeatDelay:2600,ease:"Sine.InOut"});
+    this.tweens.add({targets:featherDetails,alpha:0.72,duration:1700,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // Short peck cycles: head dips, body bobs, then the chicken pauses to look around.
     this.time.addEvent({delay:1750,loop:true,callback:()=>{
       if(!this.scene.isActive())return;

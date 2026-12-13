@@ -8,7 +8,7 @@ export interface CropDefinition {
  harvest:number;xp:number;unlockLevel:number;color:number;
 }
 export interface FruitDefinition {
- id:"tomato";name:"Tomato";seedCost:number;sellPrice:number;firstHarvestSeconds:number;
+ id:"tomato"|"lemon"|"blueberry"|"orange"|"apple"|"banana";name:string;seedCost:number;sellPrice:number;firstHarvestSeconds:number;
  replenishSeconds:number;unlockLevel:number;harvestsPerPlant:[3,5];color:number;
 }
 // Base crop catalogue values. NOVARA uses one currency: NOVARA Tokens.
@@ -38,8 +38,14 @@ export const CROPS:CropDefinition[]=[
  {id:"barley",name:"Barley",emoji:"🌾",seedCost:10,sellPrice:12,growSeconds:172800,harvest:1,xp:1,unlockLevel:14,color:0xd2b76b}
 ];
 export const FRUITS:FruitDefinition[]=[
- {id:"tomato",name:"Tomato",seedCost:5,sellPrice:2,firstHarvestSeconds:7200,replenishSeconds:7200,unlockLevel:13,harvestsPerPlant:[3,5],color:0xe65b4f}
+ {id:"tomato",name:"Tomato",emoji:"🍅",seedCost:5,sellPrice:2,firstHarvestSeconds:24,replenishSeconds:24,unlockLevel:13,harvestsPerPlant:[3,5],color:0xe65b4f},
+ {id:"lemon",name:"Lemon",emoji:"🍋",seedCost:8,sellPrice:3.2,firstHarvestSeconds:24,replenishSeconds:24,unlockLevel:20,harvestsPerPlant:[3,5],color:0xe7c84c},
+ {id:"blueberry",name:"Blueberry",emoji:"🫐",seedCost:10,sellPrice:4,firstHarvestSeconds:24,replenishSeconds:24,unlockLevel:25,harvestsPerPlant:[3,5],color:0x5369a8},
+ {id:"orange",name:"Orange",emoji:"🍊",seedCost:12,sellPrice:4.8,firstHarvestSeconds:24,replenishSeconds:24,unlockLevel:30,harvestsPerPlant:[3,5],color:0xe88a35},
+ {id:"apple",name:"Apple",emoji:"🍎",seedCost:15,sellPrice:6,firstHarvestSeconds:24,replenishSeconds:24,unlockLevel:35,harvestsPerPlant:[3,5],color:0xc9574e},
+ {id:"banana",name:"Banana",emoji:"🍌",seedCost:18,sellPrice:7.2,firstHarvestSeconds:24,replenishSeconds:24,unlockLevel:40,harvestsPerPlant:[3,5],color:0xe4c34f}
 ];
+export type FruitId=FruitDefinition["id"];
 export interface PlotState{cropId:FieldCropId|null;plantedAt:number|null;watered:boolean;}
 export const emptyPlots=():PlotState[]=>Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false}));
 export function cropStage(plot:PlotState,now=Date.now()):0|1|2|3{

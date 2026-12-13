@@ -47,6 +47,27 @@ describe("NOVARA Farming Telegram identity", () => {
     });
   });
 
+
+  it("does not request player data when the session endpoint returns an HTTP error", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: false,
+      error: "Telegram initData verification failed."
+    }), { status: 401, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "tampered-init-data" }))
+      .rejects.toThrow("Telegram initData verification failed.");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
+  });
+
+  it("does not request player data when the session response is malformed JSON", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("not-json", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "signed-init-data" }))
+      .rejects.toThrow("could not complete the request");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("supports Telegram WebApp clients where optional viewport helpers are absent", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ ok: true, sessionToken: "legacy-client-session" }))

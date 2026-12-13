@@ -239,3 +239,32 @@ test("Fruit items can be sold to the fixed-price NOVARA shop",async()=>{
  assert.equal(response.status,200);assert.equal(calls[0].url.endsWith("/rpc/novara_farm_sell_crop"),true);
  assert.equal(JSON.parse(calls[0].init.body).p_item_id,"banana");
 });
+
+test("Gathering workshop actions use signed Telegram identity and server allowlists",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("665544",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/workshop",token,{
+  action:"gather",itemId:"wood",quantity:1,actionId:"b23e4567-e89b-42d3-a456-426614174000",telegramUserId:"111111"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_workshop_action"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  p_telegram_user_id:"665544",p_action:"gather",p_item_id:"wood",p_quantity:1,p_action_id:"b23e4567-e89b-42d3-a456-426614174000"
+ });
+ assert.equal(calls.some(call=>call.url.endsWith("/rpc/novara_farm_get_workshop_state")),true);
+});
+test("Workshop rejects unsupported resources, tools, recipes and quantities before Supabase",async()=>{
+ const cases=[
+  {action:"gather",itemId:"gold"},
+  {action:"buy_tool",itemId:"laser"},
+  {action:"craft",itemId:"magic_coin",quantity:1},
+  {action:"craft",itemId:"plank",quantity:99}
+ ];
+ for(const body of cases){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("665544",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/workshop",token,{
+   ...body,actionId:"c23e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+ }
+});

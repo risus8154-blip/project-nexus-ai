@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Phaser from "phaser";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
-import { CROPS, cropStage, type CropId, type PlotState } from "./game/crops";
+import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
 
 type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; coins: number; xp: number; selectedSeed: CropId };
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, coins:30, xp:0, selectedSeed:"sunflower" };
@@ -13,7 +13,7 @@ export default function App() {
   const [game,setGame] = useState<Phaser.Game | null>(null);
   const selectedPlot = snapshot.plots[snapshot.selected];
   const crop = useMemo(()=>CROPS.find((item)=>item.id===selectedPlot?.cropId),[selectedPlot]);
-  const totalHarvest = Object.values(snapshot.inventory).reduce((sum,value)=>sum+value,0);\n  const growthStage = selectedPlot?.cropId ? cropStage(selectedPlot) : 0;\n  const readyToHarvest = growthStage === 3;
+  const totalHarvest = Object.values(snapshot.inventory).reduce((sum,value)=>sum+value,0);\n  const growthStage = selectedPlot?.cropId ? cropStage(selectedPlot) : 0;\n  const readyToHarvest = canHarvest(selectedPlot);
   useEffect(()=>{
     const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
     setGame(instance);

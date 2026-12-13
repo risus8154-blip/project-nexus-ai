@@ -637,6 +637,21 @@ export class FarmScene extends Phaser.Scene {
     }
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);
     this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
+    // Soft contact shadows and warm window bounce-light ground the licensed
+    // building sprites in the terrain instead of letting them float above grass.
+    const buildingShadows=this.add.graphics();
+    buildingShadows.fillStyle(0x263b2b,0.28);
+    buildingShadows.fillEllipse(456,124,142,24);
+    buildingShadows.fillEllipse(224,126,132,22);
+    buildingShadows.fillStyle(0x263b2b,0.12);
+    buildingShadows.fillEllipse(456,127,164,17);
+    buildingShadows.fillEllipse(224,129,150,16);
+    this.board.add(buildingShadows);
+    const cottageGlow=this.add.ellipse(456,113,58,12,0xffd98a,0.12);
+    const barnGlow=this.add.ellipse(224,116,46,9,0xffc77a,0.08);
+    this.board.add([cottageGlow,barnGlow]);
+    this.tweens.add({targets:cottageGlow,alpha:0.2,scaleX:1.12,duration:3200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:barnGlow,alpha:0.14,scaleX:1.1,duration:3700,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:450});
     // Replace the block-painted building facades with licensed, detailed pixel-art sprites.
     const cottage=this.add.image(456,72,"novara-pixel-cottage").setDisplaySize(118,118).setOrigin(0.5,0.58);
     const barn=this.add.image(224,78,"novara-pixel-barn").setDisplaySize(112,112).setOrigin(0.5,0.58);

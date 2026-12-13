@@ -325,7 +325,14 @@ export class FarmScene extends Phaser.Scene {
     const ears=this.add.graphics();
     ears.fillStyle(0x8c6558);ears.fillEllipse(-7,-5,6,3);ears.fillEllipse(6,-6,6,3);
     ears.fillStyle(0xd69c91);ears.fillEllipse(-7,-5,3,1.5);ears.fillEllipse(6,-6,3,1.5);
-    sheepHead.add([ears,headShape]);
+    const sheepBlink=this.add.graphics();
+    sheepBlink.lineStyle(1.4,0x342c2a,0.95);sheepBlink.lineBetween(0,-2,3,-2);
+    sheepBlink.setAlpha(0);
+    sheepHead.add([ears,headShape,sheepBlink]);
+    this.time.addEvent({delay:3100,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:sheepBlink,alpha:1,duration:65,yoyo:true,hold:75,ease:"Sine.Out"});
+    }});
     const collar=this.add.graphics();
     collar.lineStyle(1.5,0x9b7650,0.95);collar.beginPath();collar.arc(12,4,7,0.25,2.35,false);collar.strokePath();
     collar.fillStyle(0xe7bd59);collar.fillCircle(17,9,1.8);
@@ -369,6 +376,13 @@ export class FarmScene extends Phaser.Scene {
     earArt.fillStyle(0xe8d9bd);earArt.fillEllipse(-8,-4,8,5);earArt.fillEllipse(8,-4,8,5);
     earArt.fillStyle(0xd49b91);earArt.fillEllipse(-8,-4,4,2.5);earArt.fillEllipse(8,-4,4,2.5);
     ears.add(earArt);head.add(ears);
+    const cowBlink=this.add.graphics();
+    cowBlink.lineStyle(1.5,0x47382f,0.98);cowBlink.lineBetween(-6,-2,-2,-2);cowBlink.lineBetween(3,-2,7,-2);
+    cowBlink.setAlpha(0);head.add(cowBlink);
+    this.time.addEvent({delay:3650,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:cowBlink,alpha:1,duration:70,yoyo:true,hold:80,ease:"Sine.Out"});
+    }});
     // A small brass bell and stitched leather collar add a readable farm-animal detail.
     const collar=this.add.graphics();collar.lineStyle(2,0x9b7650,0.95);collar.beginPath();collar.arc(4,0,11,0.45,2.35,false);collar.strokePath();
     collar.fillStyle(0xe7bd59);collar.fillCircle(4,10,2.6);collar.fillStyle(0x8a653c);collar.fillCircle(4,11,0.8);

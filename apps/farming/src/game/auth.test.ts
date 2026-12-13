@@ -123,7 +123,7 @@ describe("NOVARA Farming Telegram identity", () => {
   });
 
   it("rejects a whitespace-only server session token before requesting player data", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(response({ ok: true, sessionToken: "   \\t " }));
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: true, sessionToken: "   \t " }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(establishTelegramSession({ initData: "signed-init-data" }))
       .rejects.toThrow("secure Telegram session");

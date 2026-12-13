@@ -42,8 +42,10 @@ export async function establishTelegramSession(webApp?: TelegramWebApp): Promise
   if (!webApp || typeof webApp.initData !== "string" || !webApp.initData) {
     throw new Error("Open NOVARA Farming from the official Telegram bot menu.");
   }
-  webApp.ready?.();
-  webApp.expand?.();
+  // These Telegram UI helpers are optional presentation hints. A host WebView
+  // may expose them but reject the call; authentication must still use initData.
+  try { webApp.ready?.(); } catch { /* Continue with the signed initData. */ }
+  try { webApp.expand?.(); } catch { /* Viewport expansion is non-critical. */ }
   const session = await postJson<{ ok: true; sessionToken: string }>("/api/session", { initData: webApp.initData });
   if (typeof session.sessionToken !== "string" || !session.sessionToken) {
     throw new Error("NOVARA could not establish a secure Telegram session.");

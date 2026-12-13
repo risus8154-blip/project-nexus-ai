@@ -115,7 +115,8 @@ export default function App() {
     EventBus.on("farm-ready",sync); EventBus.on("farm-state",sync); EventBus.on("plot-selected",selected);
     return ()=>{ EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected); instance.destroy(true);setGame(null); };
   },[authState,farmLoaded]);
-  const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;\n  useEffect(()=>{if(game)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,snapshot.season?.name]);
+  const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
+  useEffect(()=>{if(game)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,snapshot.season?.name]);
   useEffect(()=>{if(game&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,serverSnapshot]);
   const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{
     const data=await submitFarmingAction(sessionToken,action,plotIndex,cropId);

@@ -64,25 +64,40 @@ export class FarmScene extends Phaser.Scene {
     const body=this.add.graphics();
     body.fillStyle(0xfff8e8);body.fillEllipse(0,0,22,16);body.fillStyle(0xe9e0cb);body.fillEllipse(-3,-1,11,7);
     body.fillStyle(0xd98c36);body.fillRect(-5,7,2,6);body.fillRect(5,7,2,6);
+    // Layered tail feathers and a separate wing give the chicken a readable silhouette.
+    body.fillStyle(0xe7ddc8);body.fillTriangle(-10,-5,-17,-12,-13,-2);body.fillTriangle(-7,-7,-11,-15,-5,-4);
+    const wing=this.add.graphics();wing.fillStyle(0xe6ddca);wing.fillEllipse(-3,0,12,8);wing.lineStyle(1,0xc9bda7,0.8);wing.lineBetween(-7,0,1,2);
     const head=this.add.container(8,-8);
     const headArt=this.add.graphics();
     headArt.fillStyle(0xfff8e8);headArt.fillCircle(0,0,7);
     headArt.fillStyle(0xd96b59);headArt.fillCircle(-3,-7,3);headArt.fillCircle(2,-7,3);
     headArt.fillStyle(0x45372e);headArt.fillCircle(2,-1,1.4);
     headArt.fillStyle(0xe9a63e);headArt.fillTriangle(5,1,12,3,5,4);
-    head.add(headArt);chicken.add([body,head]);
+    head.add(headArt);chicken.add([body,wing,head]);
     this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:head,y:head.y+3,duration:460,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
-    // A small sheep grazes beside the lower meadow fence.
+    this.tweens.add({targets:wing,angle:-18,duration:260,yoyo:true,repeat:-1,repeatDelay:2600,ease:"Sine.InOut"});
+    // A sheep with a separately animated head, grazing dip and gentle chewing motion.
     const sheep=this.add.container(487,430).setDepth(3);
     const wool=this.add.graphics();
     wool.fillStyle(0x4c6745,0.18);wool.fillEllipse(2,11,32,8);
     wool.fillStyle(0xfff4df);wool.fillCircle(-8,0,9);wool.fillCircle(0,-5,11);wool.fillCircle(9,0,9);wool.fillEllipse(1,3,20,13);
-    wool.fillStyle(0x8c6558);wool.fillCircle(13,-2,6);wool.fillCircle(15,-4,1.2);wool.fillCircle(18,-1,1.2);
-    wool.fillRect(-7,9,3,6);wool.fillRect(6,9,3,6);
-    sheep.add(wool);
+    const legs=this.add.graphics();
+    legs.fillStyle(0x8b6857);legs.fillRoundedRect(-8,7,3,9,1);legs.fillRoundedRect(5,7,3,9,1);
+    const sheepHead=this.add.container(13,-2);
+    const headShape=this.add.graphics();
+    headShape.fillStyle(0x8c6558);headShape.fillEllipse(0,0,13,12);
+    headShape.fillStyle(0xb98978);headShape.fillEllipse(4,3,8,6);
+    headShape.fillStyle(0x8c6558);headShape.fillEllipse(-6,-4,7,4);headShape.fillEllipse(4,-6,6,4);
+    headShape.fillStyle(0x342c2a);headShape.fillCircle(2,-2,1.1);
+    headShape.fillStyle(0xf4d5c7);headShape.fillCircle(7,3,1);
+    sheepHead.add(headShape);
+    sheep.add([wool,legs,sheepHead]);
     this.tweens.add({targets:sheep,x:sheep.x-13,duration:3700,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:wool,angle:2,duration:950,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:sheepHead,y:sheepHead.y+5,duration:780,yoyo:true,repeat:-1,repeatDelay:1250,ease:"Sine.InOut"});
+    this.tweens.add({targets:headShape,scaleY:0.94,duration:310,yoyo:true,repeat:-1,repeatDelay:700,ease:"Sine.InOut"});
+    this.tweens.add({targets:legs,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);

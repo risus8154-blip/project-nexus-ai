@@ -11,7 +11,10 @@ export class FarmScene extends Phaser.Scene {
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature="";
   constructor(){super("FarmScene");}
   preload(){
-    this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");
+    this.load.image("novara-tile-grass","/farming/assets/novara-pixel/tiles/grass.svg");
+    this.load.image("novara-tile-soil","/farming/assets/novara-pixel/tiles/soil.svg");
+    this.load.image("novara-tile-cobble","/farming/assets/novara-pixel/tiles/cobble.svg");
+    this.load.image("novara-tile-water","/farming/assets/novara-pixel/tiles/water.svg");
     this.load.image("novara-pixel-cottage","/farming/assets/novara-pixel/house_cottage.png");
     this.load.image("novara-pixel-barn","/farming/assets/novara-pixel/farm_red_barn.png");
     this.load.image("novara-pixel-oak","/farming/assets/novara-pixel/tree_oak.png");
@@ -355,8 +358,9 @@ export class FarmScene extends Phaser.Scene {
   private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
   private drawWorld(){
     this.board.removeAll(true);
+    const grass=this.add.tileSprite(0,0,560,520,"novara-tile-grass").setOrigin(0).setAlpha(0.98);
+    this.board.add(grass);
     const g=this.add.graphics();this.board.add(g);
-    g.fillStyle(C.grass,1);g.fillRect(0,0,560,520);
     g.fillStyle(C.grassLight,0.34);for(let y=12;y<520;y+=34)for(let x=12+(Math.floor(y/34)%2)*17;x<560;x+=42)g.fillRect(x,y,3,3);
     // Pixel-scale meadow texture: clustered highlights, dark blades and tiny clover.
     for(let i=0;i<210;i++){
@@ -391,11 +395,11 @@ export class FarmScene extends Phaser.Scene {
     // garden path and cottage
     g.fillStyle(0xd8bd83);g.fillEllipse(285,474,360,72);g.fillStyle(0xe8d3a2);g.fillEllipse(285,474,340,58);
     // Modular cobblestone walkways connect the garden to the farmhouse and barn.
+    const pathTiles=this.add.container(0,0);this.board.add(pathTiles);
     const pathStone=(x:number,y:number,w:number,h:number,seed:number)=>{
       g.fillStyle(0x77654c,0.2);g.fillEllipse(x+2,y+h-1,w+3,5);
-      g.fillStyle(seed%3===0?0xb6a27d:seed%3===1?0xc8b48d:0xa99572);
-      g.fillRoundedRect(x,y,w,h,3);
-      g.fillStyle(0xe4d3ad,0.62);g.fillRoundedRect(x+2,y+1,Math.max(3,w-5),2,1);
+      const stone=this.add.tileSprite(x,y,w,h,"novara-tile-cobble").setOrigin(0).setAlpha(0.96);
+      pathTiles.add(stone);
       g.lineStyle(1,0x8e7a5d,0.48);g.strokeRoundedRect(x,y,w,h,3);
     };
     for(let i=0;i<10;i++){const y=444-i*12;pathStone(270+(i%2)*9,y,18,9,i);}

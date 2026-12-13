@@ -1182,6 +1182,23 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x8c5b3e);g.fillRoundedRect(406,66,5,30,1);g.fillRoundedRect(444,66,5,30,1);g.fillRoundedRect(462,66,5,30,1);g.fillRoundedRect(500,66,5,30,1);
     g.fillStyle(0x79513a);g.fillRoundedRect(412,94,32,4,1);g.fillStyle(0xb47a4c);g.fillRoundedRect(414,91,29,4,1);
     for(let pot=0;pot<5;pot++){const px=417+pot*5.3;g.lineStyle(1,0x477b46,0.9);g.lineBetween(px,91,px-1,85-pot%2);g.fillStyle(pot%2?0xe98c91:0xf2d071,0.95);g.fillCircle(px-1,84-pot%2,2);g.fillStyle(0x6e9d53);g.fillEllipse(px+1,88,3,1.6);}
+    // addArchitecturalPixelPass: roof shingles, chimney, masonry and timber finish.
+    g.fillStyle(0x754a39);g.fillRoundedRect(493,20,12,27,2);
+    g.fillStyle(0xb96f50);g.fillRect(496,22,6,22);g.fillStyle(0x70483a);g.fillRect(491,18,16,4);
+    g.fillStyle(0x6d4737);g.fillRect(380,54,153,5);
+    for(let row=0;row<4;row++){
+      const yy=17+row*10;
+      g.lineStyle(1,0x8f4d3d,0.9);g.lineBetween(392+(row%2)*8,yy,520,yy+1);
+      for(let tile=0;tile<7;tile++){const xx=390+tile*19+(row%2)*8;g.fillStyle(tile%2?0xd18a62:0xb96b4d,0.92);g.fillRect(xx,yy-2,10,2);}
+    }
+    g.fillStyle(0x7e563d);g.fillRect(383,57,5,65);g.fillRect(526,57,5,65);
+    for(let plank=0;plank<8;plank++){const xx=390+plank*17;g.lineStyle(1,0xb58a5e,0.45);g.lineBetween(xx,100,xx,122);}
+    g.fillStyle(0x6e4936);g.fillRect(447,92,27,34);g.lineStyle(1,0xc18d5a,0.9);g.lineBetween(451,96,451,122);g.lineBetween(457,96,457,122);
+    g.fillStyle(0xe6c77e);g.fillCircle(469,108,1.5);
+    for(let stone=0;stone<9;stone++){const sx=390+stone*16;g.fillStyle(stone%2?0x9a8c70:0xb5a789,0.9);g.fillRoundedRect(sx,124,13,5,2);}
+    // Warm sill highlights and flower-box timber grain.
+    g.lineStyle(1,0xffe6ad,0.7);g.lineBetween(413,95,442,95);g.lineBetween(469,95,498,95);
+    g.lineStyle(1,0x70482f,0.8);g.lineBetween(414,96,442,96);
     // Small timber barn with readable roof layers, loft vent and sliding doors.
     g.fillStyle(0x4b6040,0.22);g.fillEllipse(224,121,112,12);
     g.fillStyle(0x754a35);g.fillRoundedRect(174,62,100,58,4);
@@ -1203,6 +1220,20 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x9a6a3f);g.fillRoundedRect(282,112,15,9,2);g.fillStyle(0xe2bc73);g.fillRoundedRect(284,110,15,9,2);
     g.lineStyle(1,0xa17a47,0.85);g.lineBetween(288,112,288,118);g.lineBetween(294,111,294,117);
     g.fillStyle(0x8b583e);g.fillRect(183,76,5,40);g.fillRect(260,76,5,40);
+    // Barn roof shingle courses, board seams and stone footing.
+    for(let row=0;row<4;row++){
+      const yy=39+row*7;
+      g.lineStyle(1,0x8b513b,0.9);g.lineBetween(184+row*2,yy,264-row*2,yy);
+      for(let tile=0;tile<5;tile++){const xx=181+tile*18+(row%2)*7;g.fillStyle(tile%2?0xd18a5d:0xb96c4b,0.86);g.fillRect(xx,yy-2,11,2);}
+    }
+    for(let plank=0;plank<9;plank++){
+      const xx=188+plank*9;g.lineStyle(1,0x8e5039,0.48);g.lineBetween(xx,75,xx,117);
+    }
+    g.lineStyle(1,0xe6ae7b,0.8);g.lineBetween(182,69,266,69);
+    g.fillStyle(0x9b8d70,0.9);
+    for(let stone=0;stone<7;stone++){const sx=180+stone*14;g.fillRoundedRect(sx,117,12,5,2);}
+    g.fillStyle(0x6d4534);g.fillRect(205,82,3,37);g.fillRect(240,82,3,37);
+    g.fillStyle(0xe5b77e);g.fillRect(209,85,1,30);g.fillRect(238,85,1,30);
     // Compact stone windmill tower; rotating sails are animated in the ambient layer.
     g.fillStyle(0x4d6545,0.22);g.fillEllipse(333,119,66,10);
     g.fillStyle(0xbcae8e);g.fillTriangle(309,112,316,54,350,54);g.fillTriangle(350,54,357,112,309,112);

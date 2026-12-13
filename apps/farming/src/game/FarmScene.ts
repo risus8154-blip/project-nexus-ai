@@ -1021,6 +1021,20 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x6a8d4c);g.fillCircle(63,316,3);
     g.fillStyle(0xf2c94c);for(let petal=0;petal<6;petal++){const a=petal*Math.PI/3;g.fillCircle(63+Math.cos(a)*3,316+Math.sin(a)*3,1.2);}
     g.fillStyle(0x60452f);g.fillCircle(63,316,1.5);
+    // A tiny lantern beside the entrance gives the gate a readable focal point.
+    g.fillStyle(0x75513a);g.fillRoundedRect(321,135,3,19,1);
+    g.fillStyle(0x8b6545);g.fillRoundedRect(316,129,13,11,2);
+    g.fillStyle(0xf1d58a,0.9);g.fillRoundedRect(318,131,9,7,1);
+    g.fillStyle(0xffefb2,0.8);g.fillRect(320,132,2,5);
+    g.lineStyle(1,0x624a35,0.9);g.strokeRoundedRect(316,129,13,11,2);
+    g.fillStyle(0x6f4a35);g.fillRect(320,126,5,2);
+    // Small stepping stones and tufts soften the approach to the farm gate.
+    for(let step=0;step<5;step++){
+      const sx=288+(step%2)*12,sy=177+step*12;
+      g.fillStyle(0x766b55,0.22);g.fillEllipse(sx+1,sy+3,12,5);
+      g.fillStyle(step%2?0xc9b58a:0xd8c69b,0.9);g.fillEllipse(sx,sy,11,4);
+      g.fillStyle(0x8c9e61,0.72);g.fillRect(sx-6,sy+3,2,1);
+    }
     // CC0 pixel-art props replace the earlier placeholder tree silhouettes.
     const seasonalTrees={Spring:["novara-pixel-cherry","novara-pixel-oak","novara-pixel-willow","novara-pixel-cherry"],Summer:["novara-pixel-oak","novara-pixel-oak","novara-pixel-willow","novara-pixel-oak"],Autumn:["novara-pixel-autumn","novara-pixel-autumn","novara-pixel-willow","novara-pixel-autumn"],Winter:["novara-pixel-willow","novara-pixel-willow","novara-pixel-oak","novara-pixel-willow"]} as const;
     const treeKeys=seasonalTrees[this.seasonName];

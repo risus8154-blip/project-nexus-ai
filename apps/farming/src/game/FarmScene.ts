@@ -198,10 +198,31 @@ export class FarmScene extends Phaser.Scene {
     headShape.fillStyle(0xffffff,0.9);headShape.fillCircle(2.3,-2.35,0.4);
     headShape.lineStyle(0.8,0x684b43,0.8);headShape.lineBetween(6,5,9,5);
     headShape.fillStyle(0xf4d5c7);headShape.fillCircle(7,3,1);
-    sheepHead.add(headShape);
-    sheep.add([wool,legs,sheepHead]);
+    // Soft fleece curls, tiny hooves and a little meadow collar make the sheep
+    // silhouette read clearly at the game's compact mobile scale.
+    for(let tuft=0;tuft<7;tuft++){
+      const a=(Math.PI*2*tuft)/7,tx=Math.cos(a)*9,ty=-3+Math.sin(a)*6;
+      wool.fillStyle(tuft%2?0xffffff:0xe8ddc9,0.82);
+      wool.fillCircle(tx,ty,2.2);
+      wool.fillStyle(0xffffff,0.65);wool.fillCircle(tx-0.6,ty-0.7,0.8);
+    }
+    const hooves=this.add.graphics();
+    hooves.fillStyle(0x55443b,0.98);
+    hooves.fillRoundedRect(-9,14,4,3,1);hooves.fillRoundedRect(4,14,4,3,1);
+    const ears=this.add.graphics();
+    ears.fillStyle(0x8c6558);ears.fillEllipse(-7,-5,6,3);ears.fillEllipse(6,-6,6,3);
+    ears.fillStyle(0xd69c91);ears.fillEllipse(-7,-5,3,1.5);ears.fillEllipse(6,-6,3,1.5);
+    sheepHead.add([ears,headShape]);
+    const collar=this.add.graphics();
+    collar.lineStyle(1.5,0x9b7650,0.95);collar.beginPath();collar.arc(12,4,7,0.25,2.35,false);collar.strokePath();
+    collar.fillStyle(0xe7bd59);collar.fillCircle(17,9,1.8);
+    const tail=this.add.graphics();
+    tail.fillStyle(0xfff4df);tail.fillCircle(-16,-1,3);tail.fillCircle(-18,-3,2);
+    sheep.add([wool,legs,hooves,tail,collar,sheepHead]);
     this.tweens.add({targets:sheep,x:sheep.x-13,duration:3700,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:wool,angle:2,duration:950,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:tail,angle:13,duration:420,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
+    this.tweens.add({targets:ears,angle:8,duration:220,yoyo:true,repeat:-1,repeatDelay:2300,ease:"Sine.InOut"});
     this.tweens.add({targets:sheepHead,y:sheepHead.y+5,duration:780,yoyo:true,repeat:-1,repeatDelay:1250,ease:"Sine.InOut"});
     this.tweens.add({targets:headShape,scaleY:0.94,duration:310,yoyo:true,repeat:-1,repeatDelay:700,ease:"Sine.InOut"});
     this.tweens.add({targets:legs,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});

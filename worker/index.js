@@ -564,7 +564,7 @@ async function handleFarmingAction(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
   const actions = ["buy_seed", "plant", "water", "harvest"];
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley"];
+  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||
       (body.action !== "buy_seed" && (!Number.isSafeInteger(body.plotIndex) || body.plotIndex < 0 || body.plotIndex > 15)) ||
       (body.action === "buy_seed" || body.action === "plant") && !crops.includes(body.cropId)) {

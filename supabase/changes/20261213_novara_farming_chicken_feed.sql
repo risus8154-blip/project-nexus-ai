@@ -8,7 +8,7 @@ declare
  v_new_block text;
 begin
  v_old_block:=$old$
-v_feed_required:=case v_animal.animal_type when 'chicken' then 1 when 'sheep' then 2 else 3 end;
+  v_feed_required:=case v_animal.animal_type when 'chicken' then 1 when 'sheep' then 2 else 3 end;
   select coalesce(quantity,0) into v_wheat from public.novara_farm_inventory
    where telegram_user_id=p_telegram_user_id and item_id='wheat' for update;
   select coalesce(quantity,0) into v_corn from public.novara_farm_inventory
@@ -29,7 +29,7 @@ v_feed_required:=case v_animal.animal_type when 'chicken' then 1 when 'sheep' th
   v_xp:=public.novara_farm_award_xp(p_telegram_user_id,1);
 $old$;
  v_new_block:=$new$
-v_feed_required:=case v_animal.animal_type when 'chicken' then 1 when 'sheep' then 2 else 3 end;
+  v_feed_required:=case v_animal.animal_type when 'chicken' then 1 when 'sheep' then 2 else 3 end;
   if v_animal.animal_type='chicken' then
    select coalesce(quantity,0) into v_sunflower from public.novara_farm_inventory
     where telegram_user_id=p_telegram_user_id and item_id='sunflower' for update;

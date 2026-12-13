@@ -271,7 +271,7 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(0x4b813e);g.fillEllipse(center,y+17,23,10);
         g.fillStyle(0xf2c94c);for(let petal=0;petal<8;petal++){
           const angle=petal*Math.PI/4;
-          g.fillEllipse(center+Math.cos(angle)*9,y+7+Math.sin(angle)*9,8,5).setRotation(angle);
+          g.fillCircle(center+Math.cos(angle)*9,y+7+Math.sin(angle)*9,4);
         }
         g.fillStyle(0x76502f);g.fillCircle(center,y+7,6);
         g.fillStyle(0xffe9a1);g.fillCircle(center-2,y+5,2);

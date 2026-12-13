@@ -195,6 +195,29 @@ export class FarmScene extends Phaser.Scene {
     for(let x=88;x<=476;x+=32){g.fillStyle(0xf1dfb5);g.fillRoundedRect(x-3,143,6,17,2);g.fillRoundedRect(x-3,455,6,17,2);}
     this.drawTree(g,45,208,1.15);this.drawTree(g,510,255,.95);this.drawTree(g,44,402,.72);
     for(let i=0;i<13;i++){this.drawFlower(g,160+(i%7)*46,139+(i%2)*7,[0xf8d46d,0xf3a5a0,0xf4e7dc][i%3]);}
+    // Layered meadow dressing: deterministic tufts, pebble clusters and small flower beds.
+    for(let i=0;i<52;i++){
+      const x=18+((i*97)%524),y=155+((i*67)%330);
+      if((x>96&&x<420&&y>155&&y<470)||(x>370&&y<135))continue;
+      const shade=i%3===0?0x6e9c55:i%3===1?0xa8ca78:0x7fac61;
+      g.fillStyle(0x456d43,0.18);g.fillEllipse(x+2,y+3,13,5);
+      g.fillStyle(shade,0.9);g.fillEllipse(x-3,y,8,4);g.fillEllipse(x+2,y-3,9,5);g.fillEllipse(x+6,y,7,4);
+      g.lineStyle(1,0xc2d994,0.65);g.lineBetween(x-2,y-1,x-4,y-5);g.lineBetween(x+2,y-1,x+3,y-6);
+    }
+    for(let i=0;i<15;i++){
+      const x=18+((i*131)%520),y=170+((i*83)%315);
+      if((x>96&&x<420&&y>155&&y<470)||(x>370&&y<135))continue;
+      g.fillStyle(0x6b765b,0.22);g.fillEllipse(x+2,y+3,12,5);
+      g.fillStyle(i%2?0xc4b99b:0x9d9c83);g.fillEllipse(x,y,8+(i%3)*2,5);
+      g.fillStyle(0xe5d9bd,0.65);g.fillEllipse(x-1,y-1,3,1.5);
+    }
+    // Bushes add foreground depth around the farmhouse and stream bank.
+    for(const [x,y,s] of [[151,112,.8],[178,119,.65],[350,117,.75],[364,124,.55],[477,135,.8],[75,128,.65]] as number[][]){
+      g.fillStyle(0x456d43,0.24);g.fillEllipse(x,y+8,35*s,10*s);
+      g.fillStyle(0x477f49);g.fillCircle(x-8*s,y,10*s);g.fillCircle(x+4*s,y-5*s,12*s);g.fillCircle(x+13*s,y+1*s,9*s);
+      g.fillStyle(0x79ad5e);g.fillCircle(x-7*s,y-3*s,5*s);g.fillCircle(x+4*s,y-9*s,5*s);
+      g.fillStyle(0xe7c879);g.fillCircle(x+10*s,y-1*s,1.8*s);
+    }
     // garden plots with wooden edging
     for(let i=0;i<16;i++){
       const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropStage(p);

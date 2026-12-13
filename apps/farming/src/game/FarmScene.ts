@@ -525,6 +525,13 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:frog,y:y-5,duration:260,yoyo:true,hold:900+index*430,repeat:-1,repeatDelay:1500+index*600,ease:"Sine.Out",delay:index*850});
       this.tweens.add({targets:frog,scaleX:1.08,duration:260,yoyo:true,repeat:-1,repeatDelay:2900+index*500,delay:index*1200,ease:"Sine.InOut"});
     });
+    // Occasional tiny air bubbles rise and fade beneath the pond reflections.
+    for(let bubble=0;bubble<5;bubble++){
+      const x=24+((bubble*29)%104),y=50+((bubble*19)%42);
+      const bead=this.add.circle(x,y,1.2+(bubble%2)*0.55,0xe9ffff,0.56).setStrokeStyle(0.6,0xffffff,0.7);
+      water.add(bead);
+      this.tweens.add({targets:bead,y:y-11-(bubble%3)*3,alpha:0.08,scale:0.35,duration:1250+bubble*170,delay:bubble*620,repeat:-1,ease:"Sine.Out",onRepeat:()=>bead.setPosition(x,y)});
+    }
     // Tiny fish glide along the pond's outer edges, staying clear of the bridge.
     [[29,48,1],[116,82,-1]].forEach(([x,y,direction],index)=>{
       const fish=this.add.container(x,y);

@@ -210,11 +210,81 @@ export class FarmScene extends Phaser.Scene {
   }
   private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){
     const crop=CROPS.find(c=>c.id===id)!;
-    if(stage===0){g.fillStyle(0x70a64c);g.fillRect(x+30,y+30,4,12);}
-    if(stage>=1){g.fillStyle(C.leaf);g.fillRect(x+30,y+25,4,26);g.fillStyle(0x69a95a);g.fillEllipse(x+22,y+34,17,8);g.fillEllipse(x+42,y+39,17,8);}
-    if(stage>=2){g.fillStyle(crop.color);g.fillCircle(x+32,y+23,9);g.fillStyle(0xfff1c9);g.fillCircle(x+29,y+20,2);g.fillCircle(x+35,y+20,2);if(id==="wheat"){g.fillRect(x+20,y+7,4,15);g.fillRect(x+42,y+8,4,14);}if(id==="carrot")g.fillTriangle(x+25,y+28,x+39,y+28,x+32,y+47);}
-    if(stage===3){g.fillStyle(0xfff4d4,.9);g.fillCircle(x+48,y+13,3);g.fillCircle(x+52,y+9,2);}
-    if(watered){g.fillStyle(C.water);g.fillCircle(x+52,y+10,4);g.fillStyle(0xffffff);g.fillCircle(x+51,y+9,1);}
+    const center=x+32;
+    // Soft cast shadow and a raised soil mound make each plant read as a world object.
+    g.fillStyle(0x3f3429,0.22);g.fillEllipse(center,y+51,35,8);
+    g.fillStyle(0x68442f,0.34);g.fillEllipse(center,y+46,31,10);
+    g.fillStyle(0x9b704b,0.5);g.fillEllipse(center,y+43,25,6);
+    if(stage===0){
+      g.fillStyle(0x568a43);g.fillRect(center-2,y+31,4,13);
+      g.fillStyle(0x78b65a);g.fillEllipse(center-5,y+34,10,5);g.fillEllipse(center+5,y+34,10,5);
+    } else {
+      const tall=id==="corn"||id==="wheat"||id==="barley";
+      const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke";
+      const stemTop=tall?y+5:stage===1?y+20:y+13;
+      g.fillStyle(0x376f42);g.fillRoundedRect(center-2,stemTop,4,y+43-stemTop,2);
+      // Alternating leaf pairs with highlights and darker undersides.
+      const leafRows=stage===1?2:leafy?4:3;
+      for(let row=0;row<leafRows;row++){
+        const ly=stemTop+7+row*(leafy?7:8);
+        const spread=stage===1?10:leafy?17:14;
+        g.fillStyle(0x3f7e45);g.fillEllipse(center-spread,ly+2,18,9);
+        g.fillStyle(0x69a95a);g.fillEllipse(center-spread+1,ly,15,7);
+        g.fillStyle(0x3f7e45);g.fillEllipse(center+spread,ly+2,18,9);
+        g.fillStyle(0x78b967);g.fillEllipse(center+spread-1,ly,15,7);
+        g.lineStyle(1,0x9bc979,0.8);
+        g.lineBetween(center-spread-5,ly+1,center-3,ly+4);
+        g.lineBetween(center+spread+5,ly+1,center+3,ly+4);
+      }
+      if(tall){
+        g.fillStyle(id==="corn"?0x75a94c:0xd2b15e);
+        for(let stalk=0;stalk<3;stalk++){
+          const sx=center-11+stalk*11;
+          g.fillRoundedRect(sx-1,y+8,3,35,1);
+          if(stage>=2){
+            g.fillStyle(id==="corn"?0xf0cd54:0xe7cb78);
+            g.fillEllipse(sx+1,y+14+(stalk%2)*4,7,15);
+            g.fillStyle(0x6d9b49);
+            g.fillEllipse(sx-5,y+28,13,6);
+          }
+          g.fillStyle(id==="corn"?0x75a94c:0xd2b15e);
+        }
+      } else if(leafy){
+        g.fillStyle(crop.color);g.fillEllipse(center,y+23,stage===3?21:14,stage===3?17:12);
+        g.fillStyle(0x9acb75,0.9);g.fillEllipse(center-4,y+20,8,6);
+        g.fillEllipse(center+5,y+25,7,5);
+      } else if(stage>=2){
+        // Main crop body: shape varies for roots, fruiting crops and flowering crops.
+        if(id==="carrot"||id==="parsnip"||id==="radish"||id==="beetroot"||id==="turnip"||id==="yam"||id==="potato"){
+          g.fillStyle(crop.color);g.fillEllipse(center,y+39,stage===3?17:11,stage===3?12:8);
+          if(id==="carrot"||id==="parsnip")g.fillTriangle(center-5,y+37,center+5,y+37,center,y+51);
+          g.fillStyle(0xffdfb0,0.65);g.fillCircle(center-4,y+36,2);
+        } else {
+          g.fillStyle(0x426e3c,0.8);g.fillEllipse(center,y+28,24,15);
+          g.fillStyle(crop.color);g.fillCircle(center-5,y+24,stage===3?8:6);
+          g.fillCircle(center+5,y+22,stage===3?8:6);
+          g.fillCircle(center,y+17,stage===3?8:6);
+          g.fillStyle(0xffedbd,0.85);g.fillCircle(center-7,y+21,2);g.fillCircle(center+2,y+15,2);
+        }
+      }
+      if(id==="sunflower"&&stage>=2){
+        g.fillStyle(0x4b813e);g.fillEllipse(center,y+17,23,10);
+        g.fillStyle(0xf2c94c);for(let petal=0;petal<8;petal++){
+          const angle=petal*Math.PI/4;
+          g.fillEllipse(center+Math.cos(angle)*9,y+7+Math.sin(angle)*9,8,5).setRotation(angle);
+        }
+        g.fillStyle(0x76502f);g.fillCircle(center,y+7,6);
+        g.fillStyle(0xffe9a1);g.fillCircle(center-2,y+5,2);
+      }
+      if(stage===3&&id!=="sunflower"&&!leafy&&!tall){
+        g.fillStyle(0xfff3d0,0.95);g.fillCircle(center+13,y+8,2);g.fillCircle(center+17,y+4,1.5);
+      }
+    }
+    if(watered){
+      g.fillStyle(0x74cde0,0.95);g.fillCircle(x+52,y+10,4);
+      g.fillStyle(0xe9ffff,0.95);g.fillCircle(x+51,y+9,1.4);
+      g.fillStyle(0x83d8e8,0.55);g.fillEllipse(center,y+48,24,4);
+    }
   }
   private addLabel(text:string,x:number,y:number,size:number,color:number){const t=this.add.text(x,y,text,{fontFamily:"monospace",fontSize:size,color:"#"+color.toString(16).padStart(6,"0"),fontStyle:"bold",stroke:"#526c43",strokeThickness:2});this.board.add(t);}
 }

@@ -43,7 +43,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start local Farming preview
         run: |
-          npm run preview -- --host 127.0.0.1 > /tmp/novara-farming-vite.log 2>&1 &
+          npm run dev -- --force --host 127.0.0.1 > /tmp/novara-farming-vite.log 2>&1 &
           echo $! > /tmp/novara-farming-vite.pid
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:5174/farming/ > /dev/null; then

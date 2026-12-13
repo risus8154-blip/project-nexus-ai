@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -598,6 +598,34 @@ export class FarmScene extends Phaser.Scene {
     vane.add(glint);
     this.tweens.add({targets:glint,alpha:0.25,scale:0.7,duration:1100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.board.add(vane);
+  }
+  private addForestSquirrel(){
+    const squirrel=this.add.container(39,410).setDepth(1.8);
+    const shadow=this.add.ellipse(0,8,19,5,0x344b32,0.22);
+    const tail=this.add.container(-8,-2);
+    const tailArt=this.add.graphics();
+    tailArt.fillStyle(0x9a633c,1);tailArt.fillEllipse(-2,-5,12,18);
+    tailArt.fillStyle(0xc98b53,1);tailArt.fillEllipse(-4,-7,6,10);
+    tailArt.fillStyle(0xe2b47b,0.9);tailArt.fillEllipse(-4,-7,3,6);
+    tail.add(tailArt);
+    const body=this.add.graphics();
+    body.fillStyle(0x9a633c,1);body.fillEllipse(1,1,16,13);
+    body.fillStyle(0xc98b53,1);body.fillEllipse(3,3,9,8);
+    body.fillStyle(0x9a633c,1);body.fillTriangle(4,-4,7,-12,10,-4);
+    body.fillStyle(0xe8c49a,1);body.fillTriangle(6,-5,7,-9,8,-5);
+    body.fillStyle(0x9a633c,1);body.fillTriangle(-1,-4,1,-11,4,-4);
+    body.fillStyle(0xe8c49a,1);body.fillTriangle(1,-5,2,-8,3,-5);
+    body.fillStyle(0x2f2b27,1);body.fillCircle(6,-2,1);
+    body.fillStyle(0xf1d7b5,1);body.fillCircle(10,2,1.4);
+    body.fillStyle(0x765039,1);body.fillEllipse(-2,7,5,2);body.fillEllipse(6,7,5,2);
+    squirrel.add([shadow,tail,body]);this.board.add(squirrel);
+    this.tweens.add({targets:squirrel,x:48,y:407,duration:1250,yoyo:true,repeat:-1,repeatDelay:2100,ease:"Sine.InOut"});
+    this.tweens.add({targets:squirrel,scaleY:0.96,duration:430,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:tail,angle:12,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const acorns=this.add.graphics();
+    acorns.fillStyle(0x9a633c,1);acorns.fillEllipse(27,416,4,6);acorns.fillEllipse(32,418,4,6);
+    acorns.fillStyle(0x6f8f49,1);acorns.fillEllipse(27,412,4,2);acorns.fillEllipse(32,414,4,2);
+    this.board.add(acorns);
   }
   private addScarecrowLandmark(){
     const x=468,y=466;

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { CROPS, cropStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
 import { findCourierRoute } from "./navigation";
+import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
@@ -1474,7 +1475,7 @@ export class FarmScene extends Phaser.Scene {
     });
   }
   private addGuideCourier(){
-    const route=findCourierRoute();
+    const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");\n    const collision=authoredMap?extractLdtkLevelData(authoredMap,"Meadowbrook").collision:[];\n    const route=findCourierRoute(collision);
     if(route.length<2)return;
     // A small destination marker makes the courier's delivery loop legible
     // without adding UI or changing route timing/gameplay.
@@ -1710,7 +1711,17 @@ export class FarmScene extends Phaser.Scene {
     if(!terrainTiles)throw new Error("NOVARA terrain tileset failed to initialise");
     const grass=terrainMap.createBlankLayer("meadow-ground",terrainTiles,0,0);
     if(!grass)throw new Error("NOVARA meadow tile layer failed to initialise");
-    for(let ty=0;ty<33;ty++)for(let tx=0;tx<35;tx++)grass.putTileAt(((tx*7+ty*13+Math.floor(tx/4))%4),tx,ty);
+    const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");
+    const authoredTiles=authoredMap?extractLdtkTiles(authoredMap,"Meadowbrook"): [];
+    if(authoredTiles.length){
+      authoredTiles.forEach(tile=>{
+        const tileIndex=Math.max(0,Math.min(3,Math.floor(tile.sourceX/16)));
+        const tx=Math.floor(tile.x/16),ty=Math.floor(tile.y/16);
+        if(tx>=0&&tx<35&&ty>=0&&ty<33)grass.putTileAt(tileIndex,tx,ty);
+      });
+    }else{
+      for(let ty=0;ty<33;ty++)for(let tx=0;tx<35;tx++)grass.putTileAt(((tx*7+ty*13+Math.floor(tx/4))%4),tx,ty);
+    }
     const seasonPalette={Spring:{grass:0xffffff,water:0xffffff,trees:0xffffff},Summer:{grass:0xfff2cf,water:0xb9efff,trees:0xc8efaa},Autumn:{grass:0xe7c18a,water:0xffd2a1,trees:0xe7a15f},Winter:{grass:0xc5d7df,water:0xd9f4ff,trees:0xb7c9d1}} as const;
     const palette=seasonPalette[this.seasonName];grass.setTint(palette.grass).setDepth(0);
     this.board.add(grass);

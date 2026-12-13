@@ -1751,7 +1751,11 @@ export class FarmScene extends Phaser.Scene {
       authoredTiles.forEach(tile=>{
         const tileIndex=Math.max(0,Math.min(3,Math.floor(tile.sourceX/16)));
         const tx=Math.floor(tile.x/16),ty=Math.floor(tile.y/16);
-        if(tx>=0&&tx<35&&ty>=0&&ty<33)grass.putTileAt(tileIndex,tx,ty);
+        if(tx>=0&&tx<35&&ty>=0&&ty<33){
+          const placed=grass.putTileAt(tileIndex,tx,ty);
+          // Preserve LDtk's horizontal/vertical tile transforms in the Phaser layer.
+          placed.setFlip(tile.flipX,tile.flipY);
+        }
       });
     }else{
       for(let ty=0;ty<33;ty++)for(let tx=0;tx<35;tx++)grass.putTileAt(((tx*7+ty*13+Math.floor(tx/4))%4),tx,ty);

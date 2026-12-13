@@ -72,6 +72,9 @@ export type FarmApiState = {
   xpLevel: number;
   xpIntoLevel: number;
   xpToNextLevel: number;
+  xpDailyCap: number;
+  xpEarnedToday: number;
+  xpRemainingToday: number;
   landLevel: number;
   nextLandLevel: number | null;
   landUpgradeEligible: boolean;

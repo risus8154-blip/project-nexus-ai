@@ -109,21 +109,14 @@ export function extractLdtkLevelData(project: unknown, levelIdentifier: string):
         pixelOffsetY
       });
 
-      const isCollision = identifier === "Collision" || rawLayer.__type === "IntGrid";
-      if (!isCollision || !Array.isArray(rawLayer.intGridCsv)) continue;
+      // Only the explicitly named Collision layer blocks navigation. Other IntGrid\n      // layers may encode gameplay-neutral metadata such as terrain or regions.\n      const isCollision = identifier === "Collision";\n      if (!isCollision || !Array.isArray(rawLayer.intGridCsv) || columns === 0 || rows === 0) continue;
       const cellCount = Math.min(rawLayer.intGridCsv.length, columns * rows, 100_000);
       for (let index = 0; index < cellCount; index++) {
         const value = rawLayer.intGridCsv[index];
         if (typeof value !== "number" || !Number.isFinite(value) || value === 0) continue;
         const column = index % columns;
         const row = Math.floor(index / columns);
-        collision.push({
-          x: worldX + pixelOffsetX + column * gridSize,
-          y: worldY + pixelOffsetY + row * gridSize,
-          width: gridSize,
-          height: gridSize,
-          value
-        });
+        const x = worldX + pixelOffsetX + column * gridSize;\n        const y = worldY + pixelOffsetY + row * gridSize;\n        // Ignore cells outside the declared level and clip partial edge cells.\n        const right = worldX + pixelWidth;\n        const bottom = worldY + pixelHeight;\n        if (x < worldX || y < worldY || x >= right || y >= bottom) continue;\n        collision.push({\n          x,\n          y,\n          width: Math.min(gridSize, right - x),\n          height: Math.min(gridSize, bottom - y),\n          value\n        });
       }
     }
   }

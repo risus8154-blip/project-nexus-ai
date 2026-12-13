@@ -105,6 +105,14 @@ describe("NOVARA Farming visual assets", () => {
     }
   });
 
+  it("renders a detailed original four-frame farmer sprite with outfit shading", () => {
+    expect(sceneSource).toContain('createCanvas("novara-farmer-walk",128,32)');
+    expect(sceneSource).toContain('px(13,19,6,4,"#376a9d")');
+    expect(sceneSource).toContain('px(13,9,1,1,"#fff0d3")');
+    expect(sceneSource).toContain('px(13,14,5,2,"#c45e50")');
+    expect(sceneSource).toContain('frameRate:7,repeat:-1');
+  });
+
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
     expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
     expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');

@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -303,6 +303,31 @@ export class FarmScene extends Phaser.Scene {
     this.events.on("novara-night-alpha",(alpha:number)=>fireflies.setAlpha(alpha));
   }
   // Layered environmental animation; independent from the redrawable crop board.
+  private addFlowerMeadows(){
+    // Decorative pollinator-friendly flower pockets add a softer transition between paths and fields.
+    const beds=[
+      {x:145,y:126,c:0xf5a6bd},{x:295,y:113,c:0xf3d276},{x:520,y:190,c:0xb7a8ef},
+      {x:65,y:365,c:0xf2a6a0},{x:520,y:345,c:0xf2d58a},{x:300,y:474,c:0xe9a9c6}
+    ];
+    beds.forEach((bed,index)=>{
+      const patch=this.add.container(bed.x,bed.y).setDepth(2);
+      const ground=this.add.ellipse(0,5,34,13,0x567747,0.18);
+      patch.add(ground);
+      for(let n=0;n<5;n++){
+        const x=((n%3)-1)*9+(index%2?2:-2),y=(n<3?-2:5)+(n%2)*2;
+        const stem=this.add.graphics();stem.lineStyle(1,0x547b43,0.9);stem.lineBetween(x,y+5,x+((n%2)?2:-1),y-2);
+        stem.fillStyle(0x77a85b);stem.fillEllipse(x+3,y+2,5,2);
+        const bloom=this.add.container(x,y-3);
+        const petals=this.add.graphics();petals.fillStyle(bed.c,0.96);
+        for(let p=0;p<5;p++){const a=(Math.PI*2*p)/5;petals.fillCircle(Math.cos(a)*3,Math.sin(a)*3,2.5);}
+        petals.fillStyle(0xffe9a3);petals.fillCircle(0,0,1.8);
+        bloom.add(petals);patch.add([stem,bloom]);
+        this.tweens.add({targets:bloom,angle:(n%2?7:-7),duration:1250+n*95,yoyo:true,repeat:-1,delay:index*110+n*80,ease:"Sine.InOut"});
+      }
+      const glint=this.add.circle(0,-5,1.4,0xfff4cb,0.7);patch.add(glint);
+      this.tweens.add({targets:glint,alpha:0.08,scale:0.3,duration:900+index*90,yoyo:true,repeat:-1,delay:index*160});
+    });
+  }
   private addEnvironmentEffects(){
     const water=this.add.container(0,0).setDepth(1);
     const ripple=(x:number,y:number,delay:number)=>{

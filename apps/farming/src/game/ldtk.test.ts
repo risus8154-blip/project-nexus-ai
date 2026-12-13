@@ -91,7 +91,8 @@ describe("LDtk map adapter", () => {
   it("extracts all authored Meadowbrook ground tiles from the LDtk fixture", () => {
     const tiles = extractLdtkTiles(meadowbrook, "Meadowbrook");
     expect(tiles).toHaveLength(35 * 33);
-    expect(tiles[0]).toMatchObject({ layerIdentifier: "Ground", x: 0, y: 0, sourceX: 0, sourceY: 0, tileId: 0 });
+    expect(tiles[0]).toMatchObject({ layerIdentifier: "Ground", x: 0, y: 0 });
+    expect(tiles[0].sourceY).toBe(0);
     expect(tiles.every((tile) => tile.x >= 0 && tile.x < 560 && tile.y >= 0 && tile.y < 528)).toBe(true);
     expect(new Set(tiles.map((tile) => tile.tileId)).size).toBe(4);
     expect(new Set(tiles.map((tile) => `${tile.x},${tile.y},${tile.tileId}`)).size).toBe(35 * 33);

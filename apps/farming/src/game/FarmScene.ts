@@ -158,12 +158,16 @@ export class FarmScene extends Phaser.Scene {
     body.fillStyle(0xd98c36);body.fillRect(-5,7,2,6);body.fillRect(5,7,2,6);
     // Layered tail feathers and a separate wing give the chicken a readable silhouette.
     body.fillStyle(0xe7ddc8);body.fillTriangle(-10,-5,-17,-12,-13,-2);body.fillTriangle(-7,-7,-11,-15,-5,-4);
-    const wing=this.add.graphics();wing.fillStyle(0xe6ddca);wing.fillEllipse(-3,0,12,8);wing.lineStyle(1,0xc9bda7,0.8);wing.lineBetween(-7,0,1,2);
+    body.fillStyle(0xf4ead8);body.fillTriangle(-14,-7,-20,-10,-15,-2);
+    const wing=this.add.graphics();wing.fillStyle(0xe6ddca);wing.fillEllipse(-3,0,12,8);
+    wing.lineStyle(1,0xc9bda7,0.9);wing.lineBetween(-7,-2,-1,1);wing.lineBetween(-6,1,1,3);wing.lineBetween(-4,3,2,4);
     const head=this.add.container(8,-8);
     const headArt=this.add.graphics();
     headArt.fillStyle(0xfff8e8);headArt.fillCircle(0,0,7);
-    headArt.fillStyle(0xd96b59);headArt.fillCircle(-3,-7,3);headArt.fillCircle(2,-7,3);
+    headArt.fillStyle(0xd96b59);headArt.fillCircle(-3,-7,3);headArt.fillCircle(2,-7,3);headArt.fillTriangle(-1,-10,1,-15,3,-9);
+    headArt.fillStyle(0xe7a6a0);headArt.fillTriangle(-1,5,2,5,1,9);
     headArt.fillStyle(0x45372e);headArt.fillCircle(2,-1,1.4);
+    headArt.fillStyle(0xffffff,0.95);headArt.fillCircle(2.35,-1.45,0.45);
     headArt.fillStyle(0xe9a63e);headArt.fillTriangle(5,1,12,3,5,4);
     head.add(headArt);chicken.add([body,wing,head]);
     this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
@@ -180,6 +184,8 @@ export class FarmScene extends Phaser.Scene {
     const wool=this.add.graphics();
     wool.fillStyle(0x4c6745,0.18);wool.fillEllipse(2,11,32,8);
     wool.fillStyle(0xfff4df);wool.fillCircle(-8,0,9);wool.fillCircle(0,-5,11);wool.fillCircle(9,0,9);wool.fillEllipse(1,3,20,13);
+    wool.fillStyle(0xffffff,0.82);wool.fillCircle(-9,-3,3);wool.fillCircle(-1,-9,3.5);wool.fillCircle(8,-3,3);wool.fillCircle(0,2,3);
+    wool.lineStyle(1,0xe4d6bd,0.85);wool.lineBetween(-11,5,-7,7);wool.lineBetween(-2,7,2,9);wool.lineBetween(7,5,10,7);
     const legs=this.add.graphics();
     legs.fillStyle(0x8b6857);legs.fillRoundedRect(-8,7,3,9,1);legs.fillRoundedRect(5,7,3,9,1);
     const sheepHead=this.add.container(13,-2);
@@ -187,7 +193,10 @@ export class FarmScene extends Phaser.Scene {
     headShape.fillStyle(0x8c6558);headShape.fillEllipse(0,0,13,12);
     headShape.fillStyle(0xb98978);headShape.fillEllipse(4,3,8,6);
     headShape.fillStyle(0x8c6558);headShape.fillEllipse(-6,-4,7,4);headShape.fillEllipse(4,-6,6,4);
+    headShape.fillStyle(0xd69c91);headShape.fillEllipse(-7,-4,3.2,1.7);headShape.fillEllipse(5,-6,2.8,1.6);
     headShape.fillStyle(0x342c2a);headShape.fillCircle(2,-2,1.1);
+    headShape.fillStyle(0xffffff,0.9);headShape.fillCircle(2.3,-2.35,0.4);
+    headShape.lineStyle(0.8,0x684b43,0.8);headShape.lineBetween(6,5,9,5);
     headShape.fillStyle(0xf4d5c7);headShape.fillCircle(7,3,1);
     sheepHead.add(headShape);
     sheep.add([wool,legs,sheepHead]);
@@ -244,8 +253,15 @@ export class FarmScene extends Phaser.Scene {
     farmer.setFrame("0");
     const tool=this.add.graphics().setPosition(13,-19);
     tool.fillStyle(0x805438);tool.fillRoundedRect(-1,-1,3,19,1);
+    tool.lineStyle(0.8,0xb9875a,0.9);tool.lineBetween(0,3,0,14);
     tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);
     tool.fillStyle(0xe7eeee);tool.fillRect(-4,-4,4,2);
+    // A small stitched work satchel and neckerchief give the farmer a distinct silhouette.
+    const outfit=this.add.graphics();
+    outfit.fillStyle(0x9b6745);outfit.fillRoundedRect(-11,-20,7,9,2);
+    outfit.lineStyle(1,0xe0b77c,0.9);outfit.lineBetween(-9,-18,-6,-18);outfit.lineBetween(-9,-15,-6,-15);
+    outfit.fillStyle(0xd96f58);outfit.fillTriangle(-3,-18,3,-17,0,-12);
+    actor.add(outfit);
     this.farmerTool=tool;actor.add([farmer,tool]);
     this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.

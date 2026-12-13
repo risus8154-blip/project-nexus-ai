@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -303,6 +303,34 @@ export class FarmScene extends Phaser.Scene {
     this.events.on("novara-night-alpha",(alpha:number)=>fireflies.setAlpha(alpha));
   }
   // Layered environmental animation; independent from the redrawable crop board.
+  private addTreeBaseDetails(){
+    const layer=this.add.container(0,0).setDepth(1.35);
+    const trees=[[45,208,31],[510,255,28],[44,402,25],[145,94,23]];
+    trees.forEach(([x,y,r],index)=>{
+      const mound=this.add.ellipse(x,y-1,r*1.55,r*0.42,0x496b3d,0.17);
+      const root=this.add.graphics();
+      root.lineStyle(2,0x76563a,0.48);
+      root.beginPath();root.moveTo(x,y-2);root.lineTo(x-7,y+3);root.lineTo(x-12,y+4);
+      root.moveTo(x,y-2);root.lineTo(x+6,y+3);root.lineTo(x+12,y+4);root.strokePath();
+      layer.add([mound,root]);
+      // Low shrubs and tiny ground leaves make each tree sit naturally in the meadow.
+      for(let n=0;n<3;n++){
+        const sx=x+(n-1)*r*0.72,sy=y+3+(n%2)*3;
+        const bush=this.add.container(sx,sy);
+        const art=this.add.graphics();art.fillStyle(index%2?0x527c43:0x62894a,0.92);
+        art.fillEllipse(-4,0,11,7);art.fillEllipse(3,-2,12,9);art.fillStyle(0x9ab96c,0.65);art.fillCircle(1,-4,2);
+        bush.add(art);layer.add(bush);
+        this.tweens.add({targets:bush,scaleY:0.93,duration:1500+n*190,yoyo:true,repeat:-1,delay:index*140+n*90,ease:"Sine.InOut"});
+      }
+    });
+    // Scattered fallen leaves subtly drift near the wooded edges.
+    for(let i=0;i<8;i++){
+      const x=24+((i*67)%525),y=190+((i*53)%285);
+      const leaf=this.add.ellipse(x,y,5,2, i%2?0xc88a55:0x8ca85b,0.8).setAngle(i*31);
+      layer.add(leaf);
+      this.tweens.add({targets:leaf,x:x+(i%2?8:-7),y:y+5,angle:leaf.angle+35,alpha:0.25,duration:2100+i*130,yoyo:true,repeat:-1,delay:i*180,ease:"Sine.InOut"});
+    }
+  }
   private addGroundDetails(){
     const details=this.add.container(0,0).setDepth(1.6);
     const tufts=[

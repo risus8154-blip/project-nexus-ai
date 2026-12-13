@@ -239,7 +239,7 @@ describe("NOVARA Farming server authority",()=>{
   it("stops a farm-state request when the server rejects an expired session",async()=>{
     const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({ok:false,error:"Session expired."}),{status:401,headers:{"content-type":"application/json"}}));
     vi.stubGlobal("fetch",fetchMock);
-    await expect(getFarmingState("expired-session")).rejects.toThrow("Session expired.");
+    await expect(getFarmingState("expired-session")).rejects.toMatchObject({name:"NovaraApiError",status:401,message:"Session expired."});
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/state");
   });

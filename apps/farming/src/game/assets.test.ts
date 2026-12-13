@@ -68,7 +68,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("game.loop.wake()");
     expect(appSource).toContain('removeEventListener("change",syncMotionPreference)');
     expect(sceneSource).toContain("setReducedMotion(reduced:boolean)");
-    expect(sceneSource).toContain("this.tweens.timeScale=reduced?0.35:1");
+    expect(sceneSource).toContain("this.tweens.timeScale=reduced?0:1");
+    expect(sceneSource).toContain("this.anims.globalTimeScale=reduced?0:1");
   });
 
   it("keeps the third-party pixel pack attribution and CC0 notice beside the assets", () => {

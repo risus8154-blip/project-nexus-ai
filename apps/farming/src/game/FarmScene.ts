@@ -547,6 +547,7 @@ export class FarmScene extends Phaser.Scene {
     // A pair of tiny pond ducks drift along the quiet outer waterline.
     [[19,87],[124,39]].forEach(([x,y],index)=>{
       const duck=this.add.container(x,y);
+      const wake=this.add.ellipse(-8,5,13,2,0xeaffff,0.48).setStrokeStyle(0.7,0xeaffff,0.5);
       const body=this.add.graphics();
       body.fillStyle(0x344c43,0.16);body.fillEllipse(1,7,22,6);
       body.fillStyle(index===0?0xf3e8c9:0xe8d8b5,0.98);body.fillEllipse(0,0,17,11);
@@ -555,9 +556,7 @@ export class FarmScene extends Phaser.Scene {
       body.fillStyle(0xd98b42,0.98);body.fillTriangle(10,-5,16,-3,10,-1);
       body.fillStyle(0x3c352d,0.98);body.fillCircle(7,-6,0.9);
       body.lineStyle(1,0xc4b18b,0.8);body.lineBetween(-5,-1,2,1);
-      duck.add(body);water.add(duck);
-      const wake=this.add.ellipse(x-8,y+5,13,2,0xeaffff,0.48).setStrokeStyle(0.7,0xeaffff,0.5);
-      water.add(wake);
+      duck.add([wake,body]);water.add(duck);
       this.tweens.add({targets:duck,x:x+(index===0?7:-7),y:y-2,duration:4200+index*550,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*500});
       this.tweens.add({targets:duck,angle:index===0?2:-2,duration:1700+index*240,yoyo:true,repeat:-1,ease:"Sine.InOut"});
       this.tweens.add({targets:wake,scaleX:1.55,alpha:0.12,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*430});

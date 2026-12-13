@@ -66,23 +66,29 @@ Chores award XP and/or non-token materials. If a chore awards NOVARA Tokens, tha
 
 ## XP, character levels and difficulty
 
-NOVARA uses a long-term level progression inspired by the general activity-based progression loop of farming games, but with original NOVARA values and balancing. XP comes from verified gameplay—not purchases or market transfers.
+NOVARA uses a deliberately slow, long-term progression system. XP rewards per action stay small; the player must complete many different farming activities over time. The curve and reward values are original NOVARA balancing, not a copy of another game's exact formula.
 
-### XP sources
-- Completing a delivery order: XP based on order difficulty and the number/rarity of required goods.
-- Daily chores: XP based on Easy, Medium and Hard difficulty; Hard chores grant more XP.
-- Planting, watering and harvesting: modest XP, with harvest XP based on crop grow time/difficulty rather than allowing rapid low-value crop spam to dominate.
-- Gathering, crafting and animal care/products: XP only after those systems are unlocked, weighted by effort, resource cost and production time.
-- Weekly milestones: a bounded XP bonus for completing a mix of activities.
+### XP sources and intentionally small awards
+
+Initial Staging balance proposal (all awards are server-calculated):
+- Plant one eligible crop: 1 XP, once per plot/crop cycle.
+- Water one eligible growing crop: 1 XP, once per crop growth cycle.
+- Harvest one eligible crop: 1–2 XP depending on verified grow duration; repeated fast crops cannot dominate.
+- Complete a delivery: 3–8 XP based on order difficulty and item requirements.
+- Complete a daily chore: 1–3 XP based on difficulty.
+- Complete a weekly milestone: 5–10 XP, with a strict weekly claim limit.
+- Gathering, crafting and animal-care XP will be similarly small and effort-weighted when those systems are introduced.
+
+These values are starting caps for Staging playtests, not live rewards. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
 
 ### Escalating level requirement
 
-For the first balancing pass, the XP required to move from current level L to L+1 is:
+For the first Staging balancing pass, the XP required to move from current XP level L to L+1 is:
 
 `XP_to_next_level = ceil(100 + 25 × L^1.5)`
 
-Examples (rounded up):
-| Current level | XP needed for next level |
+The requirements increase at every level. Example requirements:
+| Current XP level | XP needed for next level |
 |---:|---:|
 | 1 | 125 |
 | 5 | 380 |
@@ -92,7 +98,20 @@ Examples (rounded up):
 | 75 | 16,338 |
 | 99 | 24,726 |
 
-This is a deliberately steep draft curve for playtesting, not a claim about Sunflower Land's exact formula. XP requirements rise at every level; high-level progression should take sustained play over many days/weeks, not a short burst. Tune the constants only through measured Staging playtests, with a versioned server-owned XP table/formula.
+With small per-action awards and this rising curve, reaching XP level 10 should require sustained play and many completed activities, not a quick session. Levels beyond 10 become progressively harder. The exact time-to-level must be measured using realistic daily playtests on Staging; tune only the versioned server-owned XP configuration, not client values. Do not advertise a fixed number of days until measured.
+
+### XP level gates land upgrades
+
+XP level and land level are linked, but they are not the same balance:
+- A player starts at XP level 1 and land level 1.
+- Reaching XP level 2 makes the level-2 land upgrade eligible; it does not upgrade the land automatically.
+- To buy land level N, the player must already have XP level N or higher and pay the configured NOVARA Token upgrade price.
+- A player may earn XP levels ahead of their land level, but cannot skip land levels; each land upgrade is purchased sequentially.
+- Land level can never exceed the player's XP level.
+- If the player has enough XP but insufficient NOVARA Tokens, the upgrade remains locked until they earn/obtain sufficient tokens.
+- Paying NOVARA Tokens never grants XP and cannot bypass the XP-level requirement.
+- The server must re-check XP level, current land level, token balance, price configuration and upgrade eligibility in one atomic transaction before debiting tokens and advancing land.
+- The UI must show both values separately (for example, "XP Level 12" and "Land Level 8") and clearly show the next land level's XP requirement and NOVARA Token price.
 
 ### XP integrity and anti-grind rules
 - The server calculates XP and level-ups. Never accept client-supplied XP, level, task difficulty or reward values.

@@ -1102,6 +1102,27 @@ export class FarmScene extends Phaser.Scene {
     const cottage=this.add.image(456,72,"novara-pixel-cottage").setDisplaySize(118,118).setOrigin(0.5,0.58);
     const barn=this.add.image(224,78,"novara-pixel-barn").setDisplaySize(112,112).setOrigin(0.5,0.58);
     this.board.add([cottage,barn]);
+    // Small farmyard props add scale and lived-in detail around the buildings.
+    const yardProps=this.add.graphics();
+    // Hay bales beside the barn, with tied bands and straw highlights.
+    yardProps.fillStyle(0x6d5434,0.2);yardProps.fillEllipse(281,130,38,8);
+    yardProps.fillStyle(0xb98b4e);yardProps.fillRoundedRect(264,111,20,17,3);
+    yardProps.fillStyle(0xd9b36c);yardProps.fillRoundedRect(267,108,20,17,3);
+    yardProps.lineStyle(1,0x8f683c,0.9);yardProps.lineBetween(273,110,273,124);yardProps.lineBetween(281,110,281,124);
+    yardProps.lineStyle(1,0xf0d18a,0.85);yardProps.lineBetween(267,114,285,114);yardProps.lineBetween(267,120,285,120);
+    // Produce crates with slatted fronts and a few bright harvest fruits.
+    yardProps.fillStyle(0x765039);yardProps.fillRoundedRect(292,116,19,16,2);
+    yardProps.fillStyle(0xb47a49);yardProps.fillRect(294,118,15,12);
+    yardProps.lineStyle(1,0x70472f,0.9);yardProps.lineBetween(294,122,309,122);yardProps.lineBetween(294,126,309,126);
+    yardProps.fillStyle(0xd96d43);yardProps.fillCircle(298,116,2.2);yardProps.fillStyle(0xe7b94f);yardProps.fillCircle(304,115,2.2);
+    // Two flower pots and warm window-box blooms frame the cottage path.
+    for(const [px,py] of [[421,119],[491,119]] as number[][]){
+      yardProps.fillStyle(0x8e573d);yardProps.fillRoundedRect(px-5,py-4,10,7,2);
+      yardProps.fillStyle(0xb96e4d);yardProps.fillRect(px-4,py-3,8,4);
+      yardProps.lineStyle(1,0x477b45,0.95);yardProps.lineBetween(px,py-4,px-1,py-12);yardProps.lineBetween(px,py-4,px+4,py-10);
+      yardProps.fillStyle(0xf2c96d);yardProps.fillCircle(px-1,py-12,2.4);yardProps.fillStyle(0xe99a9b);yardProps.fillCircle(px+4,py-10,2.1);
+    }
+    this.board.add(yardProps);
     if(this.seasonName==="Autumn"){g.fillStyle(0xd77b37,0.12);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Winter"){g.fillStyle(0xd8e8f0,0.16);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Summer"){g.fillStyle(0xffdc83,0.08);g.fillRect(0,0,560,520);}

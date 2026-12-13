@@ -218,6 +218,13 @@ describe("NOVARA Farming server authority",()=>{
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/action");
   });
+  it("stops a farm-state request when the server rejects an expired session",async()=>{
+    const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({ok:false,error:"Session expired."}),{status:401,headers:{"content-type":"application/json"}}));
+    vi.stubGlobal("fetch",fetchMock);
+    await expect(getFarmingState("expired-session")).rejects.toThrow("Session expired.");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/state");
+  });
   it("loads the persisted farm with the short-lived Telegram session",async()=>{
     const payload={ok:true,tokens:42,xp:9,plots:[],seeds:{sunflower:2},inventory:{},market:[]};
     const fetchMock=vi.fn().mockResolvedValue(response(payload));vi.stubGlobal("fetch",fetchMock);

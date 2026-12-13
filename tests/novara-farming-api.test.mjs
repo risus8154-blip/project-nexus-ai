@@ -160,3 +160,22 @@ test("Chore claim rejects unsupported chore IDs before calling Supabase",async()
   assert.equal(response.status,400);
   assert.equal(calls.length,0);
 });
+
+test("Fixed-price crop sale uses signed Telegram identity and validated item quantity",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("887766",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/sell",token,{
+    itemId:"sunflower",quantity:12,actionId:"423e4567-e89b-42d3-a456-426614174000",telegramUserId:"111111"
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_sell_crop"),true);
+  assert.deepEqual(JSON.parse(calls[0].init.body),{
+    p_telegram_user_id:"887766",p_item_id:"sunflower",p_quantity:12,p_action_id:"423e4567-e89b-42d3-a456-426614174000"
+  });
+});
+test("Fixed-price crop sale rejects fruit patch items and invalid quantities before Supabase",async()=>{
+  for(const body of [{itemId:"tomato",quantity:1,actionId:"423e4567-e89b-42d3-a456-426614174000"},{itemId:"sunflower",quantity:0,actionId:"423e4567-e89b-42d3-a456-426614174000"}]){
+    const calls=[],env=makeEnv(calls),token=await createSessionToken("887766",sessionSecret);
+    const response=await worker.fetch(await request("/api/farming/sell",token,body),env);
+    assert.equal(response.status,400);assert.equal(calls.length,0);
+  }
+});

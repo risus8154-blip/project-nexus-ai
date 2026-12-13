@@ -606,6 +606,24 @@ async function handleFarmingMarket(request, env) {
   const state = await farmingStateForUser(env, session.userId);
   return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
 }
+async function handleFarmingSell(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  const crops = ["sunflower", "potato", "carrot", "wheat"];
+  if (!crops.includes(body.itemId) || !Number.isSafeInteger(body.quantity) ||
+      body.quantity < 1 || body.quantity > 10000 || !isUuid(body.actionId)) {
+    return json({ ok: false, code: "invalid_farming_sale" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_sell_crop", {
+    p_telegram_user_id: session.userId,
+    p_item_id: body.itemId,
+    p_quantity: body.quantity,
+    p_action_id: body.actionId
+  });
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, sale: result } : state.body, state.ok ? 200 : state.status);
+}
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);
   const result = await supabaseRpc(env, "novara_get_player_stats", {
@@ -842,7 +860,7 @@ export default {
         if (url.pathname === "/api/farming/state" && request.method === "POST") return await handleFarmingState(request, env);
         if (url.pathname === "/api/farming/upgrade" && request.method === "POST") return await handleFarmingUpgrade(request, env);
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
-        if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
+        if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);\n        if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
         if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);
         if (url.pathname === "/api/farming/chore/claim" && request.method === "POST") return await handleFarmingChoreClaim(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);

@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -150,6 +150,30 @@ export class FarmScene extends Phaser.Scene {
     }
     const hearts=this.add.text(x,y-30,"♥",{fontFamily:"Arial",fontSize:"15px",color:"#ffb1a8",stroke:"#6b4b3d",strokeThickness:2}).setOrigin(0.5).setDepth(26);
     this.tweens.add({targets:hearts,y:y-54,alpha:0,duration:800,ease:"Sine.Out",onComplete:()=>hearts.destroy()});
+  }
+  private addFarmyardDetails(){
+    // A quiet work corner beside the cottage makes the yard feel inhabited.
+    const corner=this.add.container(394,137).setDepth(4);
+    const shadow=this.add.ellipse(0,10,54,9,0x354b32,0.2);
+    const bench=this.add.graphics();
+    bench.fillStyle(0x67442f);bench.fillRoundedRect(-22,-1,44,5,1);
+    bench.fillStyle(0xa8754b);bench.fillRoundedRect(-24,-7,48,7,2);
+    bench.lineStyle(1,0x70472f,0.9);bench.lineBetween(-18,-5,18,-5);
+    bench.fillStyle(0x805438);bench.fillRect(-18,4,3,8);bench.fillRect(15,4,3,8);
+    bench.fillStyle(0xc08a5a,0.9);bench.fillRect(-20,-9,40,2);
+    const basket=this.add.graphics();
+    basket.fillStyle(0x8b5a38);basket.fillRoundedRect(11,-12,13,10,2);
+    basket.lineStyle(1,0xd4a56b,0.95);basket.lineBetween(12,-11,23,-11);basket.lineBetween(14,-10,14,-3);basket.lineBetween(20,-10,20,-3);
+    basket.fillStyle(0xd96d43);basket.fillCircle(15,-14,3);basket.fillStyle(0xe7b94f);basket.fillCircle(21,-14,3);
+    basket.fillStyle(0x5d9149);basket.fillEllipse(17,-17,5,3);
+    const wateringCan=this.add.graphics();
+    wateringCan.fillStyle(0x6e9eaa);wateringCan.fillRoundedRect(-34,-10,10,8,2);
+    wateringCan.lineStyle(1.5,0x476d78,1);wateringCan.strokeRoundedRect(-34,-10,10,8,2);
+    wateringCan.lineBetween(-34,-8,-39,-12);wateringCan.lineBetween(-24,-7,-21,-10);
+    corner.add([shadow,bench,basket,wateringCan]);
+    this.board.add(corner);
+    this.tweens.add({targets:basket,angle:2.5,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:corner,alpha:0.96,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addChickenCompanion(){
     const chicken=this.add.container(358,145).setDepth(3);

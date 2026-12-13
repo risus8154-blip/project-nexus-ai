@@ -125,6 +125,12 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:cloud,x:x+18,duration,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     };
     makeCloud(210,28,0.72,5200);makeCloud(300,82,0.48,6900);
+    // Soft chimney puffs drift upward and fade without rebuilding the farm board.
+    for(let i=0;i<3;i++){
+      const puff=this.add.ellipse(501,18,7,5,0xf4f0df,0.48).setDepth(2);
+      this.ambient.add(puff);
+      this.tweens.add({targets:puff,y:2-i*5,x:505+i*2,alpha:0,scale:1.8,duration:2600,delay:i*850,repeat:-1,onRepeat:()=>{puff.setPosition(501,18);puff.setAlpha(0.48);puff.setScale(1);}});
+    }
     const millSails=this.add.container(333,67);
     const sailArt=this.add.graphics();
     sailArt.fillStyle(0x79543b);sailArt.fillCircle(0,0,5);
@@ -219,7 +225,14 @@ export class FarmScene extends Phaser.Scene {
     // winding stream and stepping stones
     g.fillStyle(0x6bbdcc);g.fillEllipse(75,72,155,90);g.fillStyle(C.water);g.fillEllipse(72,66,150,84);
     g.fillStyle(0xc4edf0,0.8);g.fillEllipse(40,48,32,5);g.fillEllipse(91,78,42,4);g.fillEllipse(112,48,20,3);
-    for(const [x,y] of [[28,99],[55,108],[91,103],[124,91]] as number[][]){g.fillStyle(0xb7b39a);g.fillEllipse(x,y,15,8);}
+    // Timber footbridge over the stream: stone abutments, shaded deck and individual planks.
+    g.fillStyle(0x536d43,0.24);g.fillEllipse(74,67,39,91);
+    g.fillStyle(0x8b6548);g.fillRoundedRect(56,28,36,78,5);
+    g.fillStyle(0xd0a16b);g.fillRoundedRect(59,29,30,76,3);
+    for(let y=33;y<103;y+=9){g.lineStyle(1,0x986b48,0.9);g.lineBetween(60,y,88,y);g.fillStyle(0xe3bd83,0.7);g.fillRect(62,y+1,24,1);}
+    g.fillStyle(0x79543b);g.fillRoundedRect(54,27,5,81,2);g.fillRoundedRect(89,27,5,81,2);
+    g.fillStyle(0xe4c18b);for(let y=31;y<108;y+=18){g.fillRect(53,y,7,5);g.fillRect(88,y,7,5);}
+    for(const [x,y] of [[28,99],[118,96],[124,91]] as number[][]){g.fillStyle(0xb7b39a);g.fillEllipse(x,y,15,8);}
     // garden path and cottage
     g.fillStyle(0xd8bd83);g.fillEllipse(285,474,360,72);g.fillStyle(0xe8d3a2);g.fillEllipse(285,474,340,58);
     g.fillStyle(C.wood);g.fillRoundedRect(383,23,148,105,9);g.fillStyle(0x704b3a);g.fillTriangle(368,55,456,2,546,55);

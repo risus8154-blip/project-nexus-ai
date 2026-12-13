@@ -5,7 +5,7 @@ import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
 import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, type FarmApiState } from "./game/auth";
 
-type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:number|null; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}> };
+type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}> };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[] };
 
@@ -31,7 +31,7 @@ export default function App() {
     selected:snapshot.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
     xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel||125),
     landLevel:Number(data.landLevel||1),nextLandLevel:data.nextLandLevel??null,landUpgradeEligible:data.landUpgradeEligible===true,
-    landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:Number(data.landUpgradeCost),
+    landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:String(data.landUpgradeCost),
     selectedSeed:snapshot.selectedSeed,market:data.market||[]
   });
   const selectedPlot = snapshot.plots[snapshot.selected];

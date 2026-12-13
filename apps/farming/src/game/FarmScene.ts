@@ -80,6 +80,11 @@ export class FarmScene extends Phaser.Scene {
       });
     });
   }
+  setReducedMotion(reduced:boolean){
+    // Respect the device accessibility preference while keeping the farm readable.
+    // A slower global tween clock reduces visual motion without changing game timing.
+    this.tweens.timeScale=reduced?0.35:1;
+  }
   setWorldTime(hour:number){
     this.worldHour=((hour%24)+24)%24;
     const darkness=this.worldHour<5?0.34:this.worldHour<7?0.34*(1-(this.worldHour-5)/2):this.worldHour<18?0:this.worldHour<20?0.34*((this.worldHour-18)/2):0.34;

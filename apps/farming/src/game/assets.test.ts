@@ -232,4 +232,9 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("padding-top:env(safe-area-inset-top)");
     expect(cssSource).toContain("padding-bottom:max(22px,env(safe-area-inset-bottom))");
   });
+
+  it("prevents accidental text selection and callout on the interactive farm canvas", () => {
+    expect(cssSource).toContain("user-select:none;-webkit-user-select:none;-webkit-touch-callout:none");
+    expect(cssSource).toContain("touch-action:pan-y");
+  });
 });

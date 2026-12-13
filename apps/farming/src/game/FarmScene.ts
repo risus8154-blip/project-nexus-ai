@@ -523,6 +523,14 @@ export class FarmScene extends Phaser.Scene {
     }else if(this.seasonName==="Spring"){
       // Short, light spring showers; sparse drops preserve visibility on small screens.
       for(let i=0;i<16;i++)makeDrifter(i,0xc6e8f4,"rain");
+      // Tiny puddle rings on exposed paths make rain feel connected to the ground.
+      // They stay faint and outside crop beds to preserve gameplay readability.
+      for(let i=0;i<6;i++){
+        const x=[62,286,318,526,78,548][i],y=[176,146,462,330,448,190][i];
+        const splash=this.add.ellipse(x,y,4,2,0xc9f0f5,0).setStrokeStyle(1,0xe6fbff,0.5);
+        layer.add(splash);
+        this.tweens.add({targets:splash,scaleX:2.8,scaleY:1.7,alpha:0,duration:1450,delay:i*235,repeat:-1,ease:"Sine.Out"});
+      }
     }else{
       // Summer breeze is shown by a few slow golden pollen motes.
       for(let i=0;i<10;i++)makeDrifter(i,0xffe6a0,"snow");

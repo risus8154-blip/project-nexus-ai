@@ -42,10 +42,13 @@ These are the documented base crop values used for the initial field progression
 - Seeds already owned are retained when a season ends. Crops already planted continue growing and may be harvested after the season changes.
 - Crop season windows follow the public reference crop-season guide, implemented with original NOVARA code. Seasonal weather/events and automatic stock-restocking are not included yet.
 
-## Fruit Patch (catalogue only)
-- Tomato: unlock level 13, seed cost 5, first growth 2 hours, base sale value 2, 3–5 harvests per plant.
-- Tomato cannot be planted in an ordinary field plot. Dedicated Fruit Patch slots, replenishment and repeated harvest state are not active yet.
-- Other fruit types and the full Fruit Patch system remain pending.
+## Fruit Patch (Staging implementation)
+- Four dedicated orchard beds, separate from the 16 field plots.
+- Six fruits: Tomato (Lv 13, seed 5, sale 2), Lemon (Lv 20, seed 8, sale 3.2), Blueberry (Lv 25, seed 10, sale 4), Orange (Lv 30, seed 12, sale 4.8), Apple (Lv 35, seed 15, sale 6), Banana (Lv 40, seed 18, sale 7.2).
+- Every fruit uses the shared 24-second first-growth and replenishment timer. Each planting is assigned 3–5 harvest cycles server-side; the player plants and waters once, then harvests repeatedly until the plant is exhausted.
+- Fruit seed purchase and planting are restricted by the global server season and XP unlock level. Out-of-season planting is rejected even if the client clock is changed.
+- Fruit seeds and harvested fruit use the existing NOVARA seed/inventory tables. Harvesting adds items only and does not mint NOVARA Tokens. Fixed-price shop sales and player-to-player market trades use the existing NOVARA token ledger.
+- Fruit Patch actions are idempotent, session-bound, server-timed and isolated from the ordinary field plots.
 
 ## Progression and security
 - The server enforces field crop unlock levels, seed prices, individual growth timers, harvest yield and shop sale values.
@@ -57,7 +60,7 @@ These are the documented base crop values used for the initial field progression
 - Farming remains an isolated draft feature branch/PR. Existing Mining, Ludo and Production remain unchanged.
 
 ## Still not implemented
-- Full Fruit Patch, other fruit types, repeated harvest/regrowth state.
+- Seed-shop stock caps and UTC restocking, fruit boosts and greenhouse systems.
 - Seasonal crop availability, seed-shop stock caps and UTC restocking.
 - Retired/event crops, greenhouse crops and weather.
 - Gathering tools/resources, crafting recipes, animals, buildings, more land/plots, expanded NPC delivery variety, full daily/weekly systems.

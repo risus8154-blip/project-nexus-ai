@@ -78,7 +78,7 @@ export class FarmScene extends Phaser.Scene {
   buySeed(id:FieldCropId){const crop=CROPS.find(x=>x.id===id)!;if(crop.unlockLevel>1)return{ok:false,message:`Reach XP Level ${crop.unlockLevel} to unlock ${crop.name}.`};if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
   plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
   water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
-  harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
+  harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.playHarvestBurst(this.selected);this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
   private changed(){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}
   // Build an original four-frame pixel sprite sheet at runtime so no third-party art is bundled.
   private createFarmerSpriteSheet(){
@@ -735,6 +735,16 @@ export class FarmScene extends Phaser.Scene {
     this.setWorldTime(this.worldHour);
     this.lastStageSignature=this.getCropStageSignature();
   }
+  private playHarvestBurst(plotIndex:number){
+    // A short, lightweight pickup burst is drawn outside the redrawable board.
+    const col=plotIndex%4,row=Math.floor(plotIndex/4),cx=136+col*76,cy=194+row*76;
+    const colors=[0xffe08a,0xfff4c2,0x9bd879,0xf5c66b];
+    for(let i=0;i<12;i++){
+      const angle=(Math.PI*2*i)/12,radius=10+(i%3)*3;
+      const sparkle=this.add.star(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius,4,1.4,3.2,colors[i%colors.length],0.95).setDepth(30);
+      this.tweens.add({targets:sparkle,x:cx+Math.cos(angle)*(30+(i%4)*4),y:cy+Math.sin(angle)*(26+(i%3)*5)-8,alpha:0,scale:0.25,angle:90,duration:520+(i%4)*65,ease:"Cubic.Out",onComplete:()=>sparkle.destroy()});
+    }
+  }
   private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){
     const crop=CROPS.find(c=>c.id===id)!;
     const center=x+32;
@@ -742,6 +752,13 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x3f3429,0.22);g.fillEllipse(center,y+51,35,8);
     g.fillStyle(0x68442f,0.34);g.fillEllipse(center,y+46,31,10);
     g.fillStyle(0x9b704b,0.5);g.fillEllipse(center,y+43,25,6);
+    // Fine pixel furrows and a darker damp crescent make each bed feel planted.
+    g.lineStyle(1,0x4e3428,0.34);g.lineBetween(center-10,y+45,center-5,y+48);g.lineBetween(center+3,y+46,center+9,y+44);
+    g.fillStyle(watered?0x4c6b43:0x8c6344,0.36);g.fillEllipse(center,y+49,20,3);
+    if(stage===0){
+      g.fillStyle(0xd7bd8d,0.9);g.fillEllipse(center,y+39,5,2);
+      g.fillStyle(0x7a563a,0.8);g.fillRect(center-1,y+37,2,3);
+    }
     if(stage===0){
       g.fillStyle(0x568a43);g.fillRect(center-2,y+31,4,13);
       g.fillStyle(0x78b65a);g.fillEllipse(center-5,y+34,10,5);g.fillEllipse(center+5,y+34,10,5);
@@ -762,6 +779,11 @@ export class FarmScene extends Phaser.Scene {
         g.lineStyle(1,0x9bc979,0.8);
         g.lineBetween(center-spread-5,ly+1,center-3,ly+4);
         g.lineBetween(center+spread+5,ly+1,center+3,ly+4);
+        // Fine center veins and a tiny specular edge give leaves more pixel depth.
+        g.lineStyle(1,0xc2dc91,0.58);
+        g.lineBetween(center-spread+1,ly,center-4,ly+3);
+        g.lineBetween(center+spread-1,ly,center+4,ly+3);
+        g.fillStyle(0xb4d887,0.62);g.fillRect(center-spread+2,ly-2,2,1);g.fillRect(center+spread-3,ly-2,2,1);
       }
       if(tall){
         g.fillStyle(id==="corn"?0x75a94c:0xd2b15e);

@@ -410,7 +410,29 @@ export class FarmScene extends Phaser.Scene {
     const seasonPalette={Spring:{grass:0xffffff,water:0xffffff,trees:0xffffff},Summer:{grass:0xfff2cf,water:0xb9efff,trees:0xc8efaa},Autumn:{grass:0xe7c18a,water:0xffd2a1,trees:0xe7a15f},Winter:{grass:0xc5d7df,water:0xd9f4ff,trees:0xb7c9d1}} as const;
     const palette=seasonPalette[this.seasonName];grass.setTint(palette.grass);
     this.board.add(grass);
+    // Textured soil clearings break up the uninterrupted lawn and visually anchor
+    // the orchard, barn approach and greenhouse/work area into the terrain.
     const soilTiles=this.add.container(0,0);this.board.add(soilTiles);
+    const soilClearing=(x:number,y:number,w:number,h:number,rotation=0)=>{
+      const maskShape=this.add.graphics({x:0,y:0}).setVisible(false);
+      maskShape.fillStyle(0xffffff,1);
+      maskShape.fillEllipse(x+w/2,y+h/2,w,h);
+      const patch=this.add.tileSprite(x,y,w,h,"novara-tile-soil").setOrigin(0).setRotation(rotation).setAlpha(0.66);
+      patch.setMask(maskShape.createGeometryMask());
+      soilTiles.add([maskShape,patch]);
+      return {x,y,w,h};
+    };
+    soilClearing(18,184,104,48,-0.08);
+    soilClearing(446,228,102,54,0.1);
+    soilClearing(156,105,68,34,-0.04);
+    soilClearing(300,112,78,32,0.06);
+    const clearingEdge=this.add.graphics();
+    clearingEdge.lineStyle(1,0x6e8050,0.32);
+    clearingEdge.strokeEllipse(70,208,106,49);
+    clearingEdge.strokeEllipse(497,255,104,56);
+    clearingEdge.strokeEllipse(190,122,70,36);
+    clearingEdge.strokeEllipse(339,128,80,34);
+    this.board.add(clearingEdge);
     const g=this.add.graphics();this.board.add(g);
     g.fillStyle(C.grassLight,0.34);for(let y=12;y<520;y+=34)for(let x=12+(Math.floor(y/34)%2)*17;x<560;x+=42)g.fillRect(x,y,3,3);
     // Pixel-scale meadow texture: clustered highlights, dark blades and tiny clover.

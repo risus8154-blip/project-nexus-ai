@@ -26,8 +26,34 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-lamp","/farming/assets/novara-pixel/lamp_post.png");
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
+  // SVG terrain images are preferred, but the farm must remain visible if a CDN,
+  // browser decoder or static-file host fails to load one. Build tiny local pixel
+  // textures as a deterministic fallback so a loader hiccup never leaves a blue canvas.
+  private ensureTerrainTextures(){
+    const make=(key:string,width:number,height:number,bases:string[],seed:number)=>{
+      if(this.textures.exists(key))return;
+      const texture=this.textures.createCanvas(key,width,height);
+      if(!texture)return;
+      const ctx=texture.getContext();
+      const tileWidth=key==="novara-terrain-atlas"?16:width;
+      for(let tile=0;tile<bases.length;tile++){
+        const ox=tile*tileWidth;
+        ctx.fillStyle=bases[tile];ctx.fillRect(ox,0,tileWidth,height);
+        for(let i=0;i<18;i++){
+          const x=ox+((i*7+seed*3)%tileWidth),y=(i*11+seed*5)%height;
+          ctx.fillStyle=i%3===0?"rgba(255,245,190,.34)":i%3===1?"rgba(43,78,44,.24)":"rgba(255,255,255,.18)";
+          ctx.fillRect(x,y,1+(i%3===0?1:0),1);
+        }
+      }
+      texture.refresh();
+    };
+    make("novara-terrain-atlas",64,16,["#8fbd69","#8ab764","#91bf6c","#86b460"],1);
+    make("novara-tile-soil",16,16,["#916044"],2);
+    make("novara-tile-cobble",16,16,["#b9a47d"],3);
+    make("novara-tile-water",16,16,["#79c8d8"],4);
+  }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
@@ -1626,7 +1652,7 @@ export class FarmScene extends Phaser.Scene {
     if(!terrainTiles)throw new Error("NOVARA terrain tileset failed to initialise");
     const grass=terrainMap.createBlankLayer("meadow-ground",terrainTiles,0,0);
     if(!grass)throw new Error("NOVARA meadow tile layer failed to initialise");
-    for(let ty=0;ty<33;ty++)for(let tx=0;tx<35;tx++)grass.putTileAt(1+((tx*7+ty*13+Math.floor(tx/4))%4),tx,ty);
+    for(let ty=0;ty<33;ty++)for(let tx=0;tx<35;tx++)grass.putTileAt(((tx*7+ty*13+Math.floor(tx/4))%4),tx,ty);
     const seasonPalette={Spring:{grass:0xffffff,water:0xffffff,trees:0xffffff},Summer:{grass:0xfff2cf,water:0xb9efff,trees:0xc8efaa},Autumn:{grass:0xe7c18a,water:0xffd2a1,trees:0xe7a15f},Winter:{grass:0xc5d7df,water:0xd9f4ff,trees:0xb7c9d1}} as const;
     const palette=seasonPalette[this.seasonName];grass.setTint(palette.grass).setDepth(0);
     this.board.add(grass);

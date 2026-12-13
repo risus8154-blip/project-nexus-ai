@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private lastStageSignature="";
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature="";
   constructor(){super("FarmScene");}
   preload(){this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");}
   create(){
@@ -20,7 +20,8 @@ export class FarmScene extends Phaser.Scene {
       if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
       if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
-      if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
+      if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;this.moveFarmerTo(104+col*76+32,164+row*76+72);EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();return;}
+      this.moveFarmerTo(px,py);
     });
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
     EventBus.emit("farm-ready",this.getSnapshot());
@@ -106,7 +107,7 @@ export class FarmScene extends Phaser.Scene {
   }
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
-    const actor=this.add.container(286,151).setDepth(3);
+    const actor=this.add.container(286,151).setDepth(3);this.farmerActor=actor;this.farmerShadow=shadow;
     const farmer=this.add.sprite(0,0,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35);
     farmer.play("novara-farmer-walk");
     const tool=this.add.graphics().setPosition(13,-19);
@@ -114,14 +115,24 @@ export class FarmScene extends Phaser.Scene {
     tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);
     tool.fillStyle(0xe7eeee);tool.fillRect(-4,-4,4,2);
     actor.add([farmer,tool]);
-    this.tweens.add({targets:actor,x:actor.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-    this.tweens.add({targets:shadow,x:shadow.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.
     this.time.addEvent({delay:5200,loop:true,callback:()=>{
       if(!this.scene.isActive())return;
       this.tweens.add({targets:tool,angle:58,duration:190,yoyo:true,hold:120,ease:"Sine.InOut"});
       this.tweens.add({targets:farmer,y:-3,duration:190,yoyo:true,hold:120,ease:"Sine.InOut"});
     }});
+  }
+  private moveFarmerTo(x:number,y:number){
+    if(!this.farmerActor||!this.farmerShadow)return;
+    const targetX=Phaser.Math.Clamp(x,28,516),targetY=Phaser.Math.Clamp(y,142,480);
+    const distance=Phaser.Math.Distance.Between(this.farmerActor.x,this.farmerActor.y,targetX,targetY);
+    if(distance<8)return;
+    const duration=Phaser.Math.Clamp(distance*7,320,1800);
+    this.tweens.killTweensOf(this.farmerActor);
+    this.tweens.killTweensOf(this.farmerShadow);
+    this.tweens.add({targets:this.farmerActor,x:targetX,y:targetY,duration,ease:"Sine.InOut"});
+    this.tweens.add({targets:this.farmerShadow,x:targetX,y:targetY+2,duration,ease:"Sine.InOut"});
   }
   // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
   // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.

@@ -109,7 +109,7 @@ export class FarmScene extends Phaser.Scene {
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
     const actor=this.add.container(286,151).setDepth(3);this.farmerActor=actor;this.farmerShadow=shadow;
     const farmer=this.add.sprite(0,0,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35);
-    farmer.play("novara-farmer-walk");
+    farmer.setFrame("0");
     const tool=this.add.graphics().setPosition(13,-19);
     tool.fillStyle(0x805438);tool.fillRoundedRect(-1,-1,3,19,1);
     tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);
@@ -129,9 +129,15 @@ export class FarmScene extends Phaser.Scene {
     const distance=Phaser.Math.Distance.Between(this.farmerActor.x,this.farmerActor.y,targetX,targetY);
     if(distance<8)return;
     const duration=Phaser.Math.Clamp(distance*7,320,1800);
+    const farmer=this.farmerActor.getAt(0) as Phaser.GameObjects.Sprite;
+    farmer.setFlipX(targetX<this.farmerActor.x);
+    farmer.play("novara-farmer-walk",true);
     this.tweens.killTweensOf(this.farmerActor);
     this.tweens.killTweensOf(this.farmerShadow);
-    this.tweens.add({targets:this.farmerActor,x:targetX,y:targetY,duration,ease:"Sine.InOut"});
+    this.tweens.add({targets:this.farmerActor,x:targetX,y:targetY,duration,ease:"Sine.InOut",onComplete:()=>{
+      if(!this.farmerActor||!this.scene.isActive())return;
+      farmer.stop();farmer.setFrame("0");
+    }});
     this.tweens.add({targets:this.farmerShadow,x:targetX,y:targetY+2,duration,ease:"Sine.InOut"});
   }
   // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.

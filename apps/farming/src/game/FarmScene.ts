@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -1217,6 +1217,40 @@ export class FarmScene extends Phaser.Scene {
     robin.add([robinShadow,robinBody,wing]);this.board.add(robin);
     this.tweens.add({targets:wing,angle:18,duration:180,yoyo:true,repeat:-1,repeatDelay:1900,ease:"Sine.InOut"});
     this.tweens.add({targets:robin,y:138,duration:1050,yoyo:true,repeat:-1,repeatDelay:800,ease:"Sine.InOut"});
+  }
+  private addApiaryDetails(){
+    // A compact wooden hive gives the orchard edge a recognizable apiary prop.
+    const hive=this.add.container(530,300).setDepth(3.65);
+    const shadow=this.add.ellipse(1,10,31,8,0x344b32,0.2);
+    const stand=this.add.graphics();
+    stand.fillStyle(0x765039,1);stand.fillRect(-10,2,3,9);stand.fillRect(7,2,3,9);
+    stand.fillStyle(0x9a6b45,1);stand.fillRect(-13,1,26,3);
+    const body=this.add.graphics();
+    body.fillStyle(0xd7a65e,1);body.fillRoundedRect(-11,-16,22,18,3);
+    body.fillStyle(0xf0cb83,1);body.fillRoundedRect(-9,-14,18,14,2);
+    body.lineStyle(1,0x9c7044,0.9);body.lineBetween(-8,-10,8,-10);body.lineBetween(-8,-5,8,-5);
+    body.fillStyle(0x805438,1);body.fillEllipse(0,-1,5,3);
+    body.fillStyle(0x8b5b38,1);body.fillTriangle(-14,-15,0,-24,14,-15);
+    body.fillStyle(0xe6bf79,1);body.fillTriangle(-10,-16,0,-22,10,-16);
+    body.fillStyle(0x8b5b38,1);body.fillRect(-14,-15,28,3);
+    hive.add([shadow,stand,body]);this.board.add(hive);
+    this.tweens.add({targets:hive,y:299,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Two small bees circle the hive on offset loops; no gameplay resources are awarded.
+    [0,1].forEach((index)=>{
+      const bee=this.add.container(530+(index?12:-12),282+(index?5:-3)).setDepth(4.2);
+      const art=this.add.graphics();
+      art.fillStyle(0xe8bd4d,1);art.fillEllipse(0,0,7,4);
+      art.fillStyle(0x493a2b,1);art.fillRect(-1,-2,1,4);art.fillRect(2,-2,1,4);
+      art.fillStyle(0xf4f1d8,0.9);art.fillEllipse(-2,-4,4,3);art.fillEllipse(2,-4,4,3);
+      art.fillStyle(0x493a2b,1);art.fillCircle(3,-1,0.55);
+      bee.add(art);this.board.add(bee);
+      this.tweens.add({targets:bee,x:530+(index?17:-17),y:278+(index?12:-10),duration:1050+index*260,yoyo:true,repeat:-1,repeatDelay:120,ease:"Sine.InOut"});
+      this.tweens.add({targets:art,angle:index?14:-14,duration:110,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    const flowerbed=this.add.graphics();
+    flowerbed.fillStyle(0x5f914e,0.95);flowerbed.fillEllipse(530,313,24,8);
+    flowerbed.fillStyle(0xf0c96e,1);flowerbed.fillCircle(522,310,2);flowerbed.fillStyle(0xe9a0a0,1);flowerbed.fillCircle(530,308,2);flowerbed.fillStyle(0xfff1c9,1);flowerbed.fillCircle(538,311,2);
+    this.board.add(flowerbed);
   }
   private addGuideCourier(){
     const route=findCourierRoute();

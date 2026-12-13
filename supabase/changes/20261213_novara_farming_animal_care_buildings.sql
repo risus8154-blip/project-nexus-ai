@@ -37,7 +37,7 @@ begin
   ) order by a.created_at,a.id) from public.novara_farm_animals a where a.telegram_user_id=p_telegram_user_id
  ),'[]'::jsonb),'barnLevel',v_barn,'maxAnimals',10+(v_barn-1)*5,'buildings',v_buildings);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.novara_farm_animal_action(p_telegram_user_id bigint, p_action text, p_animal_type text, p_animal_id uuid, p_action_id uuid)
  RETURNS jsonb

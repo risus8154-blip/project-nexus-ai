@@ -56,6 +56,27 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ initData: "valid-signed-init-data" });
   });
 
+
+  it("stops sign-in when the server rejects Telegram initData", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: false,
+      error: "Telegram authentication expired."
+    }), { status: 401, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "expired-signed-init-data" }))
+      .rejects.toThrow("Telegram authentication expired.");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
+  });
+
+  it("rejects an empty server session token before requesting player data", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: true, sessionToken: "" }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "signed-init-data" }))
+      .rejects.toThrow("secure Telegram session");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("does not submit a profile for anyone under 18", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

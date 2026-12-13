@@ -119,3 +119,11 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .animal-shop-card small,.animal-yard-note{font-size:10px;line-height:1.5;color:#8b816c}
 .animal-yard-note{display:block;margin-top:12px}
 @media(max-width:700px){.animal-yard{margin:16px 10px;padding:16px}.animal-yard-grid,.animal-shop-grid{grid-template-columns:1fr}.animal-yard-heading h2{font-size:23px}}
+
+.animal-breed-button{margin-top:7px;background:#8d6b42!important}
+.barn-upgrade-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:16px;border:1px solid #d9dfc8;border-radius:15px;background:#f5f7ee}
+.barn-upgrade-panel h3{margin:5px 0;font-size:16px}
+.barn-upgrade-panel p{margin:0;color:#81775f;font-size:12px;line-height:1.5}
+.barn-upgrade-panel button{border:0;border-radius:10px;padding:11px 14px;background:#68864a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.barn-upgrade-panel button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.barn-upgrade-panel{align-items:flex-start;flex-direction:column}.barn-upgrade-panel button{width:100%}}

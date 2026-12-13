@@ -1,6 +1,6 @@
 # NOVARA Farming maps (LDtk)
 
-Use the free/open-source [LDtk editor](https://github.com/deepnight/ldtk) to author the expanded NOVARA world. The current Meadowbrook scene is still drawn by Phaser; this folder defines the map-authoring contract before an authored map replaces it.
+Use the free/open-source [LDtk editor](https://github.com/deepnight/ldtk) to author the expanded NOVARA world. The Meadowbrook map is stored here as the editable LDtk-style source fixture and is published to `public/assets/maps/meadowbrook.ldtk.json` for Phaser runtime loading.
 
 ## Project settings
 
@@ -13,7 +13,7 @@ Use the free/open-source [LDtk editor](https://github.com/deepnight/ldtk) to aut
 ## Runtime contract
 
 - `src/game/ldtk.ts` reads entity instances, level dimensions, layer metadata and non-zero cells from the `Collision` IntGrid in standard LDtk JSON exports. Collision cells are converted to world-space pixel rectangles; malformed values are ignored and parsing is bounded to the declared grid dimensions.
-- A later map loader can consume collision and entity layers after a reviewed map export is added.
+- Phaser loads the published Meadowbrook JSON during preload. `extractLdtkTiles` feeds its 1,155 ground tiles into the terrain layer; `extractLdtkLevelData` feeds its Collision IntGrid into courier pathfinding. The existing scene art still supplies buildings, water, props and crop beds.
 - Map data is presentation/navigation input only. Crop growth, XP, land purchases, inventory and NOVARA Token balances remain server-authoritative.
 - Never use LDtk entity fields to set prices, rewards, stock limits or player identity.
 

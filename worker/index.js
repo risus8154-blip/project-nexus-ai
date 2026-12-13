@@ -519,7 +519,7 @@ async function farmingStateForUser(env, userId) {
   if (!workshop?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_workshop_unavailable" } };
   const animals = await supabaseRpc(env, "novara_farm_get_animal_state", { p_telegram_user_id: userId });
   if (!animals?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_animals_unavailable" } };
-  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals, barnLevel: animals.barnLevel } };
+  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals, barnLevel: animals.barnLevel, animalBuildings: animals.buildings } };
 }
 async function handleFarmingState(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -635,12 +635,14 @@ async function handleFarmingWorkshop(request, env) {
 async function handleFarmingAnimals(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
-  const actions = ["buy", "feed", "collect", "breed", "upgrade_barn"];
+  const actions = ["buy", "feed", "collect", "breed", "upgrade_barn", "treat", "produce_feed", "upgrade_building"];
   const animalTypes = ["chicken", "cow", "sheep"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||
       (body.action === "buy" && !animalTypes.includes(body.animalType)) ||
-      (["feed", "collect"].includes(body.action) && (!isUuid(body.animalId) || !animalTypes.includes(body.animalType))) ||
-      (body.action === "breed" && (!isUuid(body.motherId) || !isUuid(body.fatherId))) ) {
+      (["feed", "collect", "treat"].includes(body.action) && (!isUuid(body.animalId) || !animalTypes.includes(body.animalType))) ||
+      (body.action === "breed" && (!isUuid(body.motherId) || !isUuid(body.fatherId))) ||
+      (body.action === "produce_feed" && (!Number.isSafeInteger(body.batches) || body.batches<1 || body.batches>20)) ||
+      (body.action === "upgrade_building" && !["feed_mill","vet_clinic","poultry_coop","dairy_shed","wool_loft"].includes(body.buildingId)) ) {
     return json({ ok: false, code: "invalid_animal_action" }, 400);
   }
   let result;
@@ -648,6 +650,14 @@ async function handleFarmingAnimals(request, env) {
     result = await supabaseRpc(env, "novara_farm_breed_animals", {
       p_telegram_user_id: session.userId, p_mother_id: body.motherId,
       p_father_id: body.fatherId, p_action_id: body.actionId
+    });
+  } else if (body.action === "produce_feed") {
+    result = await supabaseRpc(env, "novara_farm_produce_animal_feed", {
+      p_telegram_user_id: session.userId, p_batches: body.batches, p_action_id: body.actionId
+    });
+  } else if (body.action === "upgrade_building") {
+    result = await supabaseRpc(env, "novara_farm_upgrade_building", {
+      p_telegram_user_id: session.userId, p_building_id: body.buildingId, p_action_id: body.actionId
     });
   } else if (body.action === "upgrade_barn") {
     result = await supabaseRpc(env, "novara_farm_upgrade_barn", {
@@ -668,7 +678,7 @@ async function handleFarmingMarket(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
   const actions = ["list", "buy", "cancel"];
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana","wood","stone","fiber","plank","stone_brick","rope","sturdy_crate","egg","milk","wool"];
+  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana","wood","stone","fiber","plank","stone_brick","rope","sturdy_crate","egg","milk","wool","animal_feed"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||
       (body.action !== "list" && !isUuid(body.listingId)) ||
       (body.action === "list" && (!crops.includes(body.itemId) ||

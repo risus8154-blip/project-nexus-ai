@@ -561,6 +561,17 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:duck,angle:index===0?2:-2,duration:1700+index*240,yoyo:true,repeat:-1,ease:"Sine.InOut"});
       this.tweens.add({targets:wake,scaleX:1.55,alpha:0.12,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*430});
     });
+    // Three tiny floating leaf fragments drift with the pond current.
+    for(let fragment=0;fragment<3;fragment++){
+      const x=39+fragment*31,y=42+(fragment%2)*39;
+      const leaf=this.add.container(x,y);
+      const art=this.add.graphics();
+      art.fillStyle(fragment===1?0xc18b54:0x83a95e,0.78);
+      art.fillEllipse(0,0,7,3);
+      art.lineStyle(0.7,0x496e45,0.75);art.lineBetween(-2,0,2,0);
+      leaf.add(art);water.add(leaf);
+      this.tweens.add({targets:leaf,x:x+(fragment%2?7:-6),y:y+3,angle:fragment%2?24:-22,duration:3300+fragment*430,yoyo:true,repeat:-1,delay:fragment*570,ease:"Sine.InOut"});
+    }
     // Floating lily pads soften the pond edge; keep clear of the footbridge crossing.
     [[35,78],[111,48]].forEach(([x,y],index)=>{
       const pad=this.add.ellipse(x,y,13,7,index===0?0x4f8d50:0x659c58,0.94).setStrokeStyle(1,0x315f3d,0.7);

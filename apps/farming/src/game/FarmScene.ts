@@ -91,8 +91,10 @@ export class FarmScene extends Phaser.Scene {
       // sessions allocate no seasonal particles or looping weather tweens.
       this.createSeasonWeather();
     }
-    this.tweens.timeScale=reduced?0:1;
-    this.anims.globalTimeScale=reduced?0:1;
+    // Keep gameplay movement (farmer travel/tool actions) responsive; slow
+    // remaining tweens and sprite animation instead of freezing the game loop.
+    this.tweens.timeScale=reduced?0.35:1;
+    this.anims.globalTimeScale=reduced?0.35:1;
   }
   setWorldTime(hour:number){
     this.worldHour=((hour%24)+24)%24;

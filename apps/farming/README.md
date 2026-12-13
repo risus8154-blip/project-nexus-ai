@@ -68,7 +68,9 @@ These are the documented base crop values used for the initial field progression
 - Feeding and collection award 1 XP each through the shared 25 XP/day cap. Animal products are inventory items and can be traded on the NOVARA player market.
 - Animal purchase debits NOVARA Tokens. Feeding consumes crops; there is no separate feed currency. Animal production never mints NOVARA Tokens.
 - Signed Telegram identity, UUID idempotency, per-player transaction lock, server-side UTC timestamps, RLS-enabled animal table and service_role-only RPC access.
-- No slaughter, animal sale, breeding, or automatic offline production bonus in this first slice.
+- Animal breeding: mature female + mature male of the same species, 50 NOVARA, seven-day baby maturation and seven-day parent cooldown. Baby animals cannot be fed or produce until mature.
+- Barn progression: five levels; each upgrade adds five animal spaces (10 to 30 total). Upgrade XP gates: 15, 25, 40, 60; NOVARA costs: 500, 1,500, 3,500, 7,000. Purchases are atomic and server-authoritative.
+- Breeding and barn upgrades are UUID-idempotent, protected by per-player transaction locks, and do not mint NOVARA Tokens.
 
 ## Progression and security
 - The server enforces field crop unlock levels, seed prices, individual growth timers, harvest yield and shop sale values.
@@ -83,7 +85,7 @@ These are the documented base crop values used for the initial field progression
 - Seed-shop stock caps and UTC restocking, fruit boosts and greenhouse systems.
 - Seasonal crop availability, seed-shop stock caps and UTC restocking.
 - Retired/event crops, greenhouse crops and weather.
-- Breeding, animal sale, buildings, more land/plots, expanded NPC delivery variety, and remaining full daily/weekly systems.
+- Animal sale, remaining buildings, more land/plots, expanded NPC delivery variety, and remaining full daily/weekly systems.
 - These must not be represented as live until implemented and tested.
 
 ## Verify

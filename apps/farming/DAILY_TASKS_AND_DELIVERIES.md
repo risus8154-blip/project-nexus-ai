@@ -189,6 +189,16 @@ The server must maintain a versioned economy configuration with per-level task c
 - Show exact cost, unlocks, and the minimum 45-day recovery explanation before confirmation.
 - Market trading cannot be used to manipulate the recovery calculation.
 
+## Current Staging implementation (2026-12-13)
+
+- The first Delivery Board version generates 2 daily crop orders for XP Levels 1–10, 3 for 11–25, 4 for 26–50, 5 for 51–75, and 6 for 76–100. Orders reset at 00:00 UTC and are generated/stored server-side.
+- The initial chore board tracks one plant, one water and one harvest action per UTC day. Each chore can be claimed once.
+- Delivery claims atomically consume the requested harvested crop, mark the order complete and request its small XP reward through the shared 25 XP/day cap. Chore claims also use the same cap.
+- The first version intentionally awards XP only, not NOVARA Tokens. Token rewards remain disabled until the full recurring reward budget and 45-day land-recovery calculations are approved and hard-capped.
+- Delivery and chore state is server-authoritative. The Worker derives player identity from the signed Telegram session; the browser cannot choose another player ID, item amount, reward, or XP.
+- Staging migration: `novara_farming_daily_delivery_chore_board`. The new RPCs are executable by `service_role` only; anonymous and authenticated roles are denied.
+- This is a first functional slice, not the full planned NPC, multi-item, gathering, crafting, animal-product or building delivery system. Do not describe those future systems as live.
+
 ## Implementation and release gates
 
 1. Finalize all recurring daily/weekly tasks and define the exact maximum rewards and required costs per farm level.

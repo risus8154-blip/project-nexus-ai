@@ -7,7 +7,7 @@ import { FruitPatch, type FruitPlotState } from "./FruitPatch";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, type FarmApiState } from "./game/auth";
+import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, type FarmApiState } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketItemId = CropId|"wood"|"stone"|"fiber"|"plank"|"stone_brick"|"rope"|"sturdy_crate"|"egg"|"milk"|"wool";
@@ -176,13 +176,17 @@ export default function App() {
     }catch(error){setMessage(error instanceof Error?error.message:"Workshop action failed.");}
     finally{setBoardPending("");}
   };
-  const animalAction=async(action:"buy"|"feed"|"collect",animalType:AnimalType,animalId?:string)=>{
+  const animalAction=async(action:"buy"|"feed"|"collect"|"breed"|"upgrade_barn",animalType:AnimalType,animalId?:string,mateId?:string)=>{
     if(authState!=="ready"||boardPending)return;
     setBoardPending("animals");
     try{
-      const data=await submitFarmingAnimalAction(sessionToken,action,animalType,animalId);
+      const data=action==="breed"
+        ?await submitFarmingBreedAnimals(sessionToken,animalId||"",mateId||"")
+        :action==="upgrade_barn"
+          ?await submitFarmingBarnUpgrade(sessionToken)
+          :await submitFarmingAnimalAction(sessionToken,action,animalType,animalId);
       const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
-      setMessage(action==="buy"?"Animal adopted with NOVARA Tokens.":action==="feed"?"Animal fed. Product will be ready after 24 hours.":"Animal product collected into storage.");
+      setMessage(action==="buy"?"Animal adopted with NOVARA Tokens.":action==="feed"?"Animal fed. Product will be ready after 24 hours.":action==="collect"?"Animal product collected into storage.":action==="breed"?"A baby animal is on the way. It matures in 7 days.":"Barn upgraded. Five more animal spaces unlocked.");
     }catch(error){setMessage(error instanceof Error?error.message:"Animal action failed.");}
     finally{setBoardPending("");}
   };
@@ -230,7 +234,7 @@ export default function App() {
         <section className="daily-card"><span>📒</span><div><b>Farmer's journal</b><small>Plant, water and harvest to grow your farm.</small></div><span className="journal-arrow">↗</span></section>
       </aside>
     </div>
-    <AnimalYard state={snapshot.animals} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} serverNowMs={serverNowMs} busy={authState!=="ready"||boardPending!==""} onAction={(action,animalType,animalId)=>void animalAction(action,animalType,animalId)} />
+    <AnimalYard state={snapshot.animals} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} serverNowMs={serverNowMs} busy={authState!=="ready"||boardPending!==""} onAction={(action,animalType,animalId,mateId)=>void animalAction(action,animalType,animalId,mateId)} />
     <GatheringWorkshop state={snapshot.gathering} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} busy={authState!=="ready"||boardPending!==""} onAction={(action,itemId,quantity)=>void workshopAction(action,itemId,quantity)} />
     <FruitPatch season={snapshot.season?.name||null} xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
     <footer className="farm-footer">Made with 🌻 for the NOVARA community · {authState === "preview" ? "Preview mode: progress is local and temporary." : "Secure Telegram account connected; farm actions and NOVARA Token balance are saved on the server."}</footer>

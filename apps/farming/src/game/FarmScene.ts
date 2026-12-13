@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -672,6 +672,18 @@ export class FarmScene extends Phaser.Scene {
     const layer=this.add.container(0,0).setDepth(1.35);
     const trees=[[45,208,31],[510,255,28],[44,402,25],[145,94,23]];
     trees.forEach(([x,y,r],index)=>{
+      // Layered root collars and small exposed roots visually anchor each canopy.
+      const collar=this.add.ellipse(x,y+2,r*1.22,r*0.34,0x344f36,0.18);
+      const collarLight=this.add.ellipse(x-2,y+1,r*0.82,r*0.17,0x9db66e,0.16);
+      layer.add([collar,collarLight]);
+      const roots=this.add.graphics();
+      roots.lineStyle(1.5,0x76583b,0.58);
+      roots.beginPath();roots.moveTo(x,y);roots.lineTo(x-5,y+5);roots.lineTo(x-10,y+6);
+      roots.moveTo(x,y);roots.lineTo(x+5,y+5);roots.lineTo(x+10,y+6);
+      roots.moveTo(x-1,y+1);roots.lineTo(x-2,y+6);
+      roots.moveTo(x+1,y+1);roots.lineTo(x+2,y+6);roots.strokePath();
+      layer.add(roots);
+
       const mound=this.add.ellipse(x,y-1,r*1.55,r*0.42,0x496b3d,0.17);
       const root=this.add.graphics();
       root.lineStyle(2,0x76563a,0.48);
@@ -741,6 +753,43 @@ export class FarmScene extends Phaser.Scene {
       group.add(art);details.add(group);
       this.tweens.add({targets:group,scaleY:0.94,duration:1700+i*130,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
+  }
+  private addForestFloorAccents(){
+    // Small fern fans and leaf litter create a richer transition around
+    // the tree line without obscuring the farmer's routes or crop plots.
+    const forest=this.add.container(0,0).setDepth(1.48);
+    const ferns=[[32,221],[61,222],[497,268],[528,278],[29,416],[62,414],[128,112],[164,105],[492,239],[540,246]];
+    ferns.forEach(([x,y],i)=>{
+      const plant=this.add.container(x,y);
+      const art=this.add.graphics();
+      art.lineStyle(1.2,0x477548,0.95);art.lineBetween(0,5,0,-3);
+      for(let frond=0;frond<5;frond++){
+        const side=frond%2===0?-1:1,level=Math.floor(frond/2);
+        const fy=-1-level*2.1,fx=side*(3+level*1.5);
+        art.lineStyle(1,0x4f8048,0.95);art.lineBetween(0,fy,fx,fy-3);
+        art.fillStyle(i%3===0?0x82a95b:0x68934e,0.96);
+        art.fillEllipse(fx,fy-3,5,2.2);
+        art.fillStyle(0xb2cf79,0.72);art.fillCircle(fx-side,fy-3,0.7);
+      }
+      plant.add(art);forest.add(plant);
+      this.tweens.add({targets:plant,angle:i%2?5:-5,duration:2100+i*110,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    const litter=[[38,230,0xc68a55],[54,239,0x9ba85d],[506,286,0xc68a55],[521,291,0xd4a15f],[40,427,0x9ba85d],[55,421,0xc68a55],[136,119,0xd4a15f],[151,116,0x9ba85d],[501,250,0xc68a55],[535,257,0xd4a15f]];
+    litter.forEach(([x,y,color],i)=>{
+      const leaf=this.add.container(x,y);
+      const blade=this.add.graphics();blade.fillStyle(color,0.9);blade.fillEllipse(0,0,5,2);
+      blade.lineStyle(0.7,0x765a3d,0.75);blade.lineBetween(-2,0,2,0);
+      leaf.add(blade);leaf.setAngle(i*29);
+      forest.add(leaf);
+      if(i%3===0)this.tweens.add({targets:leaf,x:x+(i%2?3:-3),angle:leaf.angle+24,alpha:0.55,duration:2600+i*120,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    // Low moss cushions soften exposed tree roots and rock edges.
+    [[26,214],[67,215],[496,259],[535,266],[27,404],[61,406],[132,100],[161,99]].forEach(([x,y],i)=>{
+      const moss=this.add.ellipse(x,y, i%2?12:9,4,i%3?0x5e8749:0x769957,0.75);
+      forest.add(moss);
+      const fleck=this.add.ellipse(x-2,y-1,3,1,0xb3c77b,0.65);forest.add(fleck);
+    });
+    this.board.add(forest);
   }
   private addFlowerMeadows(){
     // Decorative pollinator-friendly flower pockets add a softer transition between paths and fields.

@@ -16,9 +16,9 @@ describe("NOVARA Farming visual assets", () => {
   it("ships every image referenced by the Phaser preload list", () => {
     expect(assetUrls.length).toBeGreaterThan(0);
     for (const url of assetUrls) {
-      expect(url.startsWith("/farming/"), \`Unexpected asset URL: \${url}\`).toBe(true);
+      expect(url.startsWith("/farming/"), "Unexpected asset URL: " + url).toBe(true);
       const relativePath = url.replace(/^\/farming\//, "");
-      expect(existsSync(assetPath(url)), \`Missing public asset: \${relativePath}\`).toBe(true);
+      expect(existsSync(assetPath(url)), "Missing public asset: " + relativePath).toBe(true);
     }
   });
 
@@ -28,14 +28,14 @@ describe("NOVARA Farming visual assets", () => {
       const bytes = readFileSync(file);
       if (url.endsWith(".png")) {
         expect(bytes.subarray(0, 8).toString("hex"), url).toBe("89504e470d0a1a0a");
-        expect(bytes.readUInt32BE(16), \`\${url} width\`).toBeGreaterThan(0);
-        expect(bytes.readUInt32BE(20), \`\${url} height\`).toBeGreaterThan(0);
+        expect(bytes.readUInt32BE(16), url + " width").toBeGreaterThan(0);
+        expect(bytes.readUInt32BE(20), url + " height").toBeGreaterThan(0);
       } else if (url.endsWith(".svg")) {
         const svg = bytes.toString("utf8");
         expect(svg, url).toMatch(/<svg\b/);
         expect(svg, url).toMatch(/viewBox=["'][^"']+["']/);
       } else {
-        throw new Error(\`Unrecognised Phaser image format: \${url}\`);
+        throw new Error("Unrecognised Phaser image format: " + url);
       }
     }
   });
@@ -47,8 +47,8 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("respects the operating system reduced-motion accessibility preference", () => {
-    expect(appSource).toContain('prefers-reduced-motion: reduce');
-    expect(appSource).toContain("removeEventListener(\\"change\\",syncMotionPreference)");
+    expect(appSource).toContain("prefers-reduced-motion: reduce");
+    expect(appSource).toContain('removeEventListener("change",syncMotionPreference)');
     expect(sceneSource).toContain("setReducedMotion(reduced:boolean)");
     expect(sceneSource).toContain("this.tweens.timeScale=reduced?0.35:1");
   });

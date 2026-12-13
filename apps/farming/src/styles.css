@@ -595,3 +595,56 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
   .tool-card,.side-card{padding:12px}
   .section-title h2,.side-heading h3,.tool-heading h3{letter-spacing:-.045em}
 }
+
+
+/* Specialist farming stations: keep orchard, livestock and workshop controls
+   visually related instead of reverting to generic rounded web cards. */
+.fruit-seed,.fruit-bed,.workshop-card,.animal-card,.animal-shop-card,
+.animal-building-card{
+  border:2px solid #d6c49b;
+  border-radius:6px;
+  background:linear-gradient(180deg,#fffdf2,#faf1dc);
+  box-shadow:0 2px 0 #e1d0a8;
+}
+.fruit-seed{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.fruit-seed.selected{
+  border:2px solid #67934f;
+  background:linear-gradient(180deg,#f2f7e5,#e6efd7);
+  box-shadow:0 2px 0 #8cac70,inset 0 0 0 1px #fffdf1;
+}
+.fruit-bed-title,.animal-card-top,.animal-yard-subhead,
+.workshop-card h3,.animal-building-card b{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.fruit-bed button,.fruit-bed-actions button,.animal-care-panel button,
+.animal-building-card button,.animal-breed-button,.animal-shop-card button,
+.workshop-row button{
+  border:2px solid #557b45;
+  border-radius:4px;
+  box-shadow:0 3px 0 #3f6338;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:9px;
+}
+.fruit-bed button:active:not(:disabled),.fruit-bed-actions button:active:not(:disabled),
+.animal-care-panel button:active:not(:disabled),
+.animal-building-card button:active:not(:disabled),
+.workshop-row button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #3f6338;
+}
+.workshop-row{border-top:1px dashed #e1d2ae}
+.animal-yard-summary span,.workshop-items span{
+  border:1px solid #ddcda6;
+  border-radius:4px;
+  background:#fff8e5;
+}
+.animal-status{
+  border:1px solid #d4dcb9;
+  border-radius:4px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+@media(max-width:700px){
+  .animal-building-card{border-radius:6px}
+}

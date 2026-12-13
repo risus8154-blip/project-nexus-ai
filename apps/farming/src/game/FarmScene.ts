@@ -209,8 +209,21 @@ export class FarmScene extends Phaser.Scene {
     const legs=this.add.graphics();legs.fillStyle(0x5a4a3b);legs.fillRoundedRect(-14,4,5,15,2);legs.fillRoundedRect(-3,5,5,14,2);legs.fillRoundedRect(10,4,5,15,2);
     const body=this.add.graphics();body.fillStyle(0xf5edda);body.fillEllipse(0,-2,43,27);body.fillStyle(0x5d5145);body.fillEllipse(-10,-7,11,9);body.fillEllipse(8,3,9,8);body.fillEllipse(13,-8,7,6);body.fillStyle(0xe4d8c1);body.fillEllipse(-4,-4,19,13);
     const tail=this.add.graphics();tail.lineStyle(3,0x8a6951);tail.lineBetween(19,-7,26,3);tail.fillStyle(0x5d5145);tail.fillTriangle(24,2,30,5,25,9);
-    const head=this.add.container(20,-9);const face=this.add.graphics();face.fillStyle(0xf3e8d3);face.fillEllipse(0,0,17,17);face.fillStyle(0x8c5e50);face.fillEllipse(1,6,12,7);face.fillStyle(0x47382f);face.fillCircle(-4,-2,1.2);face.fillCircle(5,-2,1.2);face.fillStyle(0xe8d9bd);face.fillTriangle(-5,-8,-9,-14,-2,-11);face.fillTriangle(5,-8,9,-14,2,-11);head.add(face);
-    cow.add([shadow,legs,body,tail,head]);
+    const head=this.add.container(20,-9);const face=this.add.graphics();
+    face.fillStyle(0xf3e8d3);face.fillEllipse(0,0,17,17);
+    // Pink inner ears, tiny horns, bright eyes and a softly shaded muzzle.
+    face.fillStyle(0xd49b91);face.fillTriangle(-5,-9,-8,-13,-3,-11);face.fillTriangle(5,-9,8,-13,3,-11);
+    face.fillStyle(0xe8d9bd);face.fillTriangle(-5,-8,-9,-14,-2,-11);face.fillTriangle(5,-8,9,-14,2,-11);
+    face.fillStyle(0x47382f);face.fillCircle(-4,-2,1.2);face.fillCircle(5,-2,1.2);
+    face.fillStyle(0xffffff,0.9);face.fillCircle(-4.4,-2.5,0.45);face.fillCircle(4.6,-2.5,0.45);
+    face.fillStyle(0x8c5e50);face.fillEllipse(1,6,12,7);
+    face.fillStyle(0xb97570);face.fillEllipse(1,5,8,4);
+    face.fillStyle(0x694b42);face.fillCircle(-1,5,0.8);face.fillCircle(3,5,0.8);
+    head.add(face);
+    // A small brass bell and stitched leather collar add a readable farm-animal detail.
+    const collar=this.add.graphics();collar.lineStyle(2,0x9b7650,0.95);collar.beginPath();collar.arc(4,0,11,0.45,2.35,false);collar.strokePath();
+    collar.fillStyle(0xe7bd59);collar.fillCircle(4,10,2.6);collar.fillStyle(0x8a653c);collar.fillCircle(4,11,0.8);
+    cow.add([shadow,legs,body,tail,collar,head]);
     this.tweens.add({targets:cow,x:cow.x-15,duration:5200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:head,y:head.y+2,duration:1250,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:tail,angle:16,duration:440,yoyo:true,repeat:-1,repeatDelay:1500,ease:"Sine.InOut"});

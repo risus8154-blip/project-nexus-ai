@@ -56,9 +56,9 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("keeps pixel-perfect rendering enabled in the Phaser scene", () => {
-    expect(sceneSource).toContain("pixelArt:true");
-    expect(sceneSource).toContain("antialias:false");
-    expect(sceneSource).toContain("roundPixels:true");
+    expect(appSource).toContain("pixelArt:true");
+    expect(appSource).toContain("antialias:false");
+    expect(appSource).toContain("roundPixels:true");
   });
 
   it("respects the operating system reduced-motion accessibility preference", () => {

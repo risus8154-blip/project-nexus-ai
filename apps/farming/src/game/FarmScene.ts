@@ -1619,6 +1619,32 @@ export class FarmScene extends Phaser.Scene {
       yardProps.fillStyle(0xf2c96d);yardProps.fillCircle(px-1,py-12,2.4);yardProps.fillStyle(0xe99a9b);yardProps.fillCircle(px+4,py-10,2.1);
     }
     this.board.add(yardProps);
+    // Fine pixel-scale façade accents: stone courses, roof edge pixels and
+    // timber highlights tie the two licensed building sprites into NOVARA's palette.
+    const facadePixelTrim=this.add.graphics();
+    facadePixelTrim.fillStyle(0x78634a,0.82);
+    for(let stone=0;stone<9;stone++){
+      const sx=405+stone*11;
+      facadePixelTrim.fillRect(sx,119+(stone%2)*2,7,3);
+    }
+    for(let stone=0;stone<7;stone++){
+      const sx=181+stone*12;
+      facadePixelTrim.fillRect(sx,119+(stone%2)*2,8,3);
+    }
+    facadePixelTrim.fillStyle(0xf1d49a,0.48);
+    facadePixelTrim.fillRect(403,117,101,1);
+    facadePixelTrim.fillRect(179,117,89,1);
+    facadePixelTrim.fillStyle(0x5b4938,0.34);
+    facadePixelTrim.fillRect(398,126,115,2);
+    facadePixelTrim.fillRect(173,126,101,2);
+    facadePixelTrim.lineStyle(1,0xf5d99d,0.52);
+    facadePixelTrim.lineBetween(405,23,507,23);
+    facadePixelTrim.lineBetween(181,31,265,31);
+    facadePixelTrim.fillStyle(0x9c754d,0.7);
+    facadePixelTrim.fillRect(412,26,2,2);facadePixelTrim.fillRect(497,26,2,2);
+    facadePixelTrim.fillRect(188,34,2,2);facadePixelTrim.fillRect(258,34,2,2);
+    this.board.add(facadePixelTrim);
+
     if(this.seasonName==="Autumn"){g.fillStyle(0xd77b37,0.12);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Winter"){g.fillStyle(0xd8e8f0,0.16);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Summer"){g.fillStyle(0xffdc83,0.08);g.fillRect(0,0,560,520);}

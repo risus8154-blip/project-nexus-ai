@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-terrain-atlas","/farming/assets/novara-pixel/tiles/terrain-atlas.svg");
@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -184,7 +184,7 @@ export class FarmScene extends Phaser.Scene {
     handFork.lineStyle(1.5,0x9caa9b,1);handFork.lineBetween(25,-8,29,-17);
     handFork.lineStyle(1,0xc5c8b2,1);handFork.lineBetween(27,-15,25,-18);handFork.lineBetween(28,-16,28,-19);handFork.lineBetween(29,-16,31,-18);
     corner.add([shadow,bench,basket,wateringCan,pots,handFork]);
-    this.board.add(corner);
+    this.staticLayer.add(corner);
     this.tweens.add({targets:pots,angle:2,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:basket,angle:2.5,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:corner,alpha:0.96,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
@@ -196,7 +196,7 @@ export class FarmScene extends Phaser.Scene {
     pedestal.fillStyle(0xb3b09a,1);pedestal.fillEllipse(0,-4,20,6);
     pedestal.fillStyle(0x83b8bd,0.85);pedestal.fillEllipse(0,-5,15,3);
     pedestal.lineStyle(1,0xe0e2c5,0.8);pedestal.lineBetween(-6,-6,4,-6);
-    bath.add([bathShadow,pedestal]);this.board.add(bath);
+    bath.add([bathShadow,pedestal]);this.staticLayer.add(bath);
     const bathGlint=this.add.ellipse(449,145,4,1.2,0xf4fff0,0.8).setDepth(4);
     this.tweens.add({targets:bathGlint,alpha:0.15,scaleX:0.55,duration:1300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
@@ -218,7 +218,7 @@ export class FarmScene extends Phaser.Scene {
     const wheel=this.add.container(22,14);
     const wheelArt=this.add.graphics();wheelArt.fillStyle(0x4b4b3f);wheelArt.fillCircle(0,0,5);wheelArt.lineStyle(1.4,0xc0b08b);wheelArt.strokeCircle(0,0,4);wheelArt.lineBetween(-3,0,3,0);wheelArt.lineBetween(0,-3,0,3);
     wheel.add(wheelArt);
-    cart.add([shadow,frame,tray,wheel]);this.board.add(cart);
+    cart.add([shadow,frame,tray,wheel]);this.staticLayer.add(cart);
     this.tweens.add({targets:tray,angle:-1.2,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:wheel,angle:8,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // A small stacked log pile and split ends give the barn approach more depth.
@@ -231,7 +231,7 @@ export class FarmScene extends Phaser.Scene {
       pile.fillStyle(0xb9875c);pile.fillEllipse(x-4,y-1,4,4);
       pile.lineStyle(1,0x593b2d,0.75);pile.lineBetween(x+1,y-2,x+5,y+1);
     }
-    logs.add([logShadow,pile]);this.board.add(logs);
+    logs.add([logShadow,pile]);this.staticLayer.add(logs);
     // Seed sacks and a small slatted crate make the barn-side supply corner
     // feel stocked without introducing any new inventory or game mechanics.
     const supplies=this.add.container(347,143).setDepth(4);
@@ -246,7 +246,7 @@ export class FarmScene extends Phaser.Scene {
     sacks.lineStyle(1,0x8f7654,0.9);sacks.lineBetween(8,-8,9,4);sacks.lineBetween(12,-8,13,5);sacks.lineBetween(16,-8,16,4);
     sacks.lineStyle(1.2,0x785f45,1);sacks.lineBetween(7,-10,17,-10);
     sacks.fillStyle(0x9c7a4e,0.9);sacks.fillCircle(11,-11,1);
-    supplies.add([supplyShadow,crate,sacks]);this.board.add(supplies);
+    supplies.add([supplyShadow,crate,sacks]);this.staticLayer.add(supplies);
     this.tweens.add({targets:sacks,angle:1.2,duration:2800,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addWaterCollectionStation(){
@@ -275,7 +275,7 @@ export class FarmScene extends Phaser.Scene {
     tap.lineStyle(2,0x8a927f,1);tap.lineBetween(12,2,17,2);tap.lineBetween(17,2,17,6);
     tap.fillStyle(0xd8c69b,1);tap.fillCircle(17,1,2);
     const waterline=this.add.ellipse(0,-10,11,2,0xc5f0ee,0.45);
-    station.add([shadow,barrel,spout,fittings,tap,waterline]);this.board.add(station);
+    station.add([shadow,barrel,spout,fittings,tap,waterline]);this.staticLayer.add(station);
     const puddle=this.add.ellipse(289,134,28,5,0x75b8bd,0.15).setDepth(3.9);
     this.tweens.add({targets:puddle,scaleX:1.12,alpha:0.08,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const drop=this.add.ellipse(266,108,2,4,0x9ce4ec,0.85).setDepth(4.2);
@@ -291,7 +291,7 @@ export class FarmScene extends Phaser.Scene {
       pots.fillStyle(0x6d9b4e);pots.fillEllipse(x,-5,5,7);
       pots.fillStyle(0xb7d77d);pots.fillCircle(x-1,-7,1);
     });
-    rack.add([wood,pots]);this.board.add(rack);
+    rack.add([wood,pots]);this.staticLayer.add(rack);
     this.tweens.add({targets:rack,y:126,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addChickenCompanion(){
@@ -597,7 +597,7 @@ export class FarmScene extends Phaser.Scene {
     const glint=this.add.circle(0,-1,2,0xffe8a4,0.8).setDepth(8);
     vane.add(glint);
     this.tweens.add({targets:glint,alpha:0.25,scale:0.7,duration:1100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-    this.board.add(vane);
+    this.staticLayer.add(vane);
   }
   private addForestSquirrel(){
     const squirrel=this.add.container(39,410).setDepth(1.8);
@@ -700,7 +700,7 @@ export class FarmScene extends Phaser.Scene {
       mushroom.add([stem,cap,spots]);rim.add(mushroom);
       if(i===1)this.tweens.add({targets:cap,scaleX:1.08,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
-    this.board.add(rim);
+    this.staticLayer.add(rim);
   }
   private addPathsideFlora(){
     // Low-profile clover and tiny blooms soften the cobble edges while
@@ -730,7 +730,7 @@ export class FarmScene extends Phaser.Scene {
       const glint=this.add.ellipse(x-1,y-1,3,1,0xf0e3c4,0.65);
       border.add(glint);
     });
-    this.board.add(border);
+    this.staticLayer.add(border);
   }
   private addPondBankPolish(){
     // Softly layered stones and reeds give the pond a more natural shoreline.
@@ -789,7 +789,7 @@ export class FarmScene extends Phaser.Scene {
     shell.lineStyle(0.8,0x8b573e,0.85);shell.lineBetween(-1,-5,1,-3);shell.lineBetween(1,-3,-1,-1);
     snail.add([snailShadow,snailBody,shell]);bank.add(snail);
     this.tweens.add({targets:snailBody,angle:5,duration:850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-    this.board.add(bank);
+    this.staticLayer.add(bank);
   }
   private addTreeBaseDetails(){
     const layer=this.add.container(0,0).setDepth(1.35);
@@ -922,7 +922,7 @@ export class FarmScene extends Phaser.Scene {
       forest.add(moss);
       const fleck=this.add.ellipse(x-2,y-1,3,1,0xb3c77b,0.65);forest.add(fleck);
     });
-    this.board.add(forest);
+    this.staticLayer.add(forest);
   }
   private addMeadowGrassClumps(){
     // Small, low-contrast grass tufts soften the transitions between open lawn,
@@ -952,7 +952,7 @@ export class FarmScene extends Phaser.Scene {
       layer.add(tuft);
       this.tweens.add({targets:blades,angle:index%2?4:-4,duration:1850+(index%4)*170,yoyo:true,repeat:-1,delay:index*95,ease:"Sine.InOut"});
     });
-    this.board.add(layer);
+    this.staticLayer.add(layer);
   }
   private addFlowerMeadows(){
     // Decorative pollinator-friendly flower pockets add a softer transition between paths and fields.
@@ -1205,7 +1205,7 @@ export class FarmScene extends Phaser.Scene {
     bin.lineStyle(1,0x543d2d,0.85);bin.lineBetween(-5,-6,-5,6);bin.lineBetween(2,-6,2,6);
     bin.fillStyle(0x547e42,1);bin.fillEllipse(-3,-10,8,3);bin.fillStyle(0x86a957,1);bin.fillEllipse(3,-11,7,3);
     const lid=this.add.graphics();lid.fillStyle(0x5d9149,0.9);lid.fillEllipse(0,-10,17,4);
-    compost.add([compostShadow,bin,lid]);this.board.add(compost);
+    compost.add([compostShadow,bin,lid]);this.staticLayer.add(compost);
     this.tweens.add({targets:lid,angle:2,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // Two produce crates with readable slats and colorful harvest peeking out.
     const crates=this.add.container(478,151).setDepth(3.85);
@@ -1216,14 +1216,14 @@ export class FarmScene extends Phaser.Scene {
     crateArt.lineStyle(1,0x68452f,0.95);crateArt.lineBetween(-12,-6,-12,5);crateArt.lineBetween(-5,-6,-5,5);crateArt.lineBetween(7,-4,7,4);crateArt.lineBetween(13,-4,13,4);
     crateArt.fillStyle(0xd96d43,1);crateArt.fillCircle(-11,-12,3);crateArt.fillStyle(0xe7b94f,1);crateArt.fillCircle(-5,-12,3);
     crateArt.fillStyle(0x5d9149,1);crateArt.fillEllipse(-8,-15,7,3);crateArt.fillStyle(0x83ad56,1);crateArt.fillEllipse(9,-10,8,3);
-    crates.add([crateShadow,crateArt]);this.board.add(crates);
+    crates.add([crateShadow,crateArt]);this.staticLayer.add(crates);
     this.tweens.add({targets:crates,y:150,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // Wind chimes under the cottage eave add a tiny moving highlight.
     const chime=this.add.container(520,119).setDepth(5);
     const chimeArt=this.add.graphics();
     chimeArt.lineStyle(1,0xb58b58,0.9);chimeArt.lineBetween(0,-5,0,1);chimeArt.lineBetween(-5,1,-5,8);chimeArt.lineBetween(0,1,0,10);chimeArt.lineBetween(5,1,5,8);
     chimeArt.fillStyle(0xe6cf9a,0.95);chimeArt.fillCircle(-5,9,1);chimeArt.fillCircle(0,11,1);chimeArt.fillCircle(5,9,1);
-    chime.add(chimeArt);this.board.add(chime);
+    chime.add(chimeArt);this.staticLayer.add(chime);
     this.tweens.add({targets:chime,angle:5,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const chimeGlint=this.add.circle(520,128,1.2,0xffe7ad,0.75).setDepth(5);
     this.tweens.add({targets:chimeGlint,alpha:0.18,scale:0.6,duration:1450,yoyo:true,repeat:-1,ease:"Sine.InOut"});
@@ -1242,7 +1242,7 @@ export class FarmScene extends Phaser.Scene {
     const wing=this.add.graphics();
     wing.fillStyle(0x6f513d,1);wing.fillEllipse(-1,-1,6,4);
     wing.lineStyle(0.7,0xb48a62,0.9);wing.lineBetween(-3,-1,1,0);
-    robin.add([robinShadow,robinBody,wing]);this.board.add(robin);
+    robin.add([robinShadow,robinBody,wing]);this.staticLayer.add(robin);
     this.tweens.add({targets:wing,angle:18,duration:180,yoyo:true,repeat:-1,repeatDelay:1900,ease:"Sine.InOut"});
     this.tweens.add({targets:robin,y:138,duration:1050,yoyo:true,repeat:-1,repeatDelay:800,ease:"Sine.InOut"});
   }
@@ -1261,7 +1261,7 @@ export class FarmScene extends Phaser.Scene {
     body.fillStyle(0x8b5b38,1);body.fillTriangle(-14,-15,0,-24,14,-15);
     body.fillStyle(0xe6bf79,1);body.fillTriangle(-10,-16,0,-22,10,-16);
     body.fillStyle(0x8b5b38,1);body.fillRect(-14,-15,28,3);
-    hive.add([shadow,stand,body]);this.board.add(hive);
+    hive.add([shadow,stand,body]);this.staticLayer.add(hive);
     this.tweens.add({targets:hive,y:299,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // Two small bees circle the hive on offset loops; no gameplay resources are awarded.
     [0,1].forEach((index)=>{
@@ -1271,14 +1271,14 @@ export class FarmScene extends Phaser.Scene {
       art.fillStyle(0x493a2b,1);art.fillRect(-1,-2,1,4);art.fillRect(2,-2,1,4);
       art.fillStyle(0xf4f1d8,0.9);art.fillEllipse(-2,-4,4,3);art.fillEllipse(2,-4,4,3);
       art.fillStyle(0x493a2b,1);art.fillCircle(3,-1,0.55);
-      bee.add(art);this.board.add(bee);
+      bee.add(art);this.staticLayer.add(bee);
       this.tweens.add({targets:bee,x:530+(index?17:-17),y:278+(index?12:-10),duration:1050+index*260,yoyo:true,repeat:-1,repeatDelay:120,ease:"Sine.InOut"});
       this.tweens.add({targets:art,angle:index?14:-14,duration:110,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
     const flowerbed=this.add.graphics();
     flowerbed.fillStyle(0x5f914e,0.95);flowerbed.fillEllipse(530,313,24,8);
     flowerbed.fillStyle(0xf0c96e,1);flowerbed.fillCircle(522,310,2);flowerbed.fillStyle(0xe9a0a0,1);flowerbed.fillCircle(530,308,2);flowerbed.fillStyle(0xfff1c9,1);flowerbed.fillCircle(538,311,2);
-    this.board.add(flowerbed);
+    this.staticLayer.add(flowerbed);
   }
   private addBridgeLanterns(){
     // Bridge lanterns live outside the redrawable world board so crop refreshes

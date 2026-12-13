@@ -16,4 +16,22 @@ describe("farm courier navigation", () => {
       expect(insidePlots || insideCottage).toBe(false);
     }
   });
+
+  it("respects imported LDtk collision rectangles without changing default routing", () => {
+    const collision = [{ x: 140, y: 476, width: 392, height: 28, value: 1 }];
+    const route = findCourierRoute(collision);
+    expect(route.length).toBeGreaterThan(10);
+    for (const point of route) {
+      const insideImportedWall = point.x >= 140 && point.x < 532 && point.y >= 476 && point.y < 504;
+      expect(insideImportedWall).toBe(false);
+    }
+    expect(findCourierRoute()).toEqual(findCourierRoute([]));
+  });
+
+  it("ignores malformed and out-of-bounds collision rectangles", () => {
+    expect(findCourierRoute([
+      { x: Number.NaN, y: 0, width: 16, height: 16, value: 1 },
+      { x: -100, y: -100, width: 20, height: 20, value: 1 }
+    ])).toEqual(findCourierRoute());
+  });
 });

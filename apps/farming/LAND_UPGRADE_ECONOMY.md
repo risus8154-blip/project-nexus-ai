@@ -37,6 +37,17 @@ Do not count:
 
 Market trades transfer existing NOVARA Tokens and must not mint tokens. Sale proceeds are excluded from the 45-day farming-task recovery calculation so players cannot manipulate the land price through wash trading or self-trading.
 
+## XP eligibility gate
+
+A land level is never granted automatically when XP increases. The player's XP level is the prerequisite for purchasing the matching land level:
+- Start: XP level 1, land level 1.
+- To purchase land level N, the player must have reached XP level N or higher, currently own land level N-1, and pay the full NOVARA Token price.
+- Land upgrades are sequential; no skipping levels.
+- XP may be ahead of land if the player chooses to save tokens, but land must never exceed XP level.
+- Token payment cannot buy XP or bypass the XP requirement.
+- Check XP level, land level, token balance and active price configuration atomically in the same server transaction as the token debit and land update.
+- Display XP level and land level as separate values so players understand why a purchase is or is not available.
+
 ## Required implementation dependencies
 
 The existing Farming prototype has crop harvest rewards, but it does not yet have a complete, enforced daily task/reward schedule and daily issuance cap. Therefore its true maximum daily net farming earnings are not yet defined. **Do not invent a fixed token price, enable upgrades, or claim the 45-day guarantee until the daily reward schedule and caps are implemented and tested.**

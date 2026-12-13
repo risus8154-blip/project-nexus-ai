@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature="";
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween;
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-tile-grass","/farming/assets/novara-pixel/tiles/grass.svg");
@@ -376,8 +376,10 @@ export class FarmScene extends Phaser.Scene {
       g.fillRect(x,y,2,5);g.fillRect(x+3,y-2,2,4);
     }
     // Winding stream uses a repeatable pixel-water tile clipped to its organic bank shape.
+    this.waterFlowTween?.stop();
     const waterTile=this.add.tileSprite(0,0,160,94,"novara-tile-water").setOrigin(0).setPosition(-8,19);
-    const waterMaskShape=this.make.graphics({x:0,y:0,add:false});
+    this.waterFlowTween=this.tweens.add({targets:waterTile,tilePositionX:32,duration:9000,repeat:-1,ease:"Linear"});
+    const waterMaskShape=this.add.graphics({x:0,y:0}).setVisible(false);
     waterMaskShape.fillStyle(0xffffff,1);waterMaskShape.fillEllipse(72,66,150,84);
     waterTile.setMask(waterMaskShape.createGeometryMask());this.board.add(waterTile);
     g.fillStyle(0x6bbdcc);g.lineStyle(3,0x6bbdcc,0.65);g.strokeEllipse(72,66,155,90);

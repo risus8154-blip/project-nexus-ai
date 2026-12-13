@@ -1,0 +1,71 @@
+import type { ReactNode } from "react";
+
+export type WorkshopState = {
+  tools: Array<{ toolId: "axe" | "pickaxe" | "sickle"; durability: number; maxDurability: number }>;
+  daily: { wood: number; stone: number; fiber: number; limit: number; resetsAt: string };
+};
+type Action = "buy_tool" | "repair" | "gather" | "craft";
+type Props = {
+  state: WorkshopState | null;
+  inventory: Record<string, number>;
+  xpLevel: number;
+  tokens: number;
+  busy: boolean;
+  onAction: (action: Action, itemId: string, quantity?: number) => void;
+};
+const tools = [
+  { id: "axe" as const, name: "Woodcutter Axe", emoji: "🪓", cost: 10, level: 1, resource: "wood" as const },
+  { id: "pickaxe" as const, name: "Stone Pickaxe", emoji: "⛏️", cost: 12, level: 2, resource: "stone" as const },
+  { id: "sickle" as const, name: "Fiber Sickle", emoji: "🌾", cost: 8, level: 3, resource: "fiber" as const }
+];
+const recipes = [
+  { id: "plank", name: "Wooden Plank", emoji: "🪵", ingredients: { wood: 3 }, level: 1 },
+  { id: "stone_brick", name: "Stone Brick", emoji: "🧱", ingredients: { stone: 3 }, level: 1 },
+  { id: "rope", name: "Strong Rope", emoji: "🪢", ingredients: { fiber: 2 }, level: 1 },
+  { id: "sturdy_crate", name: "Sturdy Crate", emoji: "📦", ingredients: { plank: 4, rope: 2 }, level: 10 }
+];
+const names: Record<string,string> = { wood:"Wood", stone:"Stone", fiber:"Fiber", plank:"Planks", stone_brick:"Stone Bricks", rope:"Rope", sturdy_crate:"Sturdy Crates" };
+export function GatheringWorkshop({ state, inventory, xpLevel, tokens, busy, onAction }: Props) {
+  const owned = new Map((state?.tools || []).map(tool => [tool.toolId, tool]));
+  const daily = state?.daily || { wood:0, stone:0, fiber:0, limit:5, resetsAt:"" };
+  const canCraft = (ingredients: Record<string,number>) => Object.entries(ingredients).every(([id,count]) => (inventory[id] || 0) >= count);
+  return <section className="workshop-panel" id="gathering-workshop">
+    <div className="workshop-heading"><div><span className="eyebrow">COLLECT · REPAIR · CREATE</span><h2>Gathering & Workshop</h2><p>Resources reset daily at 00:00 UTC. Tools wear down with use.</p></div><span className="workshop-icon">🧰</span></div>
+    <div className="workshop-grid">
+      <div className="workshop-card">
+        <h3>Tool Shed</h3>
+        {tools.map(tool => {
+          const ownedTool = owned.get(tool.id);
+          return <div className="workshop-row" key={tool.id}>
+            <span className="workshop-emoji">{tool.emoji}</span>
+            <div className="workshop-copy"><b>{tool.name}</b><small>{ownedTool ? `Durability ${ownedTool.durability}/${ownedTool.maxDurability}` : `Unlock XP Level ${tool.level} · ${tool.cost} NOVARA`}</small></div>
+            {!ownedTool ? <button disabled={busy || xpLevel < tool.level || tokens < tool.cost} onClick={() => onAction("buy_tool",tool.id)}>Buy</button>
+              : <button disabled={busy || ownedTool.durability >= ownedTool.maxDurability || tokens < 2} onClick={() => onAction("repair",tool.id)}>Repair · 2</button>}
+          </div>;
+        })}
+      </div>
+      <div className="workshop-card">
+        <h3>Gathering Spots</h3>
+        {tools.map(tool => {
+          const ownedTool = owned.get(tool.id);
+          const count = daily[tool.resource];
+          return <div className="workshop-row" key={tool.resource}>
+            <span className="workshop-emoji">{tool.resource === "wood" ? "🌲" : tool.resource === "stone" ? "🪨" : "🌿"}</span>
+            <div className="workshop-copy"><b>{names[tool.resource]}</b><small>{count}/{daily.limit} trips today · yield 1–{tool.resource === "fiber" ? 3 : 2}</small></div>
+            <button disabled={busy || !ownedTool || ownedTool.durability < 1 || count >= daily.limit || xpLevel < tool.level} onClick={() => onAction("gather",tool.resource)}>Gather</button>
+          </div>;
+        })}
+        <small className="workshop-footnote">Gathering gives at most 1 XP per trip, within the shared 25 XP daily cap.</small>
+      </div>
+      <div className="workshop-card workshop-recipes">
+        <h3>Crafting Recipes</h3>
+        {recipes.map(recipe => <div className="workshop-row" key={recipe.id}>
+          <span className="workshop-emoji">{recipe.emoji}</span>
+          <div className="workshop-copy"><b>{recipe.name}</b><small>{Object.entries(recipe.ingredients).map(([id,count]) => `${count} ${names[id]}`).join(" + ")} · {recipe.level > 1 ? `XP Level ${recipe.level}` : "Available"}</small></div>
+          <button disabled={busy || xpLevel < recipe.level || !canCraft(recipe.ingredients)} onClick={() => onAction("craft",recipe.id,1)}>Craft ×1</button>
+        </div>)}
+      </div>
+    </div>
+    <div className="workshop-storage"><b>Materials & crafted goods</b><div className="workshop-items">{Object.keys(names).map(id => <span key={id}>{names[id]} <strong>{inventory[id] || 0}</strong></span>)}</div></div>
+  </section>;
+}

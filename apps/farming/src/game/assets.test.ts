@@ -180,6 +180,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("Enter/Space for actions");
   });
 
+  it("explains farm action names and why disabled actions are unavailable", () => {
+    expect(appSource).toContain('Plant ${CROPS.find(item=>item.id===snapshot.selectedSeed)?.name||"selected"} seed in plot');
+    expect(appSource).toContain('unavailable: plot is occupied');
+    expect(appSource).toContain('unavailable: no crop planted');
+    expect(appSource).toContain('unavailable: already watered');
+    expect(appSource).toContain('unavailable: water the crop first');
+    expect(appSource).toContain('unavailable: crop is still growing');
+  });
+
   it("gives each seed selector an accessible crop name and live stock count", () => {
     expect(appSource).toContain('aria-label={`Select ${item.name} seed, ${snapshot.seeds[item.id]||0} available`}');
     expect(appSource).toContain('aria-pressed={snapshot.selectedSeed===item.id}');

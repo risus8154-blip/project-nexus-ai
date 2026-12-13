@@ -1,6 +1,13 @@
 import type { CropId, FieldCropId, FruitId } from "./crops";
 import type { SeasonName } from "./season";
 
+export class NovaraApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "NovaraApiError";
+  }
+}
+
 export type TelegramWebApp = {
   initData?: string;
   ready?: () => void;
@@ -42,7 +49,7 @@ async function postJson<T>(path: string, body: Record<string, unknown>, token = 
   }
   const data = await response.json().catch(() => null) as (T & { ok?: boolean; error?: string }) | null;
   if (!response.ok || !data || data.ok !== true) {
-    throw new Error(typeof data?.error === "string" ? data.error : "NOVARA could not complete the request.");
+    throw new NovaraApiError(typeof data?.error === "string" ? data.error : "NOVARA could not complete the request.", response.status);
   }
   return data as T;
 }

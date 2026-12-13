@@ -14,7 +14,8 @@ export default function App() {
   const selectedPlot = snapshot.plots[snapshot.selected];
   const crop = useMemo(()=>CROPS.find((item)=>item.id===selectedPlot?.cropId),[selectedPlot]);
   const totalHarvest = Object.values(snapshot.inventory).reduce((sum,value)=>sum+value,0);
-  const growthStage = selectedPlot?.cropId ? cropStage(selectedPlot) : 0;\n  const readyToHarvest = canHarvest(selectedPlot);
+  const growthStage = selectedPlot?.cropId ? cropStage(selectedPlot) : 0;
+  const readyToHarvest = canHarvest(selectedPlot);
   useEffect(()=>{
     const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
     setGame(instance);

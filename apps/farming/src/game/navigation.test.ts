@@ -17,14 +17,9 @@ describe("farm courier navigation", () => {
     }
   });
 
-  it("respects imported LDtk collision rectangles without changing default routing", () => {
-    const collision = [{ x: 140, y: 476, width: 392, height: 28, value: 1 }];
-    const route = findCourierRoute(collision);
-    expect(route.length).toBeGreaterThan(10);
-    for (const point of route) {
-      const insideImportedWall = point.x >= 140 && point.x < 532 && point.y >= 476 && point.y < 504;
-      expect(insideImportedWall).toBe(false);
-    }
+  it("blocks a destination covered by an imported LDtk collision cell", () => {
+    const collision = [{ x: 504, y: 336, width: 28, height: 28, value: 1 }];
+    expect(findCourierRoute(collision)).toEqual([]);
     expect(findCourierRoute()).toEqual(findCourierRoute([]));
   });
 

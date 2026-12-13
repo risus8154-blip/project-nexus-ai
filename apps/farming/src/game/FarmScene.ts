@@ -360,6 +360,7 @@ export class FarmScene extends Phaser.Scene {
     this.board.removeAll(true);
     const grass=this.add.tileSprite(0,0,560,520,"novara-tile-grass").setOrigin(0).setAlpha(0.98);
     this.board.add(grass);
+    const soilTiles=this.add.container(0,0);this.board.add(soilTiles);
     const g=this.add.graphics();this.board.add(g);
     g.fillStyle(C.grassLight,0.34);for(let y=12;y<520;y+=34)for(let x=12+(Math.floor(y/34)%2)*17;x<560;x+=42)g.fillRect(x,y,3,3);
     // Pixel-scale meadow texture: clustered highlights, dark blades and tiny clover.
@@ -505,7 +506,7 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(i===this.selected?0xffd86e:0x76503a);g.fillRoundedRect(x-5,y-5,74,74,8);
       g.fillStyle(0xd1a16b);g.fillRoundedRect(x-2,y-2,68,68,6);
       const soilTile=this.add.tileSprite(x,y,64,64,"novara-tile-soil").setOrigin(0).setAlpha(0.98);
-      this.board.add(soilTile);
+      soilTiles.add(soilTile);
       g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
       g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
       if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}

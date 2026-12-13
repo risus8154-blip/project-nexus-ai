@@ -20,12 +20,22 @@ async function capture(name, options = {}) {
   });
 
   try {
-    const response = await page.goto("http://127.0.0.1:5174/farming/", { waitUntil: "networkidle", timeout: 30000 });
+    const response = await page.goto("http://127.0.0.1:5174/farming/", { waitUntil: "domcontentloaded", timeout: 30000 });
     if (!response?.ok()) throw new Error(`[${name}] app returned HTTP ${response?.status()}`);
     await page.getByRole("heading", { name: "Meadowbrook Farm" }).waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 20000 });
     await page.waitForTimeout(1800);
-    await page.screenshot({ path: `${output}/${name}.png`, fullPage: true, animations: "disabled" });
+    const metrics = await page.evaluate(() => ({
+      title: document.title,
+      text: document.body.innerText.slice(0, 280),
+      bodyHeight: document.body.scrollHeight,
+      rootHeight: document.querySelector("#root")?.getBoundingClientRect().height,
+      farmRect: document.querySelector(".farm-shell")?.getBoundingClientRect().toJSON(),
+      canvasRect: document.querySelector("#farm-game canvas")?.getBoundingClientRect().toJSON(),
+      bodyColor: getComputedStyle(document.body).backgroundColor
+    }));
+    console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
+    await page.screenshot({ path: `${output}/${name}.png`, fullPage: true });
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
     console.log(`[${name}] Farm UI and Phaser canvas rendered successfully.`);
   } finally {

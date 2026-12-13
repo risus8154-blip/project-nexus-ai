@@ -33,3 +33,10 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .daily-card{background:#e0efcf;border-color:#c8dfb6;color:#477344}
 .market-row button{background:#ffdf83;color:#78551d;box-shadow:0 2px 0 #e8c15e}
 .seed-tile.selected{border-color:#75a95e;background:#eaf5dc}
+
+.market-sell-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;padding:10px;border:1px solid #e8dfbd;border-radius:12px;background:#fff9e8}
+.market-sell-form label{display:flex;flex-direction:column;gap:4px;color:#55734b;font-size:11px;font-weight:700}
+.market-sell-form label:first-child{grid-column:1/-1}
+.market-sell-form input,.market-sell-form select{width:100%;min-width:0;border:1px solid #d8d0ad;border-radius:8px;padding:8px;background:#fffef5;color:#36563b;font:inherit}
+.market-sell-form button{grid-column:1/-1;border:0;border-radius:9px;padding:10px;background:#60984c;color:white;font-weight:800}
+.empty-market{padding:12px;border-radius:10px;background:#f4f0dc;color:#7c805f;font-size:12px;text-align:center}

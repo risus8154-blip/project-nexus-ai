@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 type FishingPhase = "idle" | "waiting" | "bite" | "caught" | "missed";
 
+export function getFishingBiteDelay(randomValue: number): number {
+  const safeValue = Number.isFinite(randomValue) ? Math.min(0.999999, Math.max(0, randomValue)) : 0;
+  return 1200 + Math.floor(safeValue * 1800);
+}
+
 /**
  * A self-contained timing practice loop for the Meadowbrook fishing pier.
  * It intentionally grants no fish, XP, inventory or NOVARA Tokens: those
@@ -29,7 +34,7 @@ export function FishingPractice() {
     setPhase("waiting");
     setCasts(value => value + 1);
     setMessage("Line in the water… stay alert.");
-    const delay = 1200 + Math.floor(Math.random() * 1800);
+    const delay = getFishingBiteDelay(Math.random());
     biteTimer.current = setTimeout(() => {
       setPhase("bite");
       setMessage("A fish is nibbling! Reel in now.");

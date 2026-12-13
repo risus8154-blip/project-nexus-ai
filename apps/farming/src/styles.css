@@ -366,3 +366,64 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 @media(prefers-reduced-motion:reduce){
   .action-row button,.market-row button,.seed-tile{transition:none!important}
 }
+
+
+/* Extend the same handcrafted timber-and-parchment language to every
+   specialist station so the farm no longer mixes unrelated card systems. */
+.workshop-panel,.animal-yard,.fruit-patch{
+  border:3px solid #b99a68;
+  border-radius:9px;
+  background:
+    linear-gradient(90deg,#f1dfb8 0 4px,transparent 4px calc(100% - 4px),#f1dfb8 calc(100% - 4px)),
+    linear-gradient(180deg,#fffdf0,#f7edcf);
+  box-shadow:inset 0 0 0 2px #fffaf0,0 4px 0 #9b8056,0 7px 16px #4b3b1712;
+}
+.workshop-card,.animal-card,.animal-shop-card,.fruit-bed{
+  border:2px solid #d6c49b;
+  border-radius:6px;
+  background:#fffdf2;
+  box-shadow:0 2px 0 #e1d2ae;
+}
+.workshop-heading,.animal-yard-heading{
+  padding-bottom:12px;
+  border-bottom:2px dashed #ddcda7;
+}
+.workshop-heading h2,.animal-yard-heading h2{
+  color:#3c663c;
+  text-shadow:1px 1px 0 #f4e9c9;
+}
+.workshop-row,.animal-card,.fruit-bed{
+  transition:transform .15s ease,border-color .15s ease;
+}
+.workshop-row button,.animal-card button,.animal-shop-card button,
+.fruit-bed button,.fruit-bed-actions button,.animal-building-card button,
+.animal-care-panel button,.barn-upgrade-panel button{
+  border:2px solid #567b45;
+  border-radius:5px;
+  box-shadow:0 3px 0 #3d6338;
+}
+.animal-status{
+  border:1px solid #d3dcb9;
+  border-radius:4px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.animal-yard-summary span,.workshop-items span{
+  border:1px solid #e1d2ae;
+  border-radius:5px;
+  background:#fff8e4;
+}
+.barn-upgrade-panel,.animal-care-panel{
+  border:2px solid #d5c49d;
+  border-radius:6px;
+  background:#f6f4e6;
+  box-shadow:inset 0 0 0 1px #fffdf2;
+}
+@media(max-width:700px){
+  .workshop-panel,.animal-yard,.fruit-patch{
+    border-width:2px;
+    border-radius:7px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .workshop-row,.animal-card,.fruit-bed{transition:none!important}
+}

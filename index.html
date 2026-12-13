@@ -72,7 +72,9 @@
     .roadmap li { margin:5px 0; }
     .foot { text-align:center; color:var(--muted); font-size:10px; margin:18px 8px 0; }
     .choices { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px; }
-    .farm-launch { display:flex; justify-content:center; align-items:center; gap:9px; margin:0 0 14px; padding:13px 16px; border:1px solid #6d8956; border-radius:14px; background:linear-gradient(135deg,#385b3b,#253f32); color:#f5e7b8; text-decoration:none; font-weight:850; font-size:13px; box-shadow:0 4px 0 #172b22; }\n    .farm-launch:active { transform:translateY(2px); box-shadow:0 2px 0 #172b22; }\n    .ludo-stakes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
+    .farm-launch { display:flex; justify-content:center; align-items:center; gap:9px; margin:0 0 14px; padding:13px 16px; border:1px solid #6d8956; border-radius:14px; background:linear-gradient(135deg,#385b3b,#253f32); color:#f5e7b8; text-decoration:none; font-weight:850; font-size:13px; box-shadow:0 4px 0 #172b22; }
+    .farm-launch:active { transform:translateY(2px); box-shadow:0 2px 0 #172b22; }
+    .ludo-stakes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
     .ludo-stake { border:1px solid var(--line); border-radius:12px; background:#20283a; color:var(--text); padding:13px 6px; font-size:13px; font-weight:800; cursor:pointer; }
     .ludo-stake.selected { border-color:var(--accent); background:#38305f; box-shadow:inset 0 0 0 1px var(--accent); }
     .ludo-payout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; padding:12px; border:1px solid var(--line); border-radius:14px; background:#12192788; text-align:center; }
@@ -165,6 +167,7 @@
         <button class="tab" type="button" data-tab="referral" aria-selected="false">Referral</button>
         <button class="tab" type="button" data-tab="supply" aria-selected="false">Supply</button>
       </nav>
+      <a class="farm-launch" href="/farming/">🌻 Play NOVARA Farming</a>
 
       <section id="panel-mining" class="panel tab-panel active">
         <div class="section-title"><h2>Hourly Mining</h2><span class="badge">1 token / hour</span></div>

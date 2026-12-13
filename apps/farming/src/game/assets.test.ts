@@ -236,5 +236,7 @@ describe("NOVARA Farming visual assets", () => {
   it("prevents accidental text selection and callout on the interactive farm canvas", () => {
     expect(cssSource).toContain("user-select:none;-webkit-user-select:none;-webkit-touch-callout:none");
     expect(cssSource).toContain("touch-action:pan-y");
+    expect(cssSource).toContain("overscroll-behavior:contain");
+    expect(cssSource).toContain("-webkit-tap-highlight-color:transparent");
   });
 });

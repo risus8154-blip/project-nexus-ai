@@ -219,7 +219,7 @@ export default function App() {
       </aside>
     </div>
     <GatheringWorkshop state={snapshot.gathering} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} busy={authState!=="ready"||boardPending==="workshop"} onAction={(action,itemId,quantity)=>void workshopAction(action,itemId,quantity)} />
-    <FruitPatch season={snapshot.season?.name||null xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
+    <FruitPatch season={snapshot.season?.name||null} xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
     <footer className="farm-footer">Made with 🌻 for the NOVARA community · {authState === "preview" ? "Preview mode: progress is local and temporary." : "Secure Telegram account connected; farm actions and NOVARA Token balance are saved on the server."}</footer>
   </main>;
 }

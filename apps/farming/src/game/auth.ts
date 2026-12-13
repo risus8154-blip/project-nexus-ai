@@ -76,7 +76,7 @@ export type FarmApiState = {
   nextLandLevel: number | null;
   landUpgradeEligible: boolean;
   landUpgradeConfigured: boolean;
-  landUpgradeCost: number | null;
+  landUpgradeCost: string | null;
   plots: Array<{ plotIndex:number; cropId:CropId|null; plantedAt:string|null; watered:boolean }>;
   seeds: Record<string,number>;
   inventory: Record<string,number>;

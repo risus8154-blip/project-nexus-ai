@@ -8,12 +8,17 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private lastStageSignature="";
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private lastStageSignature="";
   constructor(){super("FarmScene");}
   preload(){this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");}
   create(){
     this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
+    this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
+      if(this.interior){this.closeBuildingInterior();return;}
+      const px=pointer.worldX,py=pointer.worldY;
+      if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
+      if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
     });
@@ -215,6 +220,67 @@ export class FarmScene extends Phaser.Scene {
       }});
     };
     step();
+  }
+  private closeBuildingInterior(){
+    this.interior?.destroy(true);
+    this.interior=undefined;
+  }
+  private openBuildingInterior(kind:"farmhouse"|"barn"){
+    this.closeBuildingInterior();
+    const panel=this.add.container(0,0).setDepth(80);
+    this.interior=panel;
+    const g=this.add.graphics();
+    panel.add(g);
+    // A framed, pixel-art room overlay that stays separate from the farm redraw layer.
+    g.fillStyle(0x263b2b,0.72);g.fillRect(0,0,560,520);
+    g.fillStyle(0x493a30);g.fillRoundedRect(54,48,452,414,12);
+    g.fillStyle(0xd8b987);g.fillRoundedRect(62,56,436,398,8);
+    g.fillStyle(0x9c754e);g.fillRoundedRect(72,66,416,378,5);
+    g.fillStyle(0xe9d8b5);g.fillRoundedRect(80,74,400,362,3);
+    // Floorboards and perimeter trim.
+    g.lineStyle(2,0xc3a276,0.9);
+    for(let y=116;y<432;y+=34)g.lineBetween(84,y,476,y);
+    g.lineStyle(3,0x80583e);g.strokeRect(80,74,400,362);
+    if(kind==="farmhouse"){
+      // Warm cottage kitchen, storage shelves, table, rug and a bright window.
+      g.fillStyle(0x8c5a3d);g.fillRoundedRect(103,97,118,70,4);
+      g.fillStyle(0xd6b27a);g.fillRect(110,104,104,8);g.fillRect(110,151,104,8);
+      for(let i=0;i<4;i++){g.fillStyle([0x78965a,0xd5a24e,0x9b6c91,0x6b9ca5][i]);g.fillRoundedRect(117+i*23,119,14,26,2);}
+      g.fillStyle(0x9d6946);g.fillRoundedRect(274,180,112,76,5);
+      g.fillStyle(0xe5c894);g.fillRoundedRect(265,171,130,12,4);
+      g.fillStyle(0x9a6847);g.fillRoundedRect(290,256,9,42,2);g.fillRoundedRect(360,256,9,42,2);
+      g.fillStyle(0xb96f4e);g.fillRoundedRect(128,282,120,74,8);
+      g.fillStyle(0xe4b58a);g.fillRoundedRect(136,290,104,58,5);
+      g.fillStyle(0x8b5a3c);g.fillRoundedRect(398,96,60,90,4);
+      g.fillStyle(0x9ed5df);g.fillRect(407,105,42,34);g.lineStyle(3,0xf3e4c3);g.strokeRect(407,105,42,34);g.lineBetween(428,105,428,139);g.lineBetween(407,122,449,122);
+      g.fillStyle(0x71904f);g.fillEllipse(429,158,25,13);g.fillStyle(0x4f7c46);g.fillRect(426,158,6,19);
+      g.fillStyle(0xd7a85d);g.fillRoundedRect(250,322,62,46,4);g.fillStyle(0xf1dcae);g.fillRect(257,329,48,32);
+      this.addInteriorText(panel,"FARMHOUSE",280,88,18,"#60452f");
+      this.addInteriorText(panel,"A cosy place to rest and plan the next harvest.",280,405,10,"#6c5138");
+    }else{
+      // Barn interior: hay loft, feed sacks, tool rack, stalls and timber beams.
+      g.fillStyle(0x8a583b);g.fillRect(95,104,370,12);g.fillRect(95,224,370,10);
+      g.lineStyle(5,0x754a35);g.lineBetween(112,90,112,410);g.lineBetween(448,90,448,410);g.lineBetween(112,224,448,224);
+      g.fillStyle(0xd8b76f);for(let i=0;i<5;i++){g.fillTriangle(130+i*58,184,154+i*58,125,178+i*58,184);}
+      g.fillStyle(0xe0c27c);g.fillRoundedRect(130,262,88,58,6);g.fillRoundedRect(232,262,88,58,6);
+      g.fillStyle(0xb88a4f);g.fillEllipse(174,290,54,24);g.fillEllipse(276,290,54,24);
+      g.fillStyle(0x9a6946);g.fillRoundedRect(352,270,92,92,5);
+      g.lineStyle(3,0x704b36);g.lineBetween(362,280,434,352);g.lineBetween(434,280,362,352);
+      g.fillStyle(0x8d603f);g.fillRoundedRect(128,348,180,18,4);
+      for(let i=0;i<5;i++){g.fillStyle(0xc4a16b);g.fillRoundedRect(138+i*32,319,7,30,2);}
+      g.fillStyle(0xf0d69b);g.fillRoundedRect(365,108,72,55,4);
+      g.fillStyle(0x7c573c);g.fillRect(373,116,56,6);g.fillRect(373,132,56,6);g.fillRect(373,148,56,6);
+      this.addInteriorText(panel,"BARN",280,88,18,"#60452f");
+      this.addInteriorText(panel,"Hay loft  •  feed store  •  tool rack",280,405,10,"#6c5138");
+    }
+    // Clear close hint and a door-shaped exit marker.
+    g.fillStyle(0x6c4938);g.fillRoundedRect(246,420,68,16,3);
+    g.fillStyle(0xe7c98f);g.fillRoundedRect(251,423,58,10,2);
+    this.addInteriorText(panel,"TAP ANYWHERE OR PRESS ESC TO EXIT",280,476,10,"#fff4d4");
+  }
+  private addInteriorText(parent:Phaser.GameObjects.Container,value:string,x:number,y:number,size:number,color:string){
+    const label=this.add.text(x,y,value,{fontFamily:"monospace",fontSize:size,color,fontStyle:"bold",stroke:"#f2e5c9",strokeThickness:1}).setOrigin(0.5);
+    parent.add(label);
   }
   private addRexHud(){
     const rex=(this as unknown as {rexUI?:any}).rexUI;

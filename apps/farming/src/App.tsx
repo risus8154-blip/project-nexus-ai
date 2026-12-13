@@ -12,7 +12,12 @@ const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plan
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
   const [authState,setAuthState] = useState<AuthState>("checking");
-  const [sessionToken,setSessionToken] = useState("");\n  const [farmLoaded,setFarmLoaded] = useState(false);\n  const [sellItem,setSellItem] = useState<CropId>("sunflower");\n  const [sellQuantity,setSellQuantity] = useState("1");\n  const [sellPrice,setSellPrice] = useState("2");\n  const [serverSnapshot,setServerSnapshot] = useState<Snapshot|null>(null);
+  const [sessionToken,setSessionToken] = useState("");
+  const [farmLoaded,setFarmLoaded] = useState(false);
+  const [sellItem,setSellItem] = useState<CropId>("sunflower");
+  const [sellQuantity,setSellQuantity] = useState("1");
+  const [sellPrice,setSellPrice] = useState("2");
+  const [serverSnapshot,setServerSnapshot] = useState<Snapshot|null>(null);
   const [authError,setAuthError] = useState("");
   const [profileName,setProfileName] = useState("");
   const [profileAge,setProfileAge] = useState("18");

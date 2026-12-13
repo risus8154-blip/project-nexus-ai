@@ -73,7 +73,7 @@ These are the documented base crop values used for the initial field progression
 - Seed-shop stock caps and UTC restocking, fruit boosts and greenhouse systems.
 - Seasonal crop availability, seed-shop stock caps and UTC restocking.
 - Retired/event crops, greenhouse crops and weather.
-- Gathering tools/resources, crafting recipes, animals, buildings, more land/plots, expanded NPC delivery variety, full daily/weekly systems.
+- Animals and animal products, buildings, more land/plots, expanded NPC delivery variety, and remaining full daily/weekly systems.
 - These must not be represented as live until implemented and tested.
 
 ## Verify

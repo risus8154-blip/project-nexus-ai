@@ -91,8 +91,9 @@ export type FarmApiState = {
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
   chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
   gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string} };
-  animals: Array<{id:string;type:"chicken"|"cow"|"sheep";fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool"}>;
+  animals: Array<{id:string;type:"chicken"|"cow"|"sheep";sex:"female"|"male";matureAt:string;mature:boolean;motherId:string|null;fatherId:string|null;breedReadyAt:string|null;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool"}>;
   maxAnimals:number;
+  barnLevel:number;
   season: { name:SeasonName; day:number; week:number; timezone:"UTC"; serverTime:string; startsAt:string; nextSeason:SeasonName; nextSeasonAt:string };
 };
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
@@ -129,4 +130,10 @@ export async function submitFarmingWorkshopAction(sessionToken:string,action:"bu
 
 export async function submitFarmingAnimalAction(sessionToken:string,action:"buy"|"feed"|"collect",animalType:"chicken"|"cow"|"sheep",animalId?:string):Promise<FarmApiState>{
  return postJson<FarmApiState>("/api/farming/animals",{action,animalType,animalId,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingBreedAnimals(sessionToken:string,motherId:string,fatherId:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"breed",motherId,fatherId,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingBarnUpgrade(sessionToken:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_barn",actionId:crypto.randomUUID()},sessionToken);
 }

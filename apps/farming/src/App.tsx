@@ -1,14 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Phaser from "phaser";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
+import { establishTelegramSession, saveTelegramPlayerProfile } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; coins: number; xp: number; selectedSeed: CropId };
+type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, coins:30, xp:0, selectedSeed:"sunflower" };
 
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
+  const [authState,setAuthState] = useState<AuthState>("checking");
+  const [sessionToken,setSessionToken] = useState("");
+  const [authError,setAuthError] = useState("");
+  const [profileName,setProfileName] = useState("");
+  const [profileAge,setProfileAge] = useState("18");
+  const [adultConfirmed,setAdultConfirmed] = useState(false);
+  const [profileSaving,setProfileSaving] = useState(false);
+  const [displayName,setDisplayName] = useState("Little Farmer");
   const [message,setMessage] = useState("A sunny new day! Choose a plot and plant your first seed.");
   const [game,setGame] = useState<Phaser.Game | null>(null);
   const selectedPlot = snapshot.plots[snapshot.selected];
@@ -17,6 +27,40 @@ export default function App() {
   const growthStage = selectedPlot?.cropId ? cropStage(selectedPlot) : 0;
   const readyToHarvest = canHarvest(selectedPlot);
   useEffect(()=>{
+    let active = true;
+    const webApp = window.Telegram?.WebApp;
+    if (!webApp?.initData) {
+      if (import.meta.env.DEV) setAuthState("preview");
+      else { setAuthError("Open NOVARA Farming from the official Telegram bot menu."); setAuthState("error"); }
+      return () => { active = false; };
+    }
+    establishTelegramSession(webApp).then(({sessionToken: token, stats})=>{
+      if (!active) return;
+      setSessionToken(token);
+      if (typeof stats.playerName === "string" && stats.playerName) setDisplayName(stats.playerName);
+      setAuthState(stats.profileComplete === true ? "ready" : "profile-required");
+    }).catch((error: unknown)=>{
+      if (!active) return;
+      setAuthError(error instanceof Error ? error.message : "Secure Telegram sign-in failed.");
+      setAuthState("error");
+    });
+    return () => { active = false; };
+  },[]);
+  const submitProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!adultConfirmed) { setAuthError("Please confirm that you are 18 or older."); return; }
+    setProfileSaving(true); setAuthError("");
+    try {
+      const stats = await saveTelegramPlayerProfile(sessionToken, profileName, Number(profileAge));
+      if (typeof stats.playerName === "string" && stats.playerName) setDisplayName(stats.playerName);
+      else setDisplayName(profileName.trim());
+      setAuthState("ready");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Profile could not be saved.");
+    } finally { setProfileSaving(false); }
+  };
+  useEffect(()=>{
+    if (authState !== "ready" && authState !== "preview") return;
     const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
     setGame(instance);
     const sync = (state:Snapshot)=>setSnapshot(state);
@@ -28,11 +72,14 @@ export default function App() {
   const act = (name:"plant"|"water"|"harvest") => { const result=scene()?.[name](); if(result) setMessage(result.message); };
   const buy = (id:CropId) => { const result=scene()?.buySeed(id); if(result) setMessage(result.message); };
   const select = (id:CropId) => { scene()?.selectSeed(id); setSnapshot((s)=>({...s,selectedSeed:id})); };
+  if (authState === "checking") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Opening your farm…</h1><p>Verifying your secure Telegram session.</p></section></main>;
+  if (authState === "error") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Telegram sign-in required</h1><p>{authError}</p><button className="action-primary" onClick={()=>window.location.reload()}>Try again</button></section></main>;
+  if (authState === "profile-required") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Welcome, future farmer!</h1><p>Complete your NOVARA player profile to enter the farm.</p><form onSubmit={submitProfile} className="profile-form"><label>Player name<input value={profileName} onChange={event=>setProfileName(event.target.value)} maxLength={100} required /></label><label>Age<input type="number" min={18} max={120} value={profileAge} onChange={event=>setProfileAge(event.target.value)} required /></label><label className="adult-check"><input type="checkbox" checked={adultConfirmed} onChange={event=>setAdultConfirmed(event.target.checked)} /> I confirm that I am 18 years old or older.</label>{authError && <p role="alert" className="auth-error">{authError}</p>}<button className="action-primary" type="submit" disabled={profileSaving}>{profileSaving?"Saving profile…":"Save profile & enter farm"}</button></form></section></main>;
   return <main className="farm-shell">
     <header className="game-topbar">
       <a className="brand-mark" href="#home" aria-label="NOVARA Farm home"><span className="brand-sun">✿</span><span>NOVARA<small>HAPPY HARVEST</small></span></a>
       <nav className="top-nav" aria-label="Farm sections"><a className="nav-active" href="#farm">Farm</a><a href="#shop">Market</a><a href="#bag">Storage</a></nav>
-      <div className="player-chip"><span className="avatar">🌻</span><span><b>Little Farmer</b><small>Level 1 · Meadowbrook</small></span></div>
+      <div className="player-chip"><span className="avatar">🌻</span><span><b>{displayName}</b><small>Level 1 · Meadowbrook</small></span></div>
     </header>
     <section className="welcome-strip" id="home"><div><span className="season-tag">☀️ SPRING · DAY 01</span><h1>Good morning, Farmer!</h1><p>Your little corner of the world is ready to bloom.</p></div><div className="weather-card"><span>🌤️</span><div><b>Sunny day</b><small>Perfect for planting</small></div></div></section>
     <section className="resource-row" aria-label="Farm resources">
@@ -58,6 +105,6 @@ export default function App() {
         <section className="daily-card"><span>📒</span><div><b>Farmer's journal</b><small>Plant, water and harvest to grow your farm.</small></div><span className="journal-arrow">↗</span></section>
       </aside>
     </div>
-    <footer className="farm-footer">Made with 🌻 for the NOVARA community · Prototype progress is saved only in this preview session.</footer>
+    <footer className="farm-footer">Made with 🌻 for the NOVARA community · {authState === "preview" ? "Preview mode: progress is local and temporary." : "Secure Telegram account connected; farm saving is not yet enabled."}</footer>
   </main>;
 }

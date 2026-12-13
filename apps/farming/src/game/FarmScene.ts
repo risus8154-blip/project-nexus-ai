@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween;
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-terrain-atlas","/farming/assets/novara-pixel/tiles/terrain-atlas.svg");
@@ -169,7 +169,7 @@ export class FarmScene extends Phaser.Scene {
     tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);
     tool.fillStyle(0xe7eeee);tool.fillRect(-4,-4,4,2);
     actor.add([farmer,tool]);
-    this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.
     this.time.addEvent({delay:5200,loop:true,callback:()=>{
       if(!this.scene.isActive())return;
@@ -185,12 +185,14 @@ export class FarmScene extends Phaser.Scene {
     const duration=Phaser.Math.Clamp(distance*7,320,1800);
     const farmer=this.farmerActor.getAt(0) as Phaser.GameObjects.Sprite;
     farmer.setFlipX(targetX<this.farmerActor.x);
+    this.farmerIdleTween?.stop();farmer.y=0;
     farmer.play("novara-farmer-walk",true);
     this.tweens.killTweensOf(this.farmerActor);
     this.tweens.killTweensOf(this.farmerShadow);
     this.tweens.add({targets:this.farmerActor,x:targetX,y:targetY,duration,ease:"Sine.InOut",onComplete:()=>{
       if(!this.farmerActor||!this.scene.isActive())return;
-      farmer.stop();farmer.setFrame("0");
+      farmer.stop();farmer.setFrame("0");farmer.y=0;
+      this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }});
     this.tweens.add({targets:this.farmerShadow,x:targetX,y:targetY+2,duration,ease:"Sine.InOut"});
   }

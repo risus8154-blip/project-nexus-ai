@@ -120,6 +120,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('frameRate:7,repeat:-1');
   });
 
+  it("adds a small animated hedgehog visitor to the meadow rim", () => {
+    expect(sceneSource).toContain("private addPathsideHedgehog()");
+    expect(sceneSource).toContain("this.addPathsideHedgehog()");
+    expect(sceneSource).toContain("this.staticLayer.add(hedgehog)");
+    expect(sceneSource).toContain("Individual dark and warm spines");
+  });
+
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
     expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
     expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');

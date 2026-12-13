@@ -17,3 +17,6 @@ Additional CC0 assets from the same source:
 - tree_autumn.png — environments/props/tree_autumn.png
 - lamp_post.png — environments/props/lamp_post.png
 - mushroom_giant.png — environments/props/mushroom_giant.png
+
+
+Original NOVARA procedural terrain tiles (grass.svg, soil.svg, cobble.svg, water.svg) were authored for this project. They are original NOVARA assets; no third-party art is included in these four files.

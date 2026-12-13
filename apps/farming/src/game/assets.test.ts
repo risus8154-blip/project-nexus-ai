@@ -228,5 +228,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("animation-duration:.01ms!important");
     expect(cssSource).toContain("transition-duration:.01ms!important");
     expect(cssSource).toContain("padding-bottom:max(24px,env(safe-area-inset-bottom))");
+    expect(cssSource).toContain("min-height:100dvh");
+    expect(cssSource).toContain("padding-top:env(safe-area-inset-top)");
+    expect(cssSource).toContain("padding-bottom:max(22px,env(safe-area-inset-bottom))");
   });
 });

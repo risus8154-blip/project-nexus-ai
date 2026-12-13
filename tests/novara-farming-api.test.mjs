@@ -179,3 +179,39 @@ test("Fixed-price crop sale rejects fruit patch items and invalid quantities bef
     assert.equal(response.status,400);assert.equal(calls.length,0);
   }
 });
+
+test("Expanded field crop planting accepts a valid unlocked crop using signed identity",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/action",token,{
+    action:"plant",actionId:"223e4567-e89b-42d3-a456-426614174000",plotIndex:3,cropId:"rhubarb",telegramUserId:"999999"
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_action"),true);
+  const payload=JSON.parse(calls[0].init.body);
+  assert.equal(payload.p_crop_id,"rhubarb");
+  assert.equal(payload.p_telegram_user_id,"123456");
+});
+test("Expanded field crop shop sales pass only the server-allowlisted item ID",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/sell",token,{
+    itemId:"cauliflower",quantity:3,actionId:"323e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_sell_crop"),true);
+  assert.deepEqual(JSON.parse(calls[0].init.body),{
+    p_telegram_user_id:"123456",p_item_id:"cauliflower",p_quantity:3,p_action_id:"323e4567-e89b-42d3-a456-426614174000"
+  });
+});
+test("Fruit Patch tomato cannot be planted or sold as an ordinary field crop",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+  const plant=await worker.fetch(await request("/api/farming/action",token,{
+    action:"plant",actionId:"423e4567-e89b-42d3-a456-426614174000",plotIndex:1,cropId:"tomato"
+  }),env);
+  assert.equal(plant.status,400);
+  assert.equal(calls.length,0);
+  const sale=await worker.fetch(await request("/api/farming/sell",token,{
+    itemId:"tomato",quantity:1,actionId:"523e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  assert.equal(sale.status,400);
+  assert.equal(calls.length,0);
+});

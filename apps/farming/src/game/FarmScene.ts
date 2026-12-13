@@ -221,6 +221,22 @@ export class FarmScene extends Phaser.Scene {
       pile.lineStyle(1,0x593b2d,0.75);pile.lineBetween(x+1,y-2,x+5,y+1);
     }
     logs.add([logShadow,pile]);this.board.add(logs);
+    // Seed sacks and a small slatted crate make the barn-side supply corner
+    // feel stocked without introducing any new inventory or game mechanics.
+    const supplies=this.add.container(347,143).setDepth(4);
+    const supplyShadow=this.add.ellipse(0,9,37,8,0x344b32,0.18);
+    const crate=this.add.graphics();
+    crate.fillStyle(0x765039,1);crate.fillRoundedRect(-17,-5,22,14,2);
+    crate.fillStyle(0xb07a4d,1);crate.fillRect(-15,-4,18,2);crate.fillRect(-15,1,18,2);
+    crate.lineStyle(1,0x68462f,0.95);crate.lineBetween(-9,-4,-9,8);crate.lineBetween(-2,-4,-2,8);
+    const sacks=this.add.graphics();
+    sacks.fillStyle(0xc4a477,1);sacks.fillRoundedRect(5,-11,14,18,5);
+    sacks.fillStyle(0xe0c69a,0.95);sacks.fillEllipse(12,-10,11,4);
+    sacks.lineStyle(1,0x8f7654,0.9);sacks.lineBetween(8,-8,9,4);sacks.lineBetween(12,-8,13,5);sacks.lineBetween(16,-8,16,4);
+    sacks.lineStyle(1.2,0x785f45,1);sacks.lineBetween(7,-10,17,-10);
+    sacks.fillStyle(0x9c7a4e,0.9);sacks.fillCircle(11,-11,1);
+    supplies.add([supplyShadow,crate,sacks]);this.board.add(supplies);
+    this.tweens.add({targets:sacks,angle:1.2,duration:2800,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addWaterCollectionStation(){
     // Barn-side rainwater collection: decorative only, no inventory/economy effects.

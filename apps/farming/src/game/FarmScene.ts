@@ -106,14 +106,6 @@ export class FarmScene extends Phaser.Scene {
     sailArt.fillStyle(0x79543b);sailArt.fillCircle(0,0,5);
     for(let blade=0;blade<4;blade++){
       const angle=blade*Math.PI/2;
-      sailArt.save();
-      sailArt.translateCanvas(0,0);
-      sailArt.fillStyle(0xf2e4c4);
-      sailArt.fillRoundedRect(-3,-31,6,25,2);
-      sailArt.fillStyle(0xb18a60);
-      sailArt.fillRect(-1,-29,2,20);
-      sailArt.restore();
-      sailArt.setRotation(0);
       // Four compact sails are drawn around the hub without external assets.
       const bx=Math.cos(angle)*18,by=Math.sin(angle)*18;
       sailArt.fillStyle(0xf2e4c4);sailArt.fillRoundedRect(bx-3,by-12,6,23,2);

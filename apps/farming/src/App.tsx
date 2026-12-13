@@ -5,9 +5,9 @@ import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
 import { establishTelegramSession, saveTelegramPlayerProfile } from "./game/auth";
 
-type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; coins: number; xp: number; selectedSeed: CropId };
+type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; selectedSeed: CropId };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
-const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, coins:30, xp:0, selectedSeed:"sunflower" };
+const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, selectedSeed:"sunflower" };
 
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
@@ -83,7 +83,7 @@ export default function App() {
     </header>
     <section className="welcome-strip" id="home"><div><span className="season-tag">☀️ SPRING · DAY 01</span><h1>Good morning, Farmer!</h1><p>Your little corner of the world is ready to bloom.</p></div><div className="weather-card"><span>🌤️</span><div><b>Sunny day</b><small>Perfect for planting</small></div></div></section>
     <section className="resource-row" aria-label="Farm resources">
-      <div className="resource-card coin"><span className="resource-icon">🪙</span><div><small>FARM COINS</small><b>{snapshot.coins}</b></div><span className="resource-plus">+</span></div>
+      <div className="resource-card coin"><span className="resource-icon token-icon">✿</span><div><small>NOVARA TOKEN</small><b>{snapshot.tokens}</b></div><span className="resource-plus">+</span></div>
       <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE</small><b>{snapshot.xp} <i>/ 100 XP</i></b></div><div className="xp-track"><span style={{width:Math.min(100,snapshot.xp)+"%"}}/></div></div>
       <div className="resource-card"><span className="resource-icon">🧺</span><div><small>HARVESTED</small><b>{totalHarvest} <i>items</i></b></div></div>
     </section>
@@ -100,7 +100,7 @@ export default function App() {
         </section>
       </section>
       <aside className="side-column">
-        <section className="side-card" id="shop"><div className="side-heading"><div><span className="eyebrow">A LITTLE SHOP</span><h3>Seed Market</h3></div><span>🏡</span></div><p className="side-intro">Good things grow from tiny seeds.</p>{CROPS.map(item=><div className="market-row" key={item.id}><span className="market-crop">{item.id==="sunflower"?"🌻":item.id==="wheat"?"🌾":item.id==="potato"?"🥔":item.id==="carrot"?"🥕":"🍅"}</span><span className="market-name"><b>{item.name}</b><small>Seed packet</small></span><button onClick={()=>buy(item.id)}>{item.seedCost} 🪙</button></div>)}</section>
+        <section className="side-card" id="shop"><div className="side-heading"><div><span className="eyebrow">A LITTLE SHOP</span><h3>Seed Stall</h3></div><span>🏡</span></div><p className="side-intro">Good things grow from tiny seeds.</p>{CROPS.map(item=><div className="market-row" key={item.id}><span className="market-crop">{item.id==="sunflower"?"🌻":item.id==="wheat"?"🌾":item.id==="potato"?"🥔":item.id==="carrot"?"🥕":"🍅"}</span><span className="market-name"><b>{item.name}</b><small>Seed packet</small></span><button onClick={()=>buy(item.id)}>{item.seedCost} ✿</button></div>)}</section>
         <section className="side-card storage-card" id="bag"><div className="side-heading"><div><span className="eyebrow">FRESH FROM THE FIELD</span><h3>Harvest Basket</h3></div><span>🧺</span></div>{CROPS.map(item=><div className="storage-row" key={item.id}><span>{item.id==="sunflower"?"🌻":item.id==="wheat"?"🌾":item.id==="potato"?"🥔":item.id==="carrot"?"🥕":"🍅"} {item.name}</span><b>×{snapshot.inventory[item.id]||0}</b></div>)}<div className="basket-note">Every little harvest is a new beginning.</div></section>
         <section className="daily-card"><span>📒</span><div><b>Farmer's journal</b><small>Plant, water and harvest to grow your farm.</small></div><span className="journal-arrow">↗</span></section>
       </aside>

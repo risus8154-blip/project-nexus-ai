@@ -217,4 +217,9 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
     expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');
   });
+
+  it("uses touch-friendly browser input behavior for buttons", () => {
+    expect(cssSource).toContain("button{font:inherit;cursor:pointer;touch-action:manipulation}");
+    expect(cssSource).toContain(".action-row button,.seed-tile,.market-row button{min-height:44px}");
+  });
 });

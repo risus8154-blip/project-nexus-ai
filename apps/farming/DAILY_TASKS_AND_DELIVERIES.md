@@ -87,7 +87,7 @@ For the first Staging balancing pass, the XP required to move from current XP le
 
 `XP_to_next_level = ceil(100 + 25 × L^1.5)`
 
-The requirements increase at every level. Example requirements:
+The requirements increase at every level. Reaching XP level 10 requires **3,679 total XP cumulatively** from a fresh level-1 account; after reaching level 10, the next level requires 891 additional XP. Example requirements:
 | Current XP level | XP needed for next level |
 |---:|---:|
 | 1 | 125 |
@@ -97,6 +97,18 @@ The requirements increase at every level. Example requirements:
 | 50 | 8,939 |
 | 75 | 16,338 |
 | 99 | 24,726 |
+
+Cumulative XP needed to reach selected levels from a fresh level-1 account:
+| Target XP level | Total XP required |
+|---:|---:|
+| 2 | 125 |
+| 5 | 826 |
+| 10 | 3,679 |
+| 11 | 4,570 |
+| 25 | 32,113 |
+| 50 | 177,301 |
+| 75 | 486,480 |
+| 100 | 997,475 |
 
 With small per-action awards and this rising curve, reaching XP level 10 should require sustained play and many completed activities, not a quick session. Levels beyond 10 become progressively harder. The exact time-to-level must be measured using realistic daily playtests on Staging; tune only the versioned server-owned XP configuration, not client values. Do not advertise a fixed number of days until measured.
 

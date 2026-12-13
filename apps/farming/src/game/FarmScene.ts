@@ -261,6 +261,13 @@ export class FarmScene extends Phaser.Scene {
     const blink=this.add.graphics();
     blink.lineStyle(1.5,0x45372e,1);blink.lineBetween(0,-1,4,-1);blink.setAlpha(0);
     head.add([headArt,blink]);
+    const chickenBlink=this.add.graphics();
+    chickenBlink.lineStyle(1.5,0x45372e,1);chickenBlink.lineBetween(0,-1,4,-1);
+    chickenBlink.setAlpha(0);head.add(chickenBlink);
+    this.time.addEvent({delay:2450,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:chickenBlink,alpha:1,duration:65,yoyo:true,hold:70,ease:"Sine.Out"});
+    }});
     // Feather scallops, warm cheek and tiny feet give the hen more character
     // while keeping the silhouette crisp at small Telegram viewport sizes.
     const featherDetails=this.add.graphics();

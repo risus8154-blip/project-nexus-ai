@@ -57,4 +57,10 @@ describe("LDtk map adapter", () => {
       { x: 0, y: 0, width: 16, height: 16, value: 1 }
     ]);
   });
+  it("extracts all authored Meadowbrook ground tiles from the LDtk fixture", () => {
+    const tiles = extractLdtkTiles(meadowbrook, "Meadowbrook");
+    expect(tiles).toHaveLength(35 * 33);
+    expect(tiles[0]).toMatchObject({ layerIdentifier: "Ground", x: 0, y: 0, sourceX: 0, sourceY: 0, tileId: 0 });
+    expect(tiles.every((tile) => tile.x >= 0 && tile.x < 560 && tile.y >= 0 && tile.y < 528)).toBe(true);
+  });
 });

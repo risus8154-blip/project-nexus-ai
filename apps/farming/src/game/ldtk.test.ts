@@ -59,6 +59,21 @@ describe("LDtk map adapter", () => {
       { x: 26, y: 20, width: 4, height: 16, value: 1 }
     ]);
   });
+  it("clips negative LDtk pixel offsets against the level's left boundary", () => {
+    const authored = {
+      levels: [{
+        identifier: "Meadowbrook", worldX: 10, worldY: 20, pxWid: 20, pxHei: 16,
+        layerInstances: [{
+          __identifier: "Collision", __type: "IntGrid", __gridSize: 16, __cWid: 2, __cHei: 1,
+          pxTotalOffsetX: -8, intGridCsv: [1, 1]
+        }]
+      }]
+    };
+    expect(extractLdtkLevelData(authored, "Meadowbrook").collision).toEqual([
+      { x: 10, y: 20, width: 8, height: 16, value: 1 },
+      { x: 18, y: 20, width: 12, height: 16, value: 1 }
+    ]);
+  });
   it("ignores invalid grid values and caps collision parsing to declared dimensions", () => {
     const authored = {
       levels: [{

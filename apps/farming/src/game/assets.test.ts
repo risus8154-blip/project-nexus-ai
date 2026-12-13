@@ -180,6 +180,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("Enter/Space for actions");
   });
 
+  it("labels the seed picker group and describes how to choose seeds", () => {
+    expect(appSource).toContain('id="seed-pouch-heading"');
+    expect(appSource).toContain('role="group" aria-labelledby="seed-pouch-heading"');
+    expect(appSource).toContain('aria-describedby="seed-picker-help"');
+    expect(appSource).toContain('id="seed-picker-help"');
+    expect(appSource).toContain("Choose a seed for the currently selected plot.");
+  });
+
   it("explains farm action names and why disabled actions are unavailable", () => {
     expect(appSource).toContain('Plant ${CROPS.find(item=>item.id===snapshot.selectedSeed)?.name||"selected"} seed in plot');
     expect(appSource).toContain('unavailable: plot is occupied');

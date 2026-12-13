@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addGuideCourier(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -41,6 +41,25 @@ export class FarmScene extends Phaser.Scene {
     EventBus.emit("farm-ready",this.getSnapshot());
   }
   setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
+  private createNightCycle(){
+    // Keep the sky effects above the farm art but below building interiors and HUD.
+    // These layers are created once, so crop redraws never reset the night ambience.
+    this.nightOverlay=this.add.rectangle(280,260,560,520,0x101a3b,1).setOrigin(0.5).setDepth(18).setAlpha(0);
+    const sky=this.add.container(0,0).setDepth(19).setAlpha(0);
+    this.nightSky=sky;
+    const moon=this.add.graphics();
+    moon.fillStyle(0xf6edc5,0.96);moon.fillCircle(470,42,13);
+    moon.fillStyle(0x101a3b,0.92);moon.fillCircle(476,37,12);
+    moon.fillStyle(0xf6edc5,0.5);moon.fillCircle(451,51,1.4);moon.fillCircle(489,59,1);
+    sky.add(moon);
+    for(let i=0;i<26;i++){
+      const x=18+((i*83)%520),y=12+((i*47)%145);
+      const star=this.add.circle(x,y,0.8+(i%3)*0.45,0xfff4cf,0.9);
+      sky.add(star);
+      this.tweens.add({targets:star,alpha:0.22,scale:0.65,duration:900+(i%5)*260,yoyo:true,repeat:-1,delay:i*95,ease:"Sine.InOut"});
+    }
+    this.setWorldTime(this.worldHour);
+  }
   setWorldTime(hour:number){
     this.worldHour=((hour%24)+24)%24;
     const darkness=this.worldHour<5?0.34:this.worldHour<7?0.34*(1-(this.worldHour-5)/2):this.worldHour<18?0:this.worldHour<20?0.34*((this.worldHour-18)/2):0.34;

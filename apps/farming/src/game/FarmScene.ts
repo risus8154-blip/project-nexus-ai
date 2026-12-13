@@ -893,6 +893,26 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:dragonfly,x:x+direction*7,y:y-3,duration:2100+i*350,yoyo:true,repeat:-1,delay:i*420,ease:"Sine.InOut"});
       this.tweens.add({targets:dragonfly,angle:direction*7,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
+    // Two small pond ducks add a distinct waterfowl silhouette to the meadow.
+    // Their gentle drift stays within the authored pond bounds and is cosmetic only.
+    [[73,88,0xf5ead0],[87,94,0xd9bd91]].forEach(([x,y,feather],index)=>{
+      const duck=this.add.container(x,y).setDepth(2.28);
+      const wake=this.add.ellipse(-1,5,23,5,0xe6f5e8,0.32);
+      const body=this.add.graphics();
+      body.fillStyle(0x315f70,0.2);body.fillEllipse(0,5,22,4);
+      body.fillStyle(feather,1);body.fillEllipse(0,0,17,10);
+      body.fillStyle(index===0?0xffffff:0xf1dfbd,0.95);body.fillEllipse(-2,-2,9,5);
+      body.fillStyle(0xc58c42,1);body.fillTriangle(6,-5,13,-3,6,-1);
+      body.fillStyle(0x4b4135,1);body.fillCircle(4,-5,1);
+      body.fillStyle(0xffffff,0.9);body.fillCircle(4.3,-5.4,0.35);
+      const wing=this.add.graphics();
+      wing.fillStyle(index===0?0xe1d4b9:0xc8a979,1);wing.fillEllipse(-2,0,9,5);
+      wing.lineStyle(0.7,0xb8a98d,0.8);wing.lineBetween(-5,-1,1,1);
+      duck.add([wake,body,wing]);bank.add(duck);
+      this.tweens.add({targets:duck,x:x+(index===0?5:-5),y:y+(index===0?-2:2),duration:4200+index*700,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*650});
+      this.tweens.add({targets:wing,angle:index===0?-5:5,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*280});
+      this.tweens.add({targets:wake,alpha:0.12,scaleX:0.72,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
     // A tiny snail rests on the lower bank; its feelers sway gently.
     const snail=this.add.container(145,91).setDepth(2.3);
     const snailShadow=this.add.ellipse(1,3,13,4,0x344f43,0.2);

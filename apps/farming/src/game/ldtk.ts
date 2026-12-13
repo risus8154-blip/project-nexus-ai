@@ -109,14 +109,29 @@ export function extractLdtkLevelData(project: unknown, levelIdentifier: string):
         pixelOffsetY
       });
 
-      // Only the explicitly named Collision layer blocks navigation. Other IntGrid\n      // layers may encode gameplay-neutral metadata such as terrain or regions.\n      const isCollision = identifier === "Collision";\n      if (!isCollision || !Array.isArray(rawLayer.intGridCsv) || columns === 0 || rows === 0) continue;
+      // Only the explicitly named Collision layer blocks navigation. Other IntGrid
+      // layers may encode gameplay-neutral metadata such as terrain or regions.
+      const isCollision = identifier === "Collision";
+      if (!isCollision || !Array.isArray(rawLayer.intGridCsv) || columns === 0 || rows === 0) continue;
       const cellCount = Math.min(rawLayer.intGridCsv.length, columns * rows, 100_000);
       for (let index = 0; index < cellCount; index++) {
         const value = rawLayer.intGridCsv[index];
         if (typeof value !== "number" || !Number.isFinite(value) || value === 0) continue;
         const column = index % columns;
         const row = Math.floor(index / columns);
-        const x = worldX + pixelOffsetX + column * gridSize;\n        const y = worldY + pixelOffsetY + row * gridSize;\n        // Ignore cells outside the declared level and clip partial edge cells.\n        const right = worldX + pixelWidth;\n        const bottom = worldY + pixelHeight;\n        if (x < worldX || y < worldY || x >= right || y >= bottom) continue;\n        collision.push({\n          x,\n          y,\n          width: Math.min(gridSize, right - x),\n          height: Math.min(gridSize, bottom - y),\n          value\n        });
+        const x = worldX + pixelOffsetX + column * gridSize;
+        const y = worldY + pixelOffsetY + row * gridSize;
+        // Ignore cells outside the declared level and clip partial edge cells.
+        const right = worldX + pixelWidth;
+        const bottom = worldY + pixelHeight;
+        if (x < worldX || y < worldY || x >= right || y >= bottom) continue;
+        collision.push({
+          x,
+          y,
+          width: Math.min(gridSize, right - x),
+          height: Math.min(gridSize, bottom - y),
+          value
+        });
       }
     }
   }

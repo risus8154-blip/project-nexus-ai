@@ -29,7 +29,22 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(ready).toHaveBeenCalledOnce();
     expect(expand).toHaveBeenCalledOnce();
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ initData: "signed-telegram-init-data" });
-    expect(fetchMock.mock.calls[1][1].headers.authorization).toBe("Bearer short-lived-session");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "content-type": "application/json" }
+    });
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("authorization");
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer short-lived-session"
+      }
+    });
   });
 
   it("supports Telegram WebApp clients where optional viewport helpers are absent", async () => {

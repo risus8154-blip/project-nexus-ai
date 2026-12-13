@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -1251,6 +1251,30 @@ export class FarmScene extends Phaser.Scene {
     flowerbed.fillStyle(0x5f914e,0.95);flowerbed.fillEllipse(530,313,24,8);
     flowerbed.fillStyle(0xf0c96e,1);flowerbed.fillCircle(522,310,2);flowerbed.fillStyle(0xe9a0a0,1);flowerbed.fillCircle(530,308,2);flowerbed.fillStyle(0xfff1c9,1);flowerbed.fillCircle(538,311,2);
     this.board.add(flowerbed);
+  }
+  private addBridgeLanterns(){
+    // Bridge lanterns live outside the redrawable world board so crop refreshes
+    // never destroy their glow or animation.
+    [[52,66],[96,66]].forEach(([x,y],index)=>{
+      const lantern=this.add.container(x,y).setDepth(5.2);
+      const hook=this.add.graphics();
+      hook.lineStyle(1.4,0x765039,0.95);hook.lineBetween(0,-16,0,-8);hook.lineBetween(-3,-16,3,-16);
+      const glow=this.add.circle(0,0,15,0xffd783,0.11);
+      const frame=this.add.graphics();
+      frame.fillStyle(0x765039,1);frame.fillRoundedRect(-5,-8,10,14,2);
+      frame.fillStyle(0xffd783,0.95);frame.fillRoundedRect(-3,-6,6,9,1);
+      frame.fillStyle(0x9b6946,1);frame.fillRect(-6,-9,12,2);frame.fillRect(-6,6,12,2);
+      frame.fillStyle(0xfff0b4,0.85);frame.fillRect(-1,-5,2,7);
+      lantern.add([glow,hook,frame]);this.add.existing(lantern);
+      this.tweens.add({targets:lantern,angle:index?2.5:-2.5,duration:1800+index*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      const halo=this.add.circle(x,y,24,0xffd783,0.07).setDepth(20).setAlpha(0);
+      const core=this.add.circle(x,y,9,0xffe2a0,0.1).setDepth(20).setAlpha(0);
+      this.tweens.add({targets:halo,scale:1.12,duration:2100+index*170,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:core,scale:0.9,duration:1450+index*180,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.events.on("novara-night-alpha",(alpha:number)=>{
+        halo.setAlpha(alpha*0.32);core.setAlpha(alpha*0.5);
+      });
+    });
   }
   private addGuideCourier(){
     const route=findCourierRoute();

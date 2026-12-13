@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
-
 export type AnimalType = "chicken"|"cow"|"sheep";
 export type AnimalRecord = {id:string;type:AnimalType;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool"};
 export type AnimalYardState = {animals:AnimalRecord[];maxAnimals:number};
-type Props = {state:AnimalYardState|null;inventory:Record<string,number>;xpLevel:number;tokens:number;busy:boolean;onAction:(action:"buy"|"feed"|"collect",animalType:AnimalType,animalId?:string)=>void};
+type Props = {state:AnimalYardState|null;inventory:Record<string,number>;xpLevel:number;tokens:number;serverNowMs:number;busy:boolean;onAction:(action:"buy"|"feed"|"collect",animalType:AnimalType,animalId?:string)=>void};
 const catalogue:Array<{type:AnimalType;name:string;emoji:string;price:number;level:number;feed:number;feedLabel:string;product:string}>=[
  {type:"chicken",name:"Happy Hen",emoji:"🐔",price:25,level:1,feed:1,feedLabel:"1 Wheat or Corn",product:"Egg"},
  {type:"sheep",name:"Cloud Sheep",emoji:"🐑",price:75,level:7,feed:2,feedLabel:"2 Wheat or Corn",product:"Wool"},
@@ -11,9 +9,7 @@ const catalogue:Array<{type:AnimalType;name:string;emoji:string;price:number;lev
 ];
 const remaining=(date:string|null,now:number)=>date?Math.max(0,Date.parse(date)-now):0;
 const format=(ms:number)=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return h>0?h+"h "+m+"m":m>0?m+"m "+sec+"s":sec+"s";};
-export function AnimalYard({state,inventory,xpLevel,tokens,busy,onAction}:Props){
- const [now,setNow]=useState(Date.now());
- useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
+export function AnimalYard({state,inventory,xpLevel,tokens,serverNowMs,busy,onAction}:Props){
  const animals=state?.animals||[];
  const wheat=inventory.wheat||0,corn=inventory.corn||0;
  return <section className="animal-yard" id="animal-yard">
@@ -22,7 +18,7 @@ export function AnimalYard({state,inventory,xpLevel,tokens,busy,onAction}:Props)
   <div className="animal-yard-grid">
    {animals.length===0?<div className="animal-empty">Your animal yard is quiet. Adopt your first chicken to begin.</div>:animals.map(animal=>{
     const spec=catalogue.find(x=>x.type===animal.type)!;
-    const wait=remaining(animal.readyAt,now);
+    const wait=remaining(animal.readyAt,serverNowMs);
     const feedNeeded=spec.feed;
     return <article className="animal-card" key={animal.id}>
      <div className="animal-card-top"><span className="animal-art">{spec.emoji}</span><span className="animal-status">{animal.needsFeed?"NEEDS FEED":animal.productReady?"READY TO COLLECT":"GROWING"}</span></div>

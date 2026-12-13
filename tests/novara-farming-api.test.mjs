@@ -34,12 +34,13 @@ test("Farming action identity comes only from the signed Telegram session",async
     action:"plant",actionId:"123e4567-e89b-42d3-a456-426614174000",plotIndex:2,cropId:"sunflower",telegramUserId:"999999"
   }),env);
   assert.equal(response.status,200);
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,6);
   const payload=JSON.parse(calls[0].init.body);
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_action"),true);
   assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_state"),true);
   assert.equal(calls[3].url.endsWith("/rpc/novara_farm_get_daily_board"),true);
   assert.equal(calls[4].url.endsWith("/rpc/novara_farm_get_workshop_state"),true);
+  assert.equal(calls[5].url.endsWith("/rpc/novara_farm_get_animal_state"),true);
   assert.equal(payload.p_telegram_user_id,"123456");
   assert.equal(payload.p_plot_index,2);
   assert.equal(payload.p_crop_id,"sunflower");
@@ -66,11 +67,12 @@ test("Farming state loads server-authoritative XP and land progression",async()=
   const calls=[],env=makeEnv(calls),token=await createSessionToken("7654321",sessionSecret);
   const response=await worker.fetch(await request("/api/farming/state",token,{}),env);
   assert.equal(response.status,200);
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,5);
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_get_state"),true);
   assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_progression"),true);
   assert.equal(calls[2].url.endsWith("/rpc/novara_farm_get_daily_board"),true);
   assert.equal(calls[3].url.endsWith("/rpc/novara_farm_get_workshop_state"),true);
+  assert.equal(calls[4].url.endsWith("/rpc/novara_farm_get_animal_state"),true);
   assert.deepEqual(JSON.parse(calls[1].init.body),{p_telegram_user_id:"7654321"});
   assert.deepEqual(JSON.parse(calls[2].init.body),{p_telegram_user_id:"7654321"});
 });
@@ -83,10 +85,11 @@ test("Land upgrade uses signed Telegram identity and never accepts client price 
     price:0.00000001
   }),env);
   assert.equal(response.status,200);
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,6);
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_upgrade_land"),true);
   assert.equal(calls[3].url.endsWith("/rpc/novara_farm_get_daily_board"),true);
   assert.equal(calls[4].url.endsWith("/rpc/novara_farm_get_workshop_state"),true);
+  assert.equal(calls[5].url.endsWith("/rpc/novara_farm_get_animal_state"),true);
   assert.deepEqual(JSON.parse(calls[0].init.body),{
     p_telegram_user_id:"888123",
     p_action_id:"123e4567-e89b-42d3-a456-426614174000"
@@ -109,10 +112,11 @@ test("Farming market cancellation uses signed Telegram identity and validated li
     telegramUserId:"999999"
   }),env);
   assert.equal(response.status,200);
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,6);
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
   assert.equal(calls[3].url.endsWith("/rpc/novara_farm_get_daily_board"),true);
   assert.equal(calls[4].url.endsWith("/rpc/novara_farm_get_workshop_state"),true);
+  assert.equal(calls[5].url.endsWith("/rpc/novara_farm_get_animal_state"),true);
   assert.deepEqual(JSON.parse(calls[0].init.body),{
     p_telegram_user_id:"778899",
     p_action:"cancel",
@@ -282,5 +286,29 @@ test("Gathered resources and crafted goods can be listed on the NOVARA player ma
   assert.equal(response.status,200);
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
   assert.equal(JSON.parse(calls[0].init.body).p_item_id,itemId);
+ }
+});
+
+test("Animal purchase, feeding and collection require signed Telegram identity",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("432198",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/animals",token,{
+  action:"buy",animalType:"chicken",actionId:"523e4567-e89b-42d3-a456-426614174000",telegramUserId:"999999"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_animal_action"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  p_telegram_user_id:"432198",p_action:"buy",p_animal_type:"chicken",p_animal_id:null,p_action_id:"523e4567-e89b-42d3-a456-426614174000"
+ });
+ assert.equal(calls[5].url.endsWith("/rpc/novara_farm_get_animal_state"),true);
+});
+test("Animal action rejects invalid types and malformed UUIDs before Supabase",async()=>{
+ for(const body of [
+  {action:"buy",animalType:"dragon",actionId:"523e4567-e89b-42d3-a456-426614174000"},
+  {action:"feed",animalType:"chicken",animalId:"not-a-uuid",actionId:"523e4567-e89b-42d3-a456-426614174000"},
+  {action:"collect",animalType:"chicken",animalId:"523e4567-e89b-42d3-a456-426614174000",actionId:"bad"}
+ ]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("432198",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/animals",token,body),env);
+  assert.equal(response.status,400);assert.equal(calls.length,0);
  }
 });

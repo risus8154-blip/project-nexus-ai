@@ -536,3 +536,62 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
   .farm-column{width:100%}
   .main-layout{gap:14px}
 }
+
+
+/* Pixel UI finishing pass: readable ledger typography, crisp borders and
+   consistent raised controls across the whole farming interface. */
+.tool-card,.side-card{
+  border:2px solid #cbb88a;
+  border-radius:7px;
+  background:
+    linear-gradient(90deg,#f3e6c5 0 3px,transparent 3px calc(100% - 3px),#f3e6c5 calc(100% - 3px)),
+    linear-gradient(180deg,#fffdf2,#fbf3df);
+  box-shadow:inset 0 0 0 1px #fffdf5,0 3px 0 #b8a47a,0 5px 10px #5a452011;
+}
+.section-title h2,.side-heading h3,.tool-heading h3,
+.welcome-strip h1,.storage-card h3,.storage-card h4{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-weight:900;
+  letter-spacing:-.035em;
+}
+.market-row{
+  border-top:1px dashed #e0d1ae;
+}
+.market-crop,.crop-preview{
+  border:1px solid #e3d2a9;
+  border-radius:5px;
+  background:linear-gradient(180deg,#fff9e8,#f2e8c9);
+  box-shadow:inset 0 -2px 0 #e3d2a9;
+}
+.market-row button,.action-row button,.market-sell-form button,
+.action-primary,.action-harvest{
+  border-radius:4px;
+  border-width:2px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:9px;
+  letter-spacing:.01em;
+  image-rendering:pixelated;
+}
+.resource-card{
+  border:2px solid #d8c69b;
+  border-radius:7px;
+  background:linear-gradient(180deg,#fffdf1,#f7efd9);
+  box-shadow:0 3px 0 #c6b58e;
+}
+.weather-card,.season-clock,.daily-card{
+  border:2px solid #d8c99f;
+  border-radius:7px;
+  box-shadow:0 3px 0 #c8b88e;
+}
+.notice-bar{
+  border:2px solid #c8d5ac;
+  border-radius:6px;
+  background:linear-gradient(180deg,#f1f5e4,#e4edda);
+}
+.side-intro,.market-name small,.storage-row,.basket-note{
+  line-height:1.5;
+}
+@media(max-width:760px){
+  .tool-card,.side-card{padding:12px}
+  .section-title h2,.side-heading h3,.tool-heading h3{letter-spacing:-.045em}
+}

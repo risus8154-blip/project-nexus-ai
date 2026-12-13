@@ -111,7 +111,7 @@ export function extractLdtkLevelData(project: unknown, levelIdentifier: string):
 
       // Only the explicitly named Collision layer blocks navigation. Other IntGrid
       // layers may encode gameplay-neutral metadata such as terrain or regions.
-      const isCollision = identifier === "Collision";
+      const isCollision = identifier === "Collision" && rawLayer.__type === "IntGrid";
       if (!isCollision || !Array.isArray(rawLayer.intGridCsv) || columns === 0 || rows === 0) continue;
       const cellCount = Math.min(rawLayer.intGridCsv.length, columns * rows, 100_000);
       for (let index = 0; index < cellCount; index++) {
@@ -122,14 +122,17 @@ export function extractLdtkLevelData(project: unknown, levelIdentifier: string):
         const x = worldX + pixelOffsetX + column * gridSize;
         const y = worldY + pixelOffsetY + row * gridSize;
         // Ignore cells outside the declared level and clip partial edge cells.
+        // Older/minimal fixtures may omit level dimensions; preserve full cells
+        // in that case, while clipping whenever dimensions are explicitly known.
+        const hasBounds = pixelWidth > 0 && pixelHeight > 0;
         const right = worldX + pixelWidth;
         const bottom = worldY + pixelHeight;
-        if (x < worldX || y < worldY || x >= right || y >= bottom) continue;
+        if (hasBounds && (x < worldX || y < worldY || x >= right || y >= bottom)) continue;
         collision.push({
           x,
           y,
-          width: Math.min(gridSize, right - x),
-          height: Math.min(gridSize, bottom - y),
+          width: hasBounds ? Math.min(gridSize, right - x) : gridSize,
+          height: hasBounds ? Math.min(gridSize, bottom - y) : gridSize,
           value
         });
       }

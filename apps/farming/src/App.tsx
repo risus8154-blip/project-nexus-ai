@@ -7,6 +7,7 @@ import { EventBus } from "./game/EventBus";
 import { CROPS, FRUITS, canHarvest, cropStage, type CropId, type FieldCropId, type FruitId, type PlotState } from "./game/crops";
 import { FruitPatch, type FruitPlotState } from "./FruitPatch";
 import { FishingPractice } from "./FishingPractice";
+import { SkillTree } from "./SkillTree";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
@@ -255,6 +256,7 @@ export default function App() {
         <GatheringWorkshop state={snapshot.gathering} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} busy={authState!=="ready"||boardPending!==""} onAction={(action,itemId,quantity)=>void workshopAction(action,itemId,quantity)} />
         <FruitPatch season={snapshot.season?.name||null} xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
         <FishingPractice />
+        <SkillTree xpLevel={snapshot.xpLevel} />
       </section>
       <aside className="side-column">
         <section className="side-card" id="shop" role="region" aria-label="Seed stall inventory" tabIndex={0}><div className="side-heading"><div><span className="eyebrow">A LITTLE SHOP</span><h3>Seed Stall</h3></div><span>🏡</span></div><p className="side-intro">Good things grow from tiny seeds.</p>{CROPS.map(item=><div className="market-row" key={item.id}><span className="market-crop">{item.emoji}</span><span className="market-name"><b>{item.name}</b><small>Unlock Lv {item.unlockLevel} · {formatGrowTime(item.growSeconds)} · Sell {item.sellPrice} ✿ · {snapshot.season&&isCropInSeason(item.id,snapshot.season.name)?"In season":"Out of season"}</small></span><button onClick={()=>buy(item.id)} disabled={snapshot.xpLevel<item.unlockLevel||!snapshot.season||!isCropInSeason(item.id,snapshot.season.name)}>{snapshot.xpLevel<item.unlockLevel?`Level ${item.unlockLevel}`:!snapshot.season?"Syncing…":!isCropInSeason(item.id,snapshot.season.name)?"Out of season":`${item.seedCost} ✿`}</button></div>)}</section>

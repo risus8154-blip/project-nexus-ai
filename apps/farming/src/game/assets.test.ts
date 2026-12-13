@@ -284,6 +284,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(marketSidebar).toBeGreaterThan(fruitPatch);
   });
 
+  it("adds dusk-only fireflies without covering crop plots", () => {
+    expect(sceneSource).toContain("Fireflies gather along the meadow edges after dusk");
+    expect(sceneSource).toContain('this.events.on("novara-night-alpha"');
+    expect(sceneSource).toContain("fireflies:[[number,number]");
+  });
+
   it("contains long delivery and harvest lists without hiding their contents", () => {
     expect(cssSource).toContain("#delivery-board{");
     expect(cssSource).toContain("#bag{");

@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
 const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
   .map((match) => match[1]);
@@ -299,7 +300,8 @@ describe("NOVARA Farming visual assets", () => {
 
   it("makes long inventory panels keyboard reachable and clearly labelled", () => {
     expect(appSource).toContain('id="shop" role="region" aria-label="Seed stall inventory" tabIndex={0}');
-    expect(appSource).toContain('id="delivery-board" role="region" aria-label="Daily delivery orders" tabIndex={0}');
+    expect(appSource).toContain('<NpcDeliveryBoard orders={snapshot.deliveries||[]} inventory={snapshot.inventory}');
+    expect(npcDeliverySource).toContain('id="delivery-board" role="region" aria-label="Daily NPC delivery requests" tabIndex={0}');
     expect(appSource).toContain('id="bag" role="region" aria-label="Harvest basket inventory" tabIndex={0}');
     expect(cssSource).toContain("#shop:focus-visible,#delivery-board:focus-visible,#bag:focus-visible");
   });

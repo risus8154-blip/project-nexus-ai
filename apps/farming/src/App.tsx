@@ -63,7 +63,7 @@ export default function App() {
     let active = true;
     const webApp = window.Telegram?.WebApp;
     if (!webApp?.initData) {
-      if (import.meta.env.DEV) setAuthState("preview");
+      if (import.meta.env.DEV || import.meta.env.MODE === "browser-test") setAuthState("preview");
       else { setAuthError("Open NOVARA Farming from the official Telegram bot menu."); setAuthState("error"); }
       return () => { active = false; };
     }

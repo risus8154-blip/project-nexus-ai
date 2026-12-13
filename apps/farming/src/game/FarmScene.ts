@@ -1128,7 +1128,16 @@ export class FarmScene extends Phaser.Scene {
       if(!this.scene.isActive())return;
       const target=loop[cursor];
       const distance=Phaser.Math.Distance.Between(courier.x,courier.y,target.x,target.y);
-      this.tweens.add({targets:courier,x:target.x,y:target.y,duration:Math.max(250,Math.round(distance*13)),ease:"Linear",onComplete:()=>{
+      this.tweens.add({targets:courier,x:target.x,y:target.y,duration:Math.max(250,Math.round(distance*13)),ease:"Linear",onUpdate:()=>{
+        // Face the direction of travel so the satchel and parcel read naturally
+        // on both legs of the courier's looping route.
+        if(Math.abs(target.x-courier.x)>0.4)courier.setScale(target.x<courier.x?-1:1,1);
+      },onComplete:()=>{
+        // Two tiny landing puffs mark a route turn, then clean themselves up.
+        for(let puff=0;puff<2;puff++){
+          const dust=this.add.circle(courier.x+(puff?4:-4),courier.y+8,1.8,0xd8c69b,0.42).setDepth(3);
+          this.tweens.add({targets:dust,x:dust.x+(puff?5:-5),y:dust.y-3,alpha:0,scale:1.8,duration:360,ease:"Sine.Out",onComplete:()=>dust.destroy()});
+        }
         cursor=(cursor+1)%loop.length;
         step();
       }});

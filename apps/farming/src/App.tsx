@@ -117,6 +117,7 @@ export default function App() {
   },[authState,farmLoaded]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
   useEffect(()=>{if(game)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,snapshot.season?.name]);
+  useEffect(()=>{if(!game)return;const serverTime=snapshot.season?Date.parse(snapshot.season.serverTime)+(clockNow-snapshot.season.receivedAtMs):clockNow;scene()?.setWorldTime(new Date(serverTime).getUTCHours()+new Date(serverTime).getUTCMinutes()/60);},[game,clockNow,snapshot.season?.serverTime,snapshot.season?.receivedAtMs]);
   useEffect(()=>{if(game&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,serverSnapshot]);
   const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{
     const data=await submitFarmingAction(sessionToken,action,plotIndex,cropId);

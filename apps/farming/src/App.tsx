@@ -67,7 +67,7 @@ export default function App() {
     const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
     EventBus.on("farm-ready",sync); EventBus.on("farm-state",sync); EventBus.on("plot-selected",selected);
     return ()=>{ EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected); instance.destroy(true); };
-  },[]);
+  },[authState]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
   const act = (name:"plant"|"water"|"harvest") => { const result=scene()?.[name](); if(result) setMessage(result.message); };
   const buy = (id:CropId) => { const result=scene()?.buySeed(id); if(result) setMessage(result.message); };

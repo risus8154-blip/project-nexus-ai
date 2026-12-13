@@ -272,3 +272,15 @@ test("Workshop rejects unsupported resources, tools, recipes and quantities befo
   assert.equal(calls.length,0);
  }
 });
+
+test("Gathered resources and crafted goods can be listed on the NOVARA player market",async()=>{
+ for(const itemId of ["wood","stone_brick","sturdy_crate"]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554477",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/market",token,{
+   action:"list",actionId:"d23e4567-e89b-42d3-a456-426614174000",itemId,quantity:2,priceEach:1
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
+  assert.equal(JSON.parse(calls[0].init.body).p_item_id,itemId);
+ }
+});

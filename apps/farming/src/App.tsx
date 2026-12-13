@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Phaser from "phaser";
+import RexUIPlugin from "phaser3-rex-plugins/templates/ui/ui-plugin.js";
+import { playFarmSfx, unlockFarmAudio } from "./game/audio";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
 import { CROPS, FRUITS, canHarvest, cropStage, type CropId, type FieldCropId, type FruitId, type PlotState } from "./game/crops";
@@ -106,7 +108,7 @@ export default function App() {
   },[authState,farmLoaded,sessionToken]);
   useEffect(()=>{
     if ((authState !== "ready" && authState !== "preview") || (authState==="ready"&&!farmLoaded)) return;
-    const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
+    const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene], plugins:{scene:[{key:"rexUI",plugin:RexUIPlugin,mapping:"rexUI"}]} });
     setGame(instance);
     const sync = (state:Snapshot)=>setSnapshot(state);
     const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
@@ -118,17 +120,20 @@ export default function App() {
   const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{
     const data=await submitFarmingAction(sessionToken,action,plotIndex,cropId);
     const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+    playFarmSfx(action==="plant"||action==="water"||action==="harvest"?action:"seed");
     setMessage(action==="harvest"?"Harvest saved securely! NOVARA Tokens updated.":action==="buy_seed"?"Seed purchased with NOVARA Tokens.":"Farm action saved securely.");
   };
   const act = (name:"plant"|"water"|"harvest") => {
-    if(authState==="preview"){const result=scene()?.[name]();if(result)setMessage(result.message);return;}
+    unlockFarmAudio();
+    if(authState==="preview"){const result=scene()?.[name]();if(result){setMessage(result.message);if(result.ok)playFarmSfx(name);}return;}
     const cropId=name==="plant"?snapshot.selectedSeed:undefined;
     refreshFarm(name,snapshot.selected,cropId).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Farm action failed."));
   };
   const buy = (id:FieldCropId) => {
+    unlockFarmAudio();
     const crop=CROPS.find(item=>item.id===id);
     if(crop&&snapshot.xpLevel<crop.unlockLevel){setMessage(`Reach XP Level ${crop.unlockLevel} to unlock ${crop.name}.`);return;}
-    if(authState==="preview"){const result=scene()?.buySeed(id);if(result)setMessage(result.message);return;}
+    if(authState==="preview"){const result=scene()?.buySeed(id);if(result){setMessage(result.message);if(result.ok)playFarmSfx("seed");}return;}
     refreshFarm("buy_seed",undefined,id).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Seed purchase failed."));
   };
   const upgradeLand=async()=>{

@@ -9,7 +9,7 @@ import { FruitPatch, type FruitPlotState } from "./FruitPatch";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, type FarmApiState } from "./game/auth";
+import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, type FarmApiState } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketItemId = CropId|"wood"|"stone"|"fiber"|"plank"|"stone_brick"|"rope"|"sturdy_crate"|"egg"|"milk"|"wool"|"animal_feed";
@@ -102,7 +102,7 @@ export default function App() {
   useEffect(()=>{
     if(authState!=="ready"||!farmLoaded)return;
     const timer=window.setInterval(()=>{
-      getFarmingState(sessionToken).then(data=>{setSnapshot(current=>fromApiState(data,current));setServerSnapshot(current=>fromApiState(data,current||snapshot));}).catch(()=>{});
+      getFarmingState(sessionToken).then(data=>{setSnapshot(current=>fromApiState(data,current));setServerSnapshot(current=>fromApiState(data,current||snapshot));}).catch((error:unknown)=>{if(error instanceof NovaraApiError&&(error.status===401||error.status===403)){setAuthError(error.message);setAuthState("error");}});
     },60000);
     return()=>window.clearInterval(timer);
   },[authState,farmLoaded,sessionToken]);

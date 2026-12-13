@@ -1,4 +1,4 @@
-import type { CropId, FieldCropId } from "./crops";
+import type { CropId, FieldCropId, FruitId } from "./crops";
 import type { SeasonName } from "./season";
 
 export type TelegramWebApp = {
@@ -82,6 +82,7 @@ export type FarmApiState = {
   landUpgradeConfigured: boolean;
   landUpgradeCost: string | null;
   plots: Array<{ plotIndex:number; cropId:FieldCropId|null; plantedAt:string|null; watered:boolean }>;
+  fruitPlots: Array<{plotIndex:number;cropId:FruitId|null;plantedAt:string|null;watered:boolean;nextHarvestAt:string|null;harvestsRemaining:number}>;
   seeds: Record<string,number>;
   inventory: Record<string,number>;
   market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string; sellerName?:string; isMine?:boolean }>;
@@ -113,4 +114,8 @@ export async function submitFarmingChoreClaim(sessionToken:string,choreId:"plant
 
 export async function submitFarmingShopSale(sessionToken:string,itemId:FieldCropId,quantity:number):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/sell",{itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingFruitAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/fruit-action",{action,actionId:crypto.randomUUID(),plotIndex,cropId},sessionToken);
 }

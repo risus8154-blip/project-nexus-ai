@@ -21,6 +21,9 @@ declare global {
 }
 
 async function postJson<T>(path: string, body: Record<string, unknown>, token = ""): Promise<T> {
+  if (path !== "/api/session" && !token.trim()) {
+    throw new Error("Your secure NOVARA session is missing. Reopen the game from Telegram.");
+  }
   let response: Response;
   try {
     response = await fetch(path, {

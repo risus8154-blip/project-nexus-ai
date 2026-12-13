@@ -116,3 +116,9 @@ These are the documented base crop values used for the initial field progression
 - A four-branch Farmer Skill Tree now visualizes the existing server XP gates for cultivation, livestock, gathering/crafting and exploration.
 - Live milestones reflect systems already present in the prototype; roadmap milestones are explicitly marked and cannot be unlocked by XP.
 - This is not a spendable skill-point system and does not grant items, XP or NOVARA Tokens. Skill points, active skill effects and further region/fishing unlocks remain future server-authoritative work.
+
+
+## Farm Kitchen — cooking prototype
+- Three server-authoritative recipes: Vegetable Stew (level 3), Orchard Fruit Salad (level 5), and Farmhouse Omelette (level 7).
+- Ingredients are validated and deducted atomically in a Supabase RPC; cooked meals are added to farm inventory.
+- Cooking grants no XP or NOVARA Tokens. The new SQL migration must be reviewed and applied to the intended Supabase project before the feature can work in production.

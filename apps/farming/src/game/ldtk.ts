@@ -170,7 +170,9 @@ export function extractLdtkTiles(project: unknown, levelIdentifier: string): Ldt
       if (!isRecord(tile) || !Array.isArray(tile.px) || !Array.isArray(tile.src)) continue;
       const [x, y, sourceX, sourceY] = [tile.px[0], tile.px[1], tile.src[0], tile.src[1]];
       const tileId = tile.t;
-      if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y) ||\n          typeof sourceX !== "number" || !Number.isFinite(sourceX) || typeof sourceY !== "number" || !Number.isFinite(sourceY) ||\n          typeof tileId !== "number" || !Number.isFinite(tileId)) continue;
+      if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y) ||
+          typeof sourceX !== "number" || !Number.isFinite(sourceX) || typeof sourceY !== "number" || !Number.isFinite(sourceY) ||
+          typeof tileId !== "number" || !Number.isFinite(tileId)) continue;
       if (x < 0 || y < 0 || x >= columns * gridSize || y >= rows * gridSize) continue;
       tiles.push({
         layerIdentifier,

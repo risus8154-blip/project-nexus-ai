@@ -161,7 +161,7 @@ begin
   values(p_action_id,p_telegram_user_id,'animal_'||p_action,v_response);
  return v_response;
 end;
-$function$
+$function$;
 
 create or replace function public.novara_farm_produce_animal_feed(p_telegram_user_id bigint,p_batches integer,p_action_id uuid) returns jsonb language plpgsql security definer set search_path='' as $feed$
 declare v_level integer; v_wheat integer; v_corn integer; v_response jsonb;

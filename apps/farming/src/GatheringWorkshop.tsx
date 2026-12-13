@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 export type WorkshopState = {
   tools: Array<{ toolId: "axe" | "pickaxe" | "sickle"; durability: number; maxDurability: number }>;
   daily: { wood: number; stone: number; fiber: number; limit: number; resetsAt: string };

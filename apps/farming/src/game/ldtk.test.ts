@@ -63,4 +63,39 @@ describe("LDtk map adapter", () => {
     expect(tiles[0]).toMatchObject({ layerIdentifier: "Ground", x: 0, y: 0, sourceX: 0, sourceY: 0, tileId: 0 });
     expect(tiles.every((tile) => tile.x >= 0 && tile.x < 560 && tile.y >= 0 && tile.y < 528)).toBe(true);
   });
+  it("preserves LDtk tile flip flags and pixel offsets", () => {
+    const authored = {
+      levels: [{
+        identifier: "Meadowbrook", worldX: 32, worldY: 48,
+        layerInstances: [{
+          __identifier: "Ground", __gridSize: 16, __cWid: 2, __cHei: 1,
+          pxTotalOffsetX: 8, pxTotalOffsetY: 4,
+          gridTiles: [
+            { px: [0, 0], src: [16, 0], f: 1, t: 1 },
+            { px: [16, 0], src: [32, 0], f: 2, t: 2 }
+          ]
+        }]
+      }]
+    };
+    expect(extractLdtkTiles(authored, "Meadowbrook")).toEqual([
+      { layerIdentifier: "Ground", x: 8, y: 4, sourceX: 16, sourceY: 0, tileId: 1, flipX: true, flipY: false },
+      { layerIdentifier: "Ground", x: 24, y: 4, sourceX: 32, sourceY: 0, tileId: 2, flipX: false, flipY: true }
+    ]);
+  });
+  it("ignores malformed and out-of-bounds authored tiles", () => {
+    const authored = {
+      levels: [{
+        identifier: "Meadowbrook",
+        layerInstances: [{
+          __identifier: "Ground", __gridSize: 16, __cWid: 1, __cHei: 1,
+          gridTiles: [
+            { px: [0, 0], src: [0, 0], f: 0, t: 0 },
+            { px: [16, 0], src: [0, 0], f: 0, t: 0 },
+            { px: ["bad", 0], src: [0, 0], f: 0, t: 0 }
+          ]
+        }]
+      }]
+    };
+    expect(extractLdtkTiles(authored, "Meadowbrook")).toHaveLength(1);
+  });
 });

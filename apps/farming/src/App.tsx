@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Phaser from "phaser";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
-import { CROPS, type CropId, type PlotState } from "./game/crops";
+import { CROPS, cropStage, type CropId, type PlotState } from "./game/crops";
 
 type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; coins: number; xp: number; selectedSeed: CropId };
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, coins:30, xp:0, selectedSeed:"sunflower" };
@@ -13,7 +13,7 @@ export default function App() {
   const [game,setGame] = useState<Phaser.Game | null>(null);
   const selectedPlot = snapshot.plots[snapshot.selected];
   const crop = useMemo(()=>CROPS.find((item)=>item.id===selectedPlot?.cropId),[selectedPlot]);
-  const totalHarvest = Object.values(snapshot.inventory).reduce((sum,value)=>sum+value,0);
+  const totalHarvest = Object.values(snapshot.inventory).reduce((sum,value)=>sum+value,0);\n  const growthStage = selectedPlot?.cropId ? cropStage(selectedPlot) : 0;\n  const readyToHarvest = growthStage === 3;
   useEffect(()=>{
     const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
     setGame(instance);
@@ -45,8 +45,8 @@ export default function App() {
         <div className="notice-bar" role="status"><span>💬</span>{message}</div>
         <section className="tool-card">
           <div className="tool-heading"><div><span className="eyebrow">GARDENING</span><h3>Plot {snapshot.selected+1} <span className="plot-status">{crop ? (selectedPlot.watered?"WATERED":"NEEDS WATER") : "EMPTY"}</span></h3></div><span className="tool-emoji">🧑‍🌾</span></div>
-          <div className="selected-crop">{crop ? <><span className="crop-preview">{crop.id==="sunflower"?"🌻":crop.id==="wheat"?"🌾":crop.id==="potato"?"🥔":crop.id==="carrot"?"🥕":"🍅"}</span><div><b>{crop.name}</b><small>{selectedPlot.watered?"Your crop is watered and growing.":"Give your little plant a drink of water."}</small></div></> : <><span className="crop-preview">🪴</span><div><b>Ready for a new seed</b><small>Pick a seed below, then plant it in this garden bed.</small></div></>}</div>
-          <div className="action-row"><button className="action-primary" onClick={()=>act("plant")} disabled={!!selectedPlot.cropId}>🌱 Plant seed</button><button onClick={()=>act("water")} disabled={!selectedPlot.cropId||selectedPlot.watered}>💧 Water</button><button className="action-harvest" onClick={()=>act("harvest")} disabled={!selectedPlot.cropId||!selectedPlot.watered}>🧺 Harvest</button></div>
+          <div className="selected-crop">{crop ? <><span className="crop-preview">{crop.id==="sunflower"?"🌻":crop.id==="wheat"?"🌾":crop.id==="potato"?"🥔":crop.id==="carrot"?"🥕":"🍅"}</span><div><b>{crop.name}</b><small>{!selectedPlot.watered?"Give your little plant a drink of water.":readyToHarvest?"Fully grown! Your harvest is ready.":`Growing happily · Stage ${growthStage+1} of 3`}</small></div></> : <><span className="crop-preview">🪴</span><div><b>Ready for a new seed</b><small>Pick a seed below, then plant it in this garden bed.</small></div></>}</div>
+          <div className="action-row"><button className="action-primary" onClick={()=>act("plant")} disabled={!!selectedPlot.cropId}>🌱 Plant seed</button><button onClick={()=>act("water")} disabled={!selectedPlot.cropId||selectedPlot.watered}>💧 Water</button><button className="action-harvest" onClick={()=>act("harvest")} disabled={!selectedPlot.cropId||!selectedPlot.watered||!readyToHarvest}>🧺 Harvest</button></div>
           <div className="seed-picker"><div className="mini-heading">YOUR SEED POUCH <span>Choose a seed</span></div><div className="seed-grid">{CROPS.map(item=><button key={item.id} className={snapshot.selectedSeed===item.id?"seed-tile selected":"seed-tile"} onClick={()=>select(item.id)} aria-pressed={snapshot.selectedSeed===item.id}><span>{item.id==="sunflower"?"🌻":item.id==="wheat"?"🌾":item.id==="potato"?"🥔":item.id==="carrot"?"🥕":"🍅"}</span><b>{item.name}</b><small>×{snapshot.seeds[item.id]||0}</small></button>)}</div></div>
         </section>
       </section>

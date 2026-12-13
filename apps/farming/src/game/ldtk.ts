@@ -119,20 +119,23 @@ export function extractLdtkLevelData(project: unknown, levelIdentifier: string):
         if (typeof value !== "number" || !Number.isFinite(value) || value === 0) continue;
         const column = index % columns;
         const row = Math.floor(index / columns);
-        const x = worldX + pixelOffsetX + column * gridSize;
-        const y = worldY + pixelOffsetY + row * gridSize;
-        // Ignore cells outside the declared level and clip partial edge cells.
+        const cellX = worldX + pixelOffsetX + column * gridSize;
+        const cellY = worldY + pixelOffsetY + row * gridSize;
         // Older/minimal fixtures may omit level dimensions; preserve full cells
-        // in that case, while clipping whenever dimensions are explicitly known.
+        // in that case. Otherwise intersect each cell with the declared level.
         const hasBounds = pixelWidth > 0 && pixelHeight > 0;
         const right = worldX + pixelWidth;
         const bottom = worldY + pixelHeight;
-        if (hasBounds && (x < worldX || y < worldY || x >= right || y >= bottom)) continue;
+        const x = hasBounds ? Math.max(worldX, cellX) : cellX;
+        const y = hasBounds ? Math.max(worldY, cellY) : cellY;
+        const clippedRight = hasBounds ? Math.min(right, cellX + gridSize) : cellX + gridSize;
+        const clippedBottom = hasBounds ? Math.min(bottom, cellY + gridSize) : cellY + gridSize;
+        if (clippedRight <= x || clippedBottom <= y) continue;
         collision.push({
           x,
           y,
-          width: hasBounds ? Math.min(gridSize, right - x) : gridSize,
-          height: hasBounds ? Math.min(gridSize, bottom - y) : gridSize,
+          width: clippedRight - x,
+          height: clippedBottom - y,
           value
         });
       }

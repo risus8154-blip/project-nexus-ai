@@ -1,3 +1,5 @@
+import type { CropId } from "./crops";
+
 export type TelegramWebApp = {
   initData?: string;
   ready?: () => void;

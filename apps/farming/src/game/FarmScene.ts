@@ -62,22 +62,46 @@ export class FarmScene extends Phaser.Scene {
   private addChickenCompanion(){
     const chicken=this.add.container(358,145).setDepth(3);
     const body=this.add.graphics();
-    body.fillStyle(0xfff8e8);body.fillEllipse(0,0,22,16);body.fillCircle(8,-8,7);
-    body.fillStyle(0xd96b59);body.fillCircle(5,-16,3);body.fillCircle(10,-15,3);
-    body.fillStyle(0x45372e);body.fillCircle(10,-9,1.4);
-    body.fillStyle(0xe9a63e);body.fillTriangle(14,-7,21,-5,14,-3);
+    body.fillStyle(0xfff8e8);body.fillEllipse(0,0,22,16);body.fillStyle(0xe9e0cb);body.fillEllipse(-3,-1,11,7);
     body.fillStyle(0xd98c36);body.fillRect(-5,7,2,6);body.fillRect(5,7,2,6);
-    const wing=this.add.graphics();wing.fillStyle(0xe9e0cb);wing.fillEllipse(-3,-1,11,7);
-    chicken.add([body,wing]);
+    const head=this.add.container(8,-8);
+    const headArt=this.add.graphics();
+    headArt.fillStyle(0xfff8e8);headArt.fillCircle(0,0,7);
+    headArt.fillStyle(0xd96b59);headArt.fillCircle(-3,-7,3);headArt.fillCircle(2,-7,3);
+    headArt.fillStyle(0x45372e);headArt.fillCircle(2,-1,1.4);
+    headArt.fillStyle(0xe9a63e);headArt.fillTriangle(5,1,12,3,5,4);
+    head.add(headArt);chicken.add([body,head]);
     this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-    this.tweens.add({targets:wing,angle:12,duration:280,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:head,y:head.y+3,duration:460,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
+    // A small sheep grazes beside the lower meadow fence.
+    const sheep=this.add.container(487,430).setDepth(3);
+    const wool=this.add.graphics();
+    wool.fillStyle(0x4c6745,0.18);wool.fillEllipse(2,11,32,8);
+    wool.fillStyle(0xfff4df);wool.fillCircle(-8,0,9);wool.fillCircle(0,-5,11);wool.fillCircle(9,0,9);wool.fillEllipse(1,3,20,13);
+    wool.fillStyle(0x8c6558);wool.fillCircle(13,-2,6);wool.fillCircle(15,-4,1.2);wool.fillCircle(18,-1,1.2);
+    wool.fillRect(-7,9,3,6);wool.fillRect(6,9,3,6);
+    sheep.add(wool);
+    this.tweens.add({targets:sheep,x:sheep.x-13,duration:3700,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:wool,angle:2,duration:950,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
-    const farmer=this.add.sprite(286,151,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35).setDepth(3);
+    const actor=this.add.container(286,151).setDepth(3);
+    const farmer=this.add.sprite(0,0,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35);
     farmer.play("novara-farmer-walk");
-    this.tweens.add({targets:farmer,x:farmer.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const tool=this.add.graphics().setPosition(13,-19);
+    tool.fillStyle(0x805438);tool.fillRoundedRect(-1,-1,3,19,1);
+    tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);
+    tool.fillStyle(0xe7eeee);tool.fillRect(-4,-4,4,2);
+    actor.add([farmer,tool]);
+    this.tweens.add({targets:actor,x:actor.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:shadow,x:shadow.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.
+    this.time.addEvent({delay:5200,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:tool,angle:58,duration:190,yoyo:true,hold:120,ease:"Sine.InOut"});
+      this.tweens.add({targets:farmer,y:-3,duration:190,yoyo:true,hold:120,ease:"Sine.InOut"});
+    }});
   }
   // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
   // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.

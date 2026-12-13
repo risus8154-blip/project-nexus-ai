@@ -62,10 +62,12 @@ test("Farming state loads server-authoritative XP and land progression",async()=
   const calls=[],env=makeEnv(calls),token=await createSessionToken("7654321",sessionSecret);
   const response=await worker.fetch(await request("/api/farming/state",token,{}),env);
   assert.equal(response.status,200);
-  assert.equal(calls.length,2);
+  assert.equal(calls.length,3);
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_get_state"),true);
   assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_progression"),true);
+  assert.equal(calls[2].url.endsWith("/rpc/novara_farm_get_daily_board"),true);
   assert.deepEqual(JSON.parse(calls[1].init.body),{p_telegram_user_id:"7654321"});
+  assert.deepEqual(JSON.parse(calls[2].init.body),{p_telegram_user_id:"7654321"});
 });
 
 test("Land upgrade uses signed Telegram identity and never accepts client price or user id",async()=>{
@@ -111,4 +113,45 @@ test("Farming market cancellation uses signed Telegram identity and validated li
     p_quantity:null,
     p_price_each:null
   });
+});
+
+test("Delivery claim uses signed Telegram identity and validated order number",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("998877",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/delivery/claim",token,{
+    orderNo:2,actionId:"123e4567-e89b-42d3-a456-426614174000",telegramUserId:"111111"
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_claim_delivery"),true);
+  assert.deepEqual(JSON.parse(calls[0].init.body),{
+    p_telegram_user_id:"998877",p_order_no:2,p_action_id:"123e4567-e89b-42d3-a456-426614174000"
+  });
+  assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_state"),true);
+  assert.equal(calls[3].url.endsWith("/rpc/novara_farm_get_daily_board"),true);
+});
+test("Delivery claim rejects invalid order numbers before calling Supabase",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("998877",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/delivery/claim",token,{
+    orderNo:99,actionId:"123e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+});
+test("Chore claim accepts only known chore IDs and uses signed identity",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554433",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/chore/claim",token,{
+    choreId:"water",actionId:"123e4567-e89b-42d3-a456-426614174000",telegramUserId:"111111"
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_claim_chore"),true);
+  assert.deepEqual(JSON.parse(calls[0].init.body),{
+    p_telegram_user_id:"554433",p_chore_id:"water",p_action_id:"123e4567-e89b-42d3-a456-426614174000"
+  });
+});
+test("Chore claim rejects unsupported chore IDs before calling Supabase",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554433",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/chore/claim",token,{
+    choreId:"mint_tokens",actionId:"123e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
 });

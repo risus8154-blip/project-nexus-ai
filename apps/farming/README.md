@@ -15,7 +15,7 @@ The production build is emitted to the repository-root `/farming` directory, whi
 
 ## Prototype gameplay
 - 4x4 farm with five crops: sunflower, wheat, potato, carrot and tomato.
-- Seed pouch, seed market, planting, watering, timed growth, harvest basket, NOVARA Token preview balance and XP.
+- Seed pouch, seed stall, planting, watering, timed growth, harvest basket, NOVARA Token balance and XP.
 - Harvest is enabled only after a crop is fully grown and watered.
 - Original animated farmer walk cycle, wandering chicken, butterflies, bee and drifting clouds.
 

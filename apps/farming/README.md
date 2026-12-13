@@ -127,3 +127,5 @@ These are the documented base crop values used for the initial field progression
 ## Village NPC delivery board
 - Daily server-generated orders are now presented as requests from six named village neighbours, with character identity, short dialogue, required goods and XP reward.
 - The existing secure delivery-claim endpoint remains the only path that consumes inventory and awards XP. NPC presentation does not create extra orders or alter server rewards.
+
+- Cooked meal inventory quantities are visible in the Harvest Basket; recipes are not yet player-market tradable.

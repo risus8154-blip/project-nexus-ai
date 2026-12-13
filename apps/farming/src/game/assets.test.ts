@@ -251,4 +251,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("overscroll-behavior:contain");
     expect(cssSource).toContain("-webkit-tap-highlight-color:transparent");
   });
+  it("keeps the playable farm visible when SVG terrain textures fail to load", () => {
+    expect(sceneSource).toContain("private ensureTerrainTextures()");
+    expect(sceneSource).toContain("this.ensureTerrainTextures();");
+    expect(sceneSource).toContain('make("novara-terrain-atlas",64,16');
+    expect(sceneSource).toContain('make("novara-tile-soil",16,16');
+    expect(sceneSource).toContain('make("novara-tile-cobble",16,16');
+    expect(sceneSource).toContain('make("novara-tile-water",16,16');
+    expect(sceneSource).toContain("texture.refresh()");
+    expect(sceneSource).not.toContain("1+((tx*7+ty*13+Math.floor(tx/4))%4)");
+  });
+
 });

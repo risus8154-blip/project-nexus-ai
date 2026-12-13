@@ -121,6 +121,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('frameRate:7,repeat:-1');
   });
 
+  it("gives the delivery courier a periodic eye blink", () => {
+    expect(sceneSource).toContain("const courierBlink=this.add.graphics()");
+    expect(sceneSource).toContain("delay:3350,loop:true");
+    expect(sceneSource).toContain("courier.add([shadow,art,satchel,parcel,boots,eyeGlint,courierBlink,scarf");
+  });
+
   it("adds a small animated hedgehog visitor to the meadow rim", () => {
     expect(sceneSource).toContain("private addPathsideHedgehog()");
     expect(sceneSource).toContain("this.addPathsideHedgehog()");

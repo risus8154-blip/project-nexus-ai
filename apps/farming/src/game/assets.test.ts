@@ -207,6 +207,18 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('aria-pressed={snapshot.selectedSeed===item.id}');
   });
 
+  it("provides accessible labels and age guidance for the Telegram profile form", () => {
+    expect(appSource).toContain('htmlFor="novara-player-name"');
+    expect(appSource).toContain('id="novara-player-name" name="playerName" autoComplete="name"');
+    expect(appSource).toContain('htmlFor="novara-player-age"');
+    expect(appSource).toContain('id="novara-player-age" name="ageYears" type="number" inputMode="numeric" min={18} max={120}');
+    expect(appSource).toContain('aria-describedby="novara-age-help"');
+    expect(appSource).toContain('id="novara-age-help"');
+    expect(appSource).toContain("You must be 18 or older to play.");
+    expect(appSource).toContain('htmlFor="novara-adult-confirm"');
+    expect(appSource).toContain('id="novara-adult-confirm" name="adultAttested" type="checkbox"');
+  });
+
   it("associates visible keyboard guidance with the interactive farm region", () => {
     expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
     expect(appSource).toContain('id="farm-keyboard-help"');

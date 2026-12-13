@@ -124,6 +124,12 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:head,y:head.y+3,duration:460,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:wing,angle:-18,duration:260,yoyo:true,repeat:-1,repeatDelay:2600,ease:"Sine.InOut"});
+    // Short peck cycles: head dips, body bobs, then the chicken pauses to look around.
+    this.time.addEvent({delay:1750,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:head,angle:24,duration:170,yoyo:true,hold:130,ease:"Sine.InOut"});
+      this.tweens.add({targets:chicken,y:chicken.y+3,duration:170,yoyo:true,hold:130,ease:"Sine.InOut"});
+    }});
     // A sheep with a separately animated head, grazing dip and gentle chewing motion.
     const sheep=this.add.container(487,430).setDepth(3);
     const wool=this.add.graphics();
@@ -145,6 +151,12 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:sheepHead,y:sheepHead.y+5,duration:780,yoyo:true,repeat:-1,repeatDelay:1250,ease:"Sine.InOut"});
     this.tweens.add({targets:headShape,scaleY:0.94,duration:310,yoyo:true,repeat:-1,repeatDelay:700,ease:"Sine.InOut"});
     this.tweens.add({targets:legs,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Grazing pauses are followed by a small head lift and a brief ear twitch.
+    this.time.addEvent({delay:3900,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:sheepHead,y:-7,duration:260,yoyo:true,hold:500,ease:"Sine.InOut"});
+      this.tweens.add({targets:sheepHead,angle:-12,duration:180,yoyo:true,hold:180,ease:"Sine.InOut"});
+    }});
   }
   private addCowCompanion(){
     const cow=this.add.container(435,438).setDepth(3);
@@ -158,6 +170,14 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:head,y:head.y+2,duration:1250,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:tail,angle:16,duration:440,yoyo:true,repeat:-1,repeatDelay:1500,ease:"Sine.InOut"});
     this.tweens.add({targets:legs,angle:1.8,duration:980,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Gentle chewing and an occasional tail flick make the cow feel alive at rest.
+    const jaw=this.add.graphics();jaw.fillStyle(0x8c5e50);jaw.fillEllipse(1,7,10,5);head.add(jaw);
+    this.tweens.add({targets:jaw,y:2,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.time.addEvent({delay:3200,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:tail,angle:-22,duration:210,yoyo:true,hold:100,ease:"Sine.InOut"});
+      this.tweens.add({targets:head,angle:7,duration:320,yoyo:true,hold:420,ease:"Sine.InOut"});
+    }});
   }
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);

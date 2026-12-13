@@ -508,6 +508,17 @@ export class FarmScene extends Phaser.Scene {
       }
       const glint=this.add.circle(0,-5,1.4,0xfff4cb,0.7);patch.add(glint);
       this.tweens.add({targets:glint,alpha:0.08,scale:0.3,duration:900+index*90,yoyo:true,repeat:-1,delay:index*160});
+      // A tiny pollinator circles each flower pocket; its wings beat independently
+      // so the meadow feels alive without adding heavy particle emitters.
+      const pollinator=this.add.container(index%2?10:-11,-12);
+      const wings=this.add.graphics();
+      wings.fillStyle(index%2?0xffd58c:0xc9c1f3,0.9);
+      wings.fillEllipse(-3,-1,5,4);wings.fillEllipse(3,-1,5,4);
+      wings.fillStyle(0xfff4d2,0.8);wings.fillCircle(-3,-2,1);wings.fillCircle(3,-2,1);
+      const body=this.add.graphics();body.fillStyle(0x554b37,0.95);body.fillRoundedRect(-0.8,-3,1.6,6,1);
+      pollinator.add([wings,body]);patch.add(pollinator);
+      this.tweens.add({targets:wings,scaleY:0.35,duration:105,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*75});
+      this.tweens.add({targets:pollinator,x:index%2?-8:8,y:-18,duration:1550+index*120,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*180});
     });
   }
   private addEnvironmentEffects(){

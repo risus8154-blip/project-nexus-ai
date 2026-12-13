@@ -229,6 +229,12 @@ export class FarmScene extends Phaser.Scene {
     face.fillStyle(0xb97570);face.fillEllipse(1,5,8,4);
     face.fillStyle(0x694b42);face.fillCircle(-1,5,0.8);face.fillCircle(3,5,0.8);
     head.add(face);
+    // Soft outer ears sit behind the face and flick occasionally while the cow rests.
+    const ears=this.add.container(0,0);
+    const earArt=this.add.graphics();
+    earArt.fillStyle(0xe8d9bd);earArt.fillEllipse(-8,-4,8,5);earArt.fillEllipse(8,-4,8,5);
+    earArt.fillStyle(0xd49b91);earArt.fillEllipse(-8,-4,4,2.5);earArt.fillEllipse(8,-4,4,2.5);
+    ears.add(earArt);head.add(ears);
     // A small brass bell and stitched leather collar add a readable farm-animal detail.
     const collar=this.add.graphics();collar.lineStyle(2,0x9b7650,0.95);collar.beginPath();collar.arc(4,0,11,0.45,2.35,false);collar.strokePath();
     collar.fillStyle(0xe7bd59);collar.fillCircle(4,10,2.6);collar.fillStyle(0x8a653c);collar.fillCircle(4,11,0.8);
@@ -239,6 +245,10 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:bell,angle:12,duration:390,yoyo:true,repeat:-1,repeatDelay:1750,ease:"Sine.InOut"});
     this.tweens.add({targets:bellGlint,alpha:0.25,duration:900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:cow,x:cow.x-15,duration:5200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Slow breathing, ear flicks and a soft shadow pulse add life without busy motion.
+    this.tweens.add({targets:body,scaleY:1.025,duration:1850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:shadow,scaleX:1.06,alpha:0.15,duration:1850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:ears,angle:7,duration:260,yoyo:true,repeat:-1,repeatDelay:2400,ease:"Sine.InOut"});
     this.tweens.add({targets:head,y:head.y+2,duration:1250,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:tail,angle:16,duration:440,yoyo:true,repeat:-1,repeatDelay:1500,ease:"Sine.InOut"});
     this.tweens.add({targets:legs,angle:1.8,duration:980,yoyo:true,repeat:-1,ease:"Sine.InOut"});

@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private lastStageSignature="";
   constructor(){super("FarmScene");}
   preload(){this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");}
   create(){
@@ -17,7 +17,7 @@ export class FarmScene extends Phaser.Scene {
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
     });
-    this.time.addEvent({delay:1000,loop:true,callback:()=>{this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}});
+    this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
     EventBus.emit("farm-ready",this.getSnapshot());
   }
   getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
@@ -209,6 +209,7 @@ export class FarmScene extends Phaser.Scene {
   }
   private drawTree(g:Phaser.GameObjects.Graphics,x:number,y:number,s=1){g.fillStyle(0x805638);g.fillRect(x-4*s,y+13*s,9*s,25*s);g.fillStyle(0x477d49);g.fillCircle(x,y,19*s);g.fillStyle(0x5e9852);g.fillCircle(x-10*s,y-8*s,12*s);g.fillCircle(x+10*s,y-9*s,12*s);g.fillStyle(0x83b967);g.fillCircle(x-5*s,y-12*s,6*s);g.fillStyle(C.flower);g.fillCircle(x+8*s,y-4*s,2*s);}
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
+  private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
   private drawWorld(){
     this.board.removeAll(true);
     if(this.textures.exists("kenney-tiny-farm-grass")){const ground=this.add.tileSprite(0,0,560,520,"kenney-tiny-farm-grass").setOrigin(0).setAlpha(0.24);this.board.add(ground);}
@@ -288,6 +289,7 @@ export class FarmScene extends Phaser.Scene {
     }
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);
     this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
+    this.lastStageSignature=this.getCropStageSignature();
   }
   private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){
     const crop=CROPS.find(c=>c.id===id)!;

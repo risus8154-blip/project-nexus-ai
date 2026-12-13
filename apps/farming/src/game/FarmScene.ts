@@ -223,7 +223,20 @@ export class FarmScene extends Phaser.Scene {
     spout.lineStyle(3,0x777d70,1);spout.lineBetween(-23,-19,-15,-19);spout.lineBetween(-23,-19,-23,-13);
     spout.lineStyle(1,0xb8c0aa,0.9);spout.lineBetween(-22,-18,-16,-18);
     spout.fillStyle(0x76c5d1,0.9);spout.fillCircle(-23,-11,1.5);
-    station.add([shadow,barrel,spout]);this.board.add(station);
+    // Rivets, stave grain and a small tap make the water station read as a
+    // crafted wooden barrel rather than a flat cylinder.
+    const fittings=this.add.graphics();
+    fittings.fillStyle(0xe0b879,0.95);
+    [-7,7].forEach(y=>{fittings.fillCircle(-11,y,1);fittings.fillCircle(11,y,1);});
+    fittings.lineStyle(0.8,0x593d2b,0.65);
+    fittings.lineBetween(-4,-7,-4,7);fittings.lineBetween(3,-7,3,7);
+    const tap=this.add.graphics();
+    tap.lineStyle(2,0x8a927f,1);tap.lineBetween(12,2,17,2);tap.lineBetween(17,2,17,6);
+    tap.fillStyle(0xd8c69b,1);tap.fillCircle(17,1,2);
+    const waterline=this.add.ellipse(0,-10,11,2,0xc5f0ee,0.45);
+    station.add([shadow,barrel,spout,fittings,tap,waterline]);this.board.add(station);
+    const puddle=this.add.ellipse(289,134,28,5,0x75b8bd,0.15).setDepth(3.9);
+    this.tweens.add({targets:puddle,scaleX:1.12,alpha:0.08,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const drop=this.add.ellipse(266,108,2,4,0x9ce4ec,0.85).setDepth(4.2);
     this.tweens.add({targets:drop,y:115,alpha:0,duration:1250,yoyo:true,repeat:-1,ease:"Sine.In"});
     // A little wall-mounted herb rack adds color and a lived-in workshop feel.

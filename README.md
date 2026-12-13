@@ -14,6 +14,7 @@
 - Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
 - Proposed 10B allocation: 3B game/mining (30%), 2B NOVARA Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%) and 500M security reserve (5%). Only the 3B game bucket is intended for mining/game distribution; other buckets are not mineable by players.
 - Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.
+- The former Ludo Arena is retired: no Ludo UI, matchmaking or gameplay API remains available. Historical match and wallet-ledger records are retained privately so prior balances remain accurate.
 - Server-authoritative ledgers and supply accounting. Browser state is never authoritative.
 
 ## Important supply and token status

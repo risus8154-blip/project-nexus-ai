@@ -177,7 +177,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('event.key==="Enter"||event.key===" "');
     expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
     expect(appSource).toContain('id="farm-actions"');
-    expect(appSource).toContain("Enter/Space for actions");
+    expect(appSource).toContain("Enter/Space moves to actions · Tab to choose");
   });
 
   it("clearly explains keyboard movement from the farm to plot actions", () => {
@@ -210,7 +210,7 @@ describe("NOVARA Farming visual assets", () => {
   it("associates visible keyboard guidance with the interactive farm region", () => {
     expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
     expect(appSource).toContain('id="farm-keyboard-help"');
-    expect(appSource).toContain("Tap or use arrow keys · Enter/Space for actions");
+    expect(appSource).toContain("Tap or use arrow keys · Enter/Space moves to actions · Tab to choose");
   });
 
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {

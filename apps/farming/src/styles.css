@@ -242,3 +242,16 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
   outline:3px solid #e6a93e;
   outline-offset:3px;
 }
+
+
+/* Keep the header controls comfortably tappable on narrow 320px phones. */
+@media(max-width:360px){
+  .game-topbar{gap:6px}
+  .brand-mark{font-size:11px;gap:4px;letter-spacing:.04em}
+  .brand-sun{width:28px;height:28px;font-size:18px}
+  .top-nav{gap:0;flex:none}
+  .top-nav a{padding:6px 4px;font-size:8px}
+  .player-chip{gap:3px;padding:4px}
+  .player-chip b{font-size:8px}
+  .player-chip .avatar{font-size:15px}
+}

@@ -55,6 +55,12 @@ jobs:
           npm run check:worker
           npm run check:html
 
+      - name: Build NOVARA Farming Mini App static assets
+        working-directory: apps/farming
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Register Telegram webhook and Mini App menu for Staging only
         shell: bash
         env:

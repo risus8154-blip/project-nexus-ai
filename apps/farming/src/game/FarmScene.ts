@@ -2067,6 +2067,17 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:bird,x:bird.x+70+i*8,y:bird.y-9,duration:7600+i*950,repeat:-1,delay:i*850,ease:"Sine.InOut"});
       this.tweens.add({targets:silhouette,scaleY:0.58,duration:360,yoyo:true,repeat:-1,delay:i*120,ease:"Sine.InOut"});
     }
+    // Soft blocky cloud banks drift behind the landmarks to add distant sky depth.
+    for(let i=0;i<2;i++){
+      const cloud=this.add.container(i===0?112:520,i===0?18:34).setDepth(0.8);
+      const cloudArt=this.add.graphics();
+      cloudArt.fillStyle(0xf4f5e2,0.72);
+      cloudArt.fillRect(-22,0,44,7);cloudArt.fillRect(-14,-5,28,7);
+      cloudArt.fillRect(-7,-9,15,6);cloudArt.fillRect(12,-3,12,5);
+      cloudArt.fillStyle(0xffffff,0.28);
+      cloudArt.fillRect(-16,1,30,2);cloud.add(cloudArt);this.board.add(cloud);
+      this.tweens.add({targets:cloud,x:cloud.x+(i===0?24:-22),y:cloud.y+(i===0?2:-2),duration:18000+i*2400,repeat:-1,yoyo:true,ease:"Sine.InOut",delay:i*900});
+    }
     // Tiny pixel butterflies drift between the meadow flowers without covering plots.
     for(let i=0;i<3;i++){
       const butterfly=this.add.container(112+i*156,190+(i%2)*34).setDepth(4.6);

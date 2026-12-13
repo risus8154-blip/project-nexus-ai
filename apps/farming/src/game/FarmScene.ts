@@ -1213,6 +1213,24 @@ export class FarmScene extends Phaser.Scene {
       leaves.add(leaf);
       this.tweens.add({targets:leaf,x:x+18,y:y+12,angle:leaf.angle+85,duration:4200+i*370,delay:i*500,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
+    // Fireflies gather along the meadow edges after dusk; their glow is
+    // driven by the same day/night signal as the lanterns and never covers plots.
+    const fireflies:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [24,176],[536,214],[28,328],[532,354],[76,478],[486,472]
+    ];
+    fireflies.forEach(([x,y],index)=>{
+      const glow=this.add.circle(x,y,7+(index%2)*2,0xffe88b,0.13).setDepth(20).setAlpha(0);
+      const core=this.add.circle(x,y,1.6,0xfff6bd,0.95).setDepth(21).setAlpha(0);
+      this.tweens.add({targets:glow,scale:1.55,alpha:0.28,duration:950+index*130,yoyo:true,repeat:-1,delay:index*240,ease:"Sine.InOut"});
+      this.tweens.add({targets:core,alpha:0.38,duration:700+index*110,yoyo:true,repeat:-1,delay:index*180,ease:"Sine.InOut"});
+      this.events.on("novara-night-alpha",(alpha:number)=>{
+        glow.setAlpha(alpha*0.58);
+        core.setAlpha(alpha);
+      });
+      const mote=this.add.circle(x,y,0.8,0xfff4cf,0.85).setDepth(21);
+      this.tweens.add({targets:mote,x:x+(index%2?5:-5),y:y-5,duration:2100+index*170,yoyo:true,repeat:-1,delay:index*270,ease:"Sine.InOut"});
+      this.events.on("novara-night-alpha",(alpha:number)=>mote.setAlpha(alpha*0.9));
+    });
   }
   // Seasonal weather lives outside the redrawable world so crop updates never reset it.
   private createSeasonWeather(){

@@ -64,10 +64,10 @@ create or replace function public.novara_farm_fruit_action(
  p_telegram_user_id bigint,p_action text,p_plot_index integer default null,
  p_crop_id text default null,p_action_id uuid default null
 ) returns jsonb language plpgsql security definer set search_path=''
-as $function$
+as $
 declare
  v_plot public.novara_farm_fruit_plots%rowtype;
- v_balance numeric(24,8); v_cost numeric(24,8); v_level integer;
+ v_balance numeric(24,8); v_cost numeric(24,8); v_level integer; v_required_level integer;
  v_season text; v_count integer; v_response jsonb; v_now timestamptz:=clock_timestamp();
 begin
  if p_telegram_user_id is null or p_telegram_user_id<=0 or p_action_id is null
@@ -92,8 +92,9 @@ begin
  if p_action='buy_seed' then
    if p_crop_id not in ('tomato','lemon','blueberry','orange','apple','banana') then return jsonb_build_object('ok',false,'code','invalid_fruit'); end if;
    if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object('ok',false,'code','fruit_out_of_season','season',v_season); end if;
-   if v_level < case p_crop_id when 'tomato' then 13 when 'lemon' then 20 when 'blueberry' then 25 when 'orange' then 30 when 'apple' then 35 when 'banana' then 40 end then
-     return jsonb_build_object('ok',false,'code','xp_level_required','requiredXpLevel',case p_crop_id when 'tomato' then 13 when 'lemon' then 20 when 'blueberry' then 25 when 'orange' then 30 when 'apple' then 35 when 'banana' then 40 end,'currentXpLevel',v_level);
+   v_required_level:=case p_crop_id when 'tomato' then 13 when 'lemon' then 20 when 'blueberry' then 25 when 'orange' then 30 when 'apple' then 35 when 'banana' then 40 end;
+   if v_level < v_required_level then
+     return jsonb_build_object('ok',false,'code','xp_level_required','requiredXpLevel',v_required_level,'currentXpLevel',v_level);
    end if;
    v_cost:=case p_crop_id when 'tomato' then 5 when 'lemon' then 8 when 'blueberry' then 10 when 'orange' then 12 when 'apple' then 15 when 'banana' then 18 end;
    select coalesce(sum(amount),0)+public.novara_farm_wallet_adjustment(p_telegram_user_id) into v_balance
@@ -112,8 +113,9 @@ begin
        return jsonb_build_object('ok',false,'code','fruit_plot_not_empty_or_invalid');
      end if;
      if not (v_season=any(public.novara_farm_crop_seasons(p_crop_id))) then return jsonb_build_object('ok',false,'code','fruit_out_of_season','season',v_season); end if;
-     if v_level < case p_crop_id when 'tomato' then 13 when 'lemon' then 20 when 'blueberry' then 25 when 'orange' then 30 when 'apple' then 35 when 'banana' then 40 end then
-       return jsonb_build_object('ok',false,'code','xp_level_required');
+     v_required_level:=case p_crop_id when 'tomato' then 13 when 'lemon' then 20 when 'blueberry' then 25 when 'orange' then 30 when 'apple' then 35 when 'banana' then 40 end;
+     if v_level < v_required_level then
+       return jsonb_build_object('ok',false,'code','xp_level_required','requiredXpLevel',v_required_level,'currentXpLevel',v_level);
      end if;
      update public.novara_farm_seeds set quantity=quantity-1
        where telegram_user_id=p_telegram_user_id and item_id=p_crop_id and quantity>0;
@@ -148,7 +150,7 @@ begin
    values(p_action_id,p_telegram_user_id,'fruit_'||p_action,v_response);
  return v_response;
 end;
-$function$;
+$;
 
 -- Extend the existing fixed-price shop and player market, preserving their token accounting.
 do $migration$

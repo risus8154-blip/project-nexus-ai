@@ -20,7 +20,7 @@ Use the free/open-source [LDtk editor](https://github.com/deepnight/ldtk) to aut
 
 ## Meadowbrook ambience
 
-The Phaser scene layers in cosmetic pond life, flower meadows, drifting pollen, butterflies and distant flying bird silhouettes. These visuals are client-only decoration and do not grant items, XP or NOVARA Tokens.
+The Phaser scene layers in cosmetic pond life, a handcrafted timber fishing pier with rod, bobber and tackle basket, flower meadows, drifting pollen, butterflies and distant flying bird silhouettes. These visuals are client-only decoration and do not grant items, XP or NOVARA Tokens.
 
 ## Updating a map
 

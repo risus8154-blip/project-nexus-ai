@@ -639,6 +639,17 @@ export class FarmScene extends Phaser.Scene {
     millSails.add(sailArt);this.ambient.add(millSails);
     this.tweens.add({targets:millSails,angle:360,duration:14000,repeat:-1,ease:"Linear"});
     makeButterfly(178,127,0xffa9c5,0);makeButterfly(337,137,0xffe08b,430);makeButterfly(72,286,0xb9b2f2,850);
+    // Warm pollen motes drift above the flower beds; deliberately sparse for mobile performance.
+    const pollen=this.add.container(0,0).setDepth(2.7);
+    for(let i=0;i<7;i++){
+      const x=42+((i*67)%465),y=155+((i*47)%315);
+      const mote=this.add.circle(x,y,i%3===0?1.8:1.25,i%2?0xffe6a3:0xfff4c9,0.72);
+      const halo=this.add.circle(x,y,4.2,0xffe8a8,0.12);
+      pollen.add([halo,mote]);
+      this.tweens.add({targets:[mote,halo],x:x+(i%2?9:-8),y:y-8-(i%3)*3,duration:2600+(i%4)*430,yoyo:true,repeat:-1,delay:i*210,ease:"Sine.InOut"});
+      this.tweens.add({targets:halo,alpha:0.035,scale:0.62,duration:1100+(i%3)*180,yoyo:true,repeat:-1,delay:i*130,ease:"Sine.InOut"});
+    }
+    this.ambient.add(pollen);
     const bee=this.add.container(270,145);
     const beeBody=this.add.graphics();beeBody.fillStyle(0xf3c84f);beeBody.fillEllipse(0,0,12,8);beeBody.fillStyle(0x594b37);beeBody.fillRect(-2,-4,2,8);beeBody.fillRect(3,-4,2,8);
     beeBody.fillStyle(0xffffff,0.8);beeBody.fillEllipse(-3,-7,6,5);beeBody.fillEllipse(4,-7,6,5);

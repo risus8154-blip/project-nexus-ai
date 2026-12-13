@@ -1093,7 +1093,25 @@ export class FarmScene extends Phaser.Scene {
     art.fillStyle(0x477ca2);art.fillRect(-6,1,12,6);
     art.fillStyle(0xe6b84e);art.fillRect(-8,-12,16,4);art.fillRect(-5,-16,10,5);
     art.fillStyle(0x49372d);art.fillRect(-2,-5,2,2);art.fillRect(3,-5,2,2);
-    courier.add([shadow,art]);
+    // Courier satchel, parcel straps, boot pixels and face highlights add a
+    // readable delivery character while keeping the original route behavior.
+    const satchel=this.add.graphics();
+    satchel.fillStyle(0x8b5b38);satchel.fillRoundedRect(5,-2,7,9,2);
+    satchel.fillStyle(0xd9ae69);satchel.fillRect(6,0,5,1);
+    satchel.lineStyle(1,0x6b442f,0.95);satchel.lineBetween(4,-8,8,4);
+    const parcel=this.add.graphics();
+    parcel.fillStyle(0xe4c58d);parcel.fillRoundedRect(-10,-4,6,6,1);
+    parcel.fillStyle(0xb95d4c);parcel.fillRect(-8,-4,2,6);
+    parcel.fillStyle(0xffe4a5);parcel.fillRect(-10,-2,6,1);
+    const boots=this.add.graphics();
+    boots.fillStyle(0x65452f);boots.fillRoundedRect(-6,6,5,3,1);boots.fillRoundedRect(2,6,5,3,1);
+    boots.fillStyle(0xc18b5b);boots.fillRect(-5,6,2,1);boots.fillRect(3,6,2,1);
+    const eyeGlint=this.add.graphics();
+    eyeGlint.fillStyle(0xffffff,0.9);eyeGlint.fillCircle(-1.5,-4.5,0.55);eyeGlint.fillCircle(3.5,-4.5,0.55);
+    courier.add([shadow,art,satchel,parcel,boots,eyeGlint]);
+    this.tweens.add({targets:shadow,scaleX:0.88,alpha:0.17,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:boots,y:1,duration:180,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:satchel,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const loop=[...route.slice(1),...route.slice(0,-1).reverse()];
     let cursor=0;
     const step=()=>{

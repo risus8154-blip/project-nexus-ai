@@ -92,4 +92,16 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("autoCenter:Phaser.Scale.CENTER_BOTH");
     expect(appSource).toContain("width:560,height:520");
   });
+
+  it("keeps shipped PNG textures within a mobile-friendly size budget", () => {
+    for (const url of assetUrls.filter((asset) => asset.endsWith(".png"))) {
+      const file = assetPath(url);
+      const bytes = readFileSync(file);
+      const width = bytes.readUInt32BE(16);
+      const height = bytes.readUInt32BE(20);
+      expect(bytes.byteLength, url + " file size").toBeLessThanOrEqual(512 * 1024);
+      expect(width, url + " width").toBeLessThanOrEqual(1024);
+      expect(height, url + " height").toBeLessThanOrEqual(1024);
+    }
+  });
 });

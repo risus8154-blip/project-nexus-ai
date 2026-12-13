@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -790,6 +790,36 @@ export class FarmScene extends Phaser.Scene {
       const fleck=this.add.ellipse(x-2,y-1,3,1,0xb3c77b,0.65);forest.add(fleck);
     });
     this.board.add(forest);
+  }
+  private addMeadowGrassClumps(){
+    // Small, low-contrast grass tufts soften the transitions between open lawn,
+    // paths and the pond bank while staying clear of crop beds and touch targets.
+    const layer=this.add.container(0,0).setDepth(1.52);
+    const sites:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[
+      [16,151,0],[76,151,1],[151,145,2],[233,145,0],[318,145,1],[402,151,2],
+      [548,164,1],[150,490,2],[224,490,0],[392,490,1],[535,455,2],[18,466,0]
+    ];
+    sites.forEach(([x,y,variant],index)=>{
+      const tuft=this.add.container(x,y);
+      const shadow=this.add.ellipse(1,3,15,4,0x38563a,0.16);
+      const blades=this.add.graphics();
+      const base=variant===0?0x5f914d:variant===1?0x6f9d52:0x7ba65a;
+      for(let blade=0;blade<5;blade++){
+        const offset=(blade-2)*2.2;
+        const height=5+(blade%3)*2;
+        blades.lineStyle(1,blade%2?base:0x4f8048,0.95);
+        blades.beginPath();blades.moveTo(offset,2);blades.lineTo(offset+(blade-2)*1.7,-height);blades.strokePath();
+        blades.fillStyle(blade%2?0xa8c978:0x8dbb65,0.72);
+        blades.fillCircle(offset+(blade-2)*1.7,-height,0.85);
+      }
+      if(index%3===1){
+        blades.fillStyle(0xd9c879,0.8);blades.fillCircle(-5,-8,1.2);blades.fillCircle(6,-7,1.1);
+      }
+      tuft.add([shadow,blades]);
+      layer.add(tuft);
+      this.tweens.add({targets:blades,angle:index%2?4:-4,duration:1850+(index%4)*170,yoyo:true,repeat:-1,delay:index*95,ease:"Sine.InOut"});
+    });
+    this.board.add(layer);
   }
   private addFlowerMeadows(){
     // Decorative pollinator-friendly flower pockets add a softer transition between paths and fields.

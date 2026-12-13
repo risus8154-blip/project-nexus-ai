@@ -5,6 +5,12 @@ on:
     paths:
       - "apps/farming/**"
       - ".github/workflows/novara-farming-prototype.yml"
+      - ".github/workflows/novara-production-deploy.yml"
+      - ".github/workflows/novara-staging-telegram-bot-setup.yml"
+      - "index.html"
+      - ".assetsignore"
+      - ".gitignore"
+      - "wrangler.jsonc"
   push:
     branches: [main]
     paths:

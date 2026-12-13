@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
 const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
   .map((match) => match[1]);
 
@@ -155,6 +156,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("Phaser.Math.Clamp(row+dy,0,3)");
     expect(sceneSource).toContain('EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot())');
     expect(sceneSource).toContain("if(this.interior)return;");
+  });
+
+  it("visually hides live announcements and shows a visible keyboard focus ring on the farm", () => {
+    expect(cssSource).toContain(".sr-only{");
+    expect(cssSource).toContain("clip:rect(0,0,0,0)");
+    expect(cssSource).toContain("#farm-game:focus-visible");
+    expect(cssSource).toContain("outline:3px solid #e6a93e");
   });
 
   it("announces the selected plot number, state and crop to screen readers", () => {

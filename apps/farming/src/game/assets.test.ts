@@ -40,6 +40,12 @@ describe("NOVARA Farming visual assets", () => {
     }
   });
 
+  it("cleans up old seasonal particle tweens before replacing weather", () => {
+    expect(sceneSource).toContain("for(const child of [...this.weatherLayer.list])this.tweens.killTweensOf(child)");
+    expect(sceneSource).toContain("this.weatherLayer.destroy(true)");
+    expect(sceneSource).toContain("this.weatherLayer=undefined");
+  });
+
   it("keeps pixel-perfect rendering enabled in the Phaser scene", () => {
     expect(sceneSource).toContain("pixelArt:true");
     expect(sceneSource).toContain("antialias:false");

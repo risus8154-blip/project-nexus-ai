@@ -36,9 +36,9 @@ export default function App() {
   const [displayName,setDisplayName] = useState("Little Farmer");
   const [message,setMessage] = useState("A sunny new day! Choose a plot and plant your first seed.");
   const [game,setGame] = useState<Phaser.Game | null>(null);
-  const fromApiState = (data:FarmApiState):Snapshot => ({
+  const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=data.plots.find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
-    selected:snapshot.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
+    selected:current.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
     xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel||125),xpDailyCap:Number(data.xpDailyCap||25),xpEarnedToday:Number(data.xpEarnedToday||0),xpRemainingToday:Number(data.xpRemainingToday??25),
     landLevel:Number(data.landLevel||1),nextLandLevel:data.nextLandLevel??null,landUpgradeEligible:data.landUpgradeEligible===true,
     landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:String(data.landUpgradeCost),
@@ -96,7 +96,7 @@ export default function App() {
   useEffect(()=>{
     if(authState!=="ready"||!farmLoaded)return;
     const timer=window.setInterval(()=>{
-      getFarmingState(sessionToken).then(data=>{const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);}).catch(()=>{});
+      getFarmingState(sessionToken).then(data=>{setSnapshot(current=>fromApiState(data,current));setServerSnapshot(current=>fromApiState(data,current||snapshot));}).catch(()=>{});
     },60000);
     return()=>window.clearInterval(timer);
   },[authState,farmLoaded,sessionToken]);

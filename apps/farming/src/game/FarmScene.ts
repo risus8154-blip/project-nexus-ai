@@ -6,6 +6,7 @@ import { findCourierRoute } from "./navigation";
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
 export class FarmScene extends Phaser.Scene {
+  private reducedMotion=false;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
@@ -84,6 +85,7 @@ export class FarmScene extends Phaser.Scene {
     // Respect the device accessibility preference while keeping the farm readable.
     // Freeze decorative tweens and sprite animations while reduced motion is requested.
     // Gameplay timers and server-authoritative crop progression remain unchanged.
+    this.reducedMotion=reduced;
     this.tweens.timeScale=reduced?0:1;
     this.anims.globalTimeScale=reduced?0:1;
   }
@@ -347,7 +349,7 @@ export class FarmScene extends Phaser.Scene {
     chickenBlink.lineStyle(1.5,0x45372e,1);chickenBlink.lineBetween(0,-1,4,-1);
     chickenBlink.setAlpha(0);head.add(chickenBlink);
     this.time.addEvent({delay:2450,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:chickenBlink,alpha:1,duration:65,yoyo:true,hold:70,ease:"Sine.Out"});
     }});
     // Feather scallops, warm cheek and tiny feet give the hen more character
@@ -373,7 +375,7 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:feet,angle:2.5,duration:390,yoyo:true,repeat:-1,repeatDelay:900,ease:"Sine.InOut"});
     // Short peck cycles: head dips, body bobs, then the chicken pauses to look around.
     this.time.addEvent({delay:1750,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:head,angle:24,duration:170,yoyo:true,hold:130,ease:"Sine.InOut"});
       this.tweens.add({targets:chicken,y:chicken.y+3,duration:170,yoyo:true,hold:130,ease:"Sine.InOut"});
     }});
@@ -415,7 +417,7 @@ export class FarmScene extends Phaser.Scene {
     sheepBlink.setAlpha(0);
     sheepHead.add([ears,headShape,sheepBlink]);
     this.time.addEvent({delay:3100,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:sheepBlink,alpha:1,duration:65,yoyo:true,hold:75,ease:"Sine.Out"});
     }});
     const collar=this.add.graphics();
@@ -433,7 +435,7 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:legs,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // Grazing pauses are followed by a small head lift and a brief ear twitch.
     this.time.addEvent({delay:3900,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:sheepHead,y:-7,duration:260,yoyo:true,hold:500,ease:"Sine.InOut"});
       this.tweens.add({targets:sheepHead,angle:-12,duration:180,yoyo:true,hold:180,ease:"Sine.InOut"});
     }});
@@ -465,7 +467,7 @@ export class FarmScene extends Phaser.Scene {
     cowBlink.lineStyle(1.5,0x47382f,0.98);cowBlink.lineBetween(-6,-2,-2,-2);cowBlink.lineBetween(3,-2,7,-2);
     cowBlink.setAlpha(0);head.add(cowBlink);
     this.time.addEvent({delay:3650,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:cowBlink,alpha:1,duration:70,yoyo:true,hold:80,ease:"Sine.Out"});
     }});
     // A small brass bell and stitched leather collar add a readable farm-animal detail.
@@ -489,7 +491,7 @@ export class FarmScene extends Phaser.Scene {
     const jaw=this.add.graphics();jaw.fillStyle(0x8c5e50);jaw.fillEllipse(1,7,10,5);head.add(jaw);
     this.tweens.add({targets:jaw,y:2,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.time.addEvent({delay:3200,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:tail,angle:-22,duration:210,yoyo:true,hold:100,ease:"Sine.InOut"});
       this.tweens.add({targets:head,angle:7,duration:320,yoyo:true,hold:420,ease:"Sine.InOut"});
     }});
@@ -521,7 +523,7 @@ export class FarmScene extends Phaser.Scene {
     this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.
     this.time.addEvent({delay:5200,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:tool,angle:58,duration:190,yoyo:true,hold:120,ease:"Sine.InOut"});
       this.tweens.add({targets:farmer,y:-3,duration:190,yoyo:true,hold:120,ease:"Sine.InOut"});
     }});
@@ -1413,7 +1415,7 @@ export class FarmScene extends Phaser.Scene {
     courierBlink.lineStyle(1.1,0x49372d,0.98);courierBlink.lineBetween(-2,-4,4,-4);
     courierBlink.setAlpha(0);
     this.time.addEvent({delay:3350,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
+      if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:courierBlink,alpha:1,duration:65,yoyo:true,hold:75,ease:"Sine.Out"});
     }});
     // A short neckerchief and its loose tail add a distinct courier silhouette.

@@ -91,6 +91,17 @@ These are the documented base crop values used for the initial field progression
 - Animal sale, remaining buildings, more land/plots, expanded NPC delivery variety, and remaining full daily/weekly systems.
 - These must not be represented as live until implemented and tested.
 
+## Quality upgrade integrations (preview branch)
+
+- Phaser 3 Rex UI is registered as a scene plugin and provides the in-canvas Meadowbrook label.
+- A Kenney CC0 Tiny Farm tile is used as a low-opacity ground texture so the original NOVARA art remains visible.
+- PathFinding.js computes an A* walking route for the roaming courier NPC; this is client-only visual behaviour.
+- Howler.js plays original local plant, water and harvest sound effects after successful actions.
+- LDtk authoring conventions and a defensive JSON entity reader are included; the existing Phaser scene stays active until a reviewed map export is available.
+- Sunflower Land is a broad gameplay reference only because its repository has no reuse licence. Colyseus is documented as a future option but is not installed because it requires a separately hosted Node.js room server.
+
+- Full repository and licensing decisions: `TOOLING_AND_ASSETS.md` and `THIRD_PARTY_NOTICES.md`.
+
 ## Verify
 - `npm test`
 - `npm run build`

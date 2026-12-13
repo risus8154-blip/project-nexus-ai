@@ -1475,7 +1475,9 @@ export class FarmScene extends Phaser.Scene {
     });
   }
   private addGuideCourier(){
-    const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");\n    const collision=authoredMap?extractLdtkLevelData(authoredMap,"Meadowbrook").collision:[];\n    const route=findCourierRoute(collision);
+    const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");
+    const collision=authoredMap?extractLdtkLevelData(authoredMap,"Meadowbrook").collision:[];
+    const route=findCourierRoute(collision);
     if(route.length<2)return;
     // A small destination marker makes the courier's delivery loop legible
     // without adding UI or changing route timing/gameplay.

@@ -262,6 +262,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Build NOVARA Farming Mini App static assets
+        working-directory: apps/farming
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Create GitHub Production deployment record
         id: production-deployment
         env:

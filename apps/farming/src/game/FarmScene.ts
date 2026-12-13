@@ -169,7 +169,9 @@ export class FarmScene extends Phaser.Scene {
     headArt.fillStyle(0x45372e);headArt.fillCircle(2,-1,1.4);
     headArt.fillStyle(0xffffff,0.95);headArt.fillCircle(2.35,-1.45,0.45);
     headArt.fillStyle(0xe9a63e);headArt.fillTriangle(5,1,12,3,5,4);
-    head.add(headArt);
+    const blink=this.add.graphics();
+    blink.lineStyle(1.5,0x45372e,1);blink.lineBetween(0,-1,4,-1);blink.setAlpha(0);
+    head.add([headArt,blink]);
     // Feather scallops, warm cheek and tiny feet give the hen more character
     // while keeping the silhouette crisp at small Telegram viewport sizes.
     const featherDetails=this.add.graphics();
@@ -189,6 +191,12 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:head,y:head.y+3,duration:460,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:wing,angle:-18,duration:260,yoyo:true,repeat:-1,repeatDelay:2600,ease:"Sine.InOut"});
     this.tweens.add({targets:featherDetails,alpha:0.72,duration:1700,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:body,scaleY:1.018,duration:1350,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:feet,angle:2.5,duration:390,yoyo:true,repeat:-1,repeatDelay:900,ease:"Sine.InOut"});
+    this.time.addEvent({delay:2850,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:blink,alpha:1,duration:75,yoyo:true,hold:65,ease:"Sine.Out"});
+    }});
     // Short peck cycles: head dips, body bobs, then the chicken pauses to look around.
     this.time.addEvent({delay:1750,loop:true,callback:()=>{
       if(!this.scene.isActive())return;

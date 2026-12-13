@@ -1,4 +1,5 @@
 import type { CropId, FieldCropId } from "./crops";
+import type { SeasonName } from "./season";
 
 export type TelegramWebApp = {
   initData?: string;
@@ -88,6 +89,7 @@ export type FarmApiState = {
   deliveryOrderCount: number;
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
   chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
+  season: { name:SeasonName; day:number; week:number; timezone:"UTC"; serverTime:string; startsAt:string; nextSeason:SeasonName; nextSeasonAt:string };
 };
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/state",{},sessionToken);

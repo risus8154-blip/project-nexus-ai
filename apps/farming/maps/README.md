@@ -17,6 +17,10 @@ Use the free/open-source [LDtk editor](https://github.com/deepnight/ldtk) to aut
 - Map data is presentation/navigation input only. Crop growth, XP, land purchases, inventory and NOVARA Token balances remain server-authoritative.
 - Never use LDtk entity fields to set prices, rewards, stock limits or player identity.
 
+## Meadowbrook ambience
+
+The Phaser scene layers in cosmetic pond life, flower meadows, drifting pollen, butterflies and distant flying bird silhouettes. These visuals are client-only decoration and do not grant items, XP or NOVARA Tokens.
+
 ## Updating a map
 
 1. Open the `.ldtk` project in LDtk.

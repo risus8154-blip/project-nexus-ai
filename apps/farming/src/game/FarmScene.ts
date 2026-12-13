@@ -618,14 +618,14 @@ export class FarmScene extends Phaser.Scene {
     body.fillStyle(0x2f2b27,1);body.fillCircle(6,-2,1);
     body.fillStyle(0xf1d7b5,1);body.fillCircle(10,2,1.4);
     body.fillStyle(0x765039,1);body.fillEllipse(-2,7,5,2);body.fillEllipse(6,7,5,2);
-    squirrel.add([shadow,tail,body]);this.board.add(squirrel);
+    squirrel.add([shadow,tail,body]);
     this.tweens.add({targets:squirrel,x:48,y:407,duration:1250,yoyo:true,repeat:-1,repeatDelay:2100,ease:"Sine.InOut"});
     this.tweens.add({targets:squirrel,scaleY:0.96,duration:430,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:tail,angle:12,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const acorns=this.add.graphics();
     acorns.fillStyle(0x9a633c,1);acorns.fillEllipse(27,416,4,6);acorns.fillEllipse(32,418,4,6);
     acorns.fillStyle(0x6f8f49,1);acorns.fillEllipse(27,412,4,2);acorns.fillEllipse(32,414,4,2);
-    this.board.add(acorns);
+    acorns.setDepth(1.75);
   }
   private addScarecrowLandmark(){
     const x=468,y=466;

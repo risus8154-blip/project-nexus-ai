@@ -11,7 +11,7 @@ export class FarmScene extends Phaser.Scene {
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
-    this.load.image("novara-tile-grass","/farming/assets/novara-pixel/tiles/grass.svg");
+    this.load.image("novara-terrain-atlas","/farming/assets/novara-pixel/tiles/terrain-atlas.svg");
     this.load.image("novara-tile-soil","/farming/assets/novara-pixel/tiles/soil.svg");
     this.load.image("novara-tile-cobble","/farming/assets/novara-pixel/tiles/cobble.svg");
     this.load.image("novara-tile-water","/farming/assets/novara-pixel/tiles/water.svg");
@@ -437,9 +437,15 @@ export class FarmScene extends Phaser.Scene {
   private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
   private drawWorld(){
     this.board.removeAll(true);
-    const grass=this.add.tileSprite(0,0,560,520,"novara-tile-grass").setOrigin(0).setAlpha(0.98);
+    // Real 16px terrain tilemap: deterministic variants prevent a flat repeating lawn.
+    const terrainMap=this.make.tilemap({tileWidth:16,tileHeight:16,width:35,height:33});
+    const terrainTiles=terrainMap.addTilesetImage("novara-terrain","novara-terrain-atlas",16,16,0,0);
+    if(!terrainTiles)throw new Error("NOVARA terrain tileset failed to initialise");
+    const grass=terrainMap.createBlankLayer("meadow-ground",terrainTiles,0,0);
+    if(!grass)throw new Error("NOVARA meadow tile layer failed to initialise");
+    for(let ty=0;ty<33;ty++)for(let tx=0;tx<35;tx++)grass.putTileAt(1+((tx*7+ty*13+Math.floor(tx/4))%4),tx,ty);
     const seasonPalette={Spring:{grass:0xffffff,water:0xffffff,trees:0xffffff},Summer:{grass:0xfff2cf,water:0xb9efff,trees:0xc8efaa},Autumn:{grass:0xe7c18a,water:0xffd2a1,trees:0xe7a15f},Winter:{grass:0xc5d7df,water:0xd9f4ff,trees:0xb7c9d1}} as const;
-    const palette=seasonPalette[this.seasonName];grass.setTint(palette.grass);
+    const palette=seasonPalette[this.seasonName];grass.setTint(palette.grass).setDepth(0);
     this.board.add(grass);
     // Textured soil clearings break up the uninterrupted lawn and visually anchor
     // the orchard, barn approach and greenhouse/work area into the terrain.

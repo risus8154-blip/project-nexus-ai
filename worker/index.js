@@ -564,7 +564,7 @@ async function handleFarmingAction(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
   const actions = ["buy_seed", "plant", "water", "harvest"];
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","cabbage","beetroot","cauliflower","parsnip","radish","wheat"];
+  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||
       (body.action !== "buy_seed" && (!Number.isSafeInteger(body.plotIndex) || body.plotIndex < 0 || body.plotIndex > 15)) ||
       (body.action === "buy_seed" || body.action === "plant") && !crops.includes(body.cropId)) {
@@ -609,7 +609,7 @@ async function handleFarmingMarket(request, env) {
 async function handleFarmingSell(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","cabbage","beetroot","cauliflower","parsnip","radish","wheat"];
+  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley"];
   if (!crops.includes(body.itemId) || !Number.isSafeInteger(body.quantity) ||
       body.quantity < 1 || body.quantity > 10000 || !isUuid(body.actionId)) {
     return json({ ok: false, code: "invalid_farming_sale" }, 400);

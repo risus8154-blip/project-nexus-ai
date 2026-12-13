@@ -327,8 +327,11 @@ export class FarmScene extends Phaser.Scene {
     // Layered tail feathers and a separate wing give the chicken a readable silhouette.
     body.fillStyle(0xe7ddc8);body.fillTriangle(-10,-5,-17,-12,-13,-2);body.fillTriangle(-7,-7,-11,-15,-5,-4);
     body.fillStyle(0xf4ead8);body.fillTriangle(-14,-7,-20,-10,-15,-2);
+    body.lineStyle(0.8,0xc9bda7,0.9);body.lineBetween(-17,-9,-14,-5);body.lineBetween(-12,-11,-10,-6);
+    body.lineStyle(0.7,0xffffff,0.75);body.lineBetween(-15,-8,-14,-6);body.lineBetween(-10,-10,-9,-7);
     const wing=this.add.graphics();wing.fillStyle(0xe6ddca);wing.fillEllipse(-3,0,12,8);
     wing.lineStyle(1,0xc9bda7,0.9);wing.lineBetween(-7,-2,-1,1);wing.lineBetween(-6,1,1,3);wing.lineBetween(-4,3,2,4);
+    wing.lineStyle(0.7,0xfffdf3,0.9);wing.lineBetween(-6,-3,-2,-1);wing.lineBetween(-5,0,0,2);
     const head=this.add.container(8,-8);
     const headArt=this.add.graphics();
     headArt.fillStyle(0xfff8e8);headArt.fillCircle(0,0,7);
@@ -337,9 +340,7 @@ export class FarmScene extends Phaser.Scene {
     headArt.fillStyle(0x45372e);headArt.fillCircle(2,-1,1.4);
     headArt.fillStyle(0xffffff,0.95);headArt.fillCircle(2.35,-1.45,0.45);
     headArt.fillStyle(0xe9a63e);headArt.fillTriangle(5,1,12,3,5,4);
-    const blink=this.add.graphics();
-    blink.lineStyle(1.5,0x45372e,1);blink.lineBetween(0,-1,4,-1);blink.setAlpha(0);
-    head.add([headArt,blink]);
+    head.add(headArt);
     const chickenBlink=this.add.graphics();
     chickenBlink.lineStyle(1.5,0x45372e,1);chickenBlink.lineBetween(0,-1,4,-1);
     chickenBlink.setAlpha(0);head.add(chickenBlink);
@@ -368,10 +369,6 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:featherDetails,alpha:0.72,duration:1700,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:body,scaleY:1.018,duration:1350,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:feet,angle:2.5,duration:390,yoyo:true,repeat:-1,repeatDelay:900,ease:"Sine.InOut"});
-    this.time.addEvent({delay:2850,loop:true,callback:()=>{
-      if(!this.scene.isActive())return;
-      this.tweens.add({targets:blink,alpha:1,duration:75,yoyo:true,hold:65,ease:"Sine.Out"});
-    }});
     // Short peck cycles: head dips, body bobs, then the chicken pauses to look around.
     this.time.addEvent({delay:1750,loop:true,callback:()=>{
       if(!this.scene.isActive())return;

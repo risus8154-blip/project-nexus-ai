@@ -7,9 +7,37 @@ export interface LdtkEntity {
   fields: unknown[];
 }
 export interface LdtkLevelSummary { identifier: string; worldX: number; worldY: number; }
+export interface LdtkLayerSummary {
+  identifier: string;
+  type: string;
+  gridSize: number;
+  columns: number;
+  rows: number;
+  pixelOffsetX: number;
+  pixelOffsetY: number;
+}
+export interface LdtkCollisionCell {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  value: number;
+}
+export interface LdtkLevelData {
+  identifier: string;
+  worldX: number;
+  worldY: number;
+  pixelWidth: number;
+  pixelHeight: number;
+  layers: LdtkLayerSummary[];
+  collision: LdtkCollisionCell[];
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function finiteNumber(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 /** Reads entity instances from standard LDtk JSON exports without trusting arbitrary fields. */
@@ -29,18 +57,78 @@ export function extractLdtkEntities(project: unknown, levelIdentifier: string): 
       if (!Array.isArray(entity.px) || entity.px.length < 2) continue;
       const x = entity.px[0];
       const y = entity.px[1];
-      if (typeof x !== "number" || typeof y !== "number") continue;
+      if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) continue;
       entities.push({
         identifier: entity.__identifier,
         iid: typeof entity.iid === "string" ? entity.iid : null,
         px: [x, y],
-        width: typeof entity.width === "number" ? entity.width : 0,
-        height: typeof entity.height === "number" ? entity.height : 0,
+        width: Math.max(0, finiteNumber(entity.width)),
+        height: Math.max(0, finiteNumber(entity.height)),
         fields: Array.isArray(entity.fieldInstances) ? entity.fieldInstances : []
       });
     }
   }
   return entities;
+}
+
+/**
+ * Extracts render/navigation metadata from a standard LDtk level.
+ * IntGrid cells with non-zero values on the Collision layer become blocked cells.
+ * The adapter deliberately ignores LDtk field values for game economy or identity.
+ */
+export function extractLdtkLevelData(project: unknown, levelIdentifier: string): LdtkLevelData {
+  if (!isRecord(project) || !Array.isArray(project.levels)) {
+    throw new Error("Invalid LDtk project: levels array is missing.");
+  }
+  const level = project.levels.find((candidate) => isRecord(candidate) && candidate.identifier === levelIdentifier);
+  if (!isRecord(level)) throw new Error("LDtk level not found: " + levelIdentifier);
+
+  const worldX = finiteNumber(level.worldX);
+  const worldY = finiteNumber(level.worldY);
+  const pixelWidth = Math.max(0, finiteNumber(level.pxWid));
+  const pixelHeight = Math.max(0, finiteNumber(level.pxHei));
+  const layers: LdtkLayerSummary[] = [];
+  const collision: LdtkCollisionCell[] = [];
+
+  if (Array.isArray(level.layerInstances)) {
+    for (const rawLayer of level.layerInstances) {
+      if (!isRecord(rawLayer)) continue;
+      const identifier = typeof rawLayer.__identifier === "string" ? rawLayer.__identifier : "";
+      const gridSize = Math.max(1, finiteNumber(rawLayer.__gridSize, 16));
+      const columns = Math.max(0, Math.floor(finiteNumber(rawLayer.__cWid)));
+      const rows = Math.max(0, Math.floor(finiteNumber(rawLayer.__cHei)));
+      const pixelOffsetX = finiteNumber(rawLayer.pxTotalOffsetX);
+      const pixelOffsetY = finiteNumber(rawLayer.pxTotalOffsetY);
+      layers.push({
+        identifier,
+        type: typeof rawLayer.__type === "string" ? rawLayer.__type : "Unknown",
+        gridSize,
+        columns,
+        rows,
+        pixelOffsetX,
+        pixelOffsetY
+      });
+
+      const isCollision = identifier === "Collision" || rawLayer.__type === "IntGrid";
+      if (!isCollision || !Array.isArray(rawLayer.intGridCsv)) continue;
+      const cellCount = Math.min(rawLayer.intGridCsv.length, columns * rows, 100_000);
+      for (let index = 0; index < cellCount; index++) {
+        const value = rawLayer.intGridCsv[index];
+        if (typeof value !== "number" || !Number.isFinite(value) || value === 0) continue;
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        collision.push({
+          x: worldX + pixelOffsetX + column * gridSize,
+          y: worldY + pixelOffsetY + row * gridSize,
+          width: gridSize,
+          height: gridSize,
+          value
+        });
+      }
+    }
+  }
+
+  return { identifier: levelIdentifier, worldX, worldY, pixelWidth, pixelHeight, layers, collision };
 }
 
 export function ldtkWorldPosition(level: LdtkLevelSummary, entity: Pick<LdtkEntity, "px">): { x: number; y: number } {

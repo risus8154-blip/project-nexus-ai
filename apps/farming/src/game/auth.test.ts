@@ -48,6 +48,14 @@ describe("NOVARA Farming Telegram identity", () => {
   });
 
 
+  it("shows a connection message when Telegram sign-in cannot reach the server", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "signed-init-data" }))
+      .rejects.toThrow("could not reach the server");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("does not request player data when the session endpoint returns an HTTP error", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       ok: false,

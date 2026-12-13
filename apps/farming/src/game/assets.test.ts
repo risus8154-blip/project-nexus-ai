@@ -180,6 +180,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("Enter/Space for actions");
   });
 
+  it("clearly explains keyboard movement from the farm to plot actions", () => {
+    expect(appSource).toContain("Enter/Space moves to actions · Tab to choose");
+    expect(appSource).toContain('id="farm-actions" role="group" aria-label={`Actions for plot ${snapshot.selected+1}`}');
+  });
+
   it("labels the seed picker group and describes how to choose seeds", () => {
     expect(appSource).toContain('id="seed-pouch-heading"');
     expect(appSource).toContain('role="group" aria-labelledby="seed-pouch-heading"');

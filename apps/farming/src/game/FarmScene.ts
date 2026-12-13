@@ -868,6 +868,14 @@ export class FarmScene extends Phaser.Scene {
     const mushroom=this.add.image(482,399,"novara-pixel-mushroom").setScale(1.25).setOrigin(0.5,0.82);
     const lamp=this.add.image(345,150,"novara-pixel-lamp").setScale(1.55).setOrigin(0.5,0.82);
     this.board.add([well,mushroom,lamp]);
+    // A faint water glimmer inside the stone well makes the landmark feel alive.
+    const wellWater=this.add.ellipse(133,101,15,4,0x8ed9e7,0.62).setDepth(3);
+    const wellGlint=this.add.ellipse(130,100,5,1.4,0xeaffff,0.8).setDepth(3.1);
+    const wellSpark=this.add.star(138,99,4,1,2.2,0xfff2bd,0.72).setDepth(3.2);
+    this.board.add([wellWater,wellGlint,wellSpark]);
+    this.tweens.add({targets:wellGlint,x:136,alpha:0.18,scaleX:0.65,duration:1800,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:wellSpark,alpha:0.12,angle:45,scale:0.55,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:wellWater,scaleX:1.12,alpha:0.42,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     for(let i=0;i<13;i++){this.drawFlower(g,160+(i%7)*46,139+(i%2)*7,[0xf8d46d,0xf3a5a0,0xf4e7dc][i%3]);}
     // Layered meadow dressing: deterministic tufts, pebble clusters and small flower beds.
     for(let i=0;i<52;i++){

@@ -55,7 +55,7 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-water",16,16,["#79c8d8"],4);
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
@@ -600,6 +600,39 @@ export class FarmScene extends Phaser.Scene {
   }
   // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
   // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.
+  private addMeadowBirds(){
+    // Small distant bird silhouettes add a readable sense of scale to the open sky.
+    // Keep them sparse and lightweight: each bird uses one container and two Graphics objects.
+    const flocks=[
+      {x:-28,y:34,s:0.78,speed:21000,delay:0},
+      {x:590,y:53,s:0.62,speed:25500,delay:4200}
+    ];
+    flocks.forEach((flock,index)=>{
+      const bird=this.add.container(flock.x,flock.y).setDepth(2.6).setScale(flock.s);
+      const body=this.add.graphics();
+      body.fillStyle(0x536b60,0.72);
+      body.fillEllipse(0,0,10,4);
+      body.fillTriangle(3,0,9,-2,8,2);
+      const wings=this.add.graphics();
+      wings.fillStyle(0x536b60,0.72);
+      wings.fillTriangle(-2,-1,-11,-7,-6,1);
+      wings.fillTriangle(1,-1,9,-7,6,1);
+      bird.add([body,wings]);
+      if(index===1)bird.setScale(-flock.s,flock.s);
+      const destination=index===0?590:-30;
+      this.tweens.add({
+        targets:bird,x:destination,y:flock.y-7,
+        duration:flock.speed,delay:flock.delay,repeat:-1,
+        ease:"Sine.InOut",
+        onRepeat:()=>bird.setY(flock.y)
+      });
+      this.tweens.add({
+        targets:wings,scaleY:0.42,duration:260+index*45,
+        yoyo:true,repeat:-1,repeatDelay:160,
+        ease:"Sine.InOut",delay:flock.delay
+      });
+    });
+  }
   private drawAmbientLife(){
     this.ambient=this.add.container(0,0);
     const makeButterfly=(x:number,y:number,color:number,delay:number)=>{

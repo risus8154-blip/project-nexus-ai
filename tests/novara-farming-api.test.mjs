@@ -56,3 +56,37 @@ test("Farming state uses the signed Telegram session identity",async()=>{
   assert.equal(calls[0].url.endsWith("/rpc/novara_farm_get_state"),true);
   assert.deepEqual(JSON.parse(calls[0].init.body),{p_telegram_user_id:"654321"});
 });
+
+
+test("Farming state loads server-authoritative XP and land progression",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("7654321",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/state",token,{}),env);
+  assert.equal(response.status,200);
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_get_state"),true);
+  assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_progression"),true);
+  assert.deepEqual(JSON.parse(calls[1].init.body),{p_telegram_user_id:"7654321"});
+});
+
+test("Land upgrade uses signed Telegram identity and never accepts client price or user id",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("888123",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/upgrade",token,{
+    actionId:"123e4567-e89b-42d3-a456-426614174000",
+    telegramUserId:"999999",
+    price:0.00000001
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_upgrade_land"),true);
+  assert.deepEqual(JSON.parse(calls[0].init.body),{
+    p_telegram_user_id:"888123",
+    p_action_id:"123e4567-e89b-42d3-a456-426614174000"
+  });
+});
+
+test("Land upgrade rejects malformed action IDs before calling Supabase",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("888123",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/upgrade",token,{actionId:"not-a-uuid"}),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+});

@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
-import { establishTelegramSession, saveTelegramPlayerProfile } from "./game/auth";
+import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, type FarmApiState } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; selectedSeed: CropId };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
@@ -12,7 +12,7 @@ const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plan
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
   const [authState,setAuthState] = useState<AuthState>("checking");
-  const [sessionToken,setSessionToken] = useState("");
+  const [sessionToken,setSessionToken] = useState("");\n  const [farmLoaded,setFarmLoaded] = useState(false);\n  const [serverSnapshot,setServerSnapshot] = useState<Snapshot|null>(null);
   const [authError,setAuthError] = useState("");
   const [profileName,setProfileName] = useState("");
   const [profileAge,setProfileAge] = useState("18");
@@ -21,6 +21,10 @@ export default function App() {
   const [displayName,setDisplayName] = useState("Little Farmer");
   const [message,setMessage] = useState("A sunny new day! Choose a plot and plant your first seed.");
   const [game,setGame] = useState<Phaser.Game | null>(null);
+  const fromApiState = (data:FarmApiState):Snapshot => ({
+    plots:Array.from({length:16},(_,i)=>{const p=data.plots.find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
+    selected:snapshot.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),selectedSeed:snapshot.selectedSeed
+  });
   const selectedPlot = snapshot.plots[snapshot.selected];
   const crop = useMemo(()=>CROPS.find((item)=>item.id===selectedPlot?.cropId),[selectedPlot]);
   const totalHarvest = Object.values(snapshot.inventory).reduce((sum,value)=>sum+value,0);
@@ -60,17 +64,37 @@ export default function App() {
     } finally { setProfileSaving(false); }
   };
   useEffect(()=>{
-    if (authState !== "ready" && authState !== "preview") return;
+    if(authState!=="ready")return;
+    let active=true;
+    getFarmingState(sessionToken).then(data=>{if(!active)return;const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setFarmLoaded(true);})
+      .catch((error:unknown)=>{if(!active)return;setAuthError(error instanceof Error?error.message:"Farm data could not be loaded.");setAuthState("error");});
+    return()=>{active=false;};
+  },[authState,sessionToken]);
+  useEffect(()=>{
+    if ((authState !== "ready" && authState !== "preview") || (authState==="ready"&&!farmLoaded)) return;
     const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene] });
     setGame(instance);
     const sync = (state:Snapshot)=>setSnapshot(state);
     const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
     EventBus.on("farm-ready",sync); EventBus.on("farm-state",sync); EventBus.on("plot-selected",selected);
-    return ()=>{ EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected); instance.destroy(true); };
-  },[authState]);
+    return ()=>{ EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected); instance.destroy(true);setGame(null); };
+  },[authState,farmLoaded]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
-  const act = (name:"plant"|"water"|"harvest") => { const result=scene()?.[name](); if(result) setMessage(result.message); };
-  const buy = (id:CropId) => { const result=scene()?.buySeed(id); if(result) setMessage(result.message); };
+  useEffect(()=>{if(game&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,serverSnapshot]);
+  const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{
+    const data=await submitFarmingAction(sessionToken,action,plotIndex,cropId);
+    const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+    setMessage(action==="harvest"?"Harvest saved securely! NOVARA Tokens updated.":action==="buy_seed"?"Seed purchased with NOVARA Tokens.":"Farm action saved securely.");
+  };
+  const act = (name:"plant"|"water"|"harvest") => {
+    if(authState==="preview"){const result=scene()?.[name]();if(result)setMessage(result.message);return;}
+    const cropId=name==="plant"?snapshot.selectedSeed:undefined;
+    refreshFarm(name,snapshot.selected,cropId).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Farm action failed."));
+  };
+  const buy = (id:CropId) => {
+    if(authState==="preview"){const result=scene()?.buySeed(id);if(result)setMessage(result.message);return;}
+    refreshFarm("buy_seed",undefined,id).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Seed purchase failed."));
+  };
   const select = (id:CropId) => { scene()?.selectSeed(id); setSnapshot((s)=>({...s,selectedSeed:id})); };
   if (authState === "checking") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Opening your farm…</h1><p>Verifying your secure Telegram session.</p></section></main>;
   if (authState === "error") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Telegram sign-in required</h1><p>{authError}</p><button className="action-primary" onClick={()=>window.location.reload()}>Try again</button></section></main>;
@@ -105,6 +129,6 @@ export default function App() {
         <section className="daily-card"><span>📒</span><div><b>Farmer's journal</b><small>Plant, water and harvest to grow your farm.</small></div><span className="journal-arrow">↗</span></section>
       </aside>
     </div>
-    <footer className="farm-footer">Made with 🌻 for the NOVARA community · {authState === "preview" ? "Preview mode: progress is local and temporary." : "Secure Telegram account connected; farm saving is not yet enabled."}</footer>
+    <footer className="farm-footer">Made with 🌻 for the NOVARA community · {authState === "preview" ? "Preview mode: progress is local and temporary." : "Secure Telegram account connected; farm actions and NOVARA Token balance are saved on the server."}</footer>
   </main>;
 }

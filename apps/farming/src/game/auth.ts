@@ -61,3 +61,23 @@ export async function saveTelegramPlayerProfile(sessionToken: string, playerName
   }, sessionToken);
   return postJson<PlayerStats>("/api/me", {}, sessionToken);
 }
+
+
+export type FarmApiState = {
+  ok: true;
+  tokens: number;
+  xp: number;
+  plots: Array<{ plotIndex:number; cropId:CropId|null; plantedAt:string|null; watered:boolean }>;
+  seeds: Record<string,number>;
+  inventory: Record<string,number>;
+  market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string }>;
+};
+export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/state",{},sessionToken);
+}
+export async function submitFarmingAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/action",{action,actionId:crypto.randomUUID(),plotIndex,cropId},sessionToken);
+}
+export async function submitFarmingMarketAction(sessionToken:string,action:"list"|"buy"|"cancel",details:Record<string,unknown>):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/market",{action,actionId:crypto.randomUUID(),...details},sessionToken);
+}

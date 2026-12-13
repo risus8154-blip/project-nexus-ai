@@ -32,6 +32,16 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(fetchMock.mock.calls[1][1].headers.authorization).toBe("Bearer short-lived-session");
   });
 
+  it("supports Telegram WebApp clients where optional viewport helpers are absent", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: true, sessionToken: "legacy-client-session" }))
+      .mockResolvedValueOnce(response({ ok: true, profileComplete: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await establishTelegramSession({ initData: "signed-init-data-without-viewport-helpers" });
+    expect(result.sessionToken).toBe("legacy-client-session");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does not submit a profile for anyone under 18", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

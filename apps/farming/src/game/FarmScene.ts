@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -174,6 +174,39 @@ export class FarmScene extends Phaser.Scene {
     this.board.add(corner);
     this.tweens.add({targets:basket,angle:2.5,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:corner,alpha:0.96,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+  }
+  private addGardenEquipmentDetails(){
+    // A compact wheelbarrow and seedling tray add a readable gardening prop
+    // near the lower field edge without overlapping crop beds or controls.
+    const cart=this.add.container(82,462).setDepth(4);
+    const shadow=this.add.ellipse(3,12,48,8,0x344b32,0.2);
+    const frame=this.add.graphics();
+    frame.lineStyle(3,0x805438,1);frame.lineBetween(-10,3,16,12);frame.lineBetween(12,8,25,15);
+    frame.fillStyle(0x805438);frame.fillRoundedRect(-20,-1,5,17,2);
+    const tray=this.add.graphics();
+    tray.fillStyle(0x765039);tray.fillRoundedRect(-20,-12,36,14,3);
+    tray.fillStyle(0xb77c4b);tray.fillRoundedRect(-18,-15,34,12,2);
+    tray.lineStyle(1,0x70472f,0.9);tray.lineBetween(-12,-13,-12,-5);tray.lineBetween(-2,-13,-2,-5);tray.lineBetween(8,-13,8,-5);
+    tray.fillStyle(0x72503a);tray.fillEllipse(-1,-15,25,4);
+    tray.fillStyle(0x8dbb5d);tray.fillEllipse(-7,-18,9,5);tray.fillEllipse(2,-19,10,6);tray.fillEllipse(9,-16,8,5);
+    tray.fillStyle(0xc8df87);tray.fillCircle(-8,-20,1.2);tray.fillCircle(2,-22,1.2);tray.fillCircle(10,-18,1.1);
+    const wheel=this.add.container(22,14);
+    const wheelArt=this.add.graphics();wheelArt.fillStyle(0x4b4b3f);wheelArt.fillCircle(0,0,5);wheelArt.lineStyle(1.4,0xc0b08b);wheelArt.strokeCircle(0,0,4);wheelArt.lineBetween(-3,0,3,0);wheelArt.lineBetween(0,-3,0,3);
+    wheel.add(wheelArt);
+    cart.add([shadow,frame,tray,wheel]);this.board.add(cart);
+    this.tweens.add({targets:tray,angle:-1.2,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:wheel,angle:8,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // A small stacked log pile and split ends give the barn approach more depth.
+    const logs=this.add.container(315,133).setDepth(4);
+    const logShadow=this.add.ellipse(1,8,34,7,0x344b32,0.18);
+    const pile=this.add.graphics();
+    for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+      const x=-12+col*11+(row%2)*3,y=2-row*7;
+      pile.fillStyle(0x70472f);pile.fillRoundedRect(x-5,y-3,12,7,3);
+      pile.fillStyle(0xb9875c);pile.fillEllipse(x-4,y-1,4,4);
+      pile.lineStyle(1,0x593b2d,0.75);pile.lineBetween(x+1,y-2,x+5,y+1);
+    }
+    logs.add([logShadow,pile]);this.board.add(logs);
   }
   private addChickenCompanion(){
     const chicken=this.add.container(358,145).setDepth(3);

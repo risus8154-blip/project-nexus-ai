@@ -21,16 +21,21 @@ declare global {
 }
 
 async function postJson<T>(path: string, body: Record<string, unknown>, token = ""): Promise<T> {
-  const response = await fetch(path, {
-    method: "POST",
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: "Bearer " + token } : {})
-    },
-    body: JSON.stringify(body)
-  });
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: "Bearer " + token } : {})
+      },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    throw new Error("NOVARA could not reach the server. Check your connection and try again.");
+  }
   const data = await response.json().catch(() => null) as (T & { ok?: boolean; error?: string }) | null;
   if (!response.ok || !data || data.ok !== true) {
     throw new Error(typeof data?.error === "string" ? data.error : "NOVARA could not complete the request.");

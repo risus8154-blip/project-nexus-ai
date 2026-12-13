@@ -515,7 +515,9 @@ async function farmingStateForUser(env, userId) {
   if (!progression?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_progression_unavailable" } };
   const dailyBoard = await supabaseRpc(env, "novara_farm_get_daily_board", { p_telegram_user_id: userId });
   if (!dailyBoard?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_daily_board_unavailable" } };
-  return { ok: true, body: { ...result, ...progression, ...dailyBoard } };
+  const workshop = await supabaseRpc(env, "novara_farm_get_workshop_state", { p_telegram_user_id: userId });
+  if (!workshop?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_workshop_unavailable" } };
+  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering } };
 }
 async function handleFarmingState(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -596,6 +598,32 @@ async function handleFarmingFruitAction(request, env) {
     p_action: body.action,
     p_plot_index: Number.isSafeInteger(body.plotIndex) ? body.plotIndex : null,
     p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
+    p_action_id: body.actionId
+  });
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+}
+async function handleFarmingWorkshop(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  const actions = ["buy_tool", "repair", "gather", "craft"];
+  const allowed = {
+    buy_tool: ["axe", "pickaxe", "sickle"],
+    repair: ["axe", "pickaxe", "sickle"],
+    gather: ["wood", "stone", "fiber"],
+    craft: ["plank", "stone_brick", "rope", "sturdy_crate"]
+  };
+  const quantity = body.action === "craft" ? body.quantity : 1;
+  if (!actions.includes(body.action) || !allowed[body.action].includes(body.itemId) ||
+      !isUuid(body.actionId) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10) {
+    return json({ ok: false, code: "invalid_workshop_action" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_workshop_action", {
+    p_telegram_user_id: session.userId,
+    p_action: body.action,
+    p_item_id: body.itemId,
+    p_quantity: quantity,
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
@@ -882,6 +910,7 @@ export default {
         if (url.pathname === "/api/farming/upgrade" && request.method === "POST") return await handleFarmingUpgrade(request, env);
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
         if (url.pathname === "/api/farming/fruit-action" && request.method === "POST") return await handleFarmingFruitAction(request, env);
+        if (url.pathname === "/api/farming/workshop" && request.method === "POST") return await handleFarmingWorkshop(request, env);
         if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
         if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
         if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);

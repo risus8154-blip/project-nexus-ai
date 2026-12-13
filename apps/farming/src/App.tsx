@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Phaser from "phaser";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
-import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
+import { CROPS, canHarvest, cropStage, type CropId, type FieldCropId, type PlotState } from "./game/crops";
 import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, type FarmApiState } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}> };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
-const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, deliveries:[], chores:[] };
+const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, deliveries:[], chores:[] };
 
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);

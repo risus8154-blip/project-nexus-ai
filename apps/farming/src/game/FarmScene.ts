@@ -477,6 +477,23 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:ring,scaleX:3.8,scaleY:2.2,alpha:0,duration:1900,delay,repeat:-1,ease:"Sine.Out"});
     };
     ripple(34,60,0);ripple(76,75,650);ripple(112,55,1200);
+    // Dragonflies hover over the pond with quick translucent wing beats.
+    [[43,38],[101,91]].forEach(([x,y],index)=>{
+      const insect=this.add.container(x,y);
+      const body=this.add.graphics();
+      body.fillStyle(index===0?0x4c9da0:0x8b9b55,0.95);
+      body.fillRoundedRect(-5,-1,10,2,1);
+      body.fillCircle(5,0,1.5);
+      const wings=this.add.container(0,-1);
+      const wingArt=this.add.graphics();
+      wingArt.fillStyle(0xd9f5ed,0.72);
+      wingArt.fillEllipse(-2,-3,7,3);
+      wingArt.fillEllipse(3,-3,7,3);
+      wings.add(wingArt);
+      insect.add([body,wings]);water.add(insect);
+      this.tweens.add({targets:wings,scaleY:0.25,duration:95,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:insect,x:x+(index===0?10:-9),y:y-4,duration:1900+index*300,yoyo:true,repeat:-1,delay:index*350,ease:"Sine.InOut"});
+    });
     // Tiny fish glide along the pond's outer edges, staying clear of the bridge.
     [[29,48,1],[116,82,-1]].forEach(([x,y,direction],index)=>{
       const fish=this.add.container(x,y);

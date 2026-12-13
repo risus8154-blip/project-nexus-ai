@@ -190,3 +190,26 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 @media(prefers-reduced-motion:reduce){
   .side-card,.market-row,.market-row button,.action-primary,.seed-tile,.resource-card{transition:none!important}
 }
+
+
+/* Keep long management lists contained so the farm remains the visual focus. */
+#delivery-board{
+  max-height:560px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#c9d5b4 #f6f2df;
+}
+#delivery-board .side-heading{
+  position:sticky;
+  top:-15px;
+  z-index:2;
+  padding:10px 0 8px;
+  background:#fffef5;
+}
+#delivery-board::-webkit-scrollbar{width:7px}
+#delivery-board::-webkit-scrollbar-track{background:#f6f2df;border-radius:8px}
+#delivery-board::-webkit-scrollbar-thumb{background:#c9d5b4;border-radius:8px}
+@media(max-width:760px){
+  #delivery-board{max-height:420px}
+}

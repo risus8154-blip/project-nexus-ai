@@ -16,7 +16,7 @@ const tools = [
   { id: "pickaxe" as const, name: "Stone Pickaxe", emoji: "⛏️", cost: 12, level: 2, resource: "stone" as const },
   { id: "sickle" as const, name: "Fiber Sickle", emoji: "🌾", cost: 8, level: 3, resource: "fiber" as const }
 ];
-const recipes = [
+const recipes: Array<{ id:string; name:string; emoji:string; ingredients:Record<string,number>; level:number }> = [
   { id: "plank", name: "Wooden Plank", emoji: "🪵", ingredients: { wood: 3 }, level: 1 },
   { id: "stone_brick", name: "Stone Brick", emoji: "🧱", ingredients: { stone: 3 }, level: 1 },
   { id: "rope", name: "Strong Rope", emoji: "🪢", ingredients: { fiber: 2 }, level: 1 },

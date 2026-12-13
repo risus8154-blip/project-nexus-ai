@@ -197,6 +197,19 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:ring,scaleX:3.8,scaleY:2.2,alpha:0,duration:1900,delay,repeat:-1,ease:"Sine.Out"});
     };
     ripple(34,60,0);ripple(76,75,650);ripple(112,55,1200);
+    // Small moving highlights give the stream a gentle sense of current and reflected sky.
+    for(let i=0;i<7;i++){
+      const x=20+((i*23)%105),y=43+((i*17)%42);
+      const glint=this.add.ellipse(x,y,7+(i%3)*3,1.8,0xeaffff,0.68);
+      water.add(glint);
+      this.tweens.add({targets:glint,x:x+12+(i%3)*4,alpha:0.12,scaleX:0.55,duration:1700+i*210,delay:i*260,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    // Tiny bank-side sparkles appear intermittently without obscuring crops or controls.
+    for(let i=0;i<4;i++){
+      const sparkle=this.add.star(25+i*34,105+(i%2)*7,4,1.2,3,0xfff1bd,0.62).setDepth(2);
+      water.add(sparkle);
+      this.tweens.add({targets:sparkle,alpha:0.12,angle:45,scale:0.55,duration:1150+i*180,delay:i*430,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
     const pollen=this.add.container(0,0).setDepth(5);
     const colors=[0xffe49a,0xfff3c4,0xf5c5a7,0xd9edaa];
     for(let i=0;i<18;i++){

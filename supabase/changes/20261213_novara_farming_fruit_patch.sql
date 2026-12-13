@@ -38,7 +38,8 @@ begin
  v_new:='v_market jsonb; v_fruit_plots jsonb;';
  if position(v_old in v_def)=0 then raise exception 'Farm state market declaration not found'; end if;
  v_def:=replace(v_def,v_old,v_new);
- v_old:=$q$return jsonb_build_object(\n    'ok',true$q$;
+ v_old:=$q$return jsonb_build_object(
+    'ok',true$q$;
  v_new:=$q$insert into public.novara_farm_fruit_plots(telegram_user_id,plot_index)
    select p_telegram_user_id,n from generate_series(0,3) n on conflict do nothing;
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -48,7 +49,8 @@ begin
   ) order by plot_index),'[]'::jsonb)
    into v_fruit_plots from public.novara_farm_fruit_plots
    where telegram_user_id=p_telegram_user_id;
-  return jsonb_build_object(\n    'ok',true$q$;
+  return jsonb_build_object(
+    'ok',true$q$;
  if position(v_old in v_def)=0 then raise exception 'Farm state JSON return point not found'; end if;
  v_def:=replace(v_def,v_old,v_new);
  v_old:=$q$'inventory',v_inventory,'market',v_market$q$;

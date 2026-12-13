@@ -72,8 +72,8 @@ export class FarmScene extends Phaser.Scene {
     lights.forEach(([x,y,color,radius],index)=>{
       const halo=this.add.circle(x,y,radius,color,0.075).setDepth(20).setAlpha(0);
       const core=this.add.circle(x,y,radius*0.42,color,0.12).setDepth(20).setAlpha(0);
-      this.tweens.add({targets:halo,scale:1.13,alpha:0.85,duration:1900+index*330,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-      this.tweens.add({targets:core,scale:0.88,alpha:0.75,duration:1450+index*270,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:180});
+      this.tweens.add({targets:halo,scale:1.13,duration:1900+index*330,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:core,scale:0.88,duration:1450+index*270,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:180});
       this.events.on("novara-night-alpha",(alpha:number)=>{
         halo.setAlpha(alpha*0.42);
         core.setAlpha(alpha*0.58);

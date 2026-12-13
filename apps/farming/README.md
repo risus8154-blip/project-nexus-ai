@@ -110,3 +110,9 @@ These are the documented base crop values used for the initial field progression
 - Meadowbrook now includes a playable bite-timing practice loop: cast, wait for the bobber dip, then reel within the short response window.
 - Practice attempts and successful timing are local UI counters only. This prototype deliberately grants no fish, XP, inventory items or NOVARA Tokens.
 - Production fishing progression remains pending a signed-session, server-authoritative Worker endpoint and database-backed fish/bait/rod durability rules. Do not treat practice catches as inventory.
+
+
+## XP milestone skill tree (preview)
+- A four-branch Farmer Skill Tree now visualizes the existing server XP gates for cultivation, livestock, gathering/crafting and exploration.
+- Live milestones reflect systems already present in the prototype; roadmap milestones are explicitly marked and cannot be unlocked by XP.
+- This is not a spendable skill-point system and does not grant items, XP or NOVARA Tokens. Skill points, active skill effects and further region/fishing unlocks remain future server-authoritative work.

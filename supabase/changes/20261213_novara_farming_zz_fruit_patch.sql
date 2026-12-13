@@ -150,22 +150,32 @@ begin
 end;
 $function$;
 
--- Extend the existing fixed-price shop and player market, preserving their existing token transfer rules.
+-- Extend the existing fixed-price shop and player market, preserving their token accounting.
 do $migration$
-declare v_def text; v_old text; v_new text;
+declare v_def text; v_old text; v_new text; v_old_four text;
 begin
  v_old:=$q$p_item_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley')$q$;
+ v_old_four:=$q$p_item_id not in ('sunflower','potato','carrot','wheat')$q$;
  v_new:=$q$p_item_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley','tomato','lemon','blueberry','orange','apple','banana')$q$;
+
  v_def:=pg_get_functiondef('public.novara_farm_market_action(bigint,text,uuid,uuid,text,integer,numeric)'::regprocedure);
- if position(v_old in v_def)=0 then raise exception 'Farm market item allow-list not found'; end if;
- execute replace(v_def,v_old,v_new);
+ if position(v_old in v_def)>0 then v_def:=replace(v_def,v_old,v_new);
+ elsif position(v_old_four in v_def)>0 then v_def:=replace(v_def,v_old_four,v_new);
+ else raise exception 'Farm market item allow-list not found'; end if;
+ execute v_def;
+
  v_def:=pg_get_functiondef('public.novara_farm_sell_crop(bigint,text,integer,uuid)'::regprocedure);
- if position(v_old in v_def)=0 then raise exception 'Farm shop item allow-list not found'; end if;
- v_def:=replace(v_def,v_old,v_new);
- v_old:=$q$when 'barley' then 12.00 else 0 end$q$;
- v_new:=$q$when 'barley' then 12.00 when 'tomato' then 2.00 when 'lemon' then 3.20 when 'blueberry' then 4.00 when 'orange' then 4.80 when 'apple' then 6.00 when 'banana' then 7.20 else 0 end$q$;
- if position(v_old in v_def)=0 then raise exception 'Farm shop fruit sale-price insertion point not found'; end if;
- execute replace(v_def,v_old,v_new);
+ if position(v_old in v_def)>0 then v_def:=replace(v_def,v_old,v_new);
+ elsif position(v_old_four in v_def)>0 then v_def:=replace(v_def,v_old_four,v_new);
+ else raise exception 'Farm shop item allow-list not found'; end if;
+
+ v_old:=$q$v_price:=case p_item_id when 'sunflower' then 0.02 when 'potato' then 0.14 when 'rhubarb' then 0.24 when 'pumpkin' then 0.40 when 'zucchini' then 0.40 when 'carrot' then 0.80 when 'yam' then 0.80 when 'cabbage' then 1.50 when 'broccoli' then 1.50 when 'soybean' then 2.30 when 'beetroot' then 2.80 when 'pepper' then 3.00 when 'cauliflower' then 4.25 when 'parsnip' then 6.50 when 'eggplant' then 8.00 when 'corn' then 9.00 when 'onion' then 10.00 when 'radish' then 9.50 when 'wheat' then 7.00 when 'turnip' then 8.00 when 'kale' then 10.00 when 'artichoke' then 12.00 when 'barley' then 12.00 else 0 end;$q$;
+ v_old_four:=$q$v_price:=case p_item_id when 'sunflower' then 0.02 when 'potato' then 0.14 when 'carrot' then 0.80 when 'wheat' then 7.00 else 0 end;$q$;
+ v_new:=$q$v_price:=case p_item_id when 'sunflower' then 0.02 when 'potato' then 0.14 when 'rhubarb' then 0.24 when 'pumpkin' then 0.40 when 'zucchini' then 0.40 when 'carrot' then 0.80 when 'yam' then 0.80 when 'cabbage' then 1.50 when 'broccoli' then 1.50 when 'soybean' then 2.30 when 'beetroot' then 2.80 when 'pepper' then 3.00 when 'cauliflower' then 4.25 when 'parsnip' then 6.50 when 'eggplant' then 8.00 when 'corn' then 9.00 when 'onion' then 10.00 when 'radish' then 9.50 when 'wheat' then 7.00 when 'turnip' then 8.00 when 'kale' then 10.00 when 'artichoke' then 12.00 when 'barley' then 12.00 when 'tomato' then 2.00 when 'lemon' then 3.20 when 'blueberry' then 4.00 when 'orange' then 4.80 when 'apple' then 6.00 when 'banana' then 7.20 else 0 end;$q$;
+ if position(v_old in v_def)>0 then v_def:=replace(v_def,v_old,v_new);
+ elsif position(v_old_four in v_def)>0 then v_def:=replace(v_def,v_old_four,v_new);
+ else raise exception 'Farm shop fixed-price map not found'; end if;
+ execute v_def;
 end;
 $migration$;
 

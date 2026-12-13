@@ -64,7 +64,7 @@ create or replace function public.novara_farm_fruit_action(
  p_telegram_user_id bigint,p_action text,p_plot_index integer default null,
  p_crop_id text default null,p_action_id uuid default null
 ) returns jsonb language plpgsql security definer set search_path=''
-as $
+as $fruit$
 declare
  v_plot public.novara_farm_fruit_plots%rowtype;
  v_balance numeric(24,8); v_cost numeric(24,8); v_level integer; v_required_level integer;
@@ -150,7 +150,7 @@ begin
    values(p_action_id,p_telegram_user_id,'fruit_'||p_action,v_response);
  return v_response;
 end;
-$;
+$fruit$;
 
 -- Extend the existing fixed-price shop and player market, preserving their token accounting.
 do $migration$

@@ -510,6 +510,21 @@ export class FarmScene extends Phaser.Scene {
       bank.add(stems);water.add(bank);
       this.tweens.add({targets:bank,angle:index===0?4:-4,duration:2100+index*350,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*240});
     });
+    // Small pond frogs rest on the bank and make occasional gentle hops.
+    [[20,91],[128,91]].forEach(([x,y],index)=>{
+      const frog=this.add.container(x,y);
+      const body=this.add.graphics();
+      body.fillStyle(index===0?0x5f9b54:0x739d58,0.98);
+      body.fillEllipse(0,0,13,8);
+      body.fillEllipse(-5,3,6,4);body.fillEllipse(5,3,6,4);
+      body.fillCircle(-4,-4,3);body.fillCircle(4,-4,3);
+      body.fillStyle(0xfff1c8);body.fillCircle(-4,-4,1.7);body.fillCircle(4,-4,1.7);
+      body.fillStyle(0x344a35);body.fillCircle(-4,-4,0.8);body.fillCircle(4,-4,0.8);
+      body.lineStyle(1,0x355b3c,0.9);body.beginPath();body.arc(0,1,3,0.2,Math.PI-0.2,false);body.strokePath();
+      frog.add(body);water.add(frog);
+      this.tweens.add({targets:frog,y:y-5,duration:260,yoyo:true,hold:900+index*430,repeat:-1,repeatDelay:1500+index*600,ease:"Sine.Out",delay:index*850});
+      this.tweens.add({targets:frog,scaleX:1.08,duration:260,yoyo:true,repeat:-1,repeatDelay:2900+index*500,delay:index*1200,ease:"Sine.InOut"});
+    });
     // Tiny fish glide along the pond's outer edges, staying clear of the bridge.
     [[29,48,1],[116,82,-1]].forEach(([x,y,direction],index)=>{
       const fish=this.add.container(x,y);

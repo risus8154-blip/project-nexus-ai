@@ -946,6 +946,13 @@ export class FarmScene extends Phaser.Scene {
     g.lineStyle(3,0x80573d);g.lineBetween(427,70,427,92);g.lineBetween(415,81,440,81);g.lineBetween(483,70,483,92);g.lineBetween(471,81,496,81);
     g.fillStyle(0x9b6946);g.fillRect(448,91,25,34);g.fillStyle(0xe4c37a);g.fillCircle(467,108,2);
     g.fillStyle(0xb85c49);g.fillTriangle(377,56,456,7,535,56);
+    // Cottage façade accents: warm panes, timber shutters and a flower box.
+    g.fillStyle(0x6f4b38);g.fillRoundedRect(411,67,33,27,2);g.fillRoundedRect(467,67,33,27,2);
+    g.fillStyle(0xffe7a0,0.34);g.fillRect(417,72,21,17);g.fillRect(473,72,21,17);
+    g.lineStyle(1,0x8a6044,0.95);g.lineBetween(427,71,427,91);g.lineBetween(416,81,439,81);g.lineBetween(483,71,483,91);g.lineBetween(472,81,495,81);
+    g.fillStyle(0x8c5b3e);g.fillRoundedRect(406,66,5,30,1);g.fillRoundedRect(444,66,5,30,1);g.fillRoundedRect(462,66,5,30,1);g.fillRoundedRect(500,66,5,30,1);
+    g.fillStyle(0x79513a);g.fillRoundedRect(412,94,32,4,1);g.fillStyle(0xb47a4c);g.fillRoundedRect(414,91,29,4,1);
+    for(let pot=0;pot<5;pot++){const px=417+pot*5.3;g.lineStyle(1,0x477b46,0.9);g.lineBetween(px,91,px-1,85-pot%2);g.fillStyle(pot%2?0xe98c91:0xf2d071,0.95);g.fillCircle(px-1,84-pot%2,2);g.fillStyle(0x6e9d53);g.fillEllipse(px+1,88,3,1.6);}
     // Small timber barn with readable roof layers, loft vent and sliding doors.
     g.fillStyle(0x4b6040,0.22);g.fillEllipse(224,121,112,12);
     g.fillStyle(0x754a35);g.fillRoundedRect(174,62,100,58,4);
@@ -958,6 +965,14 @@ export class FarmScene extends Phaser.Scene {
     g.lineBetween(208,84,224,101);g.lineBetween(240,84,224,101);
     g.fillStyle(0xf0d39a);g.fillRect(216,48,16,11);
     g.fillStyle(0x704a36);g.fillRect(220,50,8,7);
+    // Vent slats and stacked straw bales bring extra farmyard texture.
+    g.fillStyle(0x704a36);g.fillRoundedRect(214,47,20,2,1);
+    for(let slat=0;slat<4;slat++){g.lineStyle(1,0xe5b37d,0.9);g.lineBetween(216+slat*4,49,216+slat*4,55);}
+    g.fillStyle(0x9a6a3f);g.fillRoundedRect(277,102,17,12,2);g.fillStyle(0xd7ad62);g.fillRoundedRect(279,99,17,12,2);
+    g.lineStyle(1,0x9a713f,0.85);g.lineBetween(283,101,283,109);g.lineBetween(289,100,289,108);
+    g.fillStyle(0xf0d18c,0.9);g.fillRect(281,102,2,1);g.fillRect(287,105,2,1);
+    g.fillStyle(0x9a6a3f);g.fillRoundedRect(282,112,15,9,2);g.fillStyle(0xe2bc73);g.fillRoundedRect(284,110,15,9,2);
+    g.lineStyle(1,0xa17a47,0.85);g.lineBetween(288,112,288,118);g.lineBetween(294,111,294,117);
     g.fillStyle(0x8b583e);g.fillRect(183,76,5,40);g.fillRect(260,76,5,40);
     // Compact stone windmill tower; rotating sails are animated in the ambient layer.
     g.fillStyle(0x4d6545,0.22);g.fillEllipse(333,119,66,10);

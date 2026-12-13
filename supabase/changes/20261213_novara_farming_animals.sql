@@ -1,18 +1,6 @@
 begin;
 
--- Original NOVARA animal yard. Animals produce inventory only; no token minting.
-alter table public.novara_farm_inventory drop constraint if exists novara_farm_inventory_item_id_check;
-alter table public.novara_farm_inventory add constraint novara_farm_inventory_item_id_check
- check (item_id in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley','tomato','lemon','blueberry','orange','apple','banana','wood','stone','fiber','plank','stone_brick','rope','sturdy_crate','egg','milk','wool'));
-
-alter table public.novara_farm_market_listings drop constraint if exists novara_farm_market_listings_item_id_check;
-alter table public.novara_farm_market_listings add constraint novara_farm_market_listings_item_id_check
- check (item_id in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley','tomato','lemon','blueberry','orange','apple','banana','wood','stone','fiber','plank','stone_brick','rope','sturdy_crate','egg','milk','wool'));
-
-alter table public.novara_farm_token_ledger drop constraint if exists novara_farm_token_ledger_event_type_check;
-alter table public.novara_farm_token_ledger add constraint novara_farm_token_ledger_event_type_check
- check (event_type in ('farm_harvest','farm_seed_purchase','farm_market_buy','farm_market_sale','farm_land_upgrade','farm_tool_purchase','farm_tool_repair','farm_animal_purchase'));
-
+-- Original NOVARA animal yard. Existing inventory and market catalogues already allow egg, milk and wool.
 create table if not exists public.novara_farm_animals (
  id uuid primary key default gen_random_uuid(),
  telegram_user_id bigint not null references public.novara_farms(telegram_user_id) on delete restrict,
@@ -28,18 +16,6 @@ create table if not exists public.novara_farm_animals (
 create index if not exists novara_farm_animals_player_idx on public.novara_farm_animals(telegram_user_id,created_at);
 alter table public.novara_farm_animals enable row level security;
 revoke all on public.novara_farm_animals from public,anon,authenticated;
-
--- Expand the existing player market allow-list for animal products.
-do $market_allowlist$
-declare v_def text; v_old text; v_new text;
-begin
- v_old:=$q$p_item_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley','tomato','lemon','blueberry','orange','apple','banana','wood','stone','fiber','plank','stone_brick','rope','sturdy_crate')$q$;
- v_new:=$q$p_item_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley','tomato','lemon','blueberry','orange','apple','banana','wood','stone','fiber','plank','stone_brick','rope','sturdy_crate','egg','milk','wool')$q$;
- v_def:=pg_get_functiondef('public.novara_farm_market_action(bigint,text,uuid,uuid,text,integer,numeric)'::regprocedure);
- if position(v_old in v_def)=0 then raise exception 'Farm market allow-list not found; aborting safely'; end if;
- execute replace(v_def,v_old,v_new);
-end;
-$market_allowlist$;
 
 create or replace function public.novara_farm_get_animal_state(p_telegram_user_id bigint)
 returns jsonb language plpgsql security definer set search_path=''

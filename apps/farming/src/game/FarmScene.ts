@@ -146,7 +146,7 @@ export class FarmScene extends Phaser.Scene {
     const crop=CROPS.find(c=>c.id===id)!;
     if(stage===0){g.fillStyle(0x70a64c);g.fillRect(x+30,y+30,4,12);}
     if(stage>=1){g.fillStyle(C.leaf);g.fillRect(x+30,y+25,4,26);g.fillStyle(0x69a95a);g.fillEllipse(x+22,y+34,17,8);g.fillEllipse(x+42,y+39,17,8);}
-    if(stage>=2){g.fillStyle(crop.color);g.fillCircle(x+32,y+23,9);g.fillStyle(0xfff1c9);g.fillCircle(x+29,y+20,2);g.fillCircle(x+35,y+20,2);if(id==="wheat"){g.fillRect(x+20,y+7,4,15);g.fillRect(x+42,y+8,4,14);}if(id==="carrot")g.fillTriangle(x+25,y+28,x+39,y+28,x+32,y+47);if(id==="tomato"){g.fillCircle(x+24,y+27,6);g.fillCircle(x+39,y+29,6);}}
+    if(stage>=2){g.fillStyle(crop.color);g.fillCircle(x+32,y+23,9);g.fillStyle(0xfff1c9);g.fillCircle(x+29,y+20,2);g.fillCircle(x+35,y+20,2);if(id==="wheat"){g.fillRect(x+20,y+7,4,15);g.fillRect(x+42,y+8,4,14);}if(id==="carrot")g.fillTriangle(x+25,y+28,x+39,y+28,x+32,y+47);}
     if(stage===3){g.fillStyle(0xfff4d4,.9);g.fillCircle(x+48,y+13,3);g.fillCircle(x+52,y+9,2);}
     if(watered){g.fillStyle(C.water);g.fillCircle(x+52,y+10,4);g.fillStyle(0xffffff);g.fillCircle(x+51,y+9,1);}
   }

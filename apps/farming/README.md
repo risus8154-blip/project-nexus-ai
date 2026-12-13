@@ -62,7 +62,7 @@ These are the documented base crop values used for the initial field progression
 
 ## Animal Yard (Staging implementation)
 - Three original livestock types: Happy Hen (chicken, 25 NOVARA, XP Level 1), Cloud Sheep (75 NOVARA, XP Level 7), and Meadow Cow (100 NOVARA, XP Level 10). Each farm may own up to 10 animals.
-- Feeding consumes farm-grown Wheat or Corn: chicken 1 crop, sheep 2 crops, cow 3 crops. Wheat is consumed first, then Corn.
+- Feeding consumes farm-grown crops: chicken 1 Sunflower (available from Level 1), sheep 2 Wheat/Corn, cow 3 Wheat/Corn. For sheep and cows, Wheat is consumed first, then Corn.
 - Each feeding starts a server-authoritative 24-hour production timer. The player must collect the product before feeding again.
 - Product yields: one Egg per chicken cycle, one Milk per cow cycle, and one Wool per sheep cycle.
 - Feeding and collection award 1 XP each through the shared 25 XP/day cap. Animal products are inventory items and can be traded on the NOVARA player market.

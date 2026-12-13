@@ -1409,6 +1409,13 @@ export class FarmScene extends Phaser.Scene {
     boots.fillStyle(0xc18b5b);boots.fillRect(-5,6,2,1);boots.fillRect(3,6,2,1);
     const eyeGlint=this.add.graphics();
     eyeGlint.fillStyle(0xffffff,0.9);eyeGlint.fillCircle(-1.5,-4.5,0.55);eyeGlint.fillCircle(3.5,-4.5,0.55);
+    const courierBlink=this.add.graphics();
+    courierBlink.lineStyle(1.1,0x49372d,0.98);courierBlink.lineBetween(-2,-4,4,-4);
+    courierBlink.setAlpha(0);
+    this.time.addEvent({delay:3350,loop:true,callback:()=>{
+      if(!this.scene.isActive())return;
+      this.tweens.add({targets:courierBlink,alpha:1,duration:65,yoyo:true,hold:75,ease:"Sine.Out"});
+    }});
     // A short neckerchief and its loose tail add a distinct courier silhouette.
     const scarf=this.add.graphics();
     scarf.fillStyle(0xb85c4e,0.98);scarf.fillTriangle(-5,-1,5,-1,1,3);
@@ -1422,7 +1429,7 @@ export class FarmScene extends Phaser.Scene {
     parcelStamp.fillStyle(0x8d5542,0.85);parcelStamp.fillRect(-8,-2,2,1);
     const satchelBuckle=this.add.graphics();
     satchelBuckle.fillStyle(0xe9c477,0.98);satchelBuckle.fillRoundedRect(7,1,3,2,0.5);
-    courier.add([shadow,art,satchel,parcel,boots,eyeGlint,scarf,courierBadge,parcelStamp,satchelBuckle]);
+    courier.add([shadow,art,satchel,parcel,boots,eyeGlint,courierBlink,scarf,courierBadge,parcelStamp,satchelBuckle]);
     this.tweens.add({targets:shadow,scaleX:0.88,alpha:0.17,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:art,y:-1,duration:210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:boots,y:1,duration:180,yoyo:true,repeat:-1,ease:"Sine.InOut"});

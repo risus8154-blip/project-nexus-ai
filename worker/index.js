@@ -513,7 +513,22 @@ async function handleFarmingState(request, env) {
   const result = await supabaseRpc(env, "novara_farm_get_state", {
     p_telegram_user_id: session.userId
   });
-  return json(result, result?.ok ? 200 : 403);
+  if (!result?.ok) return json(result, 403);
+  const progression = await supabaseRpc(env, "novara_farm_get_progression", {
+    p_telegram_user_id: session.userId
+  });
+  if (!progression?.ok) return json({ ok: false, code: "farming_progression_unavailable" }, 503);
+  return json({ ...result, ...progression }, 200);
+}
+async function handleFarmingUpgrade(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!isUuid(body.actionId)) return json({ ok: false, code: "invalid_upgrade_request" }, 400);
+  const result = await supabaseRpc(env, "novara_farm_upgrade_land", {
+    p_telegram_user_id: session.userId,
+    p_action_id: body.actionId
+  });
+  return json(result, result?.ok ? 200 : 400);
 }
 async function handleFarmingAction(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -791,6 +806,7 @@ export default {
         if (url.pathname === "/api/ludo/roll" && request.method === "POST") return await handleLudoRoll(request, env);
         if (url.pathname === "/api/ludo/move" && request.method === "POST") return await handleLudoMove(request, env);
         if (url.pathname === "/api/farming/state" && request.method === "POST") return await handleFarmingState(request, env);
+        if (url.pathname === "/api/farming/upgrade" && request.method === "POST") return await handleFarmingUpgrade(request, env);
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
         if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);

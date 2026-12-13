@@ -180,6 +180,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("Enter/Space for actions");
   });
 
+  it("gives each seed selector an accessible crop name and live stock count", () => {
+    expect(appSource).toContain('aria-label={`Select ${item.name} seed, ${snapshot.seeds[item.id]||0} available`}');
+    expect(appSource).toContain('aria-pressed={snapshot.selectedSeed===item.id}');
+  });
+
   it("associates visible keyboard guidance with the interactive farm region", () => {
     expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
     expect(appSource).toContain('id="farm-keyboard-help"');

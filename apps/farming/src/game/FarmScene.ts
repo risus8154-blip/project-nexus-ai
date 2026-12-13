@@ -19,6 +19,12 @@ export class FarmScene extends Phaser.Scene {
     EventBus.emit("farm-ready",this.getSnapshot());
   }
   getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed};}
+  applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number}){
+    this.plots=state.plots.map(p=>({...p}));
+    this.seeds={...state.seeds};this.inventory={...state.inventory};
+    this.tokens=state.tokens;this.xp=state.xp;
+    this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());
+  }
   selectSeed(id:CropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}
   buySeed(id:CropId){const crop=CROPS.find(x=>x.id===id)!;if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
   plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}

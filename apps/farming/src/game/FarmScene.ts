@@ -55,7 +55,7 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-water",16,16,["#79c8d8"],4);
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
@@ -972,6 +972,60 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:snailBody,angle:5,duration:850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.staticLayer.add(bank);
   }
+
+  private addFishingPierLandmark(){
+    // A compact timber fishing pier anchors the pond as a recognisable destination.
+    // It is visual-only: no client-side item, XP or NOVARA balance changes.
+    const pier=this.add.container(0,0).setDepth(2.42);
+    const shadow=this.add.ellipse(119,91,45,16,0x344f43,0.22);
+    const supports=this.add.graphics();
+    supports.fillStyle(0x67472f,0.98);
+    [[104,87],[127,77],[112,106],[135,96]].forEach(([x,y])=>{
+      supports.fillRoundedRect(x-2,y-1,4,15,1);
+      supports.fillStyle(0xb27c4d,0.9);supports.fillRect(x-1,y+1,1,10);
+      supports.fillStyle(0x67472f,0.98);
+    });
+    const deck=this.add.graphics();
+    deck.fillStyle(0x805438,1);deck.fillRoundedRect(99,72,42,30,3);
+    deck.fillStyle(0xb17b4d,1);deck.fillRoundedRect(101,70,39,27,2);
+    deck.lineStyle(1,0x70472f,0.95);deck.strokeRoundedRect(101,70,39,27,2);
+    for(let plank=0;plank<6;plank++){
+      const x=105+plank*5.5;
+      deck.lineStyle(1,plank%2?0x805538:0xd09a61,0.9);
+      deck.lineBetween(x,72,x,95);
+      deck.fillStyle(0xe0b47a,0.8);deck.fillCircle(x+1,75,0.65);deck.fillCircle(x+1,92,0.65);
+    }
+    deck.lineStyle(2,0x69452f,0.9);deck.lineBetween(101,83,139,83);
+    const rope=this.add.graphics();
+    rope.lineStyle(1.3,0xe0c99a,0.9);rope.beginPath();rope.moveTo(103,69);rope.lineTo(98,64);rope.lineTo(99,58);rope.strokePath();
+    const sign=this.add.container(94,65);
+    const signPost=this.add.graphics();signPost.fillStyle(0x67472f);signPost.fillRect(-1,1,2,14);
+    signPost.fillStyle(0xa8754b);signPost.fillRoundedRect(-13,-8,26,11,2);
+    signPost.lineStyle(1,0x69452f);signPost.strokeRoundedRect(-13,-8,26,11,2);
+    sign.add(signPost);
+    const label=this.add.text(0,-5,"FISH",{fontFamily:"monospace",fontSize:"6px",fontStyle:"bold",color:"#fff0c8"}).setOrigin(0.5);
+    sign.add(label);
+    const basket=this.add.container(138,94);
+    const basketArt=this.add.graphics();
+    basketArt.fillStyle(0x8c5b37);basketArt.fillRoundedRect(-6,-5,12,9,2);
+    basketArt.lineStyle(1,0xd5a36b,0.95);basketArt.strokeRoundedRect(-6,-5,12,9,2);
+    basketArt.lineStyle(1,0xd5a36b,0.85);basketArt.beginPath();basketArt.arc(0,-5,5,Math.PI,0,false);basketArt.strokePath();
+    basketArt.fillStyle(0x8ab8a0,0.95);basketArt.fillEllipse(-2,-6,4,3);basketArt.fillEllipse(2,-7,4,3);
+    basket.add(basketArt);
+    const rod=this.add.graphics();
+    rod.lineStyle(2,0x765039,1);rod.beginPath();rod.moveTo(112,72);rod.lineTo(122,49);rod.lineTo(126,42);rod.strokePath();
+    rod.lineStyle(0.8,0xf2e6c7,0.9);rod.beginPath();rod.moveTo(126,42);rod.lineTo(131,83);rod.strokePath();
+    const float=this.add.container(131,83);
+    const bobber=this.add.graphics();bobber.fillStyle(0xe9e1c9);bobber.fillEllipse(0,0,4,9);bobber.fillStyle(0xd86e56);bobber.fillRect(-2,-4,4,3);bobber.fillStyle(0x7c5540);bobber.fillCircle(0,-5,1);
+    float.add(bobber);
+    const ripple=this.add.ellipse(131,88,11,2,0xe4f7e9,0.65);
+    pier.add([shadow,supports,deck,rope,sign,basket,rod,float,ripple]);
+    this.tweens.add({targets:float,y:float.y+2,duration:1150,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:ripple,scaleX:1.6,alpha:0.16,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:basket,angle:2,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.staticLayer.add(pier);
+  }
+
   private addTreeBaseDetails(){
     const layer=this.add.container(0,0).setDepth(1.35);
     const trees=[[45,208,31],[510,255,28],[44,402,25],[145,94,23]];

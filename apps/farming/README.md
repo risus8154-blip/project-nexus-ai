@@ -15,7 +15,7 @@ The production build is emitted to the repository-root `/farming` directory, whi
 
 ## Prototype gameplay
 - 4x4 farm with five crops: sunflower, wheat, potato, carrot and tomato.
-- Seed pouch, seed market, planting, watering, timed growth, harvest basket, preview coins and XP.
+- Seed pouch, seed market, planting, watering, timed growth, harvest basket, NOVARA Token preview balance and XP.
 - Harvest is enabled only after a crop is fully grown and watered.
 - Original animated farmer walk cycle, wandering chicken, butterflies, bee and drifting clouds.
 
@@ -27,8 +27,13 @@ The production build is emitted to the repository-root `/farming` directory, whi
 - Existing Worker API verifies Telegram initData and profile eligibility server-side.
 
 ## Not production gameplay yet
-- Coins, seeds, inventory, XP and plot state are still disposable client-side prototype state. They are not NOVARA points or rewards.
+- The displayed NOVARA Token balance, seeds, inventory, XP and plot state are still disposable client-side prototype state. They are not durable NOVARA balances or rewards yet.
 - Crop timers still use the browser clock. Production growth must use server timestamps and server-authoritative transactional APIs.
-- Farming Supabase tables/RPCs, durable saving, rate limits, anti-replay/idempotency for farm actions, animal/building progression, missions, crafting and map expansion are not implemented yet.
+- Farming Supabase tables/RPCs, durable token ledger, server-authoritative token issuance/spending, player-to-player item marketplace, atomic trades, durable saving, rate limits, anti-replay/idempotency for farm actions, animal/building progression, missions, crafting and map expansion are not implemented yet.
 - Existing root Mini App, Mining, Ludo, referral system, Worker APIs and production database schema remain unchanged by this prototype branch.
 - This PR is a draft and is not merged or deployed.
+
+## NOVARA visual and economy direction
+- Original cozy pixel-art farming presentation: sunny sky, lush green fields, warm timber, cottage details, friendly wildlife and animated ambient life. It is inspired by the broad cozy-farming genre, not a copy of Sunflower Land assets, maps, branding or exact UI.
+- NOVARA Token is the only intended in-game currency. No separate farm coins, gold or secondary currency should be introduced. The current client-side amount is a visual prototype only; do not treat it as a real player balance.
+- The future player market must exchange existing player-owned items for NOVARA Tokens using server-authoritative, atomic transactions. No blockchain, cash-out, external transfer or real-money settlement.

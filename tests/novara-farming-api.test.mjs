@@ -312,3 +312,36 @@ test("Animal action rejects invalid types and malformed UUIDs before Supabase",a
   assert.equal(response.status,400);assert.equal(calls.length,0);
  }
 });
+
+test("Animal breeding and barn upgrades use signed Telegram identity and server RPCs",async()=>{
+ const token=await createSessionToken("432198",sessionSecret);
+ const breedCalls=[],breedEnv=makeEnv(breedCalls);
+ const breed=await worker.fetch(await request("/api/farming/animals",token,{
+  action:"breed",motherId:"623e4567-e89b-42d3-a456-426614174000",
+  fatherId:"723e4567-e89b-42d3-a456-426614174000",
+  actionId:"823e4567-e89b-42d3-a456-426614174000",telegramUserId:"999999"
+ }),breedEnv);
+ assert.equal(breed.status,200);
+ assert.equal(breedCalls[0].url.endsWith("/rpc/novara_farm_breed_animals"),true);
+ assert.deepEqual(JSON.parse(breedCalls[0].init.body),{
+  p_telegram_user_id:"432198",p_mother_id:"623e4567-e89b-42d3-a456-426614174000",
+  p_father_id:"723e4567-e89b-42d3-a456-426614174000",p_action_id:"823e4567-e89b-42d3-a456-426614174000"
+ });
+ const barnCalls=[],barnEnv=makeEnv(barnCalls);
+ const barn=await worker.fetch(await request("/api/farming/animals",token,{
+  action:"upgrade_barn",actionId:"923e4567-e89b-42d3-a456-426614174000"
+ }),barnEnv);
+ assert.equal(barn.status,200);
+ assert.equal(barnCalls[0].url.endsWith("/rpc/novara_farm_upgrade_barn"),true);
+ assert.deepEqual(JSON.parse(barnCalls[0].init.body),{
+  p_telegram_user_id:"432198",p_action_id:"923e4567-e89b-42d3-a456-426614174000"
+ });
+});
+test("Animal breeding rejects malformed parent IDs before Supabase",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("432198",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/animals",token,{
+  action:"breed",motherId:"bad",fatherId:"723e4567-e89b-42d3-a456-426614174000",
+  actionId:"823e4567-e89b-42d3-a456-426614174000"
+ }),env);
+ assert.equal(response.status,400);assert.equal(calls.length,0);
+});

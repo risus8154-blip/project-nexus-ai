@@ -43,6 +43,21 @@ describe("LDtk map adapter", () => {
     ]);
     expect(data).toMatchObject({ pixelWidth: 64, pixelHeight: 32 });
   });
+  it("uses only the named Collision layer and clips cells to level bounds", () => {
+    const authored = {
+      levels: [{
+        identifier: "Meadowbrook", worldX: 10, worldY: 20, pxWid: 20, pxHei: 16,
+        layerInstances: [
+          { __identifier: "Regions", __type: "IntGrid", __gridSize: 16, __cWid: 2, __cHei: 1, intGridCsv: [1, 1] },
+          { __identifier: "Collision", __type: "IntGrid", __gridSize: 16, __cWid: 2, __cHei: 1, intGridCsv: [1, 1] }
+        ]
+      }]
+    };
+    expect(extractLdtkLevelData(authored, "Meadowbrook").collision).toEqual([
+      { x: 10, y: 20, width: 16, height: 16, value: 1 },
+      { x: 26, y: 20, width: 4, height: 16, value: 1 }
+    ]);
+  });
   it("ignores invalid grid values and caps collision parsing to declared dimensions", () => {
     const authored = {
       levels: [{

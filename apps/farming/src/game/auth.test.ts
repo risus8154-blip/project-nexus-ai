@@ -48,6 +48,15 @@ describe("NOVARA Farming Telegram identity", () => {
   });
 
 
+  it("handles an unavailable session service with a safe fallback error", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("upstream unavailable", { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "signed-init-data" }))
+      .rejects.toThrow("could not complete the request");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
+  });
+
   it("shows a connection message when Telegram sign-in cannot reach the server", async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
     vi.stubGlobal("fetch", fetchMock);

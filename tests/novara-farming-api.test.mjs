@@ -90,3 +90,25 @@ test("Land upgrade rejects malformed action IDs before calling Supabase",async()
   assert.equal(response.status,400);
   assert.equal(calls.length,0);
 });
+
+test("Farming market cancellation uses signed Telegram identity and validated listing ID",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("778899",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/market",token,{
+    action:"cancel",
+    actionId:"223e4567-e89b-42d3-a456-426614174000",
+    listingId:"323e4567-e89b-42d3-a456-426614174000",
+    telegramUserId:"999999"
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
+  assert.deepEqual(JSON.parse(calls[0].init.body),{
+    p_telegram_user_id:"778899",
+    p_action:"cancel",
+    p_action_id:"223e4567-e89b-42d3-a456-426614174000",
+    p_listing_id:"323e4567-e89b-42d3-a456-426614174000",
+    p_item_id:null,
+    p_quantity:null,
+    p_price_each:null
+  });
+});

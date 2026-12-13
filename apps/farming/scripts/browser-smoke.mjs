@@ -29,12 +29,20 @@ async function capture(name, options = {}) {
       title: document.title,
       text: document.body.innerText.slice(0, 280),
       bodyHeight: document.body.scrollHeight,
+      bodyWidth: document.body.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
       rootHeight: document.querySelector("#root")?.getBoundingClientRect().height,
       farmRect: document.querySelector(".farm-shell")?.getBoundingClientRect().toJSON(),
       canvasRect: document.querySelector("#farm-game canvas")?.getBoundingClientRect().toJSON(),
       bodyColor: getComputedStyle(document.body).backgroundColor
     }));
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
+    if (metrics.bodyWidth > metrics.viewportWidth + 1) {
+      throw new Error(`[${name}] horizontal overflow: page ${metrics.bodyWidth}px, viewport ${metrics.viewportWidth}px`);
+    }
+    if (!metrics.canvasRect || metrics.canvasRect.width < 280 || metrics.canvasRect.height < 260) {
+      throw new Error(`[${name}] farm canvas is missing or unexpectedly small`);
+    }
     await page.screenshot({ path: `${output}/${name}.png`, fullPage: true });
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
     console.log(`[${name}] Farm UI and Phaser canvas rendered successfully.`);

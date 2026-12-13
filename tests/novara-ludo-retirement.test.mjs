@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html, client, worker] = await Promise.all([
+  readFile(new URL("../index.html", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/novara-miniapp.js", import.meta.url), "utf8"),
+  readFile(new URL("../worker/index.js", import.meta.url), "utf8")
+]);
+
+test("NOVARA Mini App no longer exposes Ludo UI or client gameplay", () => {
+  assert.doesNotMatch(html, /1v1 Ludo|panel-ludo|data-ludo-stake|ludoBoardGrid/i);
+  assert.doesNotMatch(client, /Ludo|ludo|\/api\/ludo/i);
+});
+
+test("NOVARA Worker no longer exposes Ludo gameplay endpoints or handlers", () => {
+  assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
+});
+
+test("legacy Ludo wallet ledger remains included only to preserve historical balances", () => {
+  assert.match(worker, /novara_ludo_wallet_adjustment/);
+  assert.match(worker, /addLegacyWalletAdjustments/);
+});

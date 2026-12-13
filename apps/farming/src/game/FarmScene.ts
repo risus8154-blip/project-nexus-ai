@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring";
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-tile-grass","/farming/assets/novara-pixel/tiles/grass.svg");
@@ -40,6 +40,7 @@ export class FarmScene extends Phaser.Scene {
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
     EventBus.emit("farm-ready",this.getSnapshot());
   }
+  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();}
   getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
   applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number;market?:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>}){
     this.plots=state.plots.map(p=>({...p}));
@@ -358,7 +359,7 @@ export class FarmScene extends Phaser.Scene {
   private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
   private drawWorld(){
     this.board.removeAll(true);
-    const grass=this.add.tileSprite(0,0,560,520,"novara-tile-grass").setOrigin(0).setAlpha(0.98);
+    const grass=this.add.tileSprite(0,0,560,520,"novara-tile-grass").setOrigin(0).setAlpha(0.98);\n    const seasonPalette={Spring:{grass:0xffffff,water:0xffffff,trees:0xffffff},Summer:{grass:0xfff2cf,water:0xb9efff,trees:0xc8efaa},Autumn:{grass:0xe7c18a,water:0xffd2a1,trees:0xe7a15f},Winter:{grass:0xc5d7df,water:0xd9f4ff,trees:0xb7c9d1}} as const;\n    const palette=seasonPalette[this.seasonName];grass.setTint(palette.grass);
     this.board.add(grass);
     const soilTiles=this.add.container(0,0);this.board.add(soilTiles);
     const g=this.add.graphics();this.board.add(g);
@@ -378,7 +379,7 @@ export class FarmScene extends Phaser.Scene {
     // Winding stream uses a repeatable pixel-water tile clipped to its organic bank shape.
     this.waterFlowTween?.stop();
     const waterTile=this.add.tileSprite(0,0,160,94,"novara-tile-water").setOrigin(0).setPosition(-8,19);
-    this.waterFlowTween=this.tweens.add({targets:waterTile,tilePositionX:32,duration:9000,repeat:-1,ease:"Linear"});
+    waterTile.setTint(palette.water);\n    this.waterFlowTween=this.tweens.add({targets:waterTile,tilePositionX:32,duration:9000,repeat:-1,ease:"Linear"});
     const waterMaskShape=this.add.graphics({x:0,y:0}).setVisible(false);
     waterMaskShape.fillStyle(0xffffff,1);waterMaskShape.fillEllipse(72,66,150,84);
     waterTile.setMask(waterMaskShape.createGeometryMask());this.board.add(waterTile);
@@ -491,7 +492,7 @@ export class FarmScene extends Phaser.Scene {
       this.add.image(44,402,"novara-pixel-autumn").setScale(1.85).setOrigin(0.5,0.82),
       this.add.image(145,94,"novara-pixel-willow").setScale(1.75).setOrigin(0.5,0.82)
     ];
-    this.board.add(treeSprites);
+    treeSprites.forEach(tree=>tree.setTint(palette.trees));\n    this.board.add(treeSprites);
     // A working well landmark beside the entrance path, with mushroom and lantern details.
     const well=this.add.image(133,124,"novara-pixel-well").setScale(1.8).setOrigin(0.5,0.8);
     const mushroom=this.add.image(482,399,"novara-pixel-mushroom").setScale(1.25).setOrigin(0.5,0.82);
@@ -539,7 +540,7 @@ export class FarmScene extends Phaser.Scene {
     const cottage=this.add.image(456,72,"novara-pixel-cottage").setDisplaySize(118,118).setOrigin(0.5,0.58);
     const barn=this.add.image(224,78,"novara-pixel-barn").setDisplaySize(112,112).setOrigin(0.5,0.58);
     this.board.add([cottage,barn]);
-    this.lastStageSignature=this.getCropStageSignature();
+    if(this.seasonName==="Autumn"){g.fillStyle(0xd77b37,0.12);g.fillRect(0,0,560,520);}\n    else if(this.seasonName==="Winter"){g.fillStyle(0xd8e8f0,0.16);g.fillRect(0,0,560,520);}\n    else if(this.seasonName==="Summer"){g.fillStyle(0xffdc83,0.08);g.fillRect(0,0,560,520);}\n    this.lastStageSignature=this.getCropStageSignature();
   }
   private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){
     const crop=CROPS.find(c=>c.id===id)!;

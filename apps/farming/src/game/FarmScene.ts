@@ -408,6 +408,24 @@ export class FarmScene extends Phaser.Scene {
     // fence and shrubs
     g.lineStyle(5,0xe6d3a2);g.lineBetween(84,151,477,151);g.lineBetween(84,463,477,463);
     for(let x=88;x<=476;x+=32){g.fillStyle(0xf1dfb5);g.fillRoundedRect(x-3,143,6,17,2);g.fillRoundedRect(x-3,455,6,17,2);}
+    // Welcoming farm gate, parcel mailbox and hand-painted wayfinding sign.
+    g.fillStyle(0x536d43,0.22);g.fillEllipse(294,153,68,10);
+    g.fillStyle(0x79543b);g.fillRoundedRect(276,139,7,25,2);g.fillRoundedRect(310,139,7,25,2);
+    g.fillStyle(0xd8b17a);g.fillRoundedRect(280,143,33,5,2);g.fillRoundedRect(280,153,33,5,2);
+    g.fillStyle(0x9b6946);g.fillRect(289,139,5,24);g.fillStyle(0xe5c58b);g.fillCircle(291,151,1.5);
+    // Mailbox sits beside the cottage path, with a raised red flag.
+    g.fillStyle(0x805638);g.fillRect(520,131,3,21);
+    g.fillStyle(0x5f7891);g.fillRoundedRect(511,118,21,14,3);
+    g.fillStyle(0x9fb9c8);g.fillRoundedRect(513,120,17,8,2);
+    g.fillStyle(0xc85d50);g.fillRect(529,112,2,9);g.fillRect(526,112,7,3);
+    g.fillStyle(0xffe5b1);g.fillCircle(516,124,1.2);
+    // A timber signpost labels the farm entrance with a tiny sunflower emblem.
+    g.fillStyle(0x77513a);g.fillRoundedRect(72,315,5,42,2);
+    g.fillStyle(0xb47a4c);g.fillRoundedRect(54,308,43,17,3);
+    g.fillStyle(0xe6c58d);g.fillRoundedRect(57,311,37,11,2);
+    g.fillStyle(0x6a8d4c);g.fillCircle(63,316,3);
+    g.fillStyle(0xf2c94c);for(let petal=0;petal<6;petal++){const a=petal*Math.PI/3;g.fillCircle(63+Math.cos(a)*3,316+Math.sin(a)*3,1.2);}
+    g.fillStyle(0x60452f);g.fillCircle(63,316,1.5);
     this.drawTree(g,45,208,1.15);this.drawTree(g,510,255,.95);this.drawTree(g,44,402,.72);
     for(let i=0;i<13;i++){this.drawFlower(g,160+(i%7)*46,139+(i%2)*7,[0xf8d46d,0xf3a5a0,0xf4e7dc][i%3]);}
     // Layered meadow dressing: deterministic tufts, pebble clusters and small flower beds.

@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -628,6 +628,45 @@ export class FarmScene extends Phaser.Scene {
       border.add(glint);
     });
     this.board.add(border);
+  }
+  private addPondBankPolish(){
+    // Softly layered stones and reeds give the pond a more natural shoreline.
+    const bank=this.add.container(0,0).setDepth(2.25);
+    const rocks:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[
+      [13,51,7],[21,92,6],[48,108,5],[106,108,7],[132,87,6],[128,40,5]
+    ];
+    rocks.forEach(([x,y,size],i)=>{
+      const shadow=this.add.ellipse(x+1,y+2,size*2.1,size*0.8,0x344f43,0.22);
+      const stone=this.add.ellipse(x,y,size*2,size, i%2?0x9a9b88:0xb4ad91,0.95).setStrokeStyle(1,0x777b6c,0.5);
+      const highlight=this.add.ellipse(x-size*0.22,y-size*0.2,size*0.72,1.6,0xe0d7bc,0.8);
+      bank.add([shadow,stone,highlight]);
+    });
+    const reedSites=[[19,62],[25,105],[119,104],[137,62],[119,28],[31,28]];
+    reedSites.forEach(([x,y],i)=>{
+      const reeds=this.add.container(x,y);
+      const stems=this.add.graphics();
+      for(let blade=0;blade<3;blade++){
+        const dx=(blade-1)*3;
+        stems.lineStyle(1.2,blade===1?0x527f4a:0x679454,0.95);
+        stems.beginPath();stems.moveTo(dx,4);stems.lineTo(dx+(blade-1)*2,-7-(blade%2)*3);stems.strokePath();
+        stems.fillStyle(blade%2?0x88ad61:0x719d54,0.95);
+        stems.fillEllipse(dx+(blade-1)*2,-7-(blade%2)*3,4,1.7);
+      }
+      if(i%2===0){
+        stems.lineStyle(2,0x9a7549,0.95);stems.lineBetween(0,2,0,-9);
+        stems.fillStyle(0x8d6240,1);stems.fillRoundedRect(-1.5,-13,3,6,1);
+      }
+      reeds.add(stems);bank.add(reeds);
+      this.tweens.add({targets:reeds,angle:i%2?4:-4,duration:1700+i*140,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    // Tiny surface glints drift independently of the main water texture.
+    const glints=[[51,48],[83,91],[108,61],[61,79]];
+    glints.forEach(([x,y],i)=>{
+      const glint=this.add.ellipse(x,y,i%2?8:5,1.6,0xe0fbf4,0.65);
+      bank.add(glint);
+      this.tweens.add({targets:glint,alpha:0.12,scaleX:0.55,duration:1250+i*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    this.board.add(bank);
   }
   private addTreeBaseDetails(){
     const layer=this.add.container(0,0).setDepth(1.35);

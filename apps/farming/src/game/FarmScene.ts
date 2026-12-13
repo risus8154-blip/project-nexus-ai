@@ -1525,8 +1525,21 @@ export class FarmScene extends Phaser.Scene {
   }
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
   private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
-  private drawWorld(){
+  private clearRedrawableBoard(){
+    // Board decorations create looping tweens (trees, glints and ambient
+    // lights). Kill tweens for every nested child before destroying the old
+    // board so crop/season redraws cannot leave orphaned animation work behind.
+    const dispose=(object:Phaser.GameObjects.GameObject)=>{
+      this.tweens.killTweensOf(object);
+      if(object instanceof Phaser.GameObjects.Container){
+        for(const child of [...object.list])dispose(child);
+      }
+    };
+    for(const child of [...this.board.list])dispose(child);
     this.board.removeAll(true);
+  }
+  private drawWorld(){
+    this.clearRedrawableBoard();
     // Real 16px terrain tilemap: deterministic variants prevent a flat repeating lawn.
     const terrainMap=this.make.tilemap({tileWidth:16,tileHeight:16,width:35,height:33});
     const terrainTiles=terrainMap.addTilesetImage("novara-terrain","novara-terrain-atlas",16,16,0,0);

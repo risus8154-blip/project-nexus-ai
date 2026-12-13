@@ -287,7 +287,7 @@ describe("NOVARA Farming visual assets", () => {
   it("adds dusk-only fireflies without covering crop plots", () => {
     expect(sceneSource).toContain("Fireflies gather along the meadow edges after dusk");
     expect(sceneSource).toContain('this.events.on("novara-night-alpha"');
-    expect(sceneSource).toContain("fireflies:[[number,number]");
+    expect(sceneSource).toContain("const fireflies:");
   });
 
   it("contains long delivery and harvest lists without hiding their contents", () => {

@@ -213,3 +213,26 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 @media(max-width:760px){
   #delivery-board{max-height:420px}
 }
+
+
+/* Keep the inventory list compact; the full contents remain available by scrolling. */
+#bag{
+  max-height:560px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#c9d5b4 #f6f2df;
+}
+#bag .side-heading{
+  position:sticky;
+  top:-15px;
+  z-index:2;
+  padding:10px 0 8px;
+  background:#fffef5;
+}
+#bag::-webkit-scrollbar{width:7px}
+#bag::-webkit-scrollbar-track{background:#f6f2df;border-radius:8px}
+#bag::-webkit-scrollbar-thumb{background:#c9d5b4;border-radius:8px}
+@media(max-width:760px){
+  #bag{max-height:420px}
+}

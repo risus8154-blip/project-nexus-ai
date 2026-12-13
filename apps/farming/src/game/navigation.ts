@@ -23,7 +23,7 @@ export function findCourierRoute(): FarmWaypoint[] {
   blockRect(0, 13, 2, 15);
 
   const finder = new PathFinding.AStarFinder({ allowDiagonal: true, dontCrossCorners: true });
-  const path = finder.findPath(1, 9, 18, 12, grid);
+  const path = finder.findPath(1, 17, 18, 12, grid);
   return path.map(([column, row]) => ({
     x: column * CELL_SIZE + CELL_SIZE / 2,
     y: row * CELL_SIZE + CELL_SIZE / 2

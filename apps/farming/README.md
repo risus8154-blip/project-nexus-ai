@@ -1,6 +1,6 @@
 # NOVARA Farming prototype
 
-An isolated original pixel-art farming prototype built with React, TypeScript, Vite and Phaser 3. The visual direction is a warm, cheerful farming village with its own palette, layout and hand-drawn procedural scenery. It is inspired by the broad cozy-farming genre, not copied from any other game's assets, code, maps, branding or UI.
+An isolated original pixel-art farming game module built with React, TypeScript, Vite and Phaser 3. It has its own cozy village art direction and hand-drawn scenery; no Sunflower Land assets, code, maps, branding or exact UI are copied.
 
 ## Run locally
 - Node.js 22+
@@ -8,16 +8,27 @@ An isolated original pixel-art farming prototype built with React, TypeScript, V
 - `npm run dev`
 
 ## Build and test
-- `npm run build`
 - `npm test`
+- `npm run build`
 
-## Prototype controls
-Select a garden bed, choose one of five seeds, plant, water, wait for the crop to mature, then harvest. Seed Market and Harvest Basket use local preview-only state. The scene includes subtle original ambient motion (butterflies, a bee and drifting clouds).
+The production build is emitted to the repository-root `/farming` directory, which is served by the existing Worker static-assets binding at `/farming/`. Generated output is ignored by Git and is built by the guarded Staging/Production release workflows.
 
-## Boundaries and next stages
-- No production API, Supabase, Telegram identity, rewards ledger, mining, Ludo or referral calls are made.
-- Local coins, inventory and XP are disposable demo state; they are not NOVARA points or rewards.
-- Crop growth currently uses the browser clock for prototype interaction only. Production growth must use server timestamps and server-authoritative transactional APIs.
-- The current scene is hand-drawn with Phaser primitives; authored character/crop spritesheets, frame animations and an LDtk map pipeline are still future work.
-- Telegram SDK integration, server persistence, missions and farm expansion remain future work.
-- Existing root project and Cloudflare Worker remain unchanged.
+## Prototype gameplay
+- 4x4 farm with five crops: sunflower, wheat, potato, carrot and tomato.
+- Seed pouch, seed market, planting, watering, timed growth, harvest basket, preview coins and XP.
+- Harvest is enabled only after a crop is fully grown and watered.
+- Original animated farmer walk cycle, wandering chicken, butterflies, bee and drifting clouds.
+
+## Identity and security
+- Uses the existing NOVARA Telegram Web App `initData` -> `/api/session` -> short-lived in-memory session -> `/api/me` flow.
+- Reuses the existing NOVARA player profile and 18+ attestation endpoint; it does not create a second identity system.
+- No Telegram user ID or service-role key is trusted from the browser. No session token is written to localStorage.
+- Local development may run in clearly marked preview mode. Non-development builds require a valid Telegram Web App session.
+- Existing Worker API verifies Telegram initData and profile eligibility server-side.
+
+## Not production gameplay yet
+- Coins, seeds, inventory, XP and plot state are still disposable client-side prototype state. They are not NOVARA points or rewards.
+- Crop timers still use the browser clock. Production growth must use server timestamps and server-authoritative transactional APIs.
+- Farming Supabase tables/RPCs, durable saving, rate limits, anti-replay/idempotency for farm actions, animal/building progression, missions, crafting and map expansion are not implemented yet.
+- Existing root Mini App, Mining, Ludo, referral system, Worker APIs and production database schema remain unchanged by this prototype branch.
+- This PR is a draft and is not merged or deployed.

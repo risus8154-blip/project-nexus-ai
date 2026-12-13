@@ -55,9 +55,9 @@ jobs:
         run: |
           mkdir -p /tmp/novara-farming-browser
           npx --yes playwright@1.57.0 screenshot --browser chromium --viewport-size "1440,1000" --full-page --wait-for-timeout 2000 http://127.0.0.1:5174/farming/ /tmp/novara-farming-browser/desktop.png
-          npx --yes playwright@1.57.0 screenshot --browser chromium --device "iPhone 13" --full-page --wait-for-timeout 2000 http://127.0.0.1:5174/farming/ /tmp/novara-farming-browser/mobile-iphone13.png
+          npx --yes playwright@1.57.0 screenshot --browser chromium --device "Pixel 7" --full-page --wait-for-timeout 2000 http://127.0.0.1:5174/farming/ /tmp/novara-farming-browser/mobile-pixel7.png
           test -s /tmp/novara-farming-browser/desktop.png
-          test -s /tmp/novara-farming-browser/mobile-iphone13.png
+          test -s /tmp/novara-farming-browser/mobile-pixel7.png
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

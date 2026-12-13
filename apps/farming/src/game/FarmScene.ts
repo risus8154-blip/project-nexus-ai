@@ -13,6 +13,7 @@ export class FarmScene extends Phaser.Scene {
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
   constructor(){super("FarmScene");}
   preload(){
+    this.load.json("novara-ldtk-meadowbrook","/assets/maps/meadowbrook.ldtk.json");
     this.load.image("novara-terrain-atlas","/farming/assets/novara-pixel/tiles/terrain-atlas.svg");
     this.load.image("novara-tile-soil","/farming/assets/novara-pixel/tiles/soil.svg");
     this.load.image("novara-tile-cobble","/farming/assets/novara-pixel/tiles/cobble.svg");

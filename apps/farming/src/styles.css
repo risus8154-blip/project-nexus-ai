@@ -46,3 +46,21 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .season-clock b{font-size:12px;color:#567b3f}
 .season-clock small{font-size:10px;line-height:1.4;color:#81764d}
 .market-row button:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.2)}
+
+/* Dedicated orchard and repeat-harvest Fruit Patch */
+.fruit-patch{margin:18px 0 0;padding:17px}
+.fruit-seed-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.fruit-seed{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 3px;border:1px solid #e8dfbd;border-radius:11px;background:#fff9e8;color:#526b43}
+.fruit-seed>span{font-size:22px}.fruit-seed b{font-size:10px}.fruit-seed small{font-size:8px;color:#969578}
+.fruit-seed.selected{border:2px solid #75a95e;background:#eaf5dc;padding:8px 2px}
+.fruit-plot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.fruit-bed{min-width:0;padding:10px;border:1px solid #e7dfc2;border-radius:12px;background:#f7f4e4}
+.fruit-bed-title{display:flex;justify-content:space-between;align-items:center;gap:4px;color:#45663e;font-size:10px}
+.fruit-bed-title span{font-size:21px}.fruit-bed p{margin:8px 0 3px;color:#61734f;font-size:10px;font-weight:800}
+.fruit-bed small{display:block;min-height:24px;color:#939477;font-size:9px}
+.fruit-bed button,.fruit-bed-actions button{width:100%;margin-top:7px;border:0;border-radius:8px;padding:8px 4px;background:#6c9b53;color:#fff;font-size:9px;font-weight:900}
+.fruit-bed-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.fruit-bed-actions button+button{background:#f1d47b;color:#765b27}
+.fruit-bed button:disabled,.fruit-bed-actions button:disabled{opacity:.4;cursor:not-allowed}
+.fruit-seed-purchase{margin-top:12px}
+@media(max-width:640px){.fruit-plot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fruit-patch{padding:12px}}

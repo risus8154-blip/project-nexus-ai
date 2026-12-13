@@ -5,10 +5,11 @@ import { EventBus } from "./game/EventBus";
 import { CROPS, FRUITS, canHarvest, cropStage, type CropId, type FieldCropId, type FruitId, type PlotState } from "./game/crops";
 import { FruitPatch, type FruitPlotState } from "./FruitPatch";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
+import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, type FarmApiState } from "./game/auth";
+import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, type FarmApiState } from "./game/auth";
 
-type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null };
+type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketItemId = CropId|"wood"|"stone"|"fiber"|"plank"|"stone_brick"|"rope"|"sturdy_crate";
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
 const formatGrowTime=(seconds:number)=>{
@@ -17,7 +18,7 @@ const formatGrowTime=(seconds:number)=>{
   if(seconds<86400)return Math.round(seconds/3600)+" hr";
   return Math.round(seconds/86400)+" day"+(seconds>=172800?"s":"");
 };
-const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), fruitPlots:[], selected:0, seeds:{sunflower:4,potato:3,rhubarb:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, season:null, deliveries:[], chores:[], gathering:null };
+const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), fruitPlots:[], selected:0, seeds:{sunflower:4,potato:3,rhubarb:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, season:null, deliveries:[], chores:[], gathering:null, animals:null };
 
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
@@ -45,7 +46,7 @@ export default function App() {
     xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel||125),xpDailyCap:Number(data.xpDailyCap||25),xpEarnedToday:Number(data.xpEarnedToday||0),xpRemainingToday:Number(data.xpRemainingToday??25),
     landLevel:Number(data.landLevel||1),nextLandLevel:data.nextLandLevel??null,landUpgradeEligible:data.landUpgradeEligible===true,
     landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:String(data.landUpgradeCost),
-    selectedSeed:snapshot.selectedSeed,market:data.market||[],taskDay:data.taskDay||"",deliveryOrderCount:Number(data.deliveryOrderCount||2),season:data.season?{...data.season,receivedAtMs:Date.now()}:null,deliveries:data.deliveries||[],chores:data.chores||[],gathering:data.gathering||null
+    selectedSeed:snapshot.selectedSeed,market:data.market||[],taskDay:data.taskDay||"",deliveryOrderCount:Number(data.deliveryOrderCount||2),season:data.season?{...data.season,receivedAtMs:Date.now()}:null,deliveries:data.deliveries||[],chores:data.chores||[],gathering:data.gathering||null,animals:{animals:data.animals||[],maxAnimals:data.maxAnimals||10}
   });
   useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
   const serverNowMs=snapshot.season?Date.parse(snapshot.season.serverTime)+(clockNow-snapshot.season.receivedAtMs):clockNow;
@@ -175,6 +176,16 @@ export default function App() {
     }catch(error){setMessage(error instanceof Error?error.message:"Workshop action failed.");}
     finally{setBoardPending("");}
   };
+  const animalAction=async(action:"buy"|"feed"|"collect",animalType:AnimalType,animalId?:string)=>{
+    if(authState!=="ready"||boardPending)return;
+    setBoardPending("animals");
+    try{
+      const data=await submitFarmingAnimalAction(sessionToken,action,animalType,animalId);
+      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+      setMessage(action==="buy"?"Animal adopted with NOVARA Tokens.":action==="feed"?"Animal fed. Product will be ready after 24 hours.":"Animal product collected into storage.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Animal action failed.");}
+    finally{setBoardPending("");}
+  };
   const fruitAction=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId)=>{
     if(authState!=="ready"||boardPending)return;
     setBoardPending("fruit");
@@ -219,6 +230,7 @@ export default function App() {
         <section className="daily-card"><span>📒</span><div><b>Farmer's journal</b><small>Plant, water and harvest to grow your farm.</small></div><span className="journal-arrow">↗</span></section>
       </aside>
     </div>
+    <AnimalYard state={snapshot.animals} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} busy={authState!=="ready"||boardPending!==""} onAction={(action,animalType,animalId)=>void animalAction(action,animalType,animalId)} />
     <GatheringWorkshop state={snapshot.gathering} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} busy={authState!=="ready"||boardPending!==""} onAction={(action,itemId,quantity)=>void workshopAction(action,itemId,quantity)} />
     <FruitPatch season={snapshot.season?.name||null} xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
     <footer className="farm-footer">Made with 🌻 for the NOVARA community · {authState === "preview" ? "Preview mode: progress is local and temporary." : "Secure Telegram account connected; farm actions and NOVARA Token balance are saved on the server."}</footer>

@@ -974,6 +974,17 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0xd7a85d);g.fillRoundedRect(250,322,62,46,4);g.fillStyle(0xf1dcae);g.fillRect(257,329,48,32);
       this.addInteriorText(panel,"FARMHOUSE",280,88,18,"#60452f");
       this.addInteriorText(panel,"A cosy place to rest and plan the next harvest.",280,405,10,"#6c5138");
+      // Fine kitchen dressing: wall hooks, copper pan, produce bowl and stitched rug.
+      g.lineStyle(2,0x80583e,1);g.lineBetween(232,111,258,111);
+      for(let hook=0;hook<3;hook++){g.lineBetween(237+hook*9,111,237+hook*9,119);g.fillStyle([0xb96d4b,0x8e9c5b,0xd1a65d][hook]);g.fillCircle(237+hook*9,123,3);}
+      g.fillStyle(0x9b6543);g.fillEllipse(346,193,22,7);g.fillStyle(0xc58b56);g.fillEllipse(346,191,18,6);
+      g.fillStyle(0xd69a42);g.fillCircle(341,189,3);g.fillStyle(0x78a34f);g.fillCircle(350,189,3);
+      g.lineStyle(1,0x9c6c51,0.9);g.strokeRoundedRect(132,286,112,66,6);
+      for(let stitch=0;stitch<6;stitch++){g.fillStyle(0xf3d7ad,0.8);g.fillRect(140+stitch*17,296,2,2);g.fillRect(140+stitch*17,342,2,2);}
+      g.fillStyle(0x7e9a5b);g.fillEllipse(160,312,24,12);g.fillStyle(0xc7a35e);g.fillCircle(160,310,3);
+      g.fillStyle(0x9a6946);g.fillRoundedRect(222,98,25,18,3);g.fillStyle(0xd4b27b);g.fillRect(225,101,19,3);g.fillRect(225,108,19,3);
+      // Window glow gives the room a warm focal point.
+      g.fillStyle(0xffe6a0,0.12);g.fillRect(404,102,48,40);
     }else{
       // Barn interior: hay loft, feed sacks, tool rack, stalls and timber beams.
       g.fillStyle(0x8a583b);g.fillRect(95,104,370,12);g.fillRect(95,224,370,10);
@@ -989,7 +1000,26 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x7c573c);g.fillRect(373,116,56,6);g.fillRect(373,132,56,6);g.fillRect(373,148,56,6);
       this.addInteriorText(panel,"BARN",280,88,18,"#60452f");
       this.addInteriorText(panel,"Hay loft  •  feed store  •  tool rack",280,405,10,"#6c5138");
+      // Extra barn storage: hay bale bindings, seed jars and a hanging tack rail.
+      for(let bale=0;bale<3;bale++){
+        const bx=122+bale*48,by=374;
+        g.fillStyle(0xd6b36f);g.fillRoundedRect(bx,by,39,25,3);
+        g.lineStyle(2,0x9a7848,0.9);g.lineBetween(bx+8,by+2,bx+8,by+23);g.lineBetween(bx+29,by+2,bx+29,by+23);
+        g.lineStyle(1,0xf0d69b,0.8);g.lineBetween(bx+2,by+8,bx+36,by+8);
+      }
+      g.fillStyle(0x8b5a3c);g.fillRoundedRect(326,108,28,47,4);
+      g.fillStyle(0xc6a16b);g.fillRoundedRect(330,113,20,12,2);g.fillRoundedRect(330,130,20,18,2);
+      g.fillStyle(0x76965b);g.fillCircle(340,119,3);g.fillStyle(0xd4ae61);g.fillCircle(340,138,3);
+      g.lineStyle(3,0x704b36);g.lineBetween(125,205,435,205);
+      for(let tack=0;tack<5;tack++){
+        const tx=150+tack*57;g.lineStyle(2,0x8c6447);g.lineBetween(tx,205,tx,215);
+        g.fillStyle(0xc5a16b);g.fillCircle(tx,219,3);
+      }
+      g.fillStyle(0xffe0a0,0.1);g.fillRect(365,108,72,55);
     }
+    // NOVARA interior detail pass: timber trim and subtle wall-mounted accents.
+    g.lineStyle(1,0xb58a5c,0.55);g.strokeRect(88,82,384,346);
+    g.fillStyle(0x7d573c,0.45);g.fillRect(88,82,384,4);g.fillRect(88,428,384,4);
     // A living caretaker makes the rooms feel inhabited; warm lanterns and dust motes add depth.
     const caretaker=this.add.sprite(kind==="farmhouse"?330:280,kind==="farmhouse"?258:244,"novara-farmer-walk","0").setScale(1.08).setOrigin(0.5,1);
     caretaker.play("novara-farmer-walk");

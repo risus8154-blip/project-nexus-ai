@@ -7,10 +7,10 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:CropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,tomato:1};
-  private coins=30; private xp=0; private board!:Phaser.GameObjects.Container;
+  private coins=30; private xp=0; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.board=this.add.container(0,0); this.drawWorld();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
@@ -25,6 +25,36 @@ export class FarmScene extends Phaser.Scene {
   water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
   harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.coins+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
   private changed(){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}
+  // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
+  // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.
+  private drawAmbientLife(){
+    this.ambient=this.add.container(0,0);
+    const makeButterfly=(x:number,y:number,color:number,delay:number)=>{
+      const bug=this.add.container(x,y);
+      const wings=this.add.graphics();
+      wings.fillStyle(color,0.95);wings.fillEllipse(-7,-2,12,9);wings.fillEllipse(7,-2,12,9);
+      wings.fillStyle(0xfff4d4,0.85);wings.fillCircle(-8,-3,2);wings.fillCircle(8,-3,2);
+      const body=this.add.graphics();body.fillStyle(0x536d43);body.fillRoundedRect(-1,-5,2,11,1);
+      bug.add([wings,body]);this.ambient.add(bug);
+      this.tweens.add({targets:bug,y:y-13,duration:1450+delay,yoyo:true,repeat:-1,ease:"Sine.InOut",delay});
+      this.tweens.add({targets:wings,scaleX:0.48,duration:170,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:bug,angle:7,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    };
+    const makeCloud=(x:number,y:number,scale:number,duration:number)=>{
+      const cloud=this.add.graphics();cloud.fillStyle(0xffffff,0.52);
+      cloud.fillEllipse(0,0,44*scale,13*scale);cloud.fillCircle(-11*scale,-4*scale,8*scale);cloud.fillCircle(2*scale,-7*scale,10*scale);cloud.fillCircle(14*scale,-2*scale,7*scale);
+      cloud.setPosition(x,y);this.ambient.add(cloud);
+      this.tweens.add({targets:cloud,x:x+18,duration,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    };
+    makeCloud(210,28,0.72,5200);makeCloud(300,82,0.48,6900);
+    makeButterfly(178,127,0xffa9c5,0);makeButterfly(337,137,0xffe08b,430);makeButterfly(72,286,0xb9b2f2,850);
+    const bee=this.add.container(270,145);
+    const beeBody=this.add.graphics();beeBody.fillStyle(0xf3c84f);beeBody.fillEllipse(0,0,12,8);beeBody.fillStyle(0x594b37);beeBody.fillRect(-2,-4,2,8);beeBody.fillRect(3,-4,2,8);
+    beeBody.fillStyle(0xffffff,0.8);beeBody.fillEllipse(-3,-7,6,5);beeBody.fillEllipse(4,-7,6,5);
+    bee.add(beeBody);this.ambient.add(bee);
+    this.tweens.add({targets:bee,x:bee.x+25,y:bee.y-8,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:beeBody,angle:12,duration:130,yoyo:true,repeat:-1});
+  }
   private drawTree(g:Phaser.GameObjects.Graphics,x:number,y:number,s=1){g.fillStyle(0x805638);g.fillRect(x-4*s,y+13*s,9*s,25*s);g.fillStyle(0x477d49);g.fillCircle(x,y,19*s);g.fillStyle(0x5e9852);g.fillCircle(x-10*s,y-8*s,12*s);g.fillCircle(x+10*s,y-9*s,12*s);g.fillStyle(0x83b967);g.fillCircle(x-5*s,y-12*s,6*s);g.fillStyle(C.flower);g.fillCircle(x+8*s,y-4*s,2*s);}
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
   private drawWorld(){

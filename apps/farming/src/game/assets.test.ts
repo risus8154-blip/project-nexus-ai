@@ -105,6 +105,13 @@ describe("NOVARA Farming visual assets", () => {
     }
   });
 
+  it("keeps one coordinated chicken blink animation and layered feather highlights", () => {
+    expect(sceneSource).toContain('delay:2450,loop:true');
+    expect(sceneSource).not.toContain('targets:blink,alpha:1');
+    expect(sceneSource).toContain('body.lineBetween(-17,-9,-14,-5)');
+    expect(sceneSource).toContain('wing.lineBetween(-6,-3,-2,-1)');
+  });
+
   it("renders a detailed original four-frame farmer sprite with outfit shading", () => {
     expect(sceneSource).toContain('createCanvas("novara-farmer-walk",128,32)');
     expect(sceneSource).toContain('px(13,19,6,4,"#376a9d")');

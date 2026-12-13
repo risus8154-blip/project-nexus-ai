@@ -9,6 +9,15 @@ alter table public.novara_farm_inventory add constraint novara_farm_inventory_it
  'vegetable_stew','fruit_salad','farmhouse_omelette'
  ));
 
+create table if not exists public.novara_farm_cook_actions (
+ action_id uuid primary key,
+ telegram_user_id bigint not null references public.novara_farms(telegram_user_id) on delete restrict,
+ response jsonb not null,
+ created_at timestamptz not null default now()
+);
+alter table public.novara_farm_cook_actions enable row level security;
+revoke all on public.novara_farm_cook_actions from public,anon,authenticated;
+
 create or replace function public.novara_farm_cook(
  p_telegram_user_id bigint,p_recipe_id text,p_quantity integer,p_action_id uuid
 ) returns jsonb

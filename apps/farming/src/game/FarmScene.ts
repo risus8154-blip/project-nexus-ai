@@ -2049,6 +2049,12 @@ export class FarmScene extends Phaser.Scene {
     windmillSails.add(sailArt);
     this.board.add(windmillSails);
     this.tweens.add({targets:windmillSails,angle:360,duration:16000,repeat:-1,ease:"Linear"});
+    // Soft chimney wisps add a subtle lived-in detail above the cottage roof.
+    for(let i=0;i<3;i++){
+      const smoke=this.add.ellipse(493+(i%2)*3,17-i*4,4+i,3+i*0.5,0xf7f0dc,0.28).setDepth(5.2);
+      this.board.add(smoke);
+      this.tweens.add({targets:smoke,y:smoke.y-20,alpha:0,scale:1.7,duration:2600+i*420,repeat:-1,delay:i*760,ease:"Sine.Out"});
+    }
     // Tiny pixel butterflies drift between the meadow flowers without covering plots.
     for(let i=0;i<3;i++){
       const butterfly=this.add.container(112+i*156,190+(i%2)*34).setDepth(4.6);

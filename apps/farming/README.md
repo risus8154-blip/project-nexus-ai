@@ -34,6 +34,14 @@ All costs and fixed shop values are NOVARA Tokens. Harvested crops go to storage
 
 These are the documented base crop values used for the initial field progression. Prices are denominated in NOVARA Tokens, not a second coin. Seasonal availability, live seed-shop stock caps/restocking and crop boosts are the next implementation phase. Retired Saltwort and the expired Crystal Leaf chapter crop are not enabled as ordinary crops.
 
+## Live seasonal calendar (Staging)
+- Four global seasons rotate Spring → Summer → Autumn → Winter, each lasting exactly seven days.
+- NOVARA season clock is anchored to Monday 2026-12-07 00:00 UTC. The next rotation occurs every Monday at 00:00 UTC; all players share the same server-derived date/time.
+- The current season, season day, server timestamp, next season and countdown are returned from the database state API and shown in the farm UI.
+- The server checks both seed purchases and planting against the season allow-list. Changing a phone clock or timezone cannot bypass this check.
+- Seeds already owned are retained when a season ends. Crops already planted continue growing and may be harvested after the season changes.
+- Crop season windows follow the public reference crop-season guide, implemented with original NOVARA code. Seasonal weather/events and automatic stock-restocking are not included yet.
+
 ## Fruit Patch (catalogue only)
 - Tomato: unlock level 13, seed cost 5, first growth 2 hours, base sale value 2, 3–5 harvests per plant.
 - Tomato cannot be planted in an ordinary field plot. Dedicated Fruit Patch slots, replenishment and repeated harvest state are not active yet.

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CROPS, cropStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
+import { findCourierRoute } from "./navigation";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
@@ -9,8 +10,9 @@ export class FarmScene extends Phaser.Scene {
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
+  preload(){this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");}
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter(); this.addChickenCompanion();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
@@ -107,11 +109,50 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:bee,x:bee.x+25,y:bee.y-8,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:beeBody,angle:12,duration:130,yoyo:true,repeat:-1});
   }
+  private addGuideCourier(){
+    const route=findCourierRoute();
+    if(route.length<2)return;
+    const courier=this.add.container(route[0].x,route[0].y).setDepth(4);
+    const shadow=this.add.ellipse(0,9,22,7,0x4d6942,0.26);
+    const art=this.add.graphics();
+    art.fillStyle(0x6f4935);art.fillRoundedRect(-7,-9,14,17,3);
+    art.fillStyle(0xf0bd87);art.fillRect(-4,-7,8,6);
+    art.fillStyle(0x477ca2);art.fillRect(-6,1,12,6);
+    art.fillStyle(0xe6b84e);art.fillRect(-8,-12,16,4);art.fillRect(-5,-16,10,5);
+    art.fillStyle(0x49372d);art.fillRect(-2,-5,2,2);art.fillRect(3,-5,2,2);
+    courier.add([shadow,art]);
+    const loop=[...route.slice(1),...route.slice(0,-1).reverse()];
+    let cursor=0;
+    const step=()=>{
+      if(!this.scene.isActive())return;
+      const target=loop[cursor];
+      const distance=Phaser.Math.Distance.Between(courier.x,courier.y,target.x,target.y);
+      this.tweens.add({targets:courier,x:target.x,y:target.y,duration:Math.max(250,Math.round(distance*13)),ease:"Linear",onComplete:()=>{
+        cursor=(cursor+1)%loop.length;
+        step();
+      }});
+    };
+    step();
+  }
+  private addRexHud(){
+    const rex=(this as unknown as {rexUI?:any}).rexUI;
+    if(!rex?.add?.label||!rex?.add?.roundRectangle)return;
+    const label=rex.add.label({
+      x:280,y:505,orientation:0,
+      background:rex.add.roundRectangle(0,0,0,0,8,0x385a3c,0.88),
+      text:this.add.text(0,0,"NOVARA  •  MEADOWBROOK",{fontFamily:"monospace",fontSize:"10px",fontStyle:"bold",color:"#fff4d4"}),
+      space:{left:10,right:10,top:5,bottom:5}
+    });
+    label.layout();
+    label.setDepth(30);
+  }
   private drawTree(g:Phaser.GameObjects.Graphics,x:number,y:number,s=1){g.fillStyle(0x805638);g.fillRect(x-4*s,y+13*s,9*s,25*s);g.fillStyle(0x477d49);g.fillCircle(x,y,19*s);g.fillStyle(0x5e9852);g.fillCircle(x-10*s,y-8*s,12*s);g.fillCircle(x+10*s,y-9*s,12*s);g.fillStyle(0x83b967);g.fillCircle(x-5*s,y-12*s,6*s);g.fillStyle(C.flower);g.fillCircle(x+8*s,y-4*s,2*s);}
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
   private drawWorld(){
-    this.board.removeAll(true);const g=this.add.graphics();this.board.add(g);
-    g.fillStyle(C.grass);g.fillRect(0,0,560,520);
+    this.board.removeAll(true);
+    if(this.textures.exists("kenney-tiny-farm-grass")){const ground=this.add.tileSprite(0,0,560,520,"kenney-tiny-farm-grass").setOrigin(0).setAlpha(0.24);this.board.add(ground);}
+    const g=this.add.graphics();this.board.add(g);
+    g.fillStyle(C.grass,this.textures.exists("kenney-tiny-farm-grass")?0.28:1);g.fillRect(0,0,560,520);
     g.fillStyle(C.grassLight,0.34);for(let y=12;y<520;y+=34)for(let x=12+(Math.floor(y/34)%2)*17;x<560;x+=42)g.fillRect(x,y,3,3);
     // winding stream and stepping stones
     g.fillStyle(0x6bbdcc);g.fillEllipse(75,72,155,90);g.fillStyle(C.water);g.fillEllipse(72,66,150,84);

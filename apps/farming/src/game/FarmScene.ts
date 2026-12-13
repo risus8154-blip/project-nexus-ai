@@ -489,11 +489,13 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0xf2c94c);for(let petal=0;petal<6;petal++){const a=petal*Math.PI/3;g.fillCircle(63+Math.cos(a)*3,316+Math.sin(a)*3,1.2);}
     g.fillStyle(0x60452f);g.fillCircle(63,316,1.5);
     // CC0 pixel-art props replace the earlier placeholder tree silhouettes.
+    const seasonalTrees={Spring:["novara-pixel-cherry","novara-pixel-oak","novara-pixel-willow","novara-pixel-cherry"],Summer:["novara-pixel-oak","novara-pixel-oak","novara-pixel-willow","novara-pixel-oak"],Autumn:["novara-pixel-autumn","novara-pixel-autumn","novara-pixel-willow","novara-pixel-autumn"],Winter:["novara-pixel-willow","novara-pixel-willow","novara-pixel-oak","novara-pixel-willow"]} as const;
+    const treeKeys=seasonalTrees[this.seasonName];
     const treeSprites=[
-      this.add.image(45,208,"novara-pixel-oak").setScale(2.25).setOrigin(0.5,0.82),
-      this.add.image(510,255,"novara-pixel-cherry").setScale(2.05).setOrigin(0.5,0.82),
-      this.add.image(44,402,"novara-pixel-autumn").setScale(1.85).setOrigin(0.5,0.82),
-      this.add.image(145,94,"novara-pixel-willow").setScale(1.75).setOrigin(0.5,0.82)
+      this.add.image(45,208,treeKeys[0]).setScale(2.25).setOrigin(0.5,0.82),
+      this.add.image(510,255,treeKeys[1]).setScale(2.05).setOrigin(0.5,0.82),
+      this.add.image(44,402,treeKeys[2]).setScale(1.85).setOrigin(0.5,0.82),
+      this.add.image(145,94,treeKeys[3]).setScale(1.75).setOrigin(0.5,0.82)
     ];
     treeSprites.forEach(tree=>tree.setTint(palette.trees));
     this.board.add(treeSprites);
@@ -525,6 +527,16 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x477f49);g.fillCircle(x-8*s,y,10*s);g.fillCircle(x+4*s,y-5*s,12*s);g.fillCircle(x+13*s,y+1*s,9*s);
       g.fillStyle(0x79ad5e);g.fillCircle(x-7*s,y-3*s,5*s);g.fillCircle(x+4*s,y-9*s,5*s);
       g.fillStyle(0xe7c879);g.fillCircle(x+10*s,y-1*s,1.8*s);
+    }
+    // Seasonal ground dressing uses deterministic placements to keep every redraw stable.
+    if(this.seasonName==="Spring"){
+      for(let i=0;i<24;i++){const x=14+((i*83)%530),y=160+((i*59)%330);if(x>98&&x<420&&y>155&&y<470)continue;g.fillStyle(i%3===0?0xf4b6c2:0xffe8a8,0.9);g.fillCircle(x,y,1.8);g.fillStyle(0x6f9d54,0.85);g.fillRect(x-1,y+2,2,3);}
+    }else if(this.seasonName==="Summer"){
+      for(let i=0;i<18;i++){const x=20+((i*97)%520),y=158+((i*71)%330);if(x>98&&x<420&&y>155&&y<470)continue;g.fillStyle(0xffef9a,0.62);g.fillRect(x,y,3,1);g.fillRect(x+1,y-1,1,3);}
+    }else if(this.seasonName==="Autumn"){
+      for(let i=0;i<34;i++){const x=12+((i*67)%536),y=156+((i*53)%340);if(x>98&&x<420&&y>155&&y<470)continue;g.fillStyle([0xd97836,0xe8b34f,0xa94f35][i%3],0.92);g.fillEllipse(x,y,4,2);g.fillRect(x+1,y-1,1,2);}
+    }else{
+      for(let i=0;i<28;i++){const x=12+((i*79)%536),y=156+((i*61)%340);if(x>98&&x<420&&y>155&&y<470)continue;g.fillStyle(0xeaf5f7,0.9);g.fillCircle(x,y,2+(i%2));g.fillStyle(0xc8dce3,0.75);g.fillRect(x-2,y+2,5,1);}
     }
     // garden plots with wooden edging
     for(let i=0;i<16;i++){

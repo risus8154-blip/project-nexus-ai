@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -1165,6 +1165,40 @@ export class FarmScene extends Phaser.Scene {
       layer.add(gust);
       this.tweens.add({targets:gust,x:12,alpha:0.45,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
+  }
+  private addGardenAtmosphere(){
+    // A compost corner and stacked produce crates give the working yard
+    // small story details without covering crops or the primary path.
+    const compost=this.add.container(350,151).setDepth(3.85);
+    const compostShadow=this.add.ellipse(1,8,25,7,0x354b32,0.18);
+    const bin=this.add.graphics();
+    bin.fillStyle(0x765039,1);bin.fillRoundedRect(-10,-9,20,17,2);
+    bin.fillStyle(0x9a6b45,1);bin.fillRect(-9,-8,18,2);
+    bin.lineStyle(1,0x543d2d,0.85);bin.lineBetween(-5,-6,-5,6);bin.lineBetween(2,-6,2,6);
+    bin.fillStyle(0x547e42,1);bin.fillEllipse(-3,-10,8,3);bin.fillStyle(0x86a957,1);bin.fillEllipse(3,-11,7,3);
+    const lid=this.add.graphics();lid.fillStyle(0x5d9149,0.9);lid.fillEllipse(0,-10,17,4);
+    compost.add([compostShadow,bin,lid]);this.board.add(compost);
+    this.tweens.add({targets:lid,angle:2,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Two produce crates with readable slats and colorful harvest peeking out.
+    const crates=this.add.container(478,151).setDepth(3.85);
+    const crateShadow=this.add.ellipse(0,8,35,7,0x354b32,0.18);
+    const crateArt=this.add.graphics();
+    crateArt.fillStyle(0x805438,1);crateArt.fillRoundedRect(-17,-9,16,15,1);crateArt.fillRoundedRect(2,-7,15,13,1);
+    crateArt.fillStyle(0xb98555,1);crateArt.fillRect(-16,-8,14,2);crateArt.fillRect(3,-6,13,2);
+    crateArt.lineStyle(1,0x68452f,0.95);crateArt.lineBetween(-12,-6,-12,5);crateArt.lineBetween(-5,-6,-5,5);crateArt.lineBetween(7,-4,7,4);crateArt.lineBetween(13,-4,13,4);
+    crateArt.fillStyle(0xd96d43,1);crateArt.fillCircle(-11,-12,3);crateArt.fillStyle(0xe7b94f,1);crateArt.fillCircle(-5,-12,3);
+    crateArt.fillStyle(0x5d9149,1);crateArt.fillEllipse(-8,-15,7,3);crateArt.fillStyle(0x83ad56,1);crateArt.fillEllipse(9,-10,8,3);
+    crates.add([crateShadow,crateArt]);this.board.add(crates);
+    this.tweens.add({targets:crates,y:150,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Wind chimes under the cottage eave add a tiny moving highlight.
+    const chime=this.add.container(520,119).setDepth(5);
+    const chimeArt=this.add.graphics();
+    chimeArt.lineStyle(1,0xb58b58,0.9);chimeArt.lineBetween(0,-5,0,1);chimeArt.lineBetween(-5,1,-5,8);chimeArt.lineBetween(0,1,0,10);chimeArt.lineBetween(5,1,5,8);
+    chimeArt.fillStyle(0xe6cf9a,0.95);chimeArt.fillCircle(-5,9,1);chimeArt.fillCircle(0,11,1);chimeArt.fillCircle(5,9,1);
+    chime.add(chimeArt);this.board.add(chime);
+    this.tweens.add({targets:chime,angle:5,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const chimeGlint=this.add.circle(520,128,1.2,0xffe7ad,0.75).setDepth(5);
+    this.tweens.add({targets:chimeGlint,alpha:0.18,scale:0.6,duration:1450,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addGuideCourier(){
     const route=findCourierRoute();

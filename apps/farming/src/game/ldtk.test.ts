@@ -49,6 +49,7 @@ describe("LDtk map adapter", () => {
         identifier: "Meadowbrook", worldX: 10, worldY: 20, pxWid: 20, pxHei: 16,
         layerInstances: [
           { __identifier: "Regions", __type: "IntGrid", __gridSize: 16, __cWid: 2, __cHei: 1, intGridCsv: [1, 1] },
+          { __identifier: "Collision", __type: "Tiles", __gridSize: 16, __cWid: 2, __cHei: 1, intGridCsv: [1, 1] },
           { __identifier: "Collision", __type: "IntGrid", __gridSize: 16, __cWid: 2, __cHei: 1, intGridCsv: [1, 1] }
         ]
       }]

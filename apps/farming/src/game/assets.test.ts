@@ -157,6 +157,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("if(this.interior)return;");
   });
 
+  it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
+    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"');
+    expect(appSource).toContain('event.key==="Enter"||event.key===" "');
+    expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
+    expect(appSource).toContain('id="farm-actions"');
+    expect(appSource).toContain("Enter/Space for actions");
+  });
+
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
     expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
     expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');

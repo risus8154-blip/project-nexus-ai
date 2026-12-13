@@ -930,6 +930,23 @@ export class FarmScene extends Phaser.Scene {
     // fence and shrubs
     g.lineStyle(5,0xe6d3a2);g.lineBetween(84,151,477,151);g.lineBetween(84,463,477,463);
     for(let x=88;x<=476;x+=32){g.fillStyle(0xf1dfb5);g.fillRoundedRect(x-3,143,6,17,2);g.fillRoundedRect(x-3,455,6,17,2);}
+    // Wood grain, peg heads and climbing meadow vines make the boundary fence less flat.
+    for(const y of [151,463]){
+      g.lineStyle(1,0x9b7950,0.82);g.lineBetween(91,y-2,474,y-2);
+      g.lineStyle(1,0xf8e9c5,0.72);g.lineBetween(91,y+2,474,y+2);
+      for(let x=104;x<=472;x+=64){
+        g.fillStyle(0x76513a,0.82);g.fillCircle(x,y-2,1.35);
+        g.fillStyle(0xf2d7a6,0.72);g.fillCircle(x+1,y+1,0.8);
+      }
+    }
+    for(const [x,y] of [[128,151],[352,151],[448,151],[160,463],[384,463]] as number[][]){
+      g.lineStyle(1.5,0x477c48,0.9);g.beginPath();g.moveTo(x,y+5);g.lineTo(x-2,y-2);g.lineTo(x+2,y-7);g.strokePath();
+      for(let leaf=0;leaf<4;leaf++){
+        const side=leaf%2?1:-1,ly=y-1-Math.floor(leaf/2)*4;
+        g.fillStyle(leaf%2?0x78a95b:0x5f914e,0.95);g.fillEllipse(x+side*3,ly,5,2.5);
+      }
+      g.fillStyle(0xf2c96d,0.95);g.fillCircle(x+5,y-5,1.7);
+    }
     // Welcoming farm gate, parcel mailbox and hand-painted wayfinding sign.
     g.fillStyle(0x536d43,0.22);g.fillEllipse(294,153,68,10);
     g.fillStyle(0x79543b);g.fillRoundedRect(276,139,7,25,2);g.fillRoundedRect(310,139,7,25,2);

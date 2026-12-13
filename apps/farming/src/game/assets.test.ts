@@ -298,4 +298,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("#shop:focus-visible,#delivery-board:focus-visible,#bag:focus-visible");
   });
 
+
+
+  it("keeps the top navigation compact on narrow 320px phones", () => {
+    expect(cssSource).toContain("@media(max-width:360px)");
+    expect(cssSource).toContain(".game-topbar{gap:6px}");
+    expect(cssSource).toContain(".top-nav a{padding:6px 4px;font-size:8px}");
+    expect(cssSource).toContain(".player-chip{gap:3px;padding:4px}");
+  });
 });

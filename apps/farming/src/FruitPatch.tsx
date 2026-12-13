@@ -6,6 +6,7 @@ export type FruitPlotState={plotIndex:number;cropId:FruitId|null;plantedAt:strin
 type Props={season:SeasonName|null;xpLevel:number;seeds:Record<string,number>;inventory:Record<string,number>;plots:FruitPlotState[];busy:boolean;onAction:(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId)=>void};
 const remaining=(at:string|null,now:number)=>at?Math.max(0,Math.ceil((Date.parse(at)-now)/1000)):0;
 export function FruitPatch({season,xpLevel,seeds,inventory,plots,busy,onAction}:Props){
+ const safePlots=Array.isArray(plots)?plots:[];const safeSeeds=seeds||{};const safeInventory=inventory||{};
  const [selected,setSelected]=useState<FruitId>("tomato");const [now,setNow]=useState(Date.now());
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
  return <section className="side-card fruit-patch" id="fruit-patch">

@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -598,6 +598,36 @@ export class FarmScene extends Phaser.Scene {
       if(i===1)this.tweens.add({targets:cap,scaleX:1.08,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
     this.board.add(rim);
+  }
+  private addPathsideFlora(){
+    // Low-profile clover and tiny blooms soften the cobble edges while
+    // keeping the center of the walking lane clear for touch movement.
+    const border=this.add.container(0,0).setDepth(1.82);
+    const cloverSpots=[[250,430],[292,416],[245,392],[299,368],[248,344],[301,320],[250,296],[298,272],[252,248],[300,224],[250,200],[300,176],[238,452],[327,454],[350,438],[215,465]];
+    cloverSpots.forEach(([x,y],i)=>{
+      const sprig=this.add.container(x,y);
+      const stem=this.add.graphics();stem.lineStyle(1,0x477b45,0.9);stem.lineBetween(0,4,0,-3);
+      const leaves=this.add.graphics();
+      leaves.fillStyle(i%3===0?0x78a95b:0x5f914e,0.96);
+      leaves.fillEllipse(-3,-1,5,3);leaves.fillEllipse(3,-3,5,3);leaves.fillEllipse(0,-5,4,3);
+      leaves.fillStyle(0xb6d77b,0.85);leaves.fillCircle(-3,-2,0.8);leaves.fillCircle(3,-4,0.8);
+      sprig.add([stem,leaves]);border.add(sprig);
+      if(i%4===0)this.tweens.add({targets:sprig,angle:5,duration:1900+i*30,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      if(i%5===0){
+        const bloom=this.add.graphics();bloom.fillStyle(i%2?0xf0c96e:0xe9a0a0,0.95);
+        bloom.fillCircle(x+5,y-7,2);bloom.fillStyle(0xfff1c9,0.95);bloom.fillCircle(x+5,y-7,0.8);
+        border.add(bloom);
+      }
+    });
+    // A few embedded path-edge stones catch the light and visually tie
+    // the walkway to the surrounding meadow.
+    [[239,407],[316,382],[237,326],[315,286],[238,247],[315,207],[231,451],[340,447]].forEach(([x,y],i)=>{
+      const stone=this.add.ellipse(x,y, i%2?7:9,4,i%2?0xb7aa8d:0xc9b997,0.88).setStrokeStyle(0.7,0x81765f,0.42);
+      border.add(stone);
+      const glint=this.add.ellipse(x-1,y-1,3,1,0xf0e3c4,0.65);
+      border.add(glint);
+    });
+    this.board.add(border);
   }
   private addTreeBaseDetails(){
     const layer=this.add.container(0,0).setDepth(1.35);

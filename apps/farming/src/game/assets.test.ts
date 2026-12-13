@@ -40,6 +40,15 @@ describe("NOVARA Farming visual assets", () => {
     }
   });
 
+  it("kills nested redrawable board tweens before destroying board children", () => {
+    expect(sceneSource).toContain("private clearRedrawableBoard()");
+    expect(sceneSource).toContain("this.tweens.killTweensOf(object)");
+    expect(sceneSource).toContain("if(object instanceof Phaser.GameObjects.Container)");
+    expect(sceneSource).toContain("for(const child of [...this.board.list])dispose(child)");
+    expect(sceneSource).toContain("this.board.removeAll(true)");
+    expect(sceneSource).toContain("this.clearRedrawableBoard();");
+  });
+
   it("cleans up old seasonal particle tweens before replacing weather", () => {
     expect(sceneSource).toContain("for(const child of [...this.weatherLayer.list])this.tweens.killTweensOf(child)");
     expect(sceneSource).toContain("this.weatherLayer.destroy(true)");

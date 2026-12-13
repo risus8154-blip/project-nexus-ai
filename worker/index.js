@@ -556,7 +556,9 @@ async function handleFarmingUpgrade(request, env) {
     p_telegram_user_id: session.userId,
     p_action_id: body.actionId
   });
-  return json(result, result?.ok ? 200 : 400);
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
 }
 async function handleFarmingAction(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -575,7 +577,9 @@ async function handleFarmingAction(request, env) {
     p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
     p_action_id: body.actionId
   });
-  return json(result, result?.ok ? 200 : 400);
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
 }
 async function handleFarmingMarket(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -598,7 +602,9 @@ async function handleFarmingMarket(request, env) {
     p_quantity: body.quantity || null,
     p_price_each: body.priceEach || null
   });
-  return json(result, result?.ok ? 200 : 400);
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
 }
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);

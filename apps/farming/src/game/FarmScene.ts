@@ -82,8 +82,10 @@ export class FarmScene extends Phaser.Scene {
   }
   setReducedMotion(reduced:boolean){
     // Respect the device accessibility preference while keeping the farm readable.
-    // A slower global tween clock reduces visual motion without changing game timing.
-    this.tweens.timeScale=reduced?0.35:1;
+    // Freeze decorative tweens and sprite animations while reduced motion is requested.
+    // Gameplay timers and server-authoritative crop progression remain unchanged.
+    this.tweens.timeScale=reduced?0:1;
+    this.anims.globalTimeScale=reduced?0:1;
   }
   setWorldTime(hour:number){
     this.worldHour=((hour%24)+24)%24;

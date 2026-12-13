@@ -42,7 +42,7 @@ Market trades transfer existing NOVARA Tokens and must not mint tokens. Sale pro
 The existing Farming prototype has crop harvest rewards, but it does not yet have a complete, enforced daily task/reward schedule and daily issuance cap. Therefore its true maximum daily net farming earnings are not yet defined. **Do not invent a fixed token price, enable upgrades, or claim the 45-day guarantee until the daily reward schedule and caps are implemented and tested.**
 
 Before enabling upgrades:
-1. Define every daily task, its reward, eligibility, reset boundary, and per-player daily cap.
+1. Define every daily task, its reward, eligibility, reset boundary, and per-player daily cap. Delivery counts must follow the agreed progression: levels 1–10 = 2/day; 11–25 = 3/day; 26–50 = 4/day; 51–75 = 5/day; 76–100 = 6/day.
 2. Enforce task completion and reward issuance atomically on the server with idempotency.
 3. Calculate the maximum daily net earnings for each destination land level from that versioned task configuration.
 4. Add the 100-level land progression table, plot/area unlock schedule, and server-only upgrade transaction.
@@ -59,5 +59,7 @@ Use these five visual tiers while keeping individual levels 1–100:
 - Levels 26–50: Advanced Farm
 - Levels 51–75: Grand Estate
 - Levels 76–100: NOVARA Farming Kingdom
+
+Character/farm XP progression is defined separately in `DAILY_TASKS_AND_DELIVERIES.md`. It uses an escalating server-authoritative XP curve and is intentionally separate from token earnings. Never let NOVARA Token purchases or market trades buy or grant XP.
 
 The plot counts and unlock milestones must be stored in server-controlled level configuration. Do not trust plot counts, level numbers, prices, or rewards supplied by the browser.

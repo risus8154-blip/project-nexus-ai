@@ -42,6 +42,20 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+
+  it("continues secure sign-in when optional Telegram UI helpers throw", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: true, sessionToken: "helper-error-session" }))
+      .mockResolvedValueOnce(response({ ok: true, profileComplete: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const ready = vi.fn(() => { throw new Error("ready unavailable"); });
+    const expand = vi.fn(() => { throw new Error("expand unavailable"); });
+    const result = await establishTelegramSession({ initData: "valid-signed-init-data", ready, expand });
+    expect(result.sessionToken).toBe("helper-error-session");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ initData: "valid-signed-init-data" });
+  });
+
   it("does not submit a profile for anyone under 18", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

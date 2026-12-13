@@ -188,6 +188,17 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:pots,angle:2,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:basket,angle:2.5,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:corner,alpha:0.96,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // A shallow stone birdbath adds a quiet garden landmark beside the bench.
+    const bath=this.add.container(452,151).setDepth(3.9);
+    const bathShadow=this.add.ellipse(1,9,24,7,0x354b32,0.2);
+    const pedestal=this.add.graphics();
+    pedestal.fillStyle(0x8b8d7b,1);pedestal.fillRoundedRect(-3,-3,6,12,1);
+    pedestal.fillStyle(0xb3b09a,1);pedestal.fillEllipse(0,-4,20,6);
+    pedestal.fillStyle(0x83b8bd,0.85);pedestal.fillEllipse(0,-5,15,3);
+    pedestal.lineStyle(1,0xe0e2c5,0.8);pedestal.lineBetween(-6,-6,4,-6);
+    bath.add([bathShadow,pedestal]);this.board.add(bath);
+    const bathGlint=this.add.ellipse(449,145,4,1.2,0xf4fff0,0.8).setDepth(4);
+    this.tweens.add({targets:bathGlint,alpha:0.15,scaleX:0.55,duration:1300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addGardenEquipmentDetails(){
     // A compact wheelbarrow and seedling tray add a readable gardening prop
@@ -737,6 +748,19 @@ export class FarmScene extends Phaser.Scene {
       bank.add(glint);
       this.tweens.add({targets:glint,alpha:0.12,scaleX:0.55,duration:1250+i*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
+    // A tiny snail rests on the lower bank; its feelers sway gently.
+    const snail=this.add.container(145,91).setDepth(2.3);
+    const snailShadow=this.add.ellipse(1,3,13,4,0x344f43,0.2);
+    const snailBody=this.add.graphics();
+    snailBody.fillStyle(0xc6b77e,1);snailBody.fillRoundedRect(-5,-2,11,4,2);
+    snailBody.lineStyle(1,0x8d815c,0.9);snailBody.lineBetween(3,-1,5,-5);snailBody.lineBetween(5,-5,7,-5);
+    snailBody.fillStyle(0x5e7548,1);snailBody.fillCircle(7,-5,0.8);
+    const shell=this.add.graphics();
+    shell.fillStyle(0xb9794f,1);shell.fillCircle(-1,-3,4);
+    shell.lineStyle(1,0xe0b27a,0.9);shell.strokeCircle(-1,-3,3);
+    shell.lineStyle(0.8,0x8b573e,0.85);shell.lineBetween(-1,-5,1,-3);shell.lineBetween(1,-3,-1,-1);
+    snail.add([snailShadow,snailBody,shell]);bank.add(snail);
+    this.tweens.add({targets:snailBody,angle:5,duration:850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.board.add(bank);
   }
   private addTreeBaseDetails(){
@@ -771,6 +795,16 @@ export class FarmScene extends Phaser.Scene {
         this.tweens.add({targets:bush,scaleY:0.93,duration:1500+n*190,yoyo:true,repeat:-1,delay:index*140+n*90,ease:"Sine.InOut"});
       }
     });
+    // A tucked bird nest with two pale eggs gives one woodland tree a focal detail.
+    const nest=this.add.container(510,244).setDepth(1.55);
+    const nestShadow=this.add.ellipse(0,4,18,6,0x344b32,0.2);
+    const nestArt=this.add.graphics();
+    nestArt.lineStyle(2,0x89613e,1);nestArt.strokeEllipse(0,0,17,8);
+    nestArt.lineStyle(1.2,0xb98555,0.95);nestArt.lineBetween(-7,-1,6,2);nestArt.lineBetween(-5,2,8,-1);
+    nestArt.fillStyle(0xf0e2bf,1);nestArt.fillEllipse(-3,-2,4,5);nestArt.fillEllipse(3,-2,4,5);
+    nestArt.fillStyle(0xc49b6b,0.9);nestArt.fillCircle(-3,-3,0.7);nestArt.fillCircle(3,-3,0.7);
+    nest.add([nestShadow,nestArt]);layer.add(nest);
+    this.tweens.add({targets:nest, y:243, duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // Scattered fallen leaves subtly drift near the wooded edges.
     for(let i=0;i<8;i++){
       const x=24+((i*67)%525),y=190+((i*53)%285);

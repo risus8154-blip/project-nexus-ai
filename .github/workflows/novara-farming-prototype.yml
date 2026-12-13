@@ -37,8 +37,10 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - name: Install Chromium for browser smoke tests
-        run: npx --yes playwright@1.57.0 install --with-deps chromium
+      - name: Install Playwright for browser smoke tests
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          npx playwright install --with-deps chromium
       - name: Start local Farming preview
         run: |
           npm run dev -- --host 127.0.0.1 > /tmp/novara-farming-vite.log 2>&1 &
@@ -53,9 +55,7 @@ jobs:
           exit 1
       - name: Render desktop and mobile browser screenshots
         run: |
-          mkdir -p /tmp/novara-farming-browser
-          npx --yes playwright@1.57.0 screenshot --browser chromium --viewport-size "1440,1000" --full-page --wait-for-timeout 2000 http://127.0.0.1:5174/farming/ /tmp/novara-farming-browser/desktop.png
-          npx --yes playwright@1.57.0 screenshot --browser chromium --device "Pixel 7" --full-page --wait-for-timeout 2000 http://127.0.0.1:5174/farming/ /tmp/novara-farming-browser/mobile-pixel7.png
+          node scripts/browser-smoke.mjs
           test -s /tmp/novara-farming-browser/desktop.png
           test -s /tmp/novara-farming-browser/mobile-pixel7.png
       - name: Upload browser screenshots

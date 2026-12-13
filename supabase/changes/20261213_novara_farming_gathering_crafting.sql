@@ -162,7 +162,7 @@ begin
    values(p_telegram_user_id,p_item_id,v_yield)
    on conflict(telegram_user_id,item_id) do update set quantity=public.novara_farm_inventory.quantity+excluded.quantity;
   v_xp:=1;
-  perform public.novara_farm_award_xp(p_telegram_user_id,v_xp);
+  v_xp:=public.novara_farm_award_xp(p_telegram_user_id,v_xp);
 
  else
   if p_item_id not in ('plank','stone_brick','rope','sturdy_crate') then return jsonb_build_object('ok',false,'code','invalid_recipe'); end if;
@@ -197,7 +197,7 @@ begin
    values(p_telegram_user_id,p_item_id,p_quantity)
    on conflict(telegram_user_id,item_id) do update set quantity=public.novara_farm_inventory.quantity+excluded.quantity;
   v_xp:=case p_item_id when 'sturdy_crate' then 2 else 1 end;
-  perform public.novara_farm_award_xp(p_telegram_user_id,v_xp);
+  v_xp:=public.novara_farm_award_xp(p_telegram_user_id,v_xp);
  end if;
 
  v_response:=jsonb_build_object('ok',true,'action',p_action,'itemId',p_item_id,

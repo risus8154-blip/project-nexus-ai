@@ -101,6 +101,26 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:cloud,x:x+18,duration,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     };
     makeCloud(210,28,0.72,5200);makeCloud(300,82,0.48,6900);
+    const millSails=this.add.container(333,67);
+    const sailArt=this.add.graphics();
+    sailArt.fillStyle(0x79543b);sailArt.fillCircle(0,0,5);
+    for(let blade=0;blade<4;blade++){
+      const angle=blade*Math.PI/2;
+      sailArt.save();
+      sailArt.translateCanvas(0,0);
+      sailArt.fillStyle(0xf2e4c4);
+      sailArt.fillRoundedRect(-3,-31,6,25,2);
+      sailArt.fillStyle(0xb18a60);
+      sailArt.fillRect(-1,-29,2,20);
+      sailArt.restore();
+      sailArt.setRotation(0);
+      // Four compact sails are drawn around the hub without external assets.
+      const bx=Math.cos(angle)*18,by=Math.sin(angle)*18;
+      sailArt.fillStyle(0xf2e4c4);sailArt.fillRoundedRect(bx-3,by-12,6,23,2);
+      sailArt.fillStyle(0xb18a60);sailArt.fillRect(bx-1,by-10,2,18);
+    }
+    millSails.add(sailArt);this.ambient.add(millSails);
+    this.tweens.add({targets:millSails,angle:360,duration:14000,repeat:-1,ease:"Linear"});
     makeButterfly(178,127,0xffa9c5,0);makeButterfly(337,137,0xffe08b,430);makeButterfly(72,286,0xb9b2f2,850);
     const bee=this.add.container(270,145);
     const beeBody=this.add.graphics();beeBody.fillStyle(0xf3c84f);beeBody.fillEllipse(0,0,12,8);beeBody.fillStyle(0x594b37);beeBody.fillRect(-2,-4,2,8);beeBody.fillRect(3,-4,2,8);
@@ -190,6 +210,28 @@ export class FarmScene extends Phaser.Scene {
     g.lineStyle(3,0x80573d);g.lineBetween(427,70,427,92);g.lineBetween(415,81,440,81);g.lineBetween(483,70,483,92);g.lineBetween(471,81,496,81);
     g.fillStyle(0x9b6946);g.fillRect(448,91,25,34);g.fillStyle(0xe4c37a);g.fillCircle(467,108,2);
     g.fillStyle(0xb85c49);g.fillTriangle(377,56,456,7,535,56);
+    // Small timber barn with readable roof layers, loft vent and sliding doors.
+    g.fillStyle(0x4b6040,0.22);g.fillEllipse(224,121,112,12);
+    g.fillStyle(0x754a35);g.fillRoundedRect(174,62,100,58,4);
+    g.fillStyle(0xb86e4b);g.fillRect(180,68,88,50);
+    g.fillStyle(0xd28b5d);g.fillRect(185,73,78,43);
+    g.fillStyle(0x8e5039);g.fillTriangle(166,69,224,27,282,69);
+    g.fillStyle(0xc47b50);g.fillTriangle(174,66,224,33,274,66);
+    g.fillStyle(0x6c4536);g.fillRect(207,83,34,37);
+    g.lineStyle(2,0xe4b77c,0.9);g.lineBetween(224,84,224,119);g.lineBetween(208,84,240,84);
+    g.lineBetween(208,84,224,101);g.lineBetween(240,84,224,101);
+    g.fillStyle(0xf0d39a);g.fillRect(216,48,16,11);
+    g.fillStyle(0x704a36);g.fillRect(220,50,8,7);
+    g.fillStyle(0x8b583e);g.fillRect(183,76,5,40);g.fillRect(260,76,5,40);
+    // Compact stone windmill tower; rotating sails are animated in the ambient layer.
+    g.fillStyle(0x4d6545,0.22);g.fillEllipse(333,119,66,10);
+    g.fillStyle(0xbcae8e);g.fillTriangle(309,112,316,54,350,54);g.fillTriangle(350,54,357,112,309,112);
+    g.fillStyle(0xe7d8b8);g.fillTriangle(315,107,320,59,346,59);g.fillTriangle(346,59,351,107,315,107);
+    g.fillStyle(0x9a6949);g.fillTriangle(308,59,333,35,358,59);
+    g.fillStyle(0x6c4938);g.fillCircle(333,67,5);
+    g.fillStyle(0x6c4938);g.fillRect(328,83,10,29);
+    g.fillStyle(0xe7c98f);g.fillRect(319,76,9,10);g.fillRect(339,76,9,10);
+    g.lineStyle(2,0x8c6b4c,0.9);g.strokeRect(319,76,9,10);g.strokeRect(339,76,9,10);
     // fence and shrubs
     g.lineStyle(5,0xe6d3a2);g.lineBetween(84,151,477,151);g.lineBetween(84,463,477,463);
     for(let x=88;x<=476;x+=32){g.fillStyle(0xf1dfb5);g.fillRoundedRect(x-3,143,6,17,2);g.fillRoundedRect(x-3,455,6,17,2);}

@@ -427,3 +427,86 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 @media(prefers-reduced-motion:reduce){
   .workshop-row,.animal-card,.fruit-bed{transition:none!important}
 }
+
+
+/* Final interface cohesion pass: village-sign navigation, field-journal labels,
+   and consistent focus/pressed states across all farming stations. */
+.game-topbar{
+  border-bottom:2px solid #d8c79f;
+  box-shadow:0 2px 0 #fff9e9;
+}
+.brand-mark{
+  color:#3e663e;
+  text-shadow:1px 1px 0 #f5e9c8;
+}
+.brand-mark small{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  letter-spacing:.12em;
+}
+.top-nav a{
+  border:1px solid transparent;
+  border-radius:5px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.035em;
+}
+.top-nav a:hover,.top-nav a:focus-visible{
+  border-color:#c8d5ad;
+  background:#f5f2d9;
+}
+.top-nav .nav-active{
+  border-color:#c4d2a8;
+  box-shadow:inset 0 -2px 0 #6d984e;
+}
+.player-chip{
+  border:1px solid #d9c99e;
+  border-radius:7px;
+  background:linear-gradient(180deg,#fffdf1,#f5ebcf);
+  box-shadow:0 2px 0 #d8c79f;
+}
+.welcome-strip h1,.section-title h2{
+  color:#3e673e;
+  text-shadow:1px 1px 0 #fff8e5;
+}
+.season-tag,.eyebrow,.mini-heading{
+  color:#8b774e;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-weight:800;
+  letter-spacing:.09em;
+}
+.weather-card,.season-clock{
+  border:1px solid #e2d4ad;
+  border-radius:6px;
+  background:#fff9e9;
+  box-shadow:0 2px 0 #e4d5b0;
+}
+.action-primary,.action-harvest,.market-sell-form button{
+  border:2px solid #527b43;
+  border-radius:5px;
+  box-shadow:0 3px 0 #3f6338;
+  font-weight:900;
+}
+.action-primary:active:not(:disabled),.action-harvest:active:not(:disabled),
+.market-sell-form button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #3f6338;
+}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
+  outline:3px solid #d59d3d;
+  outline-offset:3px;
+}
+.side-heading h3,.tool-heading h3{
+  letter-spacing:.01em;
+}
+.farm-footer{
+  color:#8a8069;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:10px;
+}
+@media(max-width:440px){
+  .game-topbar{gap:7px}
+  .top-nav a{padding:6px 7px}
+  .player-chip{padding:5px 7px}
+  .welcome-strip h1{font-size:clamp(22px,7vw,28px)}
+}

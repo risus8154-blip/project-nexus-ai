@@ -1,14 +1,18 @@
 export type CropId = "sunflower" | "wheat" | "potato" | "carrot" | "tomato";
 export interface CropDefinition {
-  id: CropId; name: string; seedCost: number; growSeconds: number; harvest: number; xp: number; color: number;
+  id: CropId; name: string; seedCost: number; sellPrice: number; growSeconds: number;
+  harvest: number; xp: number; unlockLevel: number; plantingSpot: "field" | "fruit_patch"; color: number;
 }
-export const CROP_GROW_SECONDS = 24; // Every crop and future harvestable uses the same sunflower-length growth cycle.
+// Base timings and prices are aligned to Sunflower Land's public crop/fruit data.
+// NOVARA uses NOVARA Tokens as its only spendable currency; these are base shop values.
 export const CROPS: CropDefinition[] = [
-  { id: "sunflower", name: "Sunflower", seedCost: 3, growSeconds: CROP_GROW_SECONDS, harvest: 2, xp: 8, color: 0xf5c84b },
-  { id: "wheat", name: "Wheat", seedCost: 2, growSeconds: CROP_GROW_SECONDS, harvest: 3, xp: 5, color: 0xe8c66a },
-  { id: "potato", name: "Potato", seedCost: 2, growSeconds: CROP_GROW_SECONDS, harvest: 2, xp: 7, color: 0xc99a61 },
-  { id: "carrot", name: "Carrot", seedCost: 4, growSeconds: CROP_GROW_SECONDS, harvest: 2, xp: 9, color: 0xf28b3c },
-  { id: "tomato", name: "Tomato", seedCost: 5, growSeconds: CROP_GROW_SECONDS, harvest: 3, xp: 11, color: 0xe65b4f }
+  { id: "sunflower", name: "Sunflower", seedCost: 0.01, sellPrice: 0.02, growSeconds: 60, harvest: 1, xp: 1, unlockLevel: 1, plantingSpot: "field", color: 0xf5c84b },
+  { id: "potato", name: "Potato", seedCost: 0.10, sellPrice: 0.14, growSeconds: 5 * 60, harvest: 1, xp: 1, unlockLevel: 1, plantingSpot: "field", color: 0xc99a61 },
+  { id: "carrot", name: "Carrot", seedCost: 0.50, sellPrice: 0.80, growSeconds: 60 * 60, harvest: 1, xp: 1, unlockLevel: 2, plantingSpot: "field", color: 0xf28b3c },
+  { id: "wheat", name: "Wheat", seedCost: 5.00, sellPrice: 7.00, growSeconds: 24 * 60 * 60, harvest: 1, xp: 1, unlockLevel: 5, plantingSpot: "field", color: 0xe8c66a },
+  // Tomato is a Fruit Patch plant in the reference game. It remains in the data
+  // catalogue, but its dedicated Fruit Patch gameplay is a later implementation stage.
+  { id: "tomato", name: "Tomato", seedCost: 5.00, sellPrice: 2.00, growSeconds: 2 * 60 * 60, harvest: 1, xp: 1, unlockLevel: 13, plantingSpot: "fruit_patch", color: 0xe65b4f }
 ];
 export interface PlotState { cropId: CropId | null; plantedAt: number | null; watered: boolean; }
 export const emptyPlots = (): PlotState[] => Array.from({ length: 16 }, () => ({ cropId: null, plantedAt: null, watered: false }));

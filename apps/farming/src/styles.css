@@ -255,3 +255,114 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
   .player-chip b{font-size:8px}
   .player-chip .avatar{font-size:15px}
 }
+
+
+/* NOVARA pixel-world interface pass: square-cut frames, layered timber edges,
+   stitched section labels and tactile pixel controls. Keep text readable and
+   preserve existing responsive layouts and focus states. */
+:root{
+  --novara-ink:#40563a;
+  --novara-wood:#9b6b43;
+  --novara-wood-dark:#67482f;
+  --novara-paper:#fff9e6;
+  --novara-leaf:#6f9851;
+}
+.world-frame{
+  border:3px solid #6f8c50;
+  border-radius:8px;
+  padding:7px;
+  background:
+    linear-gradient(90deg,#f5e8bd 0 5px,transparent 5px calc(100% - 5px),#f5e8bd calc(100% - 5px)),
+    linear-gradient(180deg,#fff8df,#ead8ad);
+  box-shadow:inset 0 0 0 2px #fffdf2,0 4px 0 #8b704a,0 7px 14px #3d52251c;
+}
+.world-frame #farm-game{
+  border:3px solid #4e7544;
+  border-radius:3px;
+  box-shadow:inset 0 0 0 2px #c5df94,0 2px 0 #385b37;
+}
+.world-caption{
+  padding:9px 6px 3px;
+  color:#66784d;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:9px;
+  letter-spacing:.025em;
+}
+.tool-card,.side-card{
+  border:2px solid #c6b58a;
+  border-radius:9px;
+  background:
+    linear-gradient(180deg,#fffdf2 0%,#fff8e5 100%);
+  box-shadow:0 3px 0 #b6a47b,0 5px 12px #51432612;
+}
+.tool-heading,.side-heading{
+  padding-bottom:8px;
+  border-bottom:2px solid #eee2c5;
+}
+.tool-heading h3,.side-heading h3{
+  color:var(--novara-ink);
+  text-shadow:1px 1px 0 #f2e8c8;
+}
+.eyebrow,.mini-heading{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  letter-spacing:.11em;
+}
+.action-row button,.market-row button,.seed-tile,
+.animal-card button,.animal-shop-card button,.workshop-row button,
+.fruit-bed button,.fruit-bed-actions button,.barn-upgrade-panel button,
+.animal-care-panel button,.animal-building-card button{
+  border-radius:5px;
+  border:2px solid #557d46;
+  box-shadow:0 3px 0 #3e6539;
+  image-rendering:pixelated;
+  font-weight:900;
+}
+.action-row button:active:not(:disabled),.market-row button:active:not(:disabled),
+.seed-tile:active,.animal-card button:active:not(:disabled),
+.workshop-row button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #3e6539;
+}
+.action-row button:disabled,.market-row button:disabled,
+.animal-card button:disabled,.workshop-row button:disabled{
+  box-shadow:none;
+  border-color:#c9c5b3;
+}
+.resource-card{
+  border:2px solid #e1d5b4;
+  border-radius:9px;
+  box-shadow:0 3px 0 #cbbd9c;
+}
+.resource-icon{
+  border:1px solid #e4d4a7;
+  border-radius:6px;
+  box-shadow:inset 0 -2px 0 #dfd0a8;
+}
+.notice-bar{
+  border:1px solid #c7d7ae;
+  border-radius:6px;
+  box-shadow:0 2px 0 #c5d3ad;
+}
+.plot-count,.plot-status{
+  border-radius:4px;
+  border:1px solid #d8d8b5;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.seed-tile{
+  border-color:#d5c8a5;
+  box-shadow:0 2px 0 #b6a47b;
+}
+.seed-tile.selected{
+  border:2px solid #65934d;
+  box-shadow:0 2px 0 #47763c,inset 0 0 0 1px #fff8df;
+}
+#shop .side-heading,#delivery-board .side-heading,#bag .side-heading{
+  background:#fff9e8;
+}
+@media(max-width:760px){
+  .world-frame{padding:5px}
+  .tool-card,.side-card{border-radius:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .action-row button,.market-row button,.seed-tile{transition:none!important}
+}

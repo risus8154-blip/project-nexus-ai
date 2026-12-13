@@ -85,8 +85,12 @@ export class FarmScene extends Phaser.Scene {
     // Respect the device accessibility preference while keeping the farm readable.
     // Freeze decorative tweens and sprite animations while reduced motion is requested.
     // Gameplay timers and server-authoritative crop progression remain unchanged.
-    this.reducedMotion=reduced;
-    this.weatherLayer?.setVisible(!reduced);
+    if(this.reducedMotion!==reduced){
+      this.reducedMotion=reduced;
+      // Rebuild weather only when the preference changes: reduced-motion
+      // sessions allocate no seasonal particles or looping weather tweens.
+      this.createSeasonWeather();
+    }
     this.tweens.timeScale=reduced?0:1;
     this.anims.globalTimeScale=reduced?0:1;
   }
@@ -1178,7 +1182,7 @@ export class FarmScene extends Phaser.Scene {
     }
     const layer=this.add.container(0,0).setDepth(8);
     this.weatherLayer=layer;
-    layer.setVisible(!this.reducedMotion);
+    if(this.reducedMotion)return;
     const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain")=>{
       const x=12+((index*71)%536),startY=-12-((index*37)%500);
       let particle:Phaser.GameObjects.Shape;

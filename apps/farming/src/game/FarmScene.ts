@@ -10,7 +10,7 @@ export class FarmScene extends Phaser.Scene {
   private coins=30; private xp=0; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter(); this.addChickenCompanion();
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
@@ -49,6 +49,19 @@ export class FarmScene extends Phaser.Scene {
     texture.refresh();
     for(let frame=0;frame<4;frame++)texture.add(String(frame),0,frame*32,0,32,32);
     this.anims.create({key:"novara-farmer-walk",frames:[0,1,2,3].map(frame=>({key:"novara-farmer-walk",frame:String(frame)})),frameRate:7,repeat:-1});
+  }
+  private addChickenCompanion(){
+    const chicken=this.add.container(358,145).setDepth(3);
+    const body=this.add.graphics();
+    body.fillStyle(0xfff8e8);body.fillEllipse(0,0,22,16);body.fillCircle(8,-8,7);
+    body.fillStyle(0xd96b59);body.fillCircle(5,-16,3);body.fillCircle(10,-15,3);
+    body.fillStyle(0x45372e);body.fillCircle(10,-9,1.4);
+    body.fillStyle(0xe9a63e);body.fillTriangle(14,-7,21,-5,14,-3);
+    body.fillStyle(0xd98c36);body.fillRect(-5,7,2,6);body.fillRect(5,7,2,6);
+    const wing=this.add.graphics();wing.fillStyle(0xe9e0cb);wing.fillEllipse(-3,-1,11,7);
+    chicken.add([body,wing]);
+    this.tweens.add({targets:chicken,x:chicken.x+24,duration:3100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:wing,angle:12,duration:280,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);

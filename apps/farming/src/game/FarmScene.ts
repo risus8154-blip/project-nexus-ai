@@ -2055,6 +2055,18 @@ export class FarmScene extends Phaser.Scene {
       this.board.add(smoke);
       this.tweens.add({targets:smoke,y:smoke.y-20,alpha:0,scale:1.7,duration:2600+i*420,repeat:-1,delay:i*760,ease:"Sine.Out"});
     }
+    // A small distant flock crosses the open sky above the garden, adding scale.
+    for(let i=0;i<3;i++){
+      const bird=this.add.container(295-i*12,24+i*7).setDepth(5.1);
+      const silhouette=this.add.graphics();
+      silhouette.lineStyle(1.6,0x5d684b,0.9);
+      silhouette.beginPath();
+      silhouette.moveTo(-5,1);silhouette.quadraticCurveTo(-2,-4,0,0);
+      silhouette.quadraticCurveTo(2,-4,5,1);silhouette.strokePath();
+      bird.add(silhouette);this.board.add(bird);
+      this.tweens.add({targets:bird,x:bird.x+70+i*8,y:bird.y-9,duration:7600+i*950,repeat:-1,delay:i*850,ease:"Sine.InOut"});
+      this.tweens.add({targets:silhouette,scaleY:0.58,duration:360,yoyo:true,repeat:-1,delay:i*120,ease:"Sine.InOut"});
+    }
     // Tiny pixel butterflies drift between the meadow flowers without covering plots.
     for(let i=0;i<3;i++){
       const butterfly=this.add.container(112+i*156,190+(i%2)*34).setDepth(4.6);

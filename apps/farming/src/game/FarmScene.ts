@@ -1265,7 +1265,7 @@ export class FarmScene extends Phaser.Scene {
       frame.fillStyle(0xffd783,0.95);frame.fillRoundedRect(-3,-6,6,9,1);
       frame.fillStyle(0x9b6946,1);frame.fillRect(-6,-9,12,2);frame.fillRect(-6,6,12,2);
       frame.fillStyle(0xfff0b4,0.85);frame.fillRect(-1,-5,2,7);
-      lantern.add([glow,hook,frame]);this.add.existing(lantern);
+      lantern.add([glow,hook,frame]);
       this.tweens.add({targets:lantern,angle:index?2.5:-2.5,duration:1800+index*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
       const halo=this.add.circle(x,y,24,0xffd783,0.07).setDepth(20).setAlpha(0);
       const core=this.add.circle(x,y,9,0xffe2a0,0.1).setDepth(20).setAlpha(0);

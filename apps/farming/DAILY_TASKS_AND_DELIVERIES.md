@@ -89,8 +89,8 @@ Examples (rounded up):
 | 10 | 891 |
 | 25 | 3,225 |
 | 50 | 8,939 |
-| 75 | 16,330 |
-| 99 | 24,876 |
+| 75 | 16,338 |
+| 99 | 24,726 |
 
 This is a deliberately steep draft curve for playtesting, not a claim about Sunflower Land's exact formula. XP requirements rise at every level; high-level progression should take sustained play over many days/weeks, not a short burst. Tune the constants only through measured Staging playtests, with a versioned server-owned XP table/formula.
 

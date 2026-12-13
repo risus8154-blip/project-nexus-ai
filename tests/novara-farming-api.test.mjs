@@ -362,3 +362,28 @@ test("Animal feed production rejects invalid batches and unknown building IDs",a
   {action:"upgrade_building",buildingId:"admin",actionId:"923e4567-e89b-42d3-a456-426614174000"}
  ]){const calls=[],env=makeEnv(calls);const response=await worker.fetch(await request("/api/farming/animals",token,body),env);assert.equal(response.status,400);assert.equal(calls.length,0);}
 });
+
+
+test("Cooking rejects malformed recipes and quantities before Supabase",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+ for(const body of [
+  {recipeId:"unknown",quantity:1,actionId:"123e4567-e89b-42d3-a456-426614174000"},
+  {recipeId:"vegetable_stew",quantity:6,actionId:"123e4567-e89b-42d3-a456-426614174000"},
+  {recipeId:"fruit_salad",quantity:1,actionId:"bad"}
+ ]){
+  const response=await worker.fetch(await request("/api/farming/cook",token,body),env);
+  assert.equal(response.status,400);
+ }
+ assert.equal(calls.length,0);
+});
+test("Cooking sends only the signed Telegram identity and server recipe fields",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("778899",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/cook",token,{
+  recipeId:"vegetable_stew",quantity:2,actionId:"123e4567-e89b-42d3-a456-426614174000",telegramUserId:"111111"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_cook"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  p_telegram_user_id:"778899",p_recipe_id:"vegetable_stew",p_quantity:2,p_action_id:"123e4567-e89b-42d3-a456-426614174000"
+ });
+});

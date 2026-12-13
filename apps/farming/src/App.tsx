@@ -242,7 +242,7 @@ export default function App() {
     <div className="main-layout">
       <section className="farm-column" id="farm">
         <div className="section-title"><div><span className="eyebrow">YOUR LITTLE PARADISE</span><h2>Meadowbrook Farm</h2></div><span className="plot-count">🌱 16 plots</span></div>
-        <div className="world-frame"><div id="farm-game" aria-label="Interactive pixel-art farm with sixteen plots"/><div className="world-caption"><span>📍 Meadowbrook Valley</span><span>Tap a garden bed to select it</span></div></div>
+        <div className="world-frame"><div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots"/><div className="world-caption"><span>📍 Meadowbrook Valley</span><span>Tap a garden bed to select it</span></div></div>
         <div className="notice-bar" role="status"><span>💬</span>{message}</div>
         <section className="tool-card">
           <div className="tool-heading"><div><span className="eyebrow">GARDENING</span><h3>Plot {snapshot.selected+1} <span className="plot-status">{crop ? (selectedPlot.watered?"WATERED":"NEEDS WATER") : "EMPTY"}</span></h3></div><span className="tool-emoji">🧑‍🌾</span></div>

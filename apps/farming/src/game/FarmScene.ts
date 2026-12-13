@@ -114,18 +114,38 @@ export class FarmScene extends Phaser.Scene {
     for(let frame=0;frame<4;frame++){
       const x=frame*32;
       const px=(dx:number,dy:number,w:number,h:number,color:string)=>{ctx.fillStyle=color;ctx.fillRect(x+dx,dy,w,h);};
-      // boots and alternating walking legs
-      px(10,24,5,5,"#77503b");px(18+(frame%2?2:0),24,5,5,"#77503b");
-      px(11,20,4,5,"#416c9d");px(18+(frame%2?2:0),20,4,5,"#416c9d");
-      // blue overalls and warm shirt
-      px(10,13,14,8,"#d98b55");px(11,14,12,9,"#477fb0");px(13,14,3,7,"#f0c16b");px(18,14,3,7,"#f0c16b");
-      // arms swing gently with the gait
-      px(7+(frame%2),15,4,7,"#e8ad79");px(22-(frame%2),15,4,7,"#e8ad79");
-      // face, ears and eyes
-      px(11,6,12,8,"#efbd8c");px(9,8,2,4,"#d99569");px(23,8,2,4,"#d99569");
-      px(14,10,2,2,"#49372d");px(19,10,2,2,"#49372d");px(16,13,3,1,"#a85c51");
-      // straw hat brim and crown
-      px(6,5,22,3,"#9a673d");px(10,1,14,5,"#e7b94f");px(12,0,10,2,"#f4d477");px(8,4,18,2,"#d69a3f");
+      // Dark outline and alternating boots/legs keep the silhouette crisp at small scale.
+      const stride=frame===1?2:frame===3?-2:0;
+      px(9,23,7,7,"#493a32");px(17,23,7,7,"#493a32");
+      px(10+stride,24,5,4,"#77503b");px(18-stride,24,5,4,"#77503b");
+      px(10+stride,27,5,1,"#c18b5b");px(18-stride,27,5,1,"#c18b5b");
+      px(11+stride,19,4,6,"#315b86");px(18-stride,19,4,6,"#315b86");
+      // Warm shirt, shaded sleeves and blue overalls with straps and stitched pocket.
+      px(9,13,15,8,"#9b6045");px(10,13,13,7,"#e0a06e");
+      px(8+(frame%2),15,4,6,"#c98560");px(22-(frame%2),15,4,6,"#c98560");
+      px(7+(frame%2),19,4,3,"#efb985");px(22-(frame%2),19,4,3,"#efb985");
+      px(10,17,13,7,"#315f91");px(11,18,11,6,"#477fb0");
+      px(12,14,3,6,"#e7b94f");px(19,14,3,6,"#e7b94f");
+      px(13,19,6,4,"#376a9d");px(14,20,4,1,"#9dc1d4");
+      px(14,15,1,1,"#f7d78c");px(19,15,1,1,"#f7d78c");
+      px(12,22,2,1,"#a9c8d9");px(20,22,2,1,"#a9c8d9");
+      // Face, ears, hairline, expressive eyes and a small smile.
+      px(11,6,12,9,"#9b6045");px(12,6,10,8,"#efbd8c");
+      px(9,8,2,4,"#d99569");px(23,8,2,4,"#d99569");
+      px(11,6,3,2,"#80513a");px(20,6,3,2,"#80513a");
+      px(14,10,2,2,"#49372d");px(19,10,2,2,"#49372d");
+      px(16,12,2,1,"#d99569");px(15,14,4,1,"#a85c51");
+      px(13,9,1,1,"#fff0d3");px(18,9,1,1,"#fff0d3");
+      // Straw hat with brim shadow, band, stitch marks and a tiny sunflower pin.
+      px(6,5,22,3,"#79502f");px(7,4,20,3,"#9a673d");
+      px(10,1,14,5,"#c18a3d");px(11,1,12,4,"#e7b94f");
+      px(13,0,9,2,"#f4d477");px(8,4,18,1,"#d69a3f");
+      px(12,4,12,1,"#a86c35");px(17,3,2,1,"#ffe49a");
+      px(22,4,2,1,"#f7dc8a");px(8,5,2,1,"#f7dc8a");
+      // Small satchel strap and scarf add character without external textures.
+      px(21,14,2,6,"#8b5b38");px(22,18,3,4,"#9b6745");
+      px(13,14,5,2,"#c45e50");px(16,15,2,3,"#a94f45");
+      px(15,16,1,1,"#f2b18d");
     }
     for(let frame=0;frame<4;frame++)texture.add(String(frame),0,frame*32,0,32,32);
     texture.refresh();

@@ -391,6 +391,25 @@ export class FarmScene extends Phaser.Scene {
       const a=i*0.285,x=72+Math.cos(a)*79,y=66+Math.sin(a)*46;
       g.fillStyle(i%2?0xb7b39a:0xd2c5a1,0.92);g.fillEllipse(x,y,4+(i%3),2.5);
     }
+    // Shoreline transition: soft bank shadows, damp grass tufts and sparse reeds
+    // soften the tile-to-water edge without covering the footbridge crossing.
+    g.fillStyle(0x365f45,0.16);g.fillEllipse(72,66,169,101);
+    for(let i=0;i<30;i++){
+      const a=(i/30)*Math.PI*2;
+      const x=72+Math.cos(a)*83,y=66+Math.sin(a)*49;
+      if(x>48&&x<98&&y>22&&y<112)continue;
+      g.fillStyle(i%3===0?0x527d49:0x6f9c55,0.86);
+      g.fillEllipse(x,y,7+(i%2)*2,3);
+      g.fillStyle(0xb2ce7b,0.78);
+      g.fillRect(x-1,y-4,1,4);g.fillRect(x+2,y-3,1,3);
+    }
+    for(let i=0;i<8;i++){
+      const x=15+(i*37)%116,y=29+(i*19)%77;
+      if((x>48&&x<98&&y>25&&y<109)||i%3===0)continue;
+      g.lineStyle(1,0x67975a,0.9);
+      g.lineBetween(x,y+3,x-2,y-5);g.lineBetween(x,y+3,x+2,y-7);
+      g.fillStyle(0x9fbd70,0.85);g.fillCircle(x-2,y-5,1.2);g.fillCircle(x+2,y-7,1.2);
+    }
     // Timber footbridge over the stream: stone abutments, shaded deck and individual planks.
     g.fillStyle(0x536d43,0.24);g.fillEllipse(74,67,39,91);
     g.fillStyle(0x8b6548);g.fillRoundedRect(56,28,36,78,5);

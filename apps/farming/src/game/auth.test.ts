@@ -113,6 +113,32 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("does not continue when the authenticated player profile request is unauthorized", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: true, sessionToken: "short-lived-session" }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        ok: false,
+        error: "Session expired."
+      }), { status: 401, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "signed-init-data" }))
+      .rejects.toThrow("Session expired.");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/me");
+  });
+
+  it("does not reload player data when the profile save endpoint rejects the update", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: false,
+      error: "Profile update rejected."
+    }), { status: 403, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(saveTelegramPlayerProfile("session", "Farmer", 25))
+      .rejects.toThrow("Profile update rejected.");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/profile");
+  });
+
   it("does not submit a profile for anyone under 18", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

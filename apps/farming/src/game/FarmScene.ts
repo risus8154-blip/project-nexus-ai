@@ -538,10 +538,13 @@ export class FarmScene extends Phaser.Scene {
       const body=this.add.graphics();
       body.fillStyle(index===0?0x477f83:0x668b72,0.86);
       body.fillEllipse(0,0,11,6);
-      body.fillTriangle(-4,0,-10,-4,-10,4);
       body.fillStyle(0xe9f5d6,0.9);body.fillCircle(3,-1,0.8);
-      fish.add(body);fish.setScale(direction,1);
+      const tail=this.add.graphics();
+      tail.fillStyle(index===0?0x477f83:0x668b72,0.86);
+      tail.fillTriangle(-4,0,-10,-4,-10,4);
+      fish.add([tail,body]);fish.setScale(direction,1);
       water.add(fish);
+      this.tweens.add({targets:tail,scaleX:0.55,duration:180,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*90});
       this.tweens.add({targets:fish,x:x+(index===0?13:-13),y:y+(index===0?3:-3),duration:3600+index*650,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*700});
     });
     // A pair of tiny pond ducks drift along the quiet outer waterline.

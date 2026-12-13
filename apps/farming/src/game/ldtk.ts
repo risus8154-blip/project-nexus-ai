@@ -134,3 +134,55 @@ export function extractLdtkLevelData(project: unknown, levelIdentifier: string):
 export function ldtkWorldPosition(level: LdtkLevelSummary, entity: Pick<LdtkEntity, "px">): { x: number; y: number } {
   return { x: level.worldX + entity.px[0], y: level.worldY + entity.px[1] };
 }
+
+
+export interface LdtkTile {
+  layerIdentifier: string;
+  x: number;
+  y: number;
+  sourceX: number;
+  sourceY: number;
+  tileId: number;
+  flipX: boolean;
+  flipY: boolean;
+}
+
+/** Extracts standard LDtk grid tiles as safe pixel-space draw instructions. */
+export function extractLdtkTiles(project: unknown, levelIdentifier: string): LdtkTile[] {
+  if (!isRecord(project) || !Array.isArray(project.levels)) {
+    throw new Error("Invalid LDtk project: levels array is missing.");
+  }
+  const level = project.levels.find((candidate) => isRecord(candidate) && candidate.identifier === levelIdentifier);
+  if (!isRecord(level)) throw new Error("LDtk level not found: " + levelIdentifier);
+  if (!Array.isArray(level.layerInstances)) return [];
+  const tiles: LdtkTile[] = [];
+  for (const rawLayer of level.layerInstances) {
+    if (!isRecord(rawLayer) || !Array.isArray(rawLayer.gridTiles)) continue;
+    const layerIdentifier = typeof rawLayer.__identifier === "string" ? rawLayer.__identifier : "";
+    const gridSize = Math.max(1, finiteNumber(rawLayer.__gridSize, 16));
+    const columns = Math.max(0, Math.floor(finiteNumber(rawLayer.__cWid)));
+    const rows = Math.max(0, Math.floor(finiteNumber(rawLayer.__cHei)));
+    const offsetX = finiteNumber(rawLayer.pxTotalOffsetX);
+    const offsetY = finiteNumber(rawLayer.pxTotalOffsetY);
+    const limit = Math.min(rawLayer.gridTiles.length, columns * rows * 4, 100_000);
+    for (let index = 0; index < limit; index++) {
+      const tile = rawLayer.gridTiles[index];
+      if (!isRecord(tile) || !Array.isArray(tile.px) || !Array.isArray(tile.src)) continue;
+      const [x, y, sourceX, sourceY] = [tile.px[0], tile.px[1], tile.src[0], tile.src[1]];
+      const tileId = tile.t;
+      if (![x, y, sourceX, sourceY, tileId].every((n) => typeof n === "number" && Number.isFinite(n))) continue;
+      if (x < 0 || y < 0 || x >= columns * gridSize || y >= rows * gridSize) continue;
+      tiles.push({
+        layerIdentifier,
+        x: offsetX + x,
+        y: offsetY + y,
+        sourceX,
+        sourceY,
+        tileId,
+        flipX: typeof tile.f === "number" && (tile.f & 1) !== 0,
+        flipY: typeof tile.f === "number" && (tile.f & 2) !== 0
+      });
+    }
+  }
+  return tiles;
+}

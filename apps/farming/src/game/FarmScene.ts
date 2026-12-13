@@ -1133,6 +1133,9 @@ export class FarmScene extends Phaser.Scene {
     const destination=route[route.length-1];
     const marker=this.add.container(destination.x,destination.y-10).setDepth(3);
     const markerShadow=this.add.ellipse(0,17,24,7,0x405c3c,0.22);
+    const arrivalRing=this.add.ellipse(0,16,34,10,0xffdf8b,0.18);
+    arrivalRing.setStrokeStyle(1,0xffe8a4,0.5);
+    this.tweens.add({targets:arrivalRing,scaleX:1.24,scaleY:1.18,alpha:0.04,duration:1450,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const markerPost=this.add.graphics();
     markerPost.fillStyle(0x765039,1);markerPost.fillRect(-2,-3,4,19);
     markerPost.fillStyle(0xc08a5a,1);markerPost.fillRect(-1,-2,1,16);
@@ -1142,7 +1145,7 @@ export class FarmScene extends Phaser.Scene {
     const markerParcel=this.add.graphics();
     markerParcel.fillStyle(0xe4c58d,1);markerParcel.fillRoundedRect(-5,9,10,7,1);
     markerParcel.lineStyle(1,0x9c6545,0.95);markerParcel.lineBetween(0,9,0,16);
-    marker.add([markerShadow,markerPost,markerFlag,markerParcel]);
+    marker.add([arrivalRing,markerShadow,markerPost,markerFlag,markerParcel]);
     this.tweens.add({targets:markerFlag,y:-2,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:marker,alpha:0.88,duration:1600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const courier=this.add.container(route[0].x,route[0].y).setDepth(4);

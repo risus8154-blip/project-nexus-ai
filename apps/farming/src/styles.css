@@ -64,3 +64,28 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .fruit-bed button:disabled,.fruit-bed-actions button:disabled{opacity:.4;cursor:not-allowed}
 .fruit-seed-purchase{margin-top:12px}
 @media(max-width:640px){.fruit-plot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fruit-patch{padding:12px}}
+
+
+/* Gathering and workshop */
+.workshop-panel{margin:24px auto 0;max-width:1180px;padding:24px;border:1px solid #e7dfc8;border-radius:22px;background:#fffdf5;color:#4c4637;box-shadow:0 8px 24px #4b3b1710}
+.workshop-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.workshop-heading h2{margin:4px 0;font-size:clamp(22px,3vw,30px)}
+.workshop-heading p{margin:0;color:#81775f;font-size:13px}
+.workshop-icon{font-size:38px}
+.workshop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.workshop-card{padding:16px;border:1px solid #eee5d0;border-radius:16px;background:#fff}
+.workshop-card h3{margin:0 0 12px;font-size:17px}
+.workshop-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f1ecdf}
+.workshop-emoji{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#f7f1df;font-size:20px;flex:none}
+.workshop-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.workshop-copy b{font-size:13px}
+.workshop-copy small,.workshop-footnote{font-size:11px;color:#8b816c}
+.workshop-row button{border:0;border-radius:10px;padding:8px 12px;background:#68864a;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
+.workshop-row button:disabled{opacity:.42;cursor:not-allowed}
+.workshop-footnote{display:block;margin-top:10px;line-height:1.5}
+.workshop-storage{margin-top:14px;padding:14px;border-radius:14px;background:#f8f4e8}
+.workshop-storage>b{font-size:13px}
+.workshop-items{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.workshop-items span{padding:6px 9px;border-radius:9px;background:#fff;border:1px solid #eee5d0;font-size:11px;color:#776d59}
+.workshop-items strong{margin-left:4px;color:#3d4e2b}
+@media(max-width:700px){.workshop-panel{margin:16px 10px 0;padding:16px}.workshop-grid{grid-template-columns:1fr}.workshop-heading h2{font-size:23px}}

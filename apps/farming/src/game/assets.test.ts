@@ -125,6 +125,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("this.addPathsideHedgehog()");
     expect(sceneSource).toContain("this.staticLayer.add(hedgehog)");
     expect(sceneSource).toContain("Individual dark and warm spines");
+    expect(sceneSource).toContain("const nose=this.add.graphics()");
+    expect(sceneSource).toContain("targets:nose,scaleX:1.28");
   });
 
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {

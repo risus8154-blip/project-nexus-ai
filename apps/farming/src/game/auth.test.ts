@@ -198,6 +198,11 @@ describe("NOVARA Farming Telegram identity", () => {
 
 
 describe("NOVARA Farming server authority",()=>{
+  it("rejects farming API calls without a secure session before reaching the Worker",async()=>{
+    const fetchMock=vi.fn();vi.stubGlobal("fetch",fetchMock);
+    await expect(getFarmingState("")).rejects.toThrow("secure NOVARA session is missing");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("loads the persisted farm with the short-lived Telegram session",async()=>{
     const payload={ok:true,tokens:42,xp:9,plots:[],seeds:{sunflower:2},inventory:{},market:[]};
     const fetchMock=vi.fn().mockResolvedValue(response(payload));vi.stubGlobal("fetch",fetchMock);

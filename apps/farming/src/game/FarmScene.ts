@@ -26,11 +26,13 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
       const px=pointer.worldX,py=pointer.worldY;
+      if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
+      if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
       if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
       if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
@@ -105,6 +107,31 @@ export class FarmScene extends Phaser.Scene {
     for(let frame=0;frame<4;frame++)texture.add(String(frame),0,frame*32,0,32,32);
     texture.refresh();
     this.anims.create({key:"novara-farmer-walk",frames:[0,1,2,3].map(frame=>({key:"novara-farmer-walk",frame:String(frame)})),frameRate:7,repeat:-1});
+  }
+  private addFeedingStations(){
+    const makeTrough=(x:number,y:number,feedColor:number)=>{
+      const station=this.add.container(x,y).setDepth(4);
+      const shadow=this.add.ellipse(0,12,48,10,0x354b32,0.22);
+      const legs=this.add.graphics();legs.fillStyle(0x765039);legs.fillRect(-18,1,4,12);legs.fillRect(14,1,4,12);
+      const wood=this.add.graphics();wood.fillStyle(0x986541);wood.fillRoundedRect(-23,-5,46,13,3);wood.lineStyle(2,0x68442f);wood.strokeRoundedRect(-23,-5,46,13,3);
+      wood.lineStyle(1,0xc08a5a,0.8);wood.lineBetween(-17,-2,17,-2);wood.lineBetween(-14,3,14,3);
+      const feed=this.add.graphics();feed.fillStyle(feedColor);feed.fillEllipse(0,-6,30,7);feed.fillStyle(0xf8e6b2,0.9);feed.fillCircle(-7,-8,2);feed.fillCircle(1,-9,2);feed.fillCircle(8,-7,2);
+      const label=this.add.text(0,19,"TAP TO FEED",{fontFamily:"Arial",fontSize:"7px",color:"#fff4d4",backgroundColor:"#536d43",padding:{x:4,y:2}}).setOrigin(0.5);
+      station.add([shadow,legs,wood,feed,label]);
+      this.tweens.add({targets:feed,y:-1,duration:1200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:station,alpha:0.94,duration:1800,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    };
+    makeTrough(360,166,0xf0d18a);
+    makeTrough(444,418,0xb6d58a);
+  }
+  private animateFeedingStation(x:number,y:number,color:number){
+    // Cosmetic interaction only: no inventory, NOVARA balance or progression is changed.
+    for(let i=0;i<9;i++){
+      const angle=(Math.PI*2*i)/9,particle=this.add.circle(x+Math.cos(angle)*7,y-8+Math.sin(angle)*4,2.5,color,0.95).setDepth(25);
+      this.tweens.add({targets:particle,x:x+Math.cos(angle)*22,y:y-22+Math.sin(angle)*13,alpha:0,scale:0.2,duration:560+(i%3)*80,ease:"Cubic.Out",onComplete:()=>particle.destroy()});
+    }
+    const hearts=this.add.text(x,y-30,"♥",{fontFamily:"Arial",fontSize:"15px",color:"#ffb1a8",stroke:"#6b4b3d",strokeThickness:2}).setOrigin(0.5).setDepth(26);
+    this.tweens.add({targets:hearts,y:y-54,alpha:0,duration:800,ease:"Sine.Out",onComplete:()=>hearts.destroy()});
   }
   private addChickenCompanion(){
     const chicken=this.add.container(358,145).setDepth(3);

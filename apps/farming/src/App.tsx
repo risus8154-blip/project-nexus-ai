@@ -5,7 +5,7 @@ import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
 import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, type FarmApiState } from "./game/auth";
 
-type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}> };
+type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}> };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, deliveries:[], chores:[] };
 
@@ -16,7 +16,7 @@ export default function App() {
   const [farmLoaded,setFarmLoaded] = useState(false);
   const [landUpgradePending,setLandUpgradePending] = useState(false);
   const [boardPending,setBoardPending] = useState("");
-  const [sellItem,setSellItem] = useState<CropId>("sunflower");
+  const [sellItem,setSellItem] = useState<FieldCropId>("sunflower");
   const [sellQuantity,setSellQuantity] = useState("1");
   const [sellPrice,setSellPrice] = useState("2");
   const [serverSnapshot,setServerSnapshot] = useState<Snapshot|null>(null);
@@ -102,7 +102,7 @@ export default function App() {
     const cropId=name==="plant"?snapshot.selectedSeed:undefined;
     refreshFarm(name,snapshot.selected,cropId).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Farm action failed."));
   };
-  const buy = (id:CropId) => {
+  const buy = (id:FieldCropId) => {
     if(authState==="preview"){const result=scene()?.buySeed(id);if(result)setMessage(result.message);return;}
     refreshFarm("buy_seed",undefined,id).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Seed purchase failed."));
   };
@@ -135,7 +135,7 @@ export default function App() {
     catch(error){setMessage(error instanceof Error?error.message:"Chore could not be claimed.");}
     finally{setBoardPending("");}
   };
-  const select = (id:CropId) => { scene()?.selectSeed(id); setSnapshot((s)=>({...s,selectedSeed:id})); };
+  const select = (id:FieldCropId) => { scene()?.selectSeed(id); setSnapshot((s)=>({...s,selectedSeed:id})); };
   if (authState === "checking") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Opening your farm…</h1><p>Verifying your secure Telegram session.</p></section></main>;
   if (authState === "error") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Telegram sign-in required</h1><p>{authError}</p><button className="action-primary" onClick={()=>window.location.reload()}>Try again</button></section></main>;
   if (authState === "profile-required") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Welcome, future farmer!</h1><p>Complete your NOVARA player profile to enter the farm.</p><form onSubmit={submitProfile} className="profile-form"><label>Player name<input value={profileName} onChange={event=>setProfileName(event.target.value)} maxLength={100} required /></label><label>Age<input type="number" min={18} max={120} value={profileAge} onChange={event=>setProfileAge(event.target.value)} required /></label><label className="adult-check"><input type="checkbox" checked={adultConfirmed} onChange={event=>setAdultConfirmed(event.target.checked)} /> I confirm that I am 18 years old or older.</label>{authError && <p role="alert" className="auth-error">{authError}</p>}<button className="action-primary" type="submit" disabled={profileSaving}>{profileSaving?"Saving profile…":"Save profile & enter farm"}</button></form></section></main>;

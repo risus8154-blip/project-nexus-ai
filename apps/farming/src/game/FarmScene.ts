@@ -966,6 +966,36 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:shadow,scaleX:1.06,alpha:0.14,duration:2600+index*370,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*210});
     });
     this.board.add(treeSprites);
+    // Seasonal canopy accents add readable detail without changing the licensed base sprites.
+    treeSprites.forEach((tree,index)=>{
+      const accents=this.add.container(tree.x,tree.y-26).setDepth(2.2);
+      if(this.seasonName==="Spring"){
+        for(let petal=0;petal<7;petal++){
+          const angle=(petal/7)*Math.PI*2,px=Math.cos(angle)*(13+(petal%2)*7),py=Math.sin(angle)*9-4;
+          const blossom=this.add.circle(px,py,2.1,petal%2?0xffd5df:0xfff0e5,0.92);
+          accents.add(blossom);
+        }
+      }else if(this.seasonName==="Summer"||this.seasonName==="Autumn"){
+        for(let fruit=0;fruit<5;fruit++){
+          const px=-17+(fruit*13)%37,py=-8+(fruit%3)*7;
+          const color=this.seasonName==="Autumn"?0xd97836:(index%2?0xd94f43:0xe7b94f);
+          const berry=this.add.circle(px,py,2.7,color,0.96);
+          berry.setStrokeStyle(0.7,0x754b38,0.65);
+          accents.add(berry);
+          const shine=this.add.circle(px-0.8,py-1,0.8,0xfff0c5,0.85);
+          accents.add(shine);
+        }
+      }else{
+        const snow=this.add.graphics();
+        snow.fillStyle(0xf1f8fa,0.86);
+        snow.fillEllipse(-13,-5,18,5);snow.fillEllipse(7,-9,22,6);snow.fillEllipse(19,1,12,4);
+        accents.add(snow);
+      }
+      this.board.add(accents);
+      if(this.seasonName!=="Winter"){
+        this.tweens.add({targets:accents,alpha:0.82,duration:1800+index*170,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*130});
+      }
+    });
     // Tiny distant birds cross the open sky on a slow, looping flight path.
     const birds=this.add.container(-28,34).setDepth(4);
     const birdArt=this.add.graphics();

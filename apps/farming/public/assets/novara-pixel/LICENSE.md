@@ -10,3 +10,10 @@ Assets included:
 - well.png — environments/props/well.png
 
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Additional CC0 assets from the same source:
+- tree_cherry.png — environments/props/tree_cherry.png
+- tree_willow.png — environments/props/tree_willow.png
+- tree_autumn.png — environments/props/tree_autumn.png
+- lamp_post.png — environments/props/lamp_post.png
+- mushroom_giant.png — environments/props/mushroom_giant.png

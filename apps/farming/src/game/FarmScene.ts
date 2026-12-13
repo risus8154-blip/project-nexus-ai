@@ -7,7 +7,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:CropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,tomato:1};
-  private tokens=30; private xp=0; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){
     this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter(); this.addChickenCompanion();
@@ -18,11 +18,11 @@ export class FarmScene extends Phaser.Scene {
     this.time.addEvent({delay:1000,loop:true,callback:()=>{this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}});
     EventBus.emit("farm-ready",this.getSnapshot());
   }
-  getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed};}
-  applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number}){
+  getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
+  applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number;market?:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>}){
     this.plots=state.plots.map(p=>({...p}));
     this.seeds={...state.seeds};this.inventory={...state.inventory};
-    this.tokens=state.tokens;this.xp=state.xp;
+    this.tokens=state.tokens;this.xp=state.xp;this.market=state.market||[];
     this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());
   }
   selectSeed(id:CropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}

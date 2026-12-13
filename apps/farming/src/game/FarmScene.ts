@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -207,6 +207,38 @@ export class FarmScene extends Phaser.Scene {
       pile.lineStyle(1,0x593b2d,0.75);pile.lineBetween(x+1,y-2,x+5,y+1);
     }
     logs.add([logShadow,pile]);this.board.add(logs);
+  }
+  private addWaterCollectionStation(){
+    // Barn-side rainwater collection: decorative only, no inventory/economy effects.
+    const station=this.add.container(289,119).setDepth(4);
+    const shadow=this.add.ellipse(2,13,31,7,0x344b32,0.2);
+    const barrel=this.add.graphics();
+    barrel.fillStyle(0x684832);barrel.fillRoundedRect(-12,-11,24,25,4);
+    barrel.fillStyle(0x9a6942);barrel.fillRoundedRect(-10,-10,20,21,3);
+    barrel.fillStyle(0x6c4a31);barrel.fillRect(-12,-5,24,2);barrel.fillRect(-12,5,24,2);
+    barrel.lineStyle(1,0xd1a16a,0.9);barrel.lineBetween(-8,-8,-8,8);barrel.lineBetween(8,-8,8,8);
+    barrel.fillStyle(0x4c91a0);barrel.fillEllipse(0,-10,17,4);
+    barrel.lineStyle(1,0xdbc18c,0.95);barrel.strokeEllipse(0,-10,19,5);
+    const spout=this.add.graphics();
+    spout.lineStyle(3,0x777d70,1);spout.lineBetween(-23,-19,-15,-19);spout.lineBetween(-23,-19,-23,-13);
+    spout.lineStyle(1,0xb8c0aa,0.9);spout.lineBetween(-22,-18,-16,-18);
+    spout.fillStyle(0x76c5d1,0.9);spout.fillCircle(-23,-11,1.5);
+    station.add([shadow,barrel,spout]);this.board.add(station);
+    const drop=this.add.ellipse(266,108,2,4,0x9ce4ec,0.85).setDepth(4.2);
+    this.tweens.add({targets:drop,y:115,alpha:0,duration:1250,yoyo:true,repeat:-1,ease:"Sine.In"});
+    // A little wall-mounted herb rack adds color and a lived-in workshop feel.
+    const rack=this.add.container(266,125).setDepth(4);
+    const wood=this.add.graphics();
+    wood.fillStyle(0x795238);wood.fillRoundedRect(-13,-3,26,5,1);
+    wood.lineStyle(2,0x68452f,1);wood.lineBetween(-10,1,-10,10);wood.lineBetween(10,1,10,10);
+    const pots=this.add.graphics();
+    [-8,0,8].forEach((x,i)=>{
+      pots.fillStyle(i===1?0xb76f50:0xc18a58);pots.fillRoundedRect(x-3,-1,6,6,1);
+      pots.fillStyle(0x6d9b4e);pots.fillEllipse(x,-5,5,7);
+      pots.fillStyle(0xb7d77d);pots.fillCircle(x-1,-7,1);
+    });
+    rack.add([wood,pots]);this.board.add(rack);
+    this.tweens.add({targets:rack,y:126,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addChickenCompanion(){
     const chicken=this.add.container(358,145).setDepth(3);

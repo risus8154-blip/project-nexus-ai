@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { establishTelegramSession, saveTelegramPlayerProfile } from "./auth";
+import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction } from "./auth";
 
 const response = (payload: unknown) => new Response(JSON.stringify(payload), {
   status: 200,
@@ -52,5 +52,36 @@ describe("NOVARA Farming Telegram identity", () => {
       adultAttested: true
     });
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer session");
+  });
+});
+
+
+describe("NOVARA Farming server authority",()=>{
+  it("loads the persisted farm with the short-lived Telegram session",async()=>{
+    const payload={ok:true,tokens:42,xp:9,plots:[],seeds:{sunflower:2},inventory:{},market:[]};
+    const fetchMock=vi.fn().mockResolvedValue(response(payload));vi.stubGlobal("fetch",fetchMock);
+    const state=await getFarmingState("farm-session");
+    expect(state.tokens).toBe(42);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/state");
+    expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer farm-session");
+  });
+  it("sends farming actions with an idempotency UUID and no client-supplied identity",async()=>{
+    const fetchMock=vi.fn().mockResolvedValue(response({ok:true,tokens:39,xp:0,plots:[],seeds:{},inventory:{},market:[]}));
+    vi.stubGlobal("fetch",fetchMock);
+    await submitFarmingAction("farm-session","plant",3,"sunflower");
+    const body=JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.action).toBe("plant");expect(body.plotIndex).toBe(3);expect(body.cropId).toBe("sunflower");
+    expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(body).not.toHaveProperty("telegramUserId");
+    expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer farm-session");
+  });
+  it("routes marketplace listing requests through the authenticated Worker API",async()=>{
+    const fetchMock=vi.fn().mockResolvedValue(response({ok:true,tokens:20,xp:0,plots:[],seeds:{},inventory:{},market:[]}));
+    vi.stubGlobal("fetch",fetchMock);
+    await submitFarmingMarketAction("farm-session","list",{itemId:"sunflower",quantity:2,priceEach:4});
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/market");
+    const body=JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.action).toBe("list");expect(body.itemId).toBe("sunflower");expect(body.quantity).toBe(2);
+    expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 });

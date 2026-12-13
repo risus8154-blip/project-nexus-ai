@@ -79,7 +79,7 @@ begin
     'nextLandLevel',case when v_farm.land_level<100 then v_farm.land_level+1 else null end,
     'landUpgradeEligible',v_farm.land_level<100 and v_level>=v_farm.land_level+1,
     'landUpgradeConfigured',v_cost is not null and v_version is not null,
-    'landUpgradeCost',v_cost,
+    'landUpgradeCost',v_cost::text,
     'landUpgradeConfigVersion',v_version
   );
 end;

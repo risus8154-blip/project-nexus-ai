@@ -76,4 +76,20 @@ describe("NOVARA Farming visual assets", () => {
     expect(notice).toContain("CC0 1.0 Universal");
     expect(notice).toContain("https://github.com/JaiGod/rpg-pixel-pack");
   });
+
+  it("releases the Phaser game and all EventBus listeners when the React view unmounts", () => {
+    expect(appSource).toContain('EventBus.on("farm-ready",sync)');
+    expect(appSource).toContain('EventBus.on("farm-state",sync)');
+    expect(appSource).toContain('EventBus.on("plot-selected",selected)');
+    expect(appSource).toContain('EventBus.off("farm-ready",sync)');
+    expect(appSource).toContain('EventBus.off("farm-state",sync)');
+    expect(appSource).toContain('EventBus.off("plot-selected",selected)');
+    expect(appSource).toContain("instance.destroy(true)");
+  });
+
+  it("uses a fit-and-centered game viewport for different mobile screen sizes", () => {
+    expect(appSource).toContain("mode:Phaser.Scale.FIT");
+    expect(appSource).toContain("autoCenter:Phaser.Scale.CENTER_BOTH");
+    expect(appSource).toContain("width:560,height:520");
+  });
 });

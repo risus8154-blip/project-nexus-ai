@@ -1,4 +1,4 @@
-import type { CropId } from "./crops";
+import type { CropId, FieldCropId } from "./crops";
 
 export type TelegramWebApp = {
   initData?: string;
@@ -80,7 +80,7 @@ export type FarmApiState = {
   landUpgradeEligible: boolean;
   landUpgradeConfigured: boolean;
   landUpgradeCost: string | null;
-  plots: Array<{ plotIndex:number; cropId:CropId|null; plantedAt:string|null; watered:boolean }>;
+  plots: Array<{ plotIndex:number; cropId:FieldCropId|null; plantedAt:string|null; watered:boolean }>;
   seeds: Record<string,number>;
   inventory: Record<string,number>;
   market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string; sellerName?:string; isMine?:boolean }>;

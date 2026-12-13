@@ -291,4 +291,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain("overscroll-behavior:contain");
   });
 
+  it("makes long inventory panels keyboard reachable and clearly labelled", () => {
+    expect(appSource).toContain('id="shop" role="region" aria-label="Seed stall inventory" tabIndex={0}');
+    expect(appSource).toContain('id="delivery-board" role="region" aria-label="Daily delivery orders" tabIndex={0}');
+    expect(appSource).toContain('id="bag" role="region" aria-label="Harvest basket inventory" tabIndex={0}');
+    expect(cssSource).toContain("#shop:focus-visible,#delivery-board:focus-visible,#bag:focus-visible");
+  });
+
 });

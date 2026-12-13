@@ -157,6 +157,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("if(this.interior)return;");
   });
 
+  it("announces the selected plot number, state and crop to screen readers", () => {
+    expect(appSource).toContain('role="status" aria-live="polite" aria-atomic="true"');
+    expect(appSource).toContain('Selected plot {snapshot.selected+1}:');
+    expect(appSource).toContain('selectedPlot.watered ? "watered" : "needs water"');
+    expect(appSource).toContain('crop.name');
+  });
+
   it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
     expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"');
     expect(appSource).toContain('event.key==="Enter"||event.key===" "');

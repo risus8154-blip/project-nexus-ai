@@ -10,7 +10,18 @@ export class FarmScene extends Phaser.Scene {
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature="";
   constructor(){super("FarmScene");}
-  preload(){this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");}
+  preload(){
+    this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");
+    this.load.image("novara-pixel-cottage","/farming/assets/novara-pixel/house_cottage.png");
+    this.load.image("novara-pixel-barn","/farming/assets/novara-pixel/farm_red_barn.png");
+    this.load.image("novara-pixel-oak","/farming/assets/novara-pixel/tree_oak.png");
+    this.load.image("novara-pixel-well","/farming/assets/novara-pixel/well.png");
+    this.load.image("novara-pixel-cherry","/farming/assets/novara-pixel/tree_cherry.png");
+    this.load.image("novara-pixel-willow","/farming/assets/novara-pixel/tree_willow.png");
+    this.load.image("novara-pixel-autumn","/farming/assets/novara-pixel/tree_autumn.png");
+    this.load.image("novara-pixel-lamp","/farming/assets/novara-pixel/lamp_post.png");
+    this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
+  }
   create(){
     this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
@@ -426,7 +437,19 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x6a8d4c);g.fillCircle(63,316,3);
     g.fillStyle(0xf2c94c);for(let petal=0;petal<6;petal++){const a=petal*Math.PI/3;g.fillCircle(63+Math.cos(a)*3,316+Math.sin(a)*3,1.2);}
     g.fillStyle(0x60452f);g.fillCircle(63,316,1.5);
-    this.drawTree(g,45,208,1.15);this.drawTree(g,510,255,.95);this.drawTree(g,44,402,.72);
+    // CC0 pixel-art props replace the earlier placeholder tree silhouettes.
+    const treeSprites=[
+      this.add.image(45,208,"novara-pixel-oak").setScale(2.25).setOrigin(0.5,0.82),
+      this.add.image(510,255,"novara-pixel-cherry").setScale(2.05).setOrigin(0.5,0.82),
+      this.add.image(44,402,"novara-pixel-autumn").setScale(1.85).setOrigin(0.5,0.82),
+      this.add.image(145,94,"novara-pixel-willow").setScale(1.75).setOrigin(0.5,0.82)
+    ];
+    this.board.add(treeSprites);
+    // A working well landmark beside the entrance path, with mushroom and lantern details.
+    const well=this.add.image(133,124,"novara-pixel-well").setScale(1.8).setOrigin(0.5,0.8);
+    const mushroom=this.add.image(482,399,"novara-pixel-mushroom").setScale(1.25).setOrigin(0.5,0.82);
+    const lamp=this.add.image(345,150,"novara-pixel-lamp").setScale(1.55).setOrigin(0.5,0.82);
+    this.board.add([well,mushroom,lamp]);
     for(let i=0;i<13;i++){this.drawFlower(g,160+(i%7)*46,139+(i%2)*7,[0xf8d46d,0xf3a5a0,0xf4e7dc][i%3]);}
     // Layered meadow dressing: deterministic tufts, pebble clusters and small flower beds.
     for(let i=0;i<52;i++){
@@ -463,6 +486,10 @@ export class FarmScene extends Phaser.Scene {
     }
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);
     this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
+    // Replace the block-painted building facades with licensed, detailed pixel-art sprites.
+    const cottage=this.add.image(456,72,"novara-pixel-cottage").setDisplaySize(118,118).setOrigin(0.5,0.58);
+    const barn=this.add.image(224,78,"novara-pixel-barn").setDisplaySize(112,112).setOrigin(0.5,0.58);
+    this.board.add([cottage,barn]);
     this.lastStageSignature=this.getCropStageSignature();
   }
   private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){

@@ -85,3 +85,13 @@ describe("NOVARA Farming server authority",()=>{
     expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 });
+
+it("sends player purchases with the listing identifier and a unique action key",async()=>{
+  const fetchMock=vi.fn().mockResolvedValue(response({ok:true,tokens:18,xp:0,plots:[],seeds:{},inventory:{},market:[]}));
+  vi.stubGlobal("fetch",fetchMock);
+  await submitFarmingMarketAction("farm-session","buy",{listingId:"123e4567-e89b-42d3-a456-426614174000"});
+  const body=JSON.parse(fetchMock.mock.calls[0][1].body);
+  expect(body.action).toBe("buy");
+  expect(body.listingId).toBe("123e4567-e89b-42d3-a456-426614174000");
+  expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
+});

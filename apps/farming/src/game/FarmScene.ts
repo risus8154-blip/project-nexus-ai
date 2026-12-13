@@ -872,6 +872,25 @@ export class FarmScene extends Phaser.Scene {
       fish.add(art);bank.add(fish);
       this.tweens.add({targets:fish,x:x+(i?18:-16),y:y+(i?3:-2),duration:5200+i*900,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:i*700});
     });
+    // Dragonflies skim above the water with a brief wing shimmer and a slow,
+    // bounded patrol; this is ambience only and never touches farm state.
+    [[43,54,1],[111,91,-1]].forEach(([x,y,direction],i)=>{
+      const dragonfly=this.add.container(x,y).setDepth(2.32);
+      const wings=this.add.graphics();
+      wings.fillStyle(0xdaf5ed,0.72);
+      wings.fillEllipse(-4,-3,8,3);wings.fillEllipse(4,-3,8,3);
+      wings.fillStyle(0xf8fff0,0.65);
+      wings.fillEllipse(-4,-3,4,1.4);wings.fillEllipse(4,-3,4,1.4);
+      const body=this.add.graphics();
+      body.fillStyle(i===0?0x5c9d8d:0x7e9d69,1);
+      body.fillEllipse(0,0,11,2.4);
+      body.fillStyle(0x354f48,1);body.fillCircle(-5,0,1.5);
+      body.lineStyle(0.7,0xd5e8c2,0.85);body.lineBetween(-1,1,3,3);
+      dragonfly.add([wings,body]);bank.add(dragonfly);
+      this.tweens.add({targets:wings,scaleY:0.35,duration:95,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:dragonfly,x:x+direction*7,y:y-3,duration:2100+i*350,yoyo:true,repeat:-1,delay:i*420,ease:"Sine.InOut"});
+      this.tweens.add({targets:dragonfly,angle:direction*7,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
     // A tiny snail rests on the lower bank; its feelers sway gently.
     const snail=this.add.container(145,91).setDepth(2.3);
     const snailShadow=this.add.ellipse(1,3,13,4,0x344f43,0.2);

@@ -14,7 +14,7 @@ An isolated original pixel-art farming game module built with React, TypeScript,
 The production build is emitted to the repository-root `/farming` directory, which is served by the existing Worker static-assets binding at `/farming/`. Generated output is ignored by Git and is built by the guarded Staging/Production release workflows.
 
 ## Prototype gameplay
-- 4x4 farm with five crops: sunflower, wheat, potato, carrot and tomato.
+- 4x4 farm with five crops: sunflower, wheat, potato, carrot and tomato. Every crop uses the same 24-second growth/harvest timer as sunflower; future fruit and harvestable crop types must use this shared duration too.
 - Seed pouch, seed stall, planting, watering, timed growth, harvest basket, NOVARA Token balance and XP.
 - Harvest is enabled only after a crop is fully grown and watered.
 - Original animated farmer walk cycle, wandering chicken, butterflies, bee and drifting clouds.

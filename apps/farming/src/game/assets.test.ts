@@ -68,8 +68,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("game.loop.wake()");
     expect(appSource).toContain('removeEventListener("change",syncMotionPreference)');
     expect(sceneSource).toContain("setReducedMotion(reduced:boolean)");
-    expect(sceneSource).toContain("this.tweens.timeScale=reduced?0:1");
-    expect(sceneSource).toContain("this.anims.globalTimeScale=reduced?0:1");
+    expect(sceneSource).toContain("this.tweens.timeScale=reduced?0.35:1");
+    expect(sceneSource).toContain("this.anims.globalTimeScale=reduced?0.35:1");
     expect(sceneSource).toContain("this.reducedMotion=reduced");
     expect(sceneSource).toContain("if(this.reducedMotion)return;");
     // Every recurring ambient character callback must exit before scheduling

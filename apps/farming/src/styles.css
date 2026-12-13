@@ -159,3 +159,34 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 /* Fit Telegram's dynamic mobile viewport and respect display cutouts / gesture areas. */
 .farm-shell{min-height:100vh;min-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:max(24px,env(safe-area-inset-bottom))}
 .auth-shell{min-height:100vh;min-height:100dvh;padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(22px,env(safe-area-inset-bottom))}
+
+
+/* NOVARA visual polish: keep the seed stall usable without letting its inventory
+   dominate the whole farm page, and add subtle tactile feedback to every card. */
+.side-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.side-card:hover{border-color:#d9d4b9;box-shadow:0 6px 16px #4b3b1712}
+.tool-card,.daily-card,.workshop-panel,.animal-yard,.fruit-patch{scroll-margin-top:14px}
+.market-row{transition:background-color .16s ease,border-color .16s ease}
+.market-row:hover{background:#fbf8e9}
+.market-row button,.action-primary,.seed-tile{transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+.market-row button:hover:not(:disabled),.action-primary:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 3px 0 #536d4330}
+.market-row button:active:not(:disabled),.action-primary:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+#shop{max-height:540px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9d5b4 #f6f2df}
+#shop .side-heading{position:sticky;top:-15px;z-index:2;margin:-15px -15px 0;padding:15px 15px 8px;background:#fffdf2;border-bottom:1px solid #efeddf}
+#shop .side-intro{margin-top:9px}
+#shop::-webkit-scrollbar{width:7px}
+#shop::-webkit-scrollbar-track{background:#f6f2df;border-radius:8px}
+#shop::-webkit-scrollbar-thumb{background:#c9d5b4;border-radius:8px}
+.world-frame{background:linear-gradient(145deg,#fffef7,#f5f0dc);border-color:#ddd8bd}
+.world-caption{font-weight:700;letter-spacing:.015em}
+.section-title h2{ text-shadow:0 1px 0 #fff }
+.resource-card{transition:transform .18s ease,box-shadow .18s ease}
+.resource-card:hover{transform:translateY(-2px);box-shadow:0 5px 0 #e6e2cf}
+@media(max-width:760px){
+  #shop{max-height:420px}
+  #shop .side-heading{top:-15px}
+  .side-card:hover,.resource-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .side-card,.market-row,.market-row button,.action-primary,.seed-tile,.resource-card{transition:none!important}
+}

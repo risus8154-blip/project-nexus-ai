@@ -170,8 +170,22 @@ export class FarmScene extends Phaser.Scene {
     wateringCan.fillStyle(0x6e9eaa);wateringCan.fillRoundedRect(-34,-10,10,8,2);
     wateringCan.lineStyle(1.5,0x476d78,1);wateringCan.strokeRoundedRect(-34,-10,10,8,2);
     wateringCan.lineBetween(-34,-8,-39,-12);wateringCan.lineBetween(-24,-7,-21,-10);
-    corner.add([shadow,bench,basket,wateringCan]);
+    // Two seedling pots and a small hand fork turn the bench into a
+    // believable potting station; these remain purely decorative props.
+    const pots=this.add.graphics();
+    [-12,-1].forEach((x,i)=>{
+      pots.fillStyle(i===0?0xb87552:0xc58a5c,1);pots.fillRoundedRect(x-4,-13,8,7,1);
+      pots.fillStyle(0x694b35,0.95);pots.fillEllipse(x,-13,7,2);
+      pots.lineStyle(1,0x477c45,1);pots.lineBetween(x,-14,x-2,-21);pots.lineBetween(x,-14,x+3,-20);
+      pots.fillStyle(0x75a958,1);pots.fillEllipse(x-2,-21,5,3);pots.fillEllipse(x+3,-20,5,3);
+      pots.fillStyle(0xc4df8c,0.9);pots.fillCircle(x-2,-21,0.8);pots.fillCircle(x+3,-20,0.8);
+    });
+    const handFork=this.add.graphics();
+    handFork.lineStyle(1.5,0x9caa9b,1);handFork.lineBetween(25,-8,29,-17);
+    handFork.lineStyle(1,0xc5c8b2,1);handFork.lineBetween(27,-15,25,-18);handFork.lineBetween(28,-16,28,-19);handFork.lineBetween(29,-16,31,-18);
+    corner.add([shadow,bench,basket,wateringCan,pots,handFork]);
     this.board.add(corner);
+    this.tweens.add({targets:pots,angle:2,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:basket,angle:2.5,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:corner,alpha:0.96,duration:2600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }

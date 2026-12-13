@@ -236,3 +236,9 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 @media(max-width:760px){
   #bag{max-height:420px}
 }
+
+
+#shop:focus-visible,#delivery-board:focus-visible,#bag:focus-visible{
+  outline:3px solid #e6a93e;
+  outline-offset:3px;
+}

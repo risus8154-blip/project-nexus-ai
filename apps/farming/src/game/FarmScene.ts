@@ -6,7 +6,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
-  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,};
+  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,rhubarb:1,pumpkin:1,zucchini:1,cabbage:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){

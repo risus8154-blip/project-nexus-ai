@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -1222,6 +1222,31 @@ export class FarmScene extends Phaser.Scene {
       layer.add(gust);
       this.tweens.add({targets:gust,x:12,alpha:0.45,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
+  }
+  private addPathsideHedgehog(){
+    // A tiny woodland visitor adds life to the lower meadow rim without
+    // covering crop beds, the courier route, or primary touch targets.
+    const hedgehog=this.add.container(512,444).setDepth(3.82);
+    const shadow=this.add.ellipse(0,8,27,7,0x354b32,0.2);
+    const body=this.add.graphics();
+    body.fillStyle(0x72513d,1);body.fillEllipse(0,0,27,18);
+    body.fillStyle(0x9a7656,1);body.fillEllipse(7,2,14,12);
+    body.fillStyle(0xd8b28a,1);body.fillEllipse(11,1,8,7);
+    // Individual dark and warm spines keep the silhouette readable at phone scale.
+    body.fillStyle(0x49382f,1);
+    for(let i=0;i<9;i++){const x=-10+i*2.4;body.fillTriangle(x-2,-4,x+1,-13+(i%3)*1.2,x+3,-3);}
+    body.fillStyle(0xb58a5e,1);
+    for(let i=0;i<5;i++){const x=-8+i*3.8;body.fillTriangle(x-1,-5,x+1,-10+(i%2),x+3,-4);}
+    const face=this.add.graphics();
+    face.fillStyle(0x302820,1);face.fillCircle(10,-1,1.2);
+    face.fillStyle(0x49352c,1);face.fillCircle(16,2,2);
+    face.fillStyle(0xffe0b5,0.9);face.fillCircle(9,-2,0.55);
+    const feet=this.add.graphics();
+    feet.fillStyle(0x574034,1);feet.fillEllipse(-6,8,5,2);feet.fillEllipse(7,8,5,2);
+    hedgehog.add([shadow,body,face,feet]);
+    this.staticLayer.add(hedgehog);
+    this.tweens.add({targets:body,y:1,duration:950,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:face,scaleX:0.94,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addGardenAtmosphere(){
     // A compost corner and stacked produce crates give the working yard

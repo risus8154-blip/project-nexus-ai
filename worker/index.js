@@ -860,7 +860,8 @@ export default {
         if (url.pathname === "/api/farming/state" && request.method === "POST") return await handleFarmingState(request, env);
         if (url.pathname === "/api/farming/upgrade" && request.method === "POST") return await handleFarmingUpgrade(request, env);
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
-        if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);\n        if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
+        if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
+        if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
         if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);
         if (url.pathname === "/api/farming/chore/claim" && request.method === "POST") return await handleFarmingChoreClaim(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);

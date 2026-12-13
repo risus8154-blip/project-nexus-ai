@@ -44,9 +44,12 @@ begin
  ) then return jsonb_build_object('ok',false,'code','player_not_eligible'); end if;
 
  perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
- if exists(select 1 from public.novara_farm_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
-  select response into v_response from public.novara_farm_actions where action_id=p_action_id;
-  return v_response||jsonb_build_object('duplicate',true);
+ if exists(select 1 from public.novara_farm_cook_actions where action_id=p_action_id) then
+  if exists(select 1 from public.novara_farm_cook_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
+   select response into v_response from public.novara_farm_cook_actions where action_id=p_action_id;
+   return v_response||jsonb_build_object('duplicate',true);
+  end if;
+  return jsonb_build_object('ok',false,'code','action_id_conflict');
  end if;
  insert into public.novara_farms(telegram_user_id) values(p_telegram_user_id) on conflict do nothing;
  select public.novara_farm_level_from_xp(xp) into v_level
@@ -89,8 +92,8 @@ begin
  v_name:=v_recipe->>'name';
  v_response:=jsonb_build_object('ok',true,'action','cooked','recipeId',p_recipe_id,
   'recipeName',v_name,'quantity',p_quantity,'ingredients',v_recipe->'ingredients');
- insert into public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
-  values(p_action_id,p_telegram_user_id,'farm_cook',v_response);
+ insert into public.novara_farm_cook_actions(action_id,telegram_user_id,response)
+  values(p_action_id,p_telegram_user_id,v_response);
  return v_response;
 end;
 $cook$;

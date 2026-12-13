@@ -1199,6 +1199,24 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:chime,angle:5,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const chimeGlint=this.add.circle(520,128,1.2,0xffe7ad,0.75).setDepth(5);
     this.tweens.add({targets:chimeGlint,alpha:0.18,scale:0.6,duration:1450,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // A tiny robin visits the nearby birdbath; wing flicks and short hops
+    // add life without turning the decorative landmark into an interaction.
+    const robin=this.add.container(449,140).setDepth(5.1);
+    const robinShadow=this.add.ellipse(0,5,10,3,0x354b32,0.18);
+    const robinBody=this.add.graphics();
+    robinBody.fillStyle(0x8b6548,1);robinBody.fillEllipse(0,0,10,7);
+    robinBody.fillStyle(0xc96f55,1);robinBody.fillEllipse(1,1,5,4);
+    robinBody.fillStyle(0x9a7654,1);robinBody.fillCircle(4,-3,3);
+    robinBody.fillStyle(0xffe6c0,1);robinBody.fillCircle(5,-4,0.9);
+    robinBody.fillStyle(0x3c342d,1);robinBody.fillCircle(5,-4,0.45);
+    robinBody.fillStyle(0xd7a45b,1);robinBody.fillTriangle(6,-3,10,-2,6,-1);
+    robinBody.lineStyle(1,0x654832,0.95);robinBody.lineBetween(-2,3,-3,6);robinBody.lineBetween(2,3,2,6);
+    const wing=this.add.graphics();
+    wing.fillStyle(0x6f513d,1);wing.fillEllipse(-1,-1,6,4);
+    wing.lineStyle(0.7,0xb48a62,0.9);wing.lineBetween(-3,-1,1,0);
+    robin.add([robinShadow,robinBody,wing]);this.board.add(robin);
+    this.tweens.add({targets:wing,angle:18,duration:180,yoyo:true,repeat:-1,repeatDelay:1900,ease:"Sine.InOut"});
+    this.tweens.add({targets:robin,y:138,duration:1050,yoyo:true,repeat:-1,repeatDelay:800,ease:"Sine.InOut"});
   }
   private addGuideCourier(){
     const route=findCourierRoute();

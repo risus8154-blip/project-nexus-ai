@@ -38,14 +38,22 @@ begin
  v_new:='v_market jsonb; v_fruit_plots jsonb;';
  if position(v_old in v_def)=0 then raise exception 'Farm state market declaration not found'; end if;
  v_def:=replace(v_def,v_old,v_new);
- v_old:=$q$  select coalesce(jsonb_agg(jsonb_build_object('id',id,'sellerUserId',seller_user_id,'itemId',item_id,'quantity',quantity,'priceEach',price_each,'createdAt',created_at) order by created_at desc),'[]'::jsonb)
-    into v_market from public.novara_farm_market_listings where status='active' and expires_at>now();$q$;
- v_new:=v_old||E'\n  insert into public.novara_farm_fruit_plots(telegram_user_id,plot_index) select p_telegram_user_id,n from generate_series(0,3) n on conflict do nothing;\n  select coalesce(jsonb_agg(jsonb_build_object(''plotIndex'',plot_index,''cropId'',crop_id,''plantedAt'',planted_at,''watered'',watered_at is not null,''nextHarvestAt'',next_harvest_at,''harvestsRemaining'',harvests_remaining) order by plot_index),''[]''::jsonb) into v_fruit_plots from public.novara_farm_fruit_plots where telegram_user_id=p_telegram_user_id;';
- if position(v_old in v_def)=0 then raise exception 'Farm state market query not found'; end if;
+ v_old:=$q$return jsonb_build_object($q$;
+ v_new:=$q$insert into public.novara_farm_fruit_plots(telegram_user_id,plot_index)
+   select p_telegram_user_id,n from generate_series(0,3) n on conflict do nothing;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'plotIndex',plot_index,'cropId',crop_id,'plantedAt',planted_at,
+    'watered',watered_at is not null,'nextHarvestAt',next_harvest_at,
+    'harvestsRemaining',harvests_remaining
+  ) order by plot_index),'[]'::jsonb)
+   into v_fruit_plots from public.novara_farm_fruit_plots
+   where telegram_user_id=p_telegram_user_id;
+  return jsonb_build_object($q$;
+ if position(v_old in v_def)=0 then raise exception 'Farm state JSON return point not found'; end if;
  v_def:=replace(v_def,v_old,v_new);
- v_old:=$q$'market',v_market$q$;
- v_new:=$q$'fruitPlots',v_fruit_plots,'market',v_market$q$;
- if position(v_old in v_def)=0 then raise exception 'Farm state JSON market field not found'; end if;
+ v_old:=$q$'inventory',v_inventory,'market',v_market$q$;
+ v_new:=$q$'inventory',v_inventory,'fruitPlots',v_fruit_plots,'market',v_market$q$;
+ if position(v_old in v_def)=0 then raise exception 'Farm state inventory/market JSON fields not found'; end if;
  execute replace(v_def,v_old,v_new);
 end;
 $migration$;

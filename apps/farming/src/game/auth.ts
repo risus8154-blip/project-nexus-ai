@@ -21,7 +21,8 @@ declare global {
 }
 
 async function postJson<T>(path: string, body: Record<string, unknown>, token = ""): Promise<T> {
-  if (path !== "/api/session" && !token.trim()) {
+  const bearerToken = token.trim();
+  if (path !== "/api/session" && !bearerToken) {
     throw new Error("Your secure NOVARA session is missing. Reopen the game from Telegram.");
   }
   let response: Response;
@@ -32,7 +33,7 @@ async function postJson<T>(path: string, body: Record<string, unknown>, token = 
       cache: "no-store",
       headers: {
         "content-type": "application/json",
-        ...(token ? { authorization: "Bearer " + token } : {})
+        ...(bearerToken ? { authorization: "Bearer " + bearerToken } : {})
       },
       body: JSON.stringify(body)
     });
@@ -55,11 +56,12 @@ export async function establishTelegramSession(webApp?: TelegramWebApp): Promise
   try { webApp.ready?.(); } catch { /* Continue with the signed initData. */ }
   try { webApp.expand?.(); } catch { /* Viewport expansion is non-critical. */ }
   const session = await postJson<{ ok: true; sessionToken: string }>("/api/session", { initData: webApp.initData });
-  if (typeof session.sessionToken !== "string" || !session.sessionToken) {
+  if (typeof session.sessionToken !== "string" || !session.sessionToken.trim()) {
     throw new Error("NOVARA could not establish a secure Telegram session.");
   }
-  const stats = await postJson<PlayerStats>("/api/me", {}, session.sessionToken);
-  return { sessionToken: session.sessionToken, stats };
+  const sessionToken = session.sessionToken.trim();
+  const stats = await postJson<PlayerStats>("/api/me", {}, sessionToken);
+  return { sessionToken, stats };
 }
 
 export async function saveTelegramPlayerProfile(sessionToken: string, playerName: string, ageYears: number): Promise<PlayerStats> {

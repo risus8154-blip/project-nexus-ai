@@ -994,6 +994,24 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x6c4938);g.fillRect(328,83,10,29);
     g.fillStyle(0xe7c98f);g.fillRect(319,76,9,10);g.fillRect(339,76,9,10);
     g.lineStyle(2,0x8c6b4c,0.9);g.strokeRect(319,76,9,10);g.strokeRect(339,76,9,10);
+    // Stone footing, timber door hardware and a short miller's path anchor the tower.
+    g.fillStyle(0x526b48,0.2);g.fillEllipse(333,115,54,9);
+    for(let stone=0;stone<7;stone++){
+      const sx=310+(stone%4)*15,sy=113+Math.floor(stone/4)*5;
+      g.fillStyle(stone%2?0x9e967d:0xb5aa8c,0.9);g.fillEllipse(sx,sy,12,5);
+      g.fillStyle(0xe1d4b7,0.55);g.fillEllipse(sx-2,sy-1,5,1.5);
+    }
+    g.fillStyle(0x82583d);g.fillRoundedRect(329,88,8,23,1);
+    g.fillStyle(0xb78353);g.fillRect(330,90,1,19);g.fillRect(335,90,1,19);
+    g.fillStyle(0xe6c77e);g.fillCircle(335,101,1.2);
+    g.fillStyle(0x9b8d70,0.92);g.fillEllipse(333,126,13,4);
+    g.fillStyle(0xc9b995,0.9);g.fillEllipse(333,126,9,2.5);
+    // A few stepping stones lead from the mill door toward the farm lane.
+    for(let step=0;step<3;step++){
+      const sy=135+step*9,sx=333+(step%2?4:-3);
+      g.fillStyle(0x776e5a,0.2);g.fillEllipse(sx+1,sy+2,11,4);
+      g.fillStyle(0xc8b995,0.9);g.fillEllipse(sx,sy,10,3.5);
+    }
     // fence and shrubs
     g.lineStyle(5,0xe6d3a2);g.lineBetween(84,151,477,151);g.lineBetween(84,463,477,463);
     for(let x=88;x<=476;x+=32){g.fillStyle(0xf1dfb5);g.fillRoundedRect(x-3,143,6,17,2);g.fillRoundedRect(x-3,455,6,17,2);}

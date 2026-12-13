@@ -32,7 +32,7 @@ All costs and fixed shop values are NOVARA Tokens. Harvested crops go to storage
 | Artichoke | 8 | 7.00 | 36 hours | 12.00 |
 | Barley | 14 | 10.00 | 48 hours | 12.00 |
 
-These are the documented base crop values used for the initial field progression. Seasonal/event variants and temporary boosts are not included. Prices are denominated in NOVARA Tokens, not a second coin.
+These are the documented base crop values used for the initial field progression. Prices are denominated in NOVARA Tokens, not a second coin. Seasonal availability, live seed-shop stock caps/restocking and crop boosts are the next implementation phase. Retired Saltwort and the expired Crystal Leaf chapter crop are not enabled as ordinary crops.
 
 ## Fruit Patch (catalogue only)
 - Tomato: unlock level 13, seed cost 5, first growth 2 hours, base sale value 2, 3–5 harvests per plant.
@@ -50,7 +50,8 @@ These are the documented base crop values used for the initial field progression
 
 ## Still not implemented
 - Full Fruit Patch, other fruit types, repeated harvest/regrowth state.
-- Greenhouse crops, seasons and weather.
+- Seasonal crop availability, seed-shop stock caps and UTC restocking.
+- Retired/event crops, greenhouse crops and weather.
 - Gathering tools/resources, crafting recipes, animals, buildings, more land/plots, expanded NPC delivery variety, full daily/weekly systems.
 - These must not be represented as live until implemented and tested.
 

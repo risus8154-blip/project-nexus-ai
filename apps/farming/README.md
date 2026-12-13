@@ -50,6 +50,16 @@ These are the documented base crop values used for the initial field progression
 - Fruit seeds and harvested fruit use the existing NOVARA seed/inventory tables. Harvesting adds items only and does not mint NOVARA Tokens. Fixed-price shop sales and player-to-player market trades use the existing NOVARA token ledger.
 - Fruit Patch actions are idempotent, session-bound, server-timed and isolated from the ordinary field plots.
 
+## Gathering, tools and crafting (Staging implementation)
+- Three gathering resources are supported: Wood (Axe), Stone (Pickaxe) and Fiber (Sickle).
+- Tools are bought only with NOVARA Tokens: Axe 10, Pickaxe 12 (XP Level 2), Sickle 8 (XP Level 3). Each starts with 20 durability; one gathering trip consumes one durability. Repair restores up to 5 durability for 2 NOVARA Tokens.
+- Each resource allows five server-counted gathering trips per UTC day. Yield is 1–2 Wood, 1–2 Stone, or 1–3 Fiber. Daily limits reset at 00:00 UTC.
+- Gathering awards 1 XP per successful trip through the shared 25 XP/day cap; crafting awards 1 XP, or 2 XP for a Sturdy Crate. No token rewards are minted by gathering or crafting.
+- Recipes: 3 Wood → 1 Plank; 3 Stone → 1 Stone Brick; 2 Fiber → 1 Rope; 4 Planks + 2 Rope → 1 Sturdy Crate (XP Level 10).
+- Resources and crafted goods are held in the existing NOVARA inventory and can be listed on the player-to-player NOVARA market. They are not sold to the fixed-price shop in this first slice.
+- Worker endpoints require a signed Telegram session; database actions are server-authoritative, UUID-idempotent, per-player transaction-locked, and service_role-only. Crafting validates all ingredients before consuming any, preventing partial inventory loss.
+- No secondary currency is introduced. Tool purchase/repair debits the existing NOVARA Token ledger.
+
 ## Progression and security
 - The server enforces field crop unlock levels, seed prices, individual growth timers, harvest yield and shop sale values.
 - Harvest readiness is server-authoritative; browser clock is display-only.

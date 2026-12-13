@@ -32,7 +32,7 @@ declare
 begin
  if p_telegram_user_id is null or p_telegram_user_id<=0 or p_action_id is null
    or p_quantity is null or p_quantity not between 1 and 5
-   or p_recipe_id not in ('vegetable_stew','fruit_salad','farmhouse_omelette') then
+   or p_recipe_id is null or p_recipe_id not in ('vegetable_stew','fruit_salad','farmhouse_omelette') then
   return jsonb_build_object('ok',false,'code','invalid_cooking_action');
  end if;
  if not exists(

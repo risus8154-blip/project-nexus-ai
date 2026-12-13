@@ -38,6 +38,11 @@ async function capture(name, options = {}) {
     await page.screenshot({ path: `${output}/${name}.png`, fullPage: true });
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
     console.log(`[${name}] Farm UI and Phaser canvas rendered successfully.`);
+  } catch (error) {
+    await page.screenshot({ path: `${output}/${name}-failure.png`, fullPage: true }).catch(() => {});
+    const failureMetrics = await page.evaluate(() => ({ rootHeight: document.querySelector("#root")?.getBoundingClientRect().height, bodyText: document.body.innerText.slice(0, 500), farmShell: !!document.querySelector(".farm-shell"), canvas: !!document.querySelector("#farm-game canvas") })).catch(() => null);
+    console.error(`[${name}] failure diagnostics: ${JSON.stringify(failureMetrics)}`);
+    throw error;
   } finally {
     await context.close();
     await browser.close();

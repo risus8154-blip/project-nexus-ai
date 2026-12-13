@@ -109,6 +109,8 @@ export default function App() {
     refreshFarm(name,snapshot.selected,cropId).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Farm action failed."));
   };
   const buy = (id:FieldCropId) => {
+    const crop=CROPS.find(item=>item.id===id);
+    if(crop&&snapshot.xpLevel<crop.unlockLevel){setMessage(`Reach XP Level ${crop.unlockLevel} to unlock ${crop.name}.`);return;}
     if(authState==="preview"){const result=scene()?.buySeed(id);if(result)setMessage(result.message);return;}
     refreshFarm("buy_seed",undefined,id).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Seed purchase failed."));
   };

@@ -84,6 +84,10 @@ export type FarmApiState = {
   seeds: Record<string,number>;
   inventory: Record<string,number>;
   market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string; sellerName?:string; isMine?:boolean }>;
+  taskDay: string;
+  deliveryOrderCount: number;
+  deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
+  chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
 };
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/state",{},sessionToken);

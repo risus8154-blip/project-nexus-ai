@@ -127,3 +127,19 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .barn-upgrade-panel button{border:0;border-radius:10px;padding:11px 14px;background:#68864a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
 .barn-upgrade-panel button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.barn-upgrade-panel{align-items:flex-start;flex-direction:column}.barn-upgrade-panel button{width:100%}}
+
+.animal-care-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:16px;border:1px solid #d9dfc8;border-radius:15px;background:#f5f7ee}
+.animal-care-panel h3,.animal-yard-subhead h3{margin:5px 0;font-size:17px}
+.animal-care-panel p,.animal-yard-subhead p{margin:0 0 6px;color:#81775f;font-size:12px;line-height:1.5}
+.animal-care-panel small{color:#6c7953;font-size:11px;font-weight:700}
+.animal-care-panel button,.animal-building-card button{border:0;border-radius:10px;padding:11px 14px;background:#68864a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.animal-care-panel button:disabled,.animal-building-card button:disabled{opacity:.45;cursor:not-allowed}
+.animal-buildings{margin-top:20px}
+.animal-building-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.animal-building-card{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #e8e1cf;border-radius:14px;background:#fff}
+.animal-building-card>span{font-size:27px}
+.animal-building-card>div{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.animal-building-card b{font-size:13px}
+.animal-building-card small{font-size:10px;color:#81775f;line-height:1.4}
+.animal-sick{color:#9a3d2c!important;background:#fbe9e3!important}
+@media(max-width:700px){.animal-care-panel{align-items:flex-start;flex-direction:column}.animal-care-panel button{width:100%}.animal-building-grid{grid-template-columns:1fr}.animal-building-card{align-items:flex-start;flex-wrap:wrap}.animal-building-card button{width:100%}}

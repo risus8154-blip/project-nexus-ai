@@ -2035,6 +2035,33 @@ export class FarmScene extends Phaser.Scene {
     const cottage=this.add.image(456,72,"novara-pixel-cottage").setDisplaySize(118,118).setOrigin(0.5,0.58);
     const barn=this.add.image(224,78,"novara-pixel-barn").setDisplaySize(112,112).setOrigin(0.5,0.58);
     this.board.add([cottage,barn]);
+    // A working four-sail windmill gives the skyline a clear, readable motion cue.
+    const windmillSails=this.add.container(333,67).setDepth(5);
+    const sailArt=this.add.graphics();
+    sailArt.lineStyle(4,0x76513a,0.96);
+    sailArt.lineBetween(0,0,0,-31);sailArt.lineBetween(0,0,31,0);
+    sailArt.lineBetween(0,0,0,31);sailArt.lineBetween(0,0,-31,0);
+    sailArt.fillStyle(0xe9d7ad,0.98);
+    sailArt.fillRect(-2,-31,4,14);sailArt.fillRect(17,-2,14,4);
+    sailArt.fillRect(-2,17,4,14);sailArt.fillRect(-31,-2,14,4);
+    sailArt.fillStyle(0x9b6c48,1);sailArt.fillCircle(0,0,5);
+    sailArt.lineStyle(1,0xf5e4bc,0.9);sailArt.strokeCircle(0,0,3);
+    windmillSails.add(sailArt);
+    this.board.add(windmillSails);
+    this.tweens.add({targets:windmillSails,angle:360,duration:16000,repeat:-1,ease:"Linear"});
+    // Tiny pixel butterflies drift between the meadow flowers without covering plots.
+    for(let i=0;i<3;i++){
+      const butterfly=this.add.container(112+i*156,190+(i%2)*34).setDepth(4.6);
+      const wings=this.add.graphics();
+      const wingColor=[0xf2c96d,0xe99aa8,0x9fc7df][i];
+      wings.fillStyle(wingColor,0.96);
+      wings.fillEllipse(-4,-2,5,7);wings.fillEllipse(4,-2,5,7);
+      wings.fillStyle(0x6a543d,0.95);wings.fillRect(-1,-3,2,7);
+      wings.lineStyle(1,0x76513a,0.8);wings.lineBetween(-1,-3,-3,-6);wings.lineBetween(1,-3,3,-6);
+      butterfly.add(wings);this.board.add(butterfly);
+      this.tweens.add({targets:butterfly,x:butterfly.x+(i%2?34:-28),y:butterfly.y-20,duration:4200+i*650,repeat:-1,yoyo:true,ease:"Sine.InOut",delay:i*480});
+      this.tweens.add({targets:wings,scaleY:0.55,duration:260,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:i*90});
+    }
     // Small farmyard props add scale and lived-in detail around the buildings.
     const yardProps=this.add.graphics();
     // Hay bales beside the barn, with tied bands and straw highlights.

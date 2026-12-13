@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractLdtkEntities, extractLdtkLevelData, ldtkWorldPosition } from "./ldtk";
+import { extractLdtkEntities, extractLdtkLevelData, extractLdtkTiles, ldtkWorldPosition } from "./ldtk";
 
 describe("LDtk map adapter", () => {
   const project = {

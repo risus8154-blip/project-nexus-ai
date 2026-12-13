@@ -851,6 +851,27 @@ export class FarmScene extends Phaser.Scene {
       bank.add(glint);
       this.tweens.add({targets:glint,alpha:0.12,scaleX:0.55,duration:1250+i*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
+    // Small koi-like meadow fish and lily pads add a second layer of life to the pond.
+    // Their movement is cosmetic only and stays inside the existing water bounds.
+    const lilySites:[[number,number],[number,number]]=[[67,58],[101,78]];
+    lilySites.forEach(([x,y],i)=>{
+      const pad=this.add.ellipse(x,y,15,7,0x4d8a50,0.96).setStrokeStyle(1,0x315f3b,0.85);
+      const notch=this.add.graphics();notch.lineStyle(1,0x294f35,0.9);notch.lineBetween(x,y,x+5,y-3);
+      const vein=this.add.graphics();vein.lineStyle(1,0xa5c879,0.72);vein.lineBetween(x-5,y,x+3,y+1);
+      bank.add([pad,notch,vein]);
+      this.tweens.add({targets:pad,angle:i?3:-3,duration:2300+i*400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    [[55,70,0xe7a96a],[91,47,0xf1d18a]].forEach(([x,y,color],i)=>{
+      const fish=this.add.container(x,y);
+      const art=this.add.graphics();
+      art.fillStyle(0x315f70,0.55);art.fillTriangle(-8,0,-13,-4,-13,4);
+      art.fillStyle(color,0.95);art.fillEllipse(0,0,14,7);
+      art.fillStyle(0xfff1cf,0.95);art.fillCircle(3,-1,1.2);
+      art.fillStyle(0x315f70,0.9);art.fillCircle(3,-1,0.55);
+      art.lineStyle(1,0xfff0cf,0.65);art.lineBetween(-2,-2,2,-2);
+      fish.add(art);bank.add(fish);
+      this.tweens.add({targets:fish,x:x+(i?18:-16),y:y+(i?3:-2),duration:5200+i*900,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:i*700});
+    });
     // A tiny snail rests on the lower bank; its feelers sway gently.
     const snail=this.add.container(145,91).setDepth(2.3);
     const snailShadow=this.add.ellipse(1,3,13,4,0x344f43,0.2);

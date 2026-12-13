@@ -69,6 +69,9 @@ These are the documented base crop values used for the initial field progression
 - Animal purchase debits NOVARA Tokens. Feeding consumes crops; there is no separate feed currency. Animal production never mints NOVARA Tokens.
 - Signed Telegram identity, UUID idempotency, per-player transaction lock, server-side UTC timestamps, RLS-enabled animal table and service_role-only RPC access.
 - Animal breeding: mature female + mature male of the same species, 50 NOVARA, seven-day baby maturation and seven-day parent cooldown. Baby animals cannot be fed or produce until mature.
+- Animal health: mature livestock receive one deterministic daily health check; seasonal fever risk is about 1.5% per UTC day. Sick animals cannot feed or collect until treated with 1 Fiber and 50 NOVARA (25 with a Veterinary Clinic).
+- Feed Mill: one batch consumes 2 Wheat + 1 Corn and produces 3 animal-feed bags. Feed bags can be fed to livestock or listed in the player market.
+- Specialist buildings: Feed Mill, Veterinary Clinic, Poultry Coop, Dairy Shed and Wool Loft, each with three levels. Building XP gates are 12/25/40; NOVARA costs are 400/1,200/3,000. Poultry/Dairy/Wool buildings reduce their matching animal production cycle from 24h to 18h, 12h and 8h.
 - Barn progression: five levels; each upgrade adds five animal spaces (10 to 30 total). Upgrade XP gates: 15, 25, 40, 60; NOVARA costs: 500, 1,500, 3,500, 7,000. Purchases are atomic and server-authoritative.
 - Breeding and barn upgrades are UUID-idempotent, protected by per-player transaction locks, and do not mint NOVARA Tokens.
 

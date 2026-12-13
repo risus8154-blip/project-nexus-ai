@@ -1,0 +1,33 @@
+name: NOVARA Farming Prototype CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/farming/**"
+      - ".github/workflows/novara-farming-prototype.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/farming/**"
+      - ".github/workflows/novara-farming-prototype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  farming-prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/farming
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/farming/package-lock.json
+      - run: npm install --ignore-scripts
+      - run: npm test
+      - run: npm run build

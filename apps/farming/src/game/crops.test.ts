@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { cropStage, CROPS, emptyPlots } from "./crops";
+
+describe("NOVARA crop catalogue and growth clock", () => {
+  it("starts with five unique prototype crops", () => {
+    expect(CROPS).toHaveLength(5);
+    expect(new Set(CROPS.map((crop) => crop.id)).size).toBe(5);
+  });
+  it("creates sixteen empty farm plots", () => {
+    const plots = emptyPlots();
+    expect(plots).toHaveLength(16);
+    expect(plots.every((plot) => plot.cropId === null && plot.plantedAt === null)).toBe(true);
+  });
+  it("moves a planted crop through growth stages using its planting timestamp", () => {
+    const plantedAt = 1_000_000;
+    const plot = { cropId: "sunflower" as const, plantedAt, watered: false };
+    expect(cropStage(plot, plantedAt)).toBe(0);
+    expect(cropStage(plot, plantedAt + 7_000)).toBe(1);
+    expect(cropStage(plot, plantedAt + 17_000)).toBe(2);
+    expect(cropStage(plot, plantedAt + 24_000)).toBe(3);
+  });
+  it("does not mature before the configured grow duration", () => {
+    const plantedAt = 1_000_000;
+    const plot = { cropId: "tomato" as const, plantedAt, watered: true };
+    expect(cropStage(plot, plantedAt + 37_999)).toBe(2);
+    expect(cropStage(plot, plantedAt + 38_000)).toBe(3);
+  });
+});

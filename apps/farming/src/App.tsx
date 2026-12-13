@@ -8,10 +8,11 @@ import { CROPS, FRUITS, canHarvest, cropStage, type CropId, type FieldCropId, ty
 import { FruitPatch, type FruitPlotState } from "./FruitPatch";
 import { FishingPractice } from "./FishingPractice";
 import { SkillTree } from "./SkillTree";
+import { CookingKitchen } from "./CookingKitchen";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, type FarmApiState } from "./game/auth";
+import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, type FarmApiState } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketItemId = CropId|"wood"|"stone"|"fiber"|"plank"|"stone_brick"|"rope"|"sturdy_crate"|"egg"|"milk"|"wool"|"animal_feed";
@@ -199,6 +200,16 @@ export default function App() {
     }catch(error){setMessage(error instanceof Error?error.message:"Workshop action failed.");}
     finally{setBoardPending("");}
   };
+  const cookRecipe=async(recipeId:"vegetable_stew"|"fruit_salad"|"farmhouse_omelette",quantity:number)=>{
+    if(authState!=="ready"||boardPending)return;
+    setBoardPending("cooking");
+    try{
+      const data=await submitFarmingCook(sessionToken,recipeId,quantity);
+      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+      setMessage("Meal cooked and saved to your farm inventory.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Cooking failed.");}
+    finally{setBoardPending("");}
+  };
   const animalAction=async(action:"buy"|"feed"|"collect"|"breed"|"upgrade_barn"|"treat"|"produce_feed"|"upgrade_building",animalType:AnimalType,animalId?:string,mateId?:string,buildingId?:string,batches?:number)=>{
     if(authState!=="ready"||boardPending)return;
     setBoardPending("animals");
@@ -257,6 +268,7 @@ export default function App() {
         <FruitPatch season={snapshot.season?.name||null} xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
         <FishingPractice />
         <SkillTree xpLevel={snapshot.xpLevel} />
+        <CookingKitchen xpLevel={snapshot.xpLevel} inventory={snapshot.inventory} busy={authState!=="ready"||boardPending!==""} onCook={(recipeId,quantity)=>void cookRecipe(recipeId,quantity)} />
       </section>
       <aside className="side-column">
         <section className="side-card" id="shop" role="region" aria-label="Seed stall inventory" tabIndex={0}><div className="side-heading"><div><span className="eyebrow">A LITTLE SHOP</span><h3>Seed Stall</h3></div><span>🏡</span></div><p className="side-intro">Good things grow from tiny seeds.</p>{CROPS.map(item=><div className="market-row" key={item.id}><span className="market-crop">{item.emoji}</span><span className="market-name"><b>{item.name}</b><small>Unlock Lv {item.unlockLevel} · {formatGrowTime(item.growSeconds)} · Sell {item.sellPrice} ✿ · {snapshot.season&&isCropInSeason(item.id,snapshot.season.name)?"In season":"Out of season"}</small></span><button onClick={()=>buy(item.id)} disabled={snapshot.xpLevel<item.unlockLevel||!snapshot.season||!isCropInSeason(item.id,snapshot.season.name)}>{snapshot.xpLevel<item.unlockLevel?`Level ${item.unlockLevel}`:!snapshot.season?"Syncing…":!isCropInSeason(item.id,snapshot.season.name)?"Out of season":`${item.seedCost} ✿`}</button></div>)}</section>

@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring";
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-tile-grass","/farming/assets/novara-pixel/tiles/grass.svg");
@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -40,7 +40,7 @@ export class FarmScene extends Phaser.Scene {
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
     EventBus.emit("farm-ready",this.getSnapshot());
   }
-  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();}
+  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
   getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
   applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number;market?:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>}){
     this.plots=state.plots.map(p=>({...p}));
@@ -239,6 +239,53 @@ export class FarmScene extends Phaser.Scene {
       const leaf=this.add.ellipse(x,y,7,3,0x6e9b4c,0.78).setAngle(28+i*17);
       leaves.add(leaf);
       this.tweens.add({targets:leaf,x:x+18,y:y+12,angle:leaf.angle+85,duration:4200+i*370,delay:i*500,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+  }
+  // Seasonal weather lives outside the redrawable world so crop updates never reset it.
+  private createSeasonWeather(){
+    this.weatherLayer?.destroy(true);
+    const layer=this.add.container(0,0).setDepth(8);
+    this.weatherLayer=layer;
+    const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain")=>{
+      const x=12+((index*71)%536),startY=-12-((index*37)%500);
+      let particle:Phaser.GameObjects.Shape;
+      if(kind==="snow"){
+        particle=this.add.circle(x,startY,1.5+(index%3)*0.7,color,0.82);
+      }else if(kind==="leaf"){
+        const leaf=this.add.ellipse(x,startY,6+(index%3),3+(index%2),color,0.9).setAngle(index*31);
+        leaf.setStrokeStyle(0.7,0x80543a,0.55);particle=leaf;
+      }else{
+        const drop=this.add.rectangle(x,startY,1.2,7+(index%4)*2,color,0.5).setAngle(12);
+        particle=drop;
+      }
+      layer.add(particle);
+      const duration=kind==="snow"?5200+(index%6)*650:kind==="leaf"?6500+(index%5)*900:1100+(index%5)*180;
+      const drift=kind==="rain"?-10+(index%4)*4:kind==="leaf"?34+(index%5)*13:12+(index%4)*8;
+      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?540:535,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:0),alpha:kind==="leaf"?0.45:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
+        particle.setPosition(12+((index*71)%536),-14);
+        particle.setAlpha(kind==="leaf"?0.9:kind==="snow"?0.82:0.5);
+      }});
+    };
+    if(this.seasonName==="Winter"){
+      for(let i=0;i<30;i++)makeDrifter(i,0xf2fbff,"snow");
+      // Fine drifting snow gives the winter scene depth without hiding crops.
+      for(let i=0;i<12;i++)makeDrifter(i+30,0xdcecf2,"snow");
+    }else if(this.seasonName==="Autumn"){
+      const colors=[0xd97836,0xe8b34f,0xa94f35,0xc86d36];
+      for(let i=0;i<14;i++)makeDrifter(i,colors[i%colors.length],"leaf");
+    }else if(this.seasonName==="Spring"){
+      // Short, light spring showers; sparse drops preserve visibility on small screens.
+      for(let i=0;i<16;i++)makeDrifter(i,0xc6e8f4,"rain");
+    }else{
+      // Summer breeze is shown by a few slow golden pollen motes.
+      for(let i=0;i<10;i++)makeDrifter(i,0xffe6a0,"snow");
+    }
+    if(this.seasonName==="Autumn"||this.seasonName==="Winter"){
+      const gust=this.add.graphics();
+      gust.lineStyle(1,this.seasonName==="Winter"?0xe8f5fa:0xf2d9a7,0.22);
+      for(let i=0;i<5;i++){const y=70+i*82;gust.lineBetween(-18,y,18,y-3);gust.lineBetween(530,y+25,565,y+21);}
+      layer.add(gust);
+      this.tweens.add({targets:gust,x:12,alpha:0.45,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
   }
   private addGuideCourier(){

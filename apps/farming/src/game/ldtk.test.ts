@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import meadowbrook from "../../maps/meadowbrook.ldtk.json";
 import { extractLdtkEntities, extractLdtkLevelData, extractLdtkTiles, ldtkWorldPosition } from "./ldtk";
 
 describe("LDtk map adapter", () => {

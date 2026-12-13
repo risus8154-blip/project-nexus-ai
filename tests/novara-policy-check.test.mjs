@@ -168,12 +168,12 @@ test("Ludo is retired from NOVARA gameplay while historical wallet accounting is
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid/i);
-  assert.doesNotMatch(mini, /Ludo|ludo|\\/api\\/ludo/i);
-  assert.doesNotMatch(worker, /handleLudo|\\/api\\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
+  assert.doesNotMatch(mini, /Ludo|ludo|\/api\/ludo/i);
+  assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
   assert.match(worker, /novara_ludo_wallet_adjustment/);
   assert.match(migration, /retired_by_product_decision/);
   assert.match(migration, /event_type, delta/);
-  assert.match(migration, /having sum\\(l\\.delta\\) < 0/);
+  assert.match(migration, /having sum\(l\.delta\) < 0/);
   assert.match(migration, /drop function/);
   assert.match(migration, /novara_ludo_wallet_adjustment/);
   assert.match(migration, /enable row level security/);

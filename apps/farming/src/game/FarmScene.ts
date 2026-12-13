@@ -12,7 +12,7 @@ export class FarmScene extends Phaser.Scene {
   constructor(){super("FarmScene");}
   preload(){this.load.image("kenney-tiny-farm-grass","/farming/assets/kenney/tiny-farm/tile-0000.png");}
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();this.addEnvironmentEffects(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addGuideCourier(); this.addRexHud();
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
@@ -108,6 +108,31 @@ export class FarmScene extends Phaser.Scene {
     bee.add(beeBody);this.ambient.add(bee);
     this.tweens.add({targets:bee,x:bee.x+25,y:bee.y-8,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:beeBody,angle:12,duration:130,yoyo:true,repeat:-1});
+  }
+  // Layered environmental animation; independent from the redrawable crop board.
+  private addEnvironmentEffects(){
+    const water=this.add.container(0,0).setDepth(1);
+    const ripple=(x:number,y:number,delay:number)=>{
+      const ring=this.add.ellipse(x,y,8,3,0xffffff,0).setStrokeStyle(1,0xe9ffff,0.58);
+      water.add(ring);
+      this.tweens.add({targets:ring,scaleX:3.8,scaleY:2.2,alpha:0,duration:1900,delay,repeat:-1,ease:"Sine.Out"});
+    };
+    ripple(34,60,0);ripple(76,75,650);ripple(112,55,1200);
+    const pollen=this.add.container(0,0).setDepth(5);
+    const colors=[0xffe49a,0xfff3c4,0xf5c5a7,0xd9edaa];
+    for(let i=0;i<18;i++){
+      const x=24+((i*83)%510),y=35+((i*59)%430),r=i%3===0?2:1.3;
+      const mote=this.add.circle(x,y,r,colors[i%colors.length],0.72);
+      pollen.add(mote);
+      this.tweens.add({targets:mote,x:x+(i%2?12:-10),y:y-10-(i%4)*3,alpha:0.18,duration:2300+(i%5)*420,delay:i*115,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    const leaves=this.add.container(0,0).setDepth(6);
+    for(let i=0;i<5;i++){
+      const x=100+i*91,y=40+(i%3)*110;
+      const leaf=this.add.ellipse(x,y,7,3,0x6e9b4c,0.78).setAngle(28+i*17);
+      leaves.add(leaf);
+      this.tweens.add({targets:leaf,x:x+18,y:y+12,angle:leaf.angle+85,duration:4200+i*370,delay:i*500,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
   }
   private addGuideCourier(){
     const route=findCourierRoute();

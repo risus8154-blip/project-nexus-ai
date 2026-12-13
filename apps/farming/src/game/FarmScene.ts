@@ -477,6 +477,18 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:ring,scaleX:3.8,scaleY:2.2,alpha:0,duration:1900,delay,repeat:-1,ease:"Sine.Out"});
     };
     ripple(34,60,0);ripple(76,75,650);ripple(112,55,1200);
+    // Tiny fish glide along the pond's outer edges, staying clear of the bridge.
+    [[29,48,1],[116,82,-1]].forEach(([x,y,direction],index)=>{
+      const fish=this.add.container(x,y);
+      const body=this.add.graphics();
+      body.fillStyle(index===0?0x477f83:0x668b72,0.86);
+      body.fillEllipse(0,0,11,6);
+      body.fillTriangle(-4,0,-10,-4,-10,4);
+      body.fillStyle(0xe9f5d6,0.9);body.fillCircle(3,-1,0.8);
+      fish.add(body);fish.setScale(direction,1);
+      water.add(fish);
+      this.tweens.add({targets:fish,x:x+(index===0?13:-13),y:y+(index===0?3:-3),duration:3600+index*650,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*700});
+    });
     // Floating lily pads soften the pond edge; keep clear of the footbridge crossing.
     [[35,78],[111,48]].forEach(([x,y],index)=>{
       const pad=this.add.ellipse(x,y,13,7,index===0?0x4f8d50:0x659c58,0.94).setStrokeStyle(1,0x315f3d,0.7);

@@ -284,4 +284,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(marketSidebar).toBeGreaterThan(fruitPatch);
   });
 
+  it("contains long delivery and harvest lists without hiding their contents", () => {
+    expect(cssSource).toContain("#delivery-board{");
+    expect(cssSource).toContain("#bag{");
+    expect(cssSource).toContain("overflow-y:auto");
+    expect(cssSource).toContain("overscroll-behavior:contain");
+  });
+
 });

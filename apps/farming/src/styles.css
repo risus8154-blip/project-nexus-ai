@@ -156,5 +156,6 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
   html{scroll-behavior:auto!important}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
-/* Keep the bottom controls clear of gesture navigation areas on modern phones. */
-.farm-shell{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+/* Fit Telegram's dynamic mobile viewport and respect display cutouts / gesture areas. */
+.farm-shell{min-height:100vh;min-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.auth-shell{min-height:100vh;min-height:100dvh;padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(22px,env(safe-area-inset-bottom))}

@@ -3,11 +3,11 @@ import Phaser from "phaser";
 import { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
-import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, type FarmApiState } from "./game/auth";
+import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, type FarmApiState } from "./game/auth";
 
-type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}> };
+type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:number|null; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}> };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
-const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, selectedSeed:"sunflower", market:[] };
+const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[] };
 
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
@@ -28,7 +28,11 @@ export default function App() {
   const [game,setGame] = useState<Phaser.Game | null>(null);
   const fromApiState = (data:FarmApiState):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=data.plots.find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
-    selected:snapshot.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),selectedSeed:snapshot.selectedSeed,market:data.market||[]
+    selected:snapshot.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
+    xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel||125),
+    landLevel:Number(data.landLevel||1),nextLandLevel:data.nextLandLevel??null,landUpgradeEligible:data.landUpgradeEligible===true,
+    landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:Number(data.landUpgradeCost),
+    selectedSeed:snapshot.selectedSeed,market:data.market||[]
   });
   const selectedPlot = snapshot.plots[snapshot.selected];
   const crop = useMemo(()=>CROPS.find((item)=>item.id===selectedPlot?.cropId),[selectedPlot]);
@@ -100,6 +104,14 @@ export default function App() {
     if(authState==="preview"){const result=scene()?.buySeed(id);if(result)setMessage(result.message);return;}
     refreshFarm("buy_seed",undefined,id).catch((error:unknown)=>setMessage(error instanceof Error?error.message:"Seed purchase failed."));
   };
+  const upgradeLand=async()=>{
+    if(authState!=="ready"||!snapshot.landUpgradeEligible||!snapshot.landUpgradeConfigured)return;
+    try{
+      const data=await submitFarmingLandUpgrade(sessionToken);
+      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+      setMessage("Land upgraded successfully using NOVARA Tokens!");
+    }catch(error){setMessage(error instanceof Error?error.message:"Land upgrade failed.");}
+  };
   const marketAction=async(action:"list"|"buy",details:Record<string,unknown>)=>{
     if(authState==="preview"){setMessage("Player marketplace is available after secure Telegram sign-in.");return;}
     try{const data=await submitFarmingMarketAction(sessionToken,action,details);const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setMessage(action==="list"?"Your item is now listed in the NOVARA Market.":"Trade complete! Items and NOVARA Tokens have been transferred securely.");}
@@ -113,12 +125,12 @@ export default function App() {
     <header className="game-topbar">
       <a className="brand-mark" href="#home" aria-label="NOVARA Farm home"><span className="brand-sun">✿</span><span>NOVARA<small>HAPPY HARVEST</small></span></a>
       <nav className="top-nav" aria-label="Farm sections"><a className="nav-active" href="#farm">Farm</a><a href="#shop">Market</a><a href="#bag">Storage</a></nav>
-      <div className="player-chip"><span className="avatar">🌻</span><span><b>{displayName}</b><small>Level 1 · Meadowbrook</small></span></div>
+      <div className="player-chip"><span className="avatar">🌻</span><span><b>{displayName}</b><small>XP Level {snapshot.xpLevel} · Land {snapshot.landLevel}</small></span></div>
     </header>
     <section className="welcome-strip" id="home"><div><span className="season-tag">☀️ SPRING · DAY 01</span><h1>Good morning, Farmer!</h1><p>Your little corner of the world is ready to bloom.</p></div><div className="weather-card"><span>🌤️</span><div><b>Sunny day</b><small>Perfect for planting</small></div></div></section>
     <section className="resource-row" aria-label="Farm resources">
       <div className="resource-card coin"><span className="resource-icon token-icon">✿</span><div><small>NOVARA TOKEN</small><b>{snapshot.tokens}</b></div><span className="resource-plus">+</span></div>
-      <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE</small><b>{snapshot.xp} <i>/ 100 XP</i></b></div><div className="xp-track"><span style={{width:Math.min(100,snapshot.xp)+"%"}}/></div></div>
+      <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE · LEVEL {snapshot.xpLevel}</small><b>{snapshot.xpIntoLevel} <i>/ {snapshot.xpToNextLevel||"MAX"} XP</i></b></div><div className="xp-track"><span style={{width:(snapshot.xpToNextLevel?Math.min(100,snapshot.xpIntoLevel/snapshot.xpToNextLevel*100):100)+"%"}}/></div></div>
       <div className="resource-card"><span className="resource-icon">🧺</span><div><small>HARVESTED</small><b>{totalHarvest} <i>items</i></b></div></div>
     </section>
     <div className="main-layout">
@@ -135,6 +147,7 @@ export default function App() {
       </section>
       <aside className="side-column">
         <section className="side-card" id="shop"><div className="side-heading"><div><span className="eyebrow">A LITTLE SHOP</span><h3>Seed Stall</h3></div><span>🏡</span></div><p className="side-intro">Good things grow from tiny seeds.</p>{CROPS.map(item=><div className="market-row" key={item.id}><span className="market-crop">{item.id==="sunflower"?"🌻":item.id==="wheat"?"🌾":item.id==="potato"?"🥔":item.id==="carrot"?"🥕":"🍅"}</span><span className="market-name"><b>{item.name}</b><small>Seed packet</small></span><button onClick={()=>buy(item.id)}>{item.seedCost} ✿</button></div>)}</section>
+        <section className="side-card" id="land-upgrade"><div className="side-heading"><div><span className="eyebrow">LONG-TERM PROGRESSION</span><h3>Land Expansion</h3></div><span>🏡</span></div><p className="side-intro">XP level unlocks eligibility. You must then pay NOVARA Tokens to upgrade your land.</p><div className="storage-row"><span>XP Level</span><b>{snapshot.xpLevel}</b></div><div className="storage-row"><span>Current Land</span><b>Level {snapshot.landLevel}</b></div>{snapshot.nextLandLevel===null?<p className="empty-market">You have reached the initial maximum land level.</p>:<><div className="storage-row"><span>Next Land</span><b>Level {snapshot.nextLandLevel}</b></div>{!snapshot.landUpgradeEligible?<p className="empty-market">Reach XP Level {snapshot.nextLandLevel} to unlock this land upgrade.</p>:!snapshot.landUpgradeConfigured?<p className="empty-market">Upgrade price is not active yet. NOVARA is verifying the 45-day reward cap before enabling purchases.</p>:<><div className="storage-row"><span>Upgrade cost</span><b>{snapshot.landUpgradeCost} ✿</b></div><button className="action-primary" onClick={()=>void upgradeLand()} disabled={authState!=="ready"}>Upgrade land with NOVARA Tokens</button></>}</>}</section>
         <section className="side-card" id="player-market"><div className="side-heading"><div><span className="eyebrow">PLAYER EXCHANGE</span><h3>NOVARA Market</h3></div><span>🛍️</span></div><p className="side-intro">Trade harvested goods with other farmers using NOVARA Tokens.</p><div className="market-sell-form"><label>Item<select value={sellItem} onChange={e=>setSellItem(e.target.value as CropId)}>{CROPS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Qty<input type="number" min="1" max="10000" value={sellQuantity} onChange={e=>setSellQuantity(e.target.value)}/></label><label>Price / item<input type="number" min="0.00000001" step="0.00000001" value={sellPrice} onChange={e=>setSellPrice(e.target.value)}/></label><button onClick={()=>marketAction("list",{itemId:sellItem,quantity:Number(sellQuantity),priceEach:Number(sellPrice)})} disabled={authState==="preview"||Number(sellQuantity)<1||Number(sellPrice)<=0}>List item</button></div>{snapshot.market.length===0?<p className="empty-market">No active player listings yet. Be the first to list a harvest!</p>:snapshot.market.slice(0,12).map(listing=><div className="market-row" key={listing.id}><span className="market-crop">🌾</span><span className="market-name"><b>{CROPS.find(c=>c.id===listing.itemId)?.name||listing.itemId} ×{listing.quantity}</b><small>by {listing.sellerName||"NOVARA Farmer"}</small></span><button onClick={()=>marketAction("buy",{listingId:listing.id})}>{Number(listing.priceEach)*listing.quantity} ✿</button></div>)}</section>
         <section className="side-card storage-card" id="bag"><div className="side-heading"><div><span className="eyebrow">FRESH FROM THE FIELD</span><h3>Harvest Basket</h3></div><span>🧺</span></div>{CROPS.map(item=><div className="storage-row" key={item.id}><span>{item.id==="sunflower"?"🌻":item.id==="wheat"?"🌾":item.id==="potato"?"🥔":item.id==="carrot"?"🥕":"🍅"} {item.name}</span><b>×{snapshot.inventory[item.id]||0}</b></div>)}<div className="basket-note">Every little harvest is a new beginning.</div></section>
         <section className="daily-card"><span>📒</span><div><b>Farmer's journal</b><small>Plant, water and harvest to grow your farm.</small></div><span className="journal-arrow">↗</span></section>

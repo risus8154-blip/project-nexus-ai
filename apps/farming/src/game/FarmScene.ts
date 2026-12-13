@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-tile-grass","/farming/assets/novara-pixel/tiles/grass.svg");
@@ -41,6 +41,12 @@ export class FarmScene extends Phaser.Scene {
     EventBus.emit("farm-ready",this.getSnapshot());
   }
   setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
+  setWorldTime(hour:number){
+    this.worldHour=((hour%24)+24)%24;
+    const darkness=this.worldHour<5?0.34:this.worldHour<7?0.34*(1-(this.worldHour-5)/2):this.worldHour<18?0:this.worldHour<20?0.34*((this.worldHour-18)/2):0.34;
+    this.nightOverlay?.setAlpha(darkness);
+    this.nightSky?.setAlpha(Phaser.Math.Clamp(darkness/0.34,0,1));
+  }
   getSnapshot(){return{plots:this.plots.map(p=>({...p})),selected:this.selected,seeds:{...this.seeds},inventory:{...this.inventory},tokens:this.tokens,xp:this.xp,selectedSeed:this.selectedSeed,market:this.market};}
   applyServerSnapshot(state:{plots:PlotState[];seeds:Record<string,number>;inventory:Record<string,number>;tokens:number;xp:number;market?:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>}){
     this.plots=state.plots.map(p=>({...p}));
@@ -659,6 +665,22 @@ export class FarmScene extends Phaser.Scene {
     if(this.seasonName==="Autumn"){g.fillStyle(0xd77b37,0.12);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Winter"){g.fillStyle(0xd8e8f0,0.16);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Summer"){g.fillStyle(0xffdc83,0.08);g.fillRect(0,0,560,520);}
+    // A server-clock-driven dusk/night pass adds a second visual rhythm beyond seasons.
+    // The overlay is presentation-only and never changes crop timers or economy state.
+    const darkness=this.worldHour<5?0.34:this.worldHour<7?0.34*(1-(this.worldHour-5)/2):this.worldHour<18?0:this.worldHour<20?0.34*((this.worldHour-18)/2):0.34;
+    this.nightOverlay=this.add.rectangle(280,260,560,520,0x142447,darkness).setOrigin(0.5).setDepth(30);
+    this.board.add(this.nightOverlay);
+    this.nightSky=this.add.container(0,0).setDepth(31);
+    for(let i=0;i<34;i++){
+      const x=18+((i*83)%524),y=10+((i*37)%112),r=i%5===0?1.8:1.1;
+      const star=this.add.circle(x,y,r,0xfff1bd,0.8);
+      this.nightSky.add(star);
+      this.tweens.add({targets:star,alpha:0.25,duration:900+(i%6)*240,yoyo:true,repeat:-1,delay:i*45,ease:"Sine.InOut"});
+    }
+    const moon=this.add.container(510,34);
+    const moonArt=this.add.graphics();moonArt.fillStyle(0xffefc2,0.9);moonArt.fillCircle(0,0,12);moonArt.fillStyle(0x142447,0.95);moonArt.fillCircle(6,-4,11);moon.add(moonArt);this.nightSky.add(moon);
+    this.board.add(this.nightSky);
+    this.setWorldTime(this.worldHour);
     this.lastStageSignature=this.getCropStageSignature();
   }
   private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){

@@ -4,18 +4,45 @@ import { resolve } from "node:path";
 
 const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
+const assetUrls = [...sceneSource.matchAll(/this\\.load\\.image\\([^,]+,\\s*["']([^"']+)["']\\)/g)]
+  .map((match) => match[1]);
+
+function assetPath(url: string): string {
+  return resolve(publicRoot, url.replace(/^\\/farming\\//, ""));
+}
 
 describe("NOVARA Farming visual assets", () => {
   it("ships every image referenced by the Phaser preload list", () => {
-    const urls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
-      .map((match) => match[1]);
-
-    expect(urls.length).toBeGreaterThan(0);
-    for (const url of urls) {
+    expect(assetUrls.length).toBeGreaterThan(0);
+    for (const url of assetUrls) {
       expect(url.startsWith("/farming/"), `Unexpected asset URL: ${url}`).toBe(true);
-      const relativePath = url.replace(/^\/farming\//, "");
-      expect(existsSync(resolve(publicRoot, relativePath)), `Missing public asset: ${relativePath}`).toBe(true);
+      const relativePath = url.replace(/^\\/farming\\//, "");
+      expect(existsSync(assetPath(url)), `Missing public asset: ${relativePath}`).toBe(true);
     }
+  });
+
+  it("contains decodable image headers for every preloaded asset", () => {
+    for (const url of assetUrls) {
+      const file = assetPath(url);
+      const bytes = readFileSync(file);
+      if (url.endsWith(".png")) {
+        expect(bytes.subarray(0, 8).toString("hex"), url).toBe("89504e470d0a1a0a");
+        expect(bytes.readUInt32BE(16), `${url} width`).toBeGreaterThan(0);
+        expect(bytes.readUInt32BE(20), `${url} height`).toBeGreaterThan(0);
+      } else if (url.endsWith(".svg")) {
+        const svg = bytes.toString("utf8");
+        expect(svg, url).toMatch(/<svg\\b/);
+        expect(svg, url).toMatch(/viewBox=["'][^"']+["']/);
+      } else {
+        throw new Error(`Unrecognised Phaser image format: ${url}`);
+      }
+    }
+  });
+
+  it("keeps pixel-perfect rendering enabled in the Phaser scene", () => {
+    expect(sceneSource).toContain("pixelArt:true");
+    expect(sceneSource).toContain("antialias:false");
+    expect(sceneSource).toContain("roundPixels:true");
   });
 
   it("keeps the third-party pixel pack attribution and CC0 notice beside the assets", () => {

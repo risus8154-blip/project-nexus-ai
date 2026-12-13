@@ -635,20 +635,31 @@ async function handleFarmingWorkshop(request, env) {
 async function handleFarmingAnimals(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
-  const actions = ["buy", "feed", "collect"];
+  const actions = ["buy", "feed", "collect", "breed", "upgrade_barn"];
   const animalTypes = ["chicken", "cow", "sheep"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||
       (body.action === "buy" && !animalTypes.includes(body.animalType)) ||
-      (body.action !== "buy" && (!isUuid(body.animalId) || !animalTypes.includes(body.animalType)))) {
+      (["feed", "collect"].includes(body.action) && (!isUuid(body.animalId) || !animalTypes.includes(body.animalType))) ||
+      (body.action === "breed" && (!isUuid(body.motherId) || !isUuid(body.fatherId))) ) {
     return json({ ok: false, code: "invalid_animal_action" }, 400);
   }
-  const result = await supabaseRpc(env, "novara_farm_animal_action", {
-    p_telegram_user_id: session.userId,
-    p_action: body.action,
-    p_animal_type: body.animalType,
-    p_animal_id: body.animalId || null,
-    p_action_id: body.actionId
-  });
+  let result;
+  if (body.action === "breed") {
+    result = await supabaseRpc(env, "novara_farm_breed_animals", {
+      p_telegram_user_id: session.userId, p_mother_id: body.motherId,
+      p_father_id: body.fatherId, p_action_id: body.actionId
+    });
+  } else if (body.action === "upgrade_barn") {
+    result = await supabaseRpc(env, "novara_farm_upgrade_barn", {
+      p_telegram_user_id: session.userId, p_action_id: body.actionId
+    });
+  } else {
+    result = await supabaseRpc(env, "novara_farm_animal_action", {
+      p_telegram_user_id: session.userId, p_action: body.action,
+      p_animal_type: body.animalType, p_animal_id: body.animalId || null,
+      p_action_id: body.actionId
+    });
+  }
   if (!result?.ok) return json(result, 400);
   const state = await farmingStateForUser(env, session.userId);
   return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);

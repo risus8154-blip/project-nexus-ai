@@ -273,6 +273,22 @@ export class FarmScene extends Phaser.Scene {
       this.addInteriorText(panel,"BARN",280,88,18,"#60452f");
       this.addInteriorText(panel,"Hay loft  •  feed store  •  tool rack",280,405,10,"#6c5138");
     }
+    // A living caretaker makes the rooms feel inhabited; warm lanterns and dust motes add depth.
+    const caretaker=this.add.sprite(kind==="farmhouse"?330:280,kind==="farmhouse"?258:244,"novara-farmer-walk","0").setScale(1.08).setOrigin(0.5,1);
+    caretaker.play("novara-farmer-walk");
+    panel.add(caretaker);
+    const lantern=this.add.container(kind==="farmhouse"?112:445,kind==="farmhouse"?190:190);
+    const lampArt=this.add.graphics();
+    lampArt.fillStyle(0x8a5b37);lampArt.fillRoundedRect(-5,-7,10,16,2);
+    lampArt.fillStyle(0xffd56b);lampArt.fillCircle(0,1,4);
+    lampArt.fillStyle(0xffe9a7,0.18);lampArt.fillCircle(0,1,15);
+    lantern.add(lampArt);panel.add(lantern);
+    this.tweens.add({targets:lampArt,alpha:0.72,duration:780,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    for(let mote=0;mote<5;mote++){
+      const dust=this.add.circle(125+mote*69,205+(mote%2)*78,1.5,0xfff0c4,0.55);
+      panel.add(dust);
+      this.tweens.add({targets:dust,y:dust.y-13,x:dust.x+5,alpha:0.12,duration:1900+mote*170,delay:mote*230,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
     // Clear close hint and a door-shaped exit marker.
     g.fillStyle(0x6c4938);g.fillRoundedRect(246,420,68,16,3);
     g.fillStyle(0xe7c98f);g.fillRoundedRect(251,423,58,10,2);

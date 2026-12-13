@@ -894,22 +894,9 @@ export class FarmScene extends Phaser.Scene {
     if(this.seasonName==="Autumn"){g.fillStyle(0xd77b37,0.12);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Winter"){g.fillStyle(0xd8e8f0,0.16);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Summer"){g.fillStyle(0xffdc83,0.08);g.fillRect(0,0,560,520);}
-    // A server-clock-driven dusk/night pass adds a second visual rhythm beyond seasons.
-    // The overlay is presentation-only and never changes crop timers or economy state.
-    const darkness=this.worldHour<5?0.34:this.worldHour<7?0.34*(1-(this.worldHour-5)/2):this.worldHour<18?0:this.worldHour<20?0.34*((this.worldHour-18)/2):0.34;
-    this.nightOverlay=this.add.rectangle(280,260,560,520,0x142447,darkness).setOrigin(0.5).setDepth(30);
-    this.board.add(this.nightOverlay);
-    this.nightSky=this.add.container(0,0).setDepth(31);
-    for(let i=0;i<34;i++){
-      const x=18+((i*83)%524),y=10+((i*37)%112),r=i%5===0?1.8:1.1;
-      const star=this.add.circle(x,y,r,0xfff1bd,0.8);
-      this.nightSky.add(star);
-      this.tweens.add({targets:star,alpha:0.25,duration:900+(i%6)*240,yoyo:true,repeat:-1,delay:i*45,ease:"Sine.InOut"});
-    }
-    const moon=this.add.container(510,34);
-    const moonArt=this.add.graphics();moonArt.fillStyle(0xffefc2,0.9);moonArt.fillCircle(0,0,12);moonArt.fillStyle(0x142447,0.95);moonArt.fillCircle(6,-4,11);moon.add(moonArt);this.nightSky.add(moon);
-    this.board.add(this.nightSky);
-    this.setWorldTime(this.worldHour);
+    // Night overlay and sky are managed once by createNightCycle(); keeping them
+    // outside this redrawable board prevents duplicate layers and tween leaks.
+
     this.lastStageSignature=this.getCropStageSignature();
   }
   private playFarmAction(kind:"plant"|"water"|"harvest",plotIndex:number){

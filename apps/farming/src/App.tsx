@@ -5,9 +5,9 @@ import { EventBus } from "./game/EventBus";
 import { CROPS, canHarvest, cropStage, type CropId, type PlotState } from "./game/crops";
 import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, type FarmApiState } from "./game/auth";
 
-type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}> };
+type Snapshot = { plots: PlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: CropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}> };
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
-const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[] };
+const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), selected:0, seeds:{sunflower:4,wheat:4,potato:3,carrot:2,tomato:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, selectedSeed:"sunflower", market:[] };
 
 export default function App() {
   const [snapshot,setSnapshot] = useState<Snapshot>(initial);
@@ -30,7 +30,7 @@ export default function App() {
   const fromApiState = (data:FarmApiState):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=data.plots.find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:snapshot.selected,seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
-    xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel||125),
+    xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel||125),xpDailyCap:Number(data.xpDailyCap||25),xpEarnedToday:Number(data.xpEarnedToday||0),xpRemainingToday:Number(data.xpRemainingToday??25),
     landLevel:Number(data.landLevel||1),nextLandLevel:data.nextLandLevel??null,landUpgradeEligible:data.landUpgradeEligible===true,
     landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:String(data.landUpgradeCost),
     selectedSeed:snapshot.selectedSeed,market:data.market||[]
@@ -133,7 +133,7 @@ export default function App() {
     <section className="welcome-strip" id="home"><div><span className="season-tag">☀️ SPRING · DAY 01</span><h1>Good morning, Farmer!</h1><p>Your little corner of the world is ready to bloom.</p></div><div className="weather-card"><span>🌤️</span><div><b>Sunny day</b><small>Perfect for planting</small></div></div></section>
     <section className="resource-row" aria-label="Farm resources">
       <div className="resource-card coin"><span className="resource-icon token-icon">✿</span><div><small>NOVARA TOKEN</small><b>{snapshot.tokens}</b></div><span className="resource-plus">+</span></div>
-      <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE · LEVEL {snapshot.xpLevel}</small><b>{snapshot.xpIntoLevel} <i>/ {snapshot.xpToNextLevel||"MAX"} XP</i></b></div><div className="xp-track"><span style={{width:(snapshot.xpToNextLevel?Math.min(100,snapshot.xpIntoLevel/snapshot.xpToNextLevel*100):100)+"%"}}/></div></div>
+      <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE · LEVEL {snapshot.xpLevel}</small><b>{snapshot.xpIntoLevel} <i>/ {snapshot.xpToNextLevel||"MAX"} XP</i></b><small>Daily XP {snapshot.xpEarnedToday}/{snapshot.xpDailyCap} · {snapshot.xpRemainingToday} left today</small></div><div className="xp-track"><span style={{width:(snapshot.xpToNextLevel?Math.min(100,snapshot.xpIntoLevel/snapshot.xpToNextLevel*100):100)+"%"}}/></div></div>
       <div className="resource-card"><span className="resource-icon">🧺</span><div><small>HARVESTED</small><b>{totalHarvest} <i>items</i></b></div></div>
     </section>
     <div className="main-layout">

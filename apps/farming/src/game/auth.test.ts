@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction } from "./auth";
+import { establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade } from "./auth";
 
 const response = (payload: unknown) => new Response(JSON.stringify(payload), {
   status: 200,
@@ -94,4 +94,17 @@ it("sends player purchases with the listing identifier and a unique action key",
   expect(body.action).toBe("buy");
   expect(body.listingId).toBe("123e4567-e89b-42d3-a456-426614174000");
   expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
+});
+
+
+it("submits land upgrades with an idempotency key and no client-controlled price",async()=>{
+  const fetchMock=vi.fn().mockResolvedValue(response({ok:true,tokens:18,xp:125,plots:[],seeds:{},inventory:{},market:[]}));
+  vi.stubGlobal("fetch",fetchMock);
+  await submitFarmingLandUpgrade("farm-session");
+  expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/upgrade");
+  expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer farm-session");
+  const body=JSON.parse(fetchMock.mock.calls[0][1].body);
+  expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
+  expect(body).not.toHaveProperty("price");
+  expect(body).not.toHaveProperty("telegramUserId");
 });

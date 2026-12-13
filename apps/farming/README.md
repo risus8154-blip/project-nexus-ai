@@ -122,3 +122,8 @@ These are the documented base crop values used for the initial field progression
 - Three server-authoritative recipes: Vegetable Stew (level 3), Orchard Fruit Salad (level 5), and Farmhouse Omelette (level 7).
 - Ingredients are validated and deducted atomically in a Supabase RPC; cooked meals are added to farm inventory.
 - Cooking grants no XP or NOVARA Tokens. The new SQL migration must be reviewed and applied to the intended Supabase project before the feature can work in production.
+
+
+## Village NPC delivery board
+- Daily server-generated orders are now presented as requests from six named village neighbours, with character identity, short dialogue, required goods and XP reward.
+- The existing secure delivery-claim endpoint remains the only path that consumes inventory and awards XP. NPC presentation does not create extra orders or alter server rewards.

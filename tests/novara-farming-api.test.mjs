@@ -345,3 +345,20 @@ test("Animal breeding rejects malformed parent IDs before Supabase",async()=>{
  }),env);
  assert.equal(response.status,400);assert.equal(calls.length,0);
 });
+
+test("Animal care routes use signed identity and validated server RPCs",async()=>{
+ const token=await createSessionToken("432198",sessionSecret);
+ const cases=[
+  {body:{action:"treat",animalType:"chicken",animalId:"623e4567-e89b-42d3-a456-426614174000",actionId:"823e4567-e89b-42d3-a456-426614174000"},rpc:"novara_farm_animal_action",expected:{p_telegram_user_id:"432198",p_action:"treat",p_animal_type:"chicken",p_animal_id:"623e4567-e89b-42d3-a456-426614174000",p_action_id:"823e4567-e89b-42d3-a456-426614174000"}},
+  {body:{action:"produce_feed",batches:2,actionId:"923e4567-e89b-42d3-a456-426614174000"},rpc:"novara_farm_produce_animal_feed",expected:{p_telegram_user_id:"432198",p_batches:2,p_action_id:"923e4567-e89b-42d3-a456-426614174000"}},
+  {body:{action:"upgrade_building",buildingId:"feed_mill",actionId:"a2345678-e89b-42d3-a456-426614174000"},rpc:"novara_farm_upgrade_building",expected:{p_telegram_user_id:"432198",p_building_id:"feed_mill",p_action_id:"a2345678-e89b-42d3-a456-426614174000"}}
+ ];
+ for(const item of cases){const calls=[],env=makeEnv(calls);const response=await worker.fetch(await request("/api/farming/animals",token,item.body),env);assert.equal(response.status,200);assert.equal(calls[0].url.endsWith("/rpc/"+item.rpc),true);assert.deepEqual(JSON.parse(calls[0].init.body),item.expected);}
+});
+test("Animal feed production rejects invalid batches and unknown building IDs",async()=>{
+ const token=await createSessionToken("432198",sessionSecret);
+ for(const body of [
+  {action:"produce_feed",batches:21,actionId:"823e4567-e89b-42d3-a456-426614174000"},
+  {action:"upgrade_building",buildingId:"admin",actionId:"923e4567-e89b-42d3-a456-426614174000"}
+ ]){const calls=[],env=makeEnv(calls);const response=await worker.fetch(await request("/api/farming/animals",token,body),env);assert.equal(response.status,400);assert.equal(calls.length,0);}
+});

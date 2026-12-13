@@ -79,7 +79,7 @@ Initial Staging balance proposal (all awards are server-calculated):
 - Complete a weekly milestone: 5–10 XP, with a strict weekly claim limit.
 - Gathering, crafting and animal-care XP will be similarly small and effort-weighted when those systems are introduced.
 
-These values are starting caps for Staging playtests, not live rewards. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
+These values are starting caps for Staging playtests. All XP sources share one server-enforced maximum of **25 XP per player per UTC day**; unused daily XP does not roll over. Planting, watering, harvests, and future delivery/chore/weekly rewards must all call the same award function. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
 
 ### Escalating level requirement
 
@@ -110,7 +110,7 @@ Cumulative XP needed to reach selected levels from a fresh level-1 account:
 | 75 | 486,480 |
 | 100 | 997,475 |
 
-With small per-action awards and this rising curve, reaching XP level 10 should require sustained play and many completed activities, not a quick session. Levels beyond 10 become progressively harder. The exact time-to-level must be measured using realistic daily playtests on Staging; tune only the versioned server-owned XP configuration, not client values. Do not advertise a fixed number of days until measured.
+With 3,679 cumulative XP to reach level 10 and a hard cap of 25 XP per UTC day, a new player needs at least **148 days** even if they earn the full daily cap every day. Actual progression will take longer for players who earn less than the cap. Levels beyond 10 become progressively harder. Validate the feel with Staging playtests; tune only server-owned configuration, never client values.
 
 ### XP level gates land upgrades
 
@@ -203,4 +203,4 @@ The server must maintain a versioned economy configuration with per-level task c
 
 ## Current implementation status
 
-The existing Farming prototype/backend has a 4x4 crop loop, basic seed purchase/plant/water/harvest, a NOVARA Token ledger and a player market for harvested crops. A first server-side XP progression foundation has now been added to the Staging database: planting and watering award 1 XP each, harvest awards 1–2 XP, and the escalating level curve derives XP levels from total XP. Land level is stored separately, and the server upgrade RPC requires the matching XP level plus NOVARA Token payment. The upgrade RPC intentionally remains unavailable until a versioned, server-enforced daily net farming reward cap is configured; no land prices are active yet. The UI/Worker integration is in the draft PR and still requires CI/build and end-to-end Staging testing. The full NPC delivery board, daily chores, login/weekly rewards, resource gathering, crafting, animals and buildings are not yet implemented. Do not represent these planned systems as live.
+The existing Farming prototype/backend has a 4x4 crop loop, basic seed purchase/plant/water/harvest, a NOVARA Token ledger and a player market for harvested crops. The server-side XP progression foundation includes 1 XP for planting/watering, 1–2 XP for harvest, an escalating level curve, and a shared 25 XP per UTC day cap across all XP sources. Land level is stored separately, and the server upgrade RPC requires the matching XP level plus NOVARA Token payment. The upgrade RPC intentionally remains unavailable until a versioned, server-enforced daily net farming reward cap is configured; no land prices are active yet. The UI/Worker integration is in the draft PR and still requires CI/build and end-to-end Staging testing. The full NPC delivery board, daily chores, login/weekly rewards, resource gathering, crafting, animals and buildings are not yet implemented. Do not represent these planned systems as live.

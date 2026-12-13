@@ -508,17 +508,45 @@ async function addLudoWalletBalance(env, userId, stats) {
   stats.points = balance;
   return stats;
 }
+async function farmingStateForUser(env, userId) {
+  const result = await supabaseRpc(env, "novara_farm_get_state", { p_telegram_user_id: userId });
+  if (!result?.ok) return { ok: false, status: 403, body: result };
+  const progression = await supabaseRpc(env, "novara_farm_get_progression", { p_telegram_user_id: userId });
+  if (!progression?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_progression_unavailable" } };
+  const dailyBoard = await supabaseRpc(env, "novara_farm_get_daily_board", { p_telegram_user_id: userId });
+  if (!dailyBoard?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_daily_board_unavailable" } };
+  return { ok: true, body: { ...result, ...progression, ...dailyBoard } };
+}
 async function handleFarmingState(request, env) {
   const session = await sessionFromRequest(request, env);
-  const result = await supabaseRpc(env, "novara_farm_get_state", {
-    p_telegram_user_id: session.userId
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.body, state.ok ? 200 : state.status);
+}
+async function handleFarmingDeliveryClaim(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!Number.isSafeInteger(body.orderNo) || body.orderNo < 1 || body.orderNo > 6 || !isUuid(body.actionId)) {
+    return json({ ok: false, code: "invalid_delivery_claim" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_claim_delivery", {
+    p_telegram_user_id: session.userId, p_order_no: body.orderNo, p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 403);
-  const progression = await supabaseRpc(env, "novara_farm_get_progression", {
-    p_telegram_user_id: session.userId
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, claim: result } : state.body, state.ok ? 200 : state.status);
+}
+async function handleFarmingChoreClaim(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!["plant", "water", "harvest"].includes(body.choreId) || !isUuid(body.actionId)) {
+    return json({ ok: false, code: "invalid_chore_claim" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_claim_chore", {
+    p_telegram_user_id: session.userId, p_chore_id: body.choreId, p_action_id: body.actionId
   });
-  if (!progression?.ok) return json({ ok: false, code: "farming_progression_unavailable" }, 503);
-  return json({ ...result, ...progression }, 200);
+  if (!result?.ok) return json(result, 400);
+  const state = await farmingStateForUser(env, session.userId);
+  return json(state.ok ? { ...state.body, claim: result } : state.body, state.ok ? 200 : state.status);
 }
 async function handleFarmingUpgrade(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -809,6 +837,8 @@ export default {
         if (url.pathname === "/api/farming/upgrade" && request.method === "POST") return await handleFarmingUpgrade(request, env);
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
         if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
+        if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);
+        if (url.pathname === "/api/farming/chore/claim" && request.method === "POST") return await handleFarmingChoreClaim(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {

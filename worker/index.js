@@ -519,7 +519,7 @@ async function farmingStateForUser(env, userId) {
   if (!workshop?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_workshop_unavailable" } };
   const animals = await supabaseRpc(env, "novara_farm_get_animal_state", { p_telegram_user_id: userId });
   if (!animals?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_animals_unavailable" } };
-  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals } };
+  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals, barnLevel: animals.barnLevel } };
 }
 async function handleFarmingState(request, env) {
   const session = await sessionFromRequest(request, env);

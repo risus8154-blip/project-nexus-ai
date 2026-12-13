@@ -164,7 +164,7 @@ begin
   values(p_action_id,p_telegram_user_id,'animal_'||p_action,v_response);
  return v_response;
 end;
-$function$
+$function$;
 
 create or replace function public.novara_farm_breed_animals(
  p_telegram_user_id bigint,p_mother_id uuid,p_father_id uuid,p_action_id uuid

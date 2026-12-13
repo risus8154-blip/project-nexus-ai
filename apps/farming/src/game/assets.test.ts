@@ -71,6 +71,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("this.tweens.timeScale=reduced?0:1");
     expect(sceneSource).toContain("this.anims.globalTimeScale=reduced?0:1");
     expect(sceneSource).toContain("this.reducedMotion=reduced");
+    expect(sceneSource).toContain("this.weatherLayer?.setVisible(!reduced)");
+    expect(sceneSource).toContain("layer.setVisible(!this.reducedMotion)");
     expect(sceneSource).toContain("!this.scene.isActive()||this.reducedMotion");
   });
 

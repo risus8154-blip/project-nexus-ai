@@ -494,6 +494,22 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:wings,scaleY:0.25,duration:95,yoyo:true,repeat:-1,ease:"Sine.InOut"});
       this.tweens.add({targets:insect,x:x+(index===0?10:-9),y:y-4,duration:1900+index*300,yoyo:true,repeat:-1,delay:index*350,ease:"Sine.InOut"});
     });
+    // Reeds and cattails frame the waterline with a soft, wind-driven sway.
+    [[17,70],[126,63]].forEach(([x,y],index)=>{
+      const bank=this.add.container(x,y);
+      const stems=this.add.graphics();
+      for(let reed=0;reed<3;reed++){
+        const rx=(reed-1)*7,height=17+(reed%2)*6;
+        stems.lineStyle(2,reed===1?0x56834b:0x6e9852,0.95);
+        stems.lineBetween(rx,5,rx-2,height);
+        stems.fillStyle(0x9b7545,0.95);
+        stems.fillRoundedRect(rx-4,height-3,4,9,2);
+        stems.fillStyle(0xc49a5c,0.85);
+        stems.fillRect(rx-3,height-2,1,6);
+      }
+      bank.add(stems);water.add(bank);
+      this.tweens.add({targets:bank,angle:index===0?4:-4,duration:2100+index*350,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*240});
+    });
     // Tiny fish glide along the pond's outer edges, staying clear of the bridge.
     [[29,48,1],[116,82,-1]].forEach(([x,y,direction],index)=>{
       const fish=this.add.container(x,y);

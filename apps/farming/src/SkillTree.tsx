@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 type SkillNode = {
   id: string;
   name: string;

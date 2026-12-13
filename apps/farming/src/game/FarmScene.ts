@@ -348,6 +348,39 @@ export class FarmScene extends Phaser.Scene {
           g.fillStyle(0xffedbd,0.85);g.fillCircle(center-7,y+21,2);g.fillCircle(center+2,y+15,2);
         }
       }
+      // Crop-specific silhouettes make the mature field readable at a glance.
+      if(stage>=2&&["pumpkin","zucchini","pepper","eggplant"].includes(id)){
+        const vine=id==="pumpkin"?0x477d43:0x3e7543;
+        g.lineStyle(3,vine,0.95);g.lineBetween(center-17,y+38,center-7,y+26);g.lineBetween(center-7,y+26,center+5,y+31);g.lineBetween(center+5,y+31,center+17,y+20);
+        g.fillStyle(0x78b765);g.fillEllipse(center-12,y+29,13,7);g.fillEllipse(center+8,y+30,14,7);
+        if(id==="pumpkin"){
+          g.fillStyle(0xe68b37);g.fillEllipse(center+3,y+38,18,13);
+          g.fillStyle(0xf4b35a);g.fillEllipse(center+3,y+38,5,12);g.fillEllipse(center-2,y+38,5,10);
+          g.fillStyle(0x477d43);g.fillRect(center+1,y+29,3,5);
+        }else if(id==="zucchini"){
+          g.fillStyle(0x4c873e);g.fillEllipse(center+4,y+37,8,20);g.fillStyle(0x8fba68);g.fillEllipse(center+2,y+35,2,11);
+        }else{
+          const fruit=id==="pepper"?0xd84c42:0x76508f;
+          g.fillStyle(fruit);g.fillEllipse(center+5,y+36,10,15);g.fillStyle(0x4c873e);g.fillTriangle(center+1,y+29,center+9,y+29,center+5,y+34);
+          if(id==="pepper"){g.fillStyle(0xf27c58);g.fillEllipse(center+5,y+35,3,8);}
+        }
+      }
+      if(stage>=2&&id==="onion"){
+        g.fillStyle(0x6c9b4b);g.fillEllipse(center-5,y+18,7,19);g.fillEllipse(center+4,y+17,7,20);
+        g.fillStyle(crop.color);g.fillEllipse(center,y+39,17,15);
+        g.lineStyle(1,0xe5d5e5,0.75);g.lineBetween(center-5,y+33,center-3,y+45);g.lineBetween(center+4,y+33,center+3,y+45);
+      }
+      if(stage>=2&&id==="soybean"){
+        for(let pod=0;pod<3;pod++){const px=center-9+pod*9;g.fillStyle(0x79934c);g.fillEllipse(px,y+34+(pod%2)*4,8,5);g.fillStyle(0xb9c77c);g.fillCircle(px-2,y+34+(pod%2)*4,1.2);g.fillCircle(px+2,y+34+(pod%2)*4,1.2);}
+      }
+      if(stage>=2&&(id==="wheat"||id==="barley")){
+        for(let ear=0;ear<3;ear++){const ex=center-10+ear*10;g.lineStyle(1,0xc6a44e);g.lineBetween(ex,y+12,ex,y+3);for(let grain=0;grain<4;grain++){g.fillStyle(id==="wheat"?0xe8c66a:0xd2b76b);g.fillEllipse(ex+(grain%2?3:-3),y+5+grain*2,5,2.5);}}
+      }
+      if(stage===3){
+        // A subtle harvest-ready glint sits above the mature canopy.
+        g.fillStyle(0xfff1bd,0.9);g.fillCircle(center-15,y+10,1.5);g.fillCircle(center+16,y+16,1.2);
+        g.lineStyle(1,0xfff1bd,0.7);g.lineBetween(center-15,y+5,center-15,y+2);g.lineBetween(center+16,y+11,center+16,y+8);
+      }
       if(id==="sunflower"&&stage>=2){
         g.fillStyle(0x4b813e);g.fillEllipse(center,y+17,23,10);
         g.fillStyle(0xf2c94c);for(let petal=0;petal<8;petal++){

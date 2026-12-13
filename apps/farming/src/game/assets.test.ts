@@ -145,6 +145,18 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("targets:nose,scaleX:1.28");
   });
 
+  it("supports keyboard navigation across the four-by-four farm plot grid", () => {
+    expect(sceneSource).toContain('keydown-LEFT');
+    expect(sceneSource).toContain('keydown-RIGHT');
+    expect(sceneSource).toContain('keydown-UP');
+    expect(sceneSource).toContain('keydown-DOWN');
+    expect(sceneSource).toContain("private movePlotSelection(dx:number,dy:number)");
+    expect(sceneSource).toContain("Phaser.Math.Clamp(col+dx,0,3)");
+    expect(sceneSource).toContain("Phaser.Math.Clamp(row+dy,0,3)");
+    expect(sceneSource).toContain('EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot())');
+    expect(sceneSource).toContain("if(this.interior)return;");
+  });
+
   it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
     expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
     expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');

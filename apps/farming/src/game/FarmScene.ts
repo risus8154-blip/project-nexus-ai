@@ -351,18 +351,35 @@ export class FarmScene extends Phaser.Scene {
     label.layout();
     label.setDepth(30);
   }
-  private drawTree(g:Phaser.GameObjects.Graphics,x:number,y:number,s=1){g.fillStyle(0x805638);g.fillRect(x-4*s,y+13*s,9*s,25*s);g.fillStyle(0x477d49);g.fillCircle(x,y,19*s);g.fillStyle(0x5e9852);g.fillCircle(x-10*s,y-8*s,12*s);g.fillCircle(x+10*s,y-9*s,12*s);g.fillStyle(0x83b967);g.fillCircle(x-5*s,y-12*s,6*s);g.fillStyle(C.flower);g.fillCircle(x+8*s,y-4*s,2*s);}
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
   private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
   private drawWorld(){
     this.board.removeAll(true);
-    if(this.textures.exists("kenney-tiny-farm-grass")){const ground=this.add.tileSprite(0,0,560,520,"kenney-tiny-farm-grass").setOrigin(0).setAlpha(0.24);this.board.add(ground);}
     const g=this.add.graphics();this.board.add(g);
-    g.fillStyle(C.grass,this.textures.exists("kenney-tiny-farm-grass")?0.28:1);g.fillRect(0,0,560,520);
+    g.fillStyle(C.grass,1);g.fillRect(0,0,560,520);
     g.fillStyle(C.grassLight,0.34);for(let y=12;y<520;y+=34)for(let x=12+(Math.floor(y/34)%2)*17;x<560;x+=42)g.fillRect(x,y,3,3);
+    // Pixel-scale meadow texture: clustered highlights, dark blades and tiny clover.
+    for(let i=0;i<210;i++){
+      const x=8+((i*73)%544),y=12+((i*47)%496);
+      const shade=i%5===0?0x679750:i%3===0?0xa5ca78:0x8fbd69;
+      g.fillStyle(shade,0.62);g.fillRect(x,y,2+(i%3),1);
+      if(i%7===0){g.fillStyle(0xd0d98a,0.72);g.fillRect(x+2,y-2,1,2);}
+    }
+    for(let i=0;i<34;i++){
+      const x=18+((i*89)%520),y=165+((i*61)%310);
+      g.fillStyle(i%2?0x5f914d:0x76a85b,0.72);
+      g.fillRect(x,y,2,5);g.fillRect(x+3,y-2,2,4);
+    }
     // winding stream and stepping stones
     g.fillStyle(0x6bbdcc);g.fillEllipse(75,72,155,90);g.fillStyle(C.water);g.fillEllipse(72,66,150,84);
     g.fillStyle(0xc4edf0,0.8);g.fillEllipse(40,48,32,5);g.fillEllipse(91,78,42,4);g.fillEllipse(112,48,20,3);
+    // Layered riverbank: dark wet edge, pale sand lip and embedded pebbles.
+    g.lineStyle(5,0x4d9da7,0.78);g.strokeEllipse(72,66,153,87);
+    g.lineStyle(2,0xd1c58e,0.9);g.strokeEllipse(72,66,160,94);
+    for(let i=0;i<22;i++){
+      const a=i*0.285,x=72+Math.cos(a)*79,y=66+Math.sin(a)*46;
+      g.fillStyle(i%2?0xb7b39a:0xd2c5a1,0.92);g.fillEllipse(x,y,4+(i%3),2.5);
+    }
     // Timber footbridge over the stream: stone abutments, shaded deck and individual planks.
     g.fillStyle(0x536d43,0.24);g.fillEllipse(74,67,39,91);
     g.fillStyle(0x8b6548);g.fillRoundedRect(56,28,36,78,5);

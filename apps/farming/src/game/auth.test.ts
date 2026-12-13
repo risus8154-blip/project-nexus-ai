@@ -122,6 +122,24 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/session");
   });
 
+  it("rejects a whitespace-only server session token before requesting player data", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: true, sessionToken: "   \\t " }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(establishTelegramSession({ initData: "signed-init-data" }))
+      .rejects.toThrow("secure Telegram session");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("trims the server session token before using it as a bearer credential", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: true, sessionToken: "  trimmed-session  " }))
+      .mockResolvedValueOnce(response({ ok: true, profileComplete: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await establishTelegramSession({ initData: "signed-init-data" });
+    expect(result.sessionToken).toBe("trimmed-session");
+    expect(fetchMock.mock.calls[1][1].headers.authorization).toBe("Bearer trimmed-session");
+  });
+
   it("rejects an empty server session token before requesting player data", async () => {
     const fetchMock = vi.fn().mockResolvedValue(response({ ok: true, sessionToken: "" }));
     vi.stubGlobal("fetch", fetchMock);

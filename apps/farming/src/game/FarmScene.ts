@@ -8,7 +8,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
   constructor(){super("FarmScene");}
   preload(){
     this.load.image("novara-terrain-atlas","/farming/assets/novara-pixel/tiles/terrain-atlas.svg");
@@ -76,9 +76,9 @@ export class FarmScene extends Phaser.Scene {
   }
   selectSeed(id:FieldCropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}
   buySeed(id:FieldCropId){const crop=CROPS.find(x=>x.id===id)!;if(crop.unlockLevel>1)return{ok:false,message:`Reach XP Level ${crop.unlockLevel} to unlock ${crop.name}.`};if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
-  plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
-  water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
-  harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.playHarvestBurst(this.selected);this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
+  plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.playFarmAction("plant",this.selected);this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
+  water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};this.playFarmAction("water",this.selected);p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
+  harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.playFarmAction("harvest",this.selected);this.playHarvestBurst(this.selected);this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
   private changed(){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}
   // Build an original four-frame pixel sprite sheet at runtime so no third-party art is bundled.
   private createFarmerSpriteSheet(){
@@ -168,7 +168,7 @@ export class FarmScene extends Phaser.Scene {
     tool.fillStyle(0x805438);tool.fillRoundedRect(-1,-1,3,19,1);
     tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);
     tool.fillStyle(0xe7eeee);tool.fillRect(-4,-4,4,2);
-    actor.add([farmer,tool]);
+    this.farmerTool=tool;actor.add([farmer,tool]);
     this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.
     this.time.addEvent({delay:5200,loop:true,callback:()=>{
@@ -734,6 +734,31 @@ export class FarmScene extends Phaser.Scene {
     this.board.add(this.nightSky);
     this.setWorldTime(this.worldHour);
     this.lastStageSignature=this.getCropStageSignature();
+  }
+  private playFarmAction(kind:"plant"|"water"|"harvest",plotIndex:number){
+    if(!this.farmerActor||!this.farmerShadow||!this.farmerTool)return;
+    const col=plotIndex%4,row=Math.floor(plotIndex/4),targetX=136+col*76,targetY=212+row*76;
+    const actor=this.farmerActor,tool=this.farmerTool,farmer=actor.getAt(0) as Phaser.GameObjects.Sprite;
+    const distance=Phaser.Math.Distance.Between(actor.x,actor.y,targetX,targetY),travel=Phaser.Math.Clamp(distance*7,300,1500);
+    this.farmerIdleTween?.stop();farmer.y=0;farmer.setFlipX(targetX<actor.x);farmer.play("novara-farmer-walk",true);
+    this.tweens.killTweensOf(actor);this.tweens.killTweensOf(this.farmerShadow);
+    this.tweens.add({targets:actor,x:targetX,y:targetY,duration:travel,ease:"Sine.InOut",onComplete:()=>{
+      if(!this.scene.isActive())return;farmer.stop();farmer.setFrame("0");tool.clear();
+      if(kind==="water"){
+        tool.fillStyle(0x4b83a6);tool.fillRoundedRect(-5,-3,12,11,3);tool.lineStyle(2,0xb6d9e7);tool.strokeRoundedRect(-5,-3,12,11,3);tool.lineStyle(2,0x805438);tool.lineBetween(-1,-4,5,-10);
+      }else if(kind==="harvest"){
+        tool.fillStyle(0xc58a45);tool.fillRoundedRect(-6,-2,13,9,2);tool.lineStyle(2,0x805438);tool.lineBetween(-5,-3,6,-3);tool.fillStyle(0xf2d078);tool.fillCircle(-2,1,2);tool.fillCircle(3,1,2);
+      }else{tool.fillStyle(0x805438);tool.fillRoundedRect(-1,-1,3,19,1);tool.fillStyle(0xb9c4c4);tool.fillRoundedRect(-5,-4,11,5,2);}
+      this.tweens.add({targets:tool,angle:kind==="water"?-32:kind==="harvest"?48:62,duration:230,yoyo:true,hold:160,ease:"Sine.InOut",onComplete:()=>{
+        tool.setAngle(0);if(!this.scene.isActive())return;
+        for(let n=0;n<(kind==="water"?7:6);n++){
+          const particle=kind==="water"?this.add.ellipse(targetX-13+(n%4)*9,targetY-18-Math.floor(n/4)*8,3,6,0x72cce7,0.9):this.add.circle(targetX-12+(n%3)*12,targetY-15-Math.floor(n/3)*8,2,kind==="plant"?0xa8d879:0xf2d078,0.95);
+          particle.setDepth(24);this.tweens.add({targets:particle,y:particle.y+(kind==="water"?22:-14),alpha:0,scale:0.2,duration:430,onComplete:()=>particle.destroy()});
+        }
+      }});
+      this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:520});
+    }});
+    this.tweens.add({targets:this.farmerShadow,x:targetX,y:targetY+2,duration:travel,ease:"Sine.InOut"});
   }
   private playHarvestBurst(plotIndex:number){
     // A short, lightweight pickup burst is drawn outside the redrawable board.

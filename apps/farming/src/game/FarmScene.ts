@@ -452,8 +452,22 @@ export class FarmScene extends Phaser.Scene {
     clothes.fillStyle(0x8d6040);clothes.fillRoundedRect(-13,-21,26,4,2);
     clothes.fillStyle(0xb47d4d);clothes.fillTriangle(-9,-21,0,-31,9,-21);
     clothes.fillStyle(0xead29b);clothes.fillRect(-8,-20,16,2);
-    const patches=this.add.graphics();patches.fillStyle(0xf1d18c);patches.fillRect(-8,5,6,5);patches.fillStyle(0xd8a66a);patches.fillRect(4,12,6,5);
-    figure.add([post,clothes,patches]);
+    const patches=this.add.graphics();
+    patches.fillStyle(0xf1d18c);patches.fillRect(-8,5,6,5);
+    patches.fillStyle(0xd8a66a);patches.fillRect(4,12,6,5);
+    patches.lineStyle(0.8,0x8b6044,0.9);
+    patches.lineBetween(-8,4,-2,4);patches.lineBetween(-8,11,-2,11);
+    patches.lineBetween(4,11,10,11);patches.lineBetween(4,18,10,18);
+    // Straw peeking from the sleeves and stitched buttons make the handmade
+    // scarecrow read as a crafted world prop rather than a flat silhouette.
+    const straw=this.add.graphics();
+    straw.lineStyle(1.3,0xd9b76d,0.95);
+    straw.lineBetween(-17,9,-22,13);straw.lineBetween(-17,12,-21,17);
+    straw.lineBetween(17,9,22,13);straw.lineBetween(17,12,21,17);
+    straw.lineBetween(-4,20,-7,25);straw.lineBetween(0,20,0,26);straw.lineBetween(4,20,7,25);
+    const buttons=this.add.graphics();
+    buttons.fillStyle(0x604a39,0.95);buttons.fillCircle(0,7,1.1);buttons.fillCircle(0,13,1.1);
+    figure.add([post,clothes,patches,straw,buttons]);
     const scarf=this.add.graphics();scarf.fillStyle(0xc65e50);scarf.fillTriangle(3,-2,21,1,15,6);scarf.fillTriangle(15,4,23,10,13,8);figure.add(scarf);
     this.tweens.add({targets:figure,angle:1.8,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:scarf,angle:9,duration:780,yoyo:true,repeat:-1,ease:"Sine.InOut"});
@@ -462,8 +476,9 @@ export class FarmScene extends Phaser.Scene {
     for(let i=0;i<2;i++){
       const bird=this.add.container(x-25+i*49,y-28).setDepth(5);
       const art=this.add.graphics();art.fillStyle(0x59634e);art.fillEllipse(0,0,8,5);art.fillTriangle(2,-1,8,-3,5,2);art.fillStyle(0xe2b65d);art.fillTriangle(4,0,9,1,4,2);
-      bird.add(art);
+      const wing=this.add.graphics();wing.fillStyle(0x77836a);wing.fillEllipse(-1,-2,5,3);bird.add([art,wing]);
       this.tweens.add({targets:bird,y:bird.y-5,duration:950+i*170,yoyo:true,repeat:-1,delay:i*430,ease:"Sine.InOut"});
+      this.tweens.add({targets:wing,angle:-24,duration:310,yoyo:true,repeat:-1,delay:i*210,ease:"Sine.InOut"});
     }
   }
   private addTreeBaseDetails(){

@@ -1592,6 +1592,31 @@ export class FarmScene extends Phaser.Scene {
     if(this.seasonName==="Autumn"){g.fillStyle(0xd77b37,0.12);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Winter"){g.fillStyle(0xd8e8f0,0.16);g.fillRect(0,0,560,520);}
     else if(this.seasonName==="Summer"){g.fillStyle(0xffdc83,0.08);g.fillRect(0,0,560,520);}
+    // Subtle baked-style ambient light pools add depth without expensive post-processing.
+    const ambientLightPass=this.add.container(0,0).setDepth(2.65);
+    const lightPools=[
+      {x:456,y:139,w:132,h:34,color:0xffd99a,alpha:0.075},
+      {x:224,y:137,w:116,h:28,color:0xffcf91,alpha:0.055},
+      {x:333,y:143,w:82,h:24,color:0xf8df9d,alpha:0.045},
+      {x:133,y:137,w:62,h:20,color:0xb9e5d1,alpha:0.04},
+      {x:45,y:230,w:70,h:25,color:0xffe3a6,alpha:0.035},
+      {x:510,y:280,w:74,h:26,color:0xffe3a6,alpha:0.035}
+    ];
+    lightPools.forEach((pool,index)=>{
+      const outer=this.add.ellipse(pool.x,pool.y,pool.w,pool.h,pool.color,pool.alpha);
+      const inner=this.add.ellipse(pool.x,pool.y-1,pool.w*0.58,pool.h*0.55,pool.color,pool.alpha*0.72);
+      ambientLightPass.add([outer,inner]);
+      this.tweens.add({targets:outer,alpha:pool.alpha*0.72,scaleX:1.08,duration:3100+index*230,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*140});
+      this.tweens.add({targets:inner,alpha:pool.alpha*0.5,scaleX:0.92,duration:2700+index*190,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*110});
+    });
+    // Fine highlights along selected path stones suggest a consistent soft sun direction.
+    const sunlight=this.add.graphics();
+    sunlight.fillStyle(0xfff0c5,0.11);
+    [[281,468],[305,444],[282,420],[305,396],[282,372],[306,348],[282,324],[306,300]].forEach(([x,y],index)=>{
+      sunlight.fillEllipse(x-2,y-2,7+(index%2)*2,1.5);
+    });
+    ambientLightPass.add(sunlight);
+    this.board.add(ambientLightPass);
     // Night overlay and sky are managed once by createNightCycle(); keeping them
     // outside this redrawable board prevents duplicate layers and tween leaks.
 

@@ -29,6 +29,10 @@ export class FarmScene extends Phaser.Scene {
   create(){
     this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
+    this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
+    this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
+    this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
+    this.input.keyboard?.on("keydown-DOWN",()=>this.movePlotSelection(0,1));
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
       const px=pointer.worldX,py=pointer.worldY;
@@ -116,6 +120,17 @@ export class FarmScene extends Phaser.Scene {
   plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.playFarmAction("plant",this.selected);this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
   water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};this.playFarmAction("water",this.selected);p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
   harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.playFarmAction("harvest",this.selected);this.playHarvestBurst(this.selected);this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
+  private movePlotSelection(dx:number,dy:number){
+    if(this.interior)return;
+    const col=this.selected%4,row=Math.floor(this.selected/4);
+    const nextCol=Phaser.Math.Clamp(col+dx,0,3),nextRow=Phaser.Math.Clamp(row+dy,0,3);
+    const next=nextRow*4+nextCol;
+    if(next===this.selected)return;
+    this.selected=next;
+    this.moveFarmerTo(104+nextCol*76+32,164+nextRow*76+72);
+    EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());
+    this.drawWorld();
+  }
   private changed(){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}
   // Build an original four-frame pixel sprite sheet at runtime so no third-party art is bundled.
   private createFarmerSpriteSheet(){

@@ -477,6 +477,20 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:ring,scaleX:3.8,scaleY:2.2,alpha:0,duration:1900,delay,repeat:-1,ease:"Sine.Out"});
     };
     ripple(34,60,0);ripple(76,75,650);ripple(112,55,1200);
+    // Floating lily pads soften the pond edge; keep clear of the footbridge crossing.
+    [[35,78],[111,48]].forEach(([x,y],index)=>{
+      const pad=this.add.ellipse(x,y,13,7,index===0?0x4f8d50:0x659c58,0.94).setStrokeStyle(1,0x315f3d,0.7);
+      const notch=this.add.graphics();notch.lineStyle(1,0x315f3d,0.8);notch.lineBetween(x,y,x+5,y-4);
+      water.add([pad,notch]);
+      this.tweens.add({targets:pad,angle:index===0?5:-5,x:x+(index===0?2:-2),duration:2600+index*500,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      if(index===1){
+        const bloom=this.add.container(x+2,y-5);
+        const petals=this.add.graphics();petals.fillStyle(0xf7e7ed,0.94);
+        for(let p=0;p<5;p++){const a=(Math.PI*2*p)/5;petals.fillCircle(Math.cos(a)*2,Math.sin(a)*2,1.8);}
+        petals.fillStyle(0xffd36d);petals.fillCircle(0,0,1.3);bloom.add(petals);water.add(bloom);
+        this.tweens.add({targets:bloom,scale:0.86,alpha:0.72,duration:1450,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      }
+    });
     // Small moving highlights give the stream a gentle sense of current and reflected sky.
     for(let i=0;i<7;i++){
       const x=20+((i*23)%105),y=43+((i*17)%42);

@@ -91,6 +91,8 @@ export type FarmApiState = {
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
   chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
   gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string} };
+  animals: Array<{id:string;type:"chicken"|"cow"|"sheep";fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool"}>;
+  maxAnimals:number;
   season: { name:SeasonName; day:number; week:number; timezone:"UTC"; serverTime:string; startsAt:string; nextSeason:SeasonName; nextSeasonAt:string };
 };
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
@@ -123,4 +125,8 @@ export async function submitFarmingFruitAction(sessionToken:string,action:"buy_s
 
 export async function submitFarmingWorkshopAction(sessionToken:string,action:"buy_tool"|"repair"|"gather"|"craft",itemId:string,quantity=1):Promise<FarmApiState>{
  return postJson<FarmApiState>("/api/farming/workshop",{action,itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingAnimalAction(sessionToken:string,action:"buy"|"feed"|"collect",animalType:"chicken"|"cow"|"sheep",animalId?:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action,animalType,animalId,actionId:crypto.randomUUID()},sessionToken);
 }

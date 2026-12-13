@@ -69,6 +69,14 @@ export type FarmApiState = {
   ok: true;
   tokens: number;
   xp: number;
+  xpLevel: number;
+  xpIntoLevel: number;
+  xpToNextLevel: number;
+  landLevel: number;
+  nextLandLevel: number | null;
+  landUpgradeEligible: boolean;
+  landUpgradeConfigured: boolean;
+  landUpgradeCost: number | null;
   plots: Array<{ plotIndex:number; cropId:CropId|null; plantedAt:string|null; watered:boolean }>;
   seeds: Record<string,number>;
   inventory: Record<string,number>;
@@ -82,4 +90,7 @@ export async function submitFarmingAction(sessionToken:string,action:"buy_seed"|
 }
 export async function submitFarmingMarketAction(sessionToken:string,action:"list"|"buy"|"cancel",details:Record<string,unknown>):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/market",{action,actionId:crypto.randomUUID(),...details},sessionToken);
+}
+export async function submitFarmingLandUpgrade(sessionToken:string):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/upgrade",{actionId:crypto.randomUUID()},sessionToken);
 }

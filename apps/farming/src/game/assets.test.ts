@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 
 const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
+const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\\.load\\.image\\([^,]+,\\s*["']([^"']+)["']\\)/g)]
   .map((match) => match[1]);
 
@@ -43,6 +44,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("pixelArt:true");
     expect(sceneSource).toContain("antialias:false");
     expect(sceneSource).toContain("roundPixels:true");
+  });
+
+  it("respects the operating system reduced-motion accessibility preference", () => {
+    expect(appSource).toContain('prefers-reduced-motion: reduce');
+    expect(appSource).toContain("removeEventListener(\"change\",syncMotionPreference)");
+    expect(sceneSource).toContain("setReducedMotion(reduced:boolean)");
+    expect(sceneSource).toContain("this.tweens.timeScale=reduced?0.35:1");
   });
 
   it("keeps the third-party pixel pack attribution and CC0 notice beside the assets", () => {

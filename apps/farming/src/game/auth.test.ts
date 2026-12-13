@@ -249,6 +249,7 @@ describe("NOVARA Farming server authority",()=>{
     const state=await getFarmingState("farm-session");
     expect(state.tokens).toBe(42);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/state");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({credentials:"same-origin",cache:"no-store",method:"POST"});
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer farm-session");
   });
   it("sends farming actions with an idempotency UUID and no client-supplied identity",async()=>{
@@ -259,6 +260,7 @@ describe("NOVARA Farming server authority",()=>{
     expect(body.action).toBe("plant");expect(body.plotIndex).toBe(3);expect(body.cropId).toBe("sunflower");
     expect(body.actionId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(body).not.toHaveProperty("telegramUserId");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({credentials:"same-origin",cache:"no-store",method:"POST"});
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer farm-session");
   });
   it("routes marketplace listing requests through the authenticated Worker API",async()=>{

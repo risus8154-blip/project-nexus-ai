@@ -105,3 +105,8 @@ These are the documented base crop values used for the initial field progression
 ## Verify
 - `npm test`
 - `npm run build`
+
+## Fishing (practice prototype)
+- Meadowbrook now includes a playable bite-timing practice loop: cast, wait for the bobber dip, then reel within the short response window.
+- Practice attempts and successful timing are local UI counters only. This prototype deliberately grants no fish, XP, inventory items or NOVARA Tokens.
+- Production fishing progression remains pending a signed-session, server-authoritative Worker endpoint and database-backed fish/bait/rod durability rules. Do not treat practice catches as inventory.

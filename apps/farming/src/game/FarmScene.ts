@@ -232,7 +232,12 @@ export class FarmScene extends Phaser.Scene {
     // A small brass bell and stitched leather collar add a readable farm-animal detail.
     const collar=this.add.graphics();collar.lineStyle(2,0x9b7650,0.95);collar.beginPath();collar.arc(4,0,11,0.45,2.35,false);collar.strokePath();
     collar.fillStyle(0xe7bd59);collar.fillCircle(4,10,2.6);collar.fillStyle(0x8a653c);collar.fillCircle(4,11,0.8);
-    cow.add([shadow,legs,body,tail,collar,head]);
+    const bellGlint=this.add.graphics();bellGlint.fillStyle(0xfff0a8,0.95);bellGlint.fillTriangle(2,8,4,8,3,10);
+    const bell=this.add.container(4,10);const bellArt=this.add.graphics();
+    bellArt.fillStyle(0xf2cf70);bellArt.fillRoundedRect(-2,-2,4,5,1);bellArt.fillStyle(0x8a653c);bellArt.fillCircle(0,3,0.7);
+    bell.add(bellArt);cow.add([shadow,legs,body,tail,collar,head,bell,bellGlint]);
+    this.tweens.add({targets:bell,angle:12,duration:390,yoyo:true,repeat:-1,repeatDelay:1750,ease:"Sine.InOut"});
+    this.tweens.add({targets:bellGlint,alpha:0.25,duration:900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:cow,x:cow.x-15,duration:5200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:head,y:head.y+2,duration:1250,yoyo:true,repeat:-1,repeatDelay:1800,ease:"Sine.InOut"});
     this.tweens.add({targets:tail,angle:16,duration:440,yoyo:true,repeat:-1,repeatDelay:1500,ease:"Sine.InOut"});
@@ -260,8 +265,15 @@ export class FarmScene extends Phaser.Scene {
     const outfit=this.add.graphics();
     outfit.fillStyle(0x9b6745);outfit.fillRoundedRect(-11,-20,7,9,2);
     outfit.lineStyle(1,0xe0b77c,0.9);outfit.lineBetween(-9,-18,-6,-18);outfit.lineBetween(-9,-15,-6,-15);
+    outfit.fillStyle(0x6f472f);outfit.fillCircle(-7,-12,1.2);
     outfit.fillStyle(0xd96f58);outfit.fillTriangle(-3,-18,3,-17,0,-12);
-    actor.add(outfit);
+    // Tiny overall buttons, pocket stitching and a hat-band highlight sharpen the
+    // farmer silhouette without changing the runtime sprite sheet or movement.
+    outfit.fillStyle(0xf2d28b);outfit.fillCircle(-2,-8,1);outfit.fillCircle(3,-8,1);
+    outfit.lineStyle(1,0xe9c58d,0.9);outfit.lineBetween(-3,-5,3,-5);outfit.lineBetween(-8,-14,-8,-12);
+    const hatDetail=this.add.graphics();hatDetail.lineStyle(1,0xffe29a,0.9);hatDetail.lineBetween(-10,-31,10,-31);
+    hatDetail.fillStyle(0xf7dc8a,0.9);hatDetail.fillRect(-2,-33,4,1);
+    actor.add([outfit,hatDetail]);
     this.farmerTool=tool;actor.add([farmer,tool]);
     this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     // The farmer periodically performs a short hoeing motion, rather than swinging tools continuously.

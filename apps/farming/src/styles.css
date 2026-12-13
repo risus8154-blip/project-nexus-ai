@@ -143,3 +143,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .animal-building-card small{font-size:10px;color:#81775f;line-height:1.4}
 .animal-sick{color:#9a3d2c!important;background:#fbe9e3!important}
 @media(max-width:700px){.animal-care-panel{align-items:flex-start;flex-direction:column}.animal-care-panel button{width:100%}.animal-building-grid{grid-template-columns:1fr}.animal-building-card{align-items:flex-start;flex-wrap:wrap}.animal-building-card button{width:100%}}
+
+/* Accessible text stays available to assistive technology without changing the farm layout. */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#farm-game:focus-visible{outline:3px solid #e6a93e;outline-offset:4px;border-radius:8px}

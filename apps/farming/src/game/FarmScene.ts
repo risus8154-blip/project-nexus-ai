@@ -10,7 +10,7 @@ export class FarmScene extends Phaser.Scene {
   private coins=30; private xp=0; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.drawAmbientLife(); this.addFarmerCharacter();
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
       if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();}
@@ -25,6 +25,38 @@ export class FarmScene extends Phaser.Scene {
   water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
   harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.coins+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
   private changed(){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}
+  // Build an original four-frame pixel sprite sheet at runtime so no third-party art is bundled.
+  private createFarmerSpriteSheet(){
+    if(this.textures.exists("novara-farmer-walk"))return;
+    const texture=this.textures.createCanvas("novara-farmer-walk",128,32);
+    const ctx=texture.getContext();ctx.imageSmoothingEnabled=false;
+    for(let frame=0;frame<4;frame++){
+      const x=frame*32;
+      const px=(dx:number,dy:number,w:number,h:number,color:string)=>{ctx.fillStyle=color;ctx.fillRect(x+dx,dy,w,h);};
+      // boots and alternating walking legs
+      px(10,24,5,5,"#77503b");px(18+(frame%2?2:0),24,5,5,"#77503b");
+      px(11,20,4,5,"#416c9d");px(18+(frame%2?2:0),20,4,5,"#416c9d");
+      // blue overalls and warm shirt
+      px(10,13,14,8,"#d98b55");px(11,14,12,9,"#477fb0");px(13,14,3,7,"#f0c16b");px(18,14,3,7,"#f0c16b");
+      // arms swing gently with the gait
+      px(7+(frame%2),15,4,7,"#e8ad79");px(22-(frame%2),15,4,7,"#e8ad79");
+      // face, ears and eyes
+      px(11,6,12,8,"#efbd8c");px(9,8,2,4,"#d99569");px(23,8,2,4,"#d99569");
+      px(14,10,2,2,"#49372d");px(19,10,2,2,"#49372d");px(16,13,3,1,"#a85c51");
+      // straw hat brim and crown
+      px(6,5,22,3,"#9a673d");px(10,1,14,5,"#e7b94f");px(12,0,10,2,"#f4d477");px(8,4,18,2,"#d69a3f");
+    }
+    texture.refresh();
+    for(let frame=0;frame<4;frame++)texture.add(String(frame),0,frame*32,0,32,32);
+    this.anims.create({key:"novara-farmer-walk",frames:[0,1,2,3].map(frame=>({key:"novara-farmer-walk",frame:String(frame)})),frameRate:7,repeat:-1});
+  }
+  private addFarmerCharacter(){
+    const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
+    const farmer=this.add.sprite(286,151,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35).setDepth(3);
+    farmer.play("novara-farmer-walk");
+    this.tweens.add({targets:farmer,x:farmer.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:shadow,x:shadow.x+24,duration:4300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+  }
   // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
   // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.
   private drawAmbientLife(){

@@ -723,6 +723,13 @@ export class FarmScene extends Phaser.Scene {
       reeds.add(stems);bank.add(reeds);
       this.tweens.add({targets:reeds,angle:i%2?4:-4,duration:1700+i*140,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
+    // Broken pale foam flecks soften the water-to-bank transition.
+    const foamSites=[[36,42],[40,99],[70,105],[99,103],[124,78],[126,49],[75,35]];
+    foamSites.forEach(([x,y],i)=>{
+      const foam=this.add.ellipse(x,y,i%2?7:5,1.7,0xd8eee0,0.42);
+      bank.add(foam);
+      this.tweens.add({targets:foam,alpha:0.12,scaleX:0.62,duration:1500+i*170,yoyo:true,repeat:-1,delay:i*130,ease:"Sine.InOut"});
+    });
     // Tiny surface glints drift independently of the main water texture.
     const glints=[[51,48],[83,91],[108,61],[61,79]];
     glints.forEach(([x,y],i)=>{

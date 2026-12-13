@@ -1239,14 +1239,17 @@ export class FarmScene extends Phaser.Scene {
     for(let i=0;i<5;i++){const x=-8+i*3.8;body.fillTriangle(x-1,-5,x+1,-10+(i%2),x+3,-4);}
     const face=this.add.graphics();
     face.fillStyle(0x302820,1);face.fillCircle(10,-1,1.2);
-    face.fillStyle(0x49352c,1);face.fillCircle(16,2,2);
     face.fillStyle(0xffe0b5,0.9);face.fillCircle(9,-2,0.55);
+    const nose=this.add.graphics();
+    nose.fillStyle(0x49352c,1);nose.fillCircle(16,2,2);
+    nose.fillStyle(0x8d6a5a,0.9);nose.fillCircle(15.5,1.3,0.65);
     const feet=this.add.graphics();
     feet.fillStyle(0x574034,1);feet.fillEllipse(-6,8,5,2);feet.fillEllipse(7,8,5,2);
-    hedgehog.add([shadow,body,face,feet]);
+    hedgehog.add([shadow,body,face,nose,feet]);
     this.staticLayer.add(hedgehog);
     this.tweens.add({targets:body,y:1,duration:950,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:face,scaleX:0.94,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:nose,scaleX:1.28,scaleY:0.9,duration:360,yoyo:true,repeat:-1,repeatDelay:1450,ease:"Sine.InOut"});
   }
   private addGardenAtmosphere(){
     // A compost corner and stacked produce crates give the working yard

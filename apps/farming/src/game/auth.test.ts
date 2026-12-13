@@ -120,6 +120,32 @@ describe("NOVARA Farming Telegram identity", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["blank name", "   ", 18],
+    ["overlong name", "F".repeat(101), 18],
+    ["fractional age", "Farmer", 18.5],
+    ["age below minimum", "Farmer", 17],
+    ["age above maximum", "Farmer", 121]
+  ])("rejects invalid profile input: %s without a network request", async (_case, name, age) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(saveTelegramPlayerProfile("session", name, age)).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts the maximum supported age and trims the player name", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ok: true }))
+      .mockResolvedValueOnce(response({ ok: true, profileComplete: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    await saveTelegramPlayerProfile("session", "  Senior Farmer  ", 120);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      playerName: "Senior Farmer",
+      ageYears: 120,
+      adultAttested: true
+    });
+  });
+
   it("saves an 18+ attested profile through the existing NOVARA endpoint", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ ok: true }))

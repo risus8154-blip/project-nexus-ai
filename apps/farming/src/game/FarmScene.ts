@@ -2061,8 +2061,8 @@ export class FarmScene extends Phaser.Scene {
       const silhouette=this.add.graphics();
       silhouette.lineStyle(1.6,0x5d684b,0.9);
       silhouette.beginPath();
-      silhouette.moveTo(-5,1);silhouette.quadraticCurveTo(-2,-4,0,0);
-      silhouette.quadraticCurveTo(2,-4,5,1);silhouette.strokePath();
+      silhouette.moveTo(-5,1);silhouette.lineTo(-2,-1);silhouette.lineTo(0,1);
+      silhouette.lineTo(2,-1);silhouette.lineTo(5,1);silhouette.strokePath();
       bird.add(silhouette);this.board.add(bird);
       this.tweens.add({targets:bird,x:bird.x+70+i*8,y:bird.y-9,duration:7600+i*950,repeat:-1,delay:i*850,ease:"Sine.InOut"});
       this.tweens.add({targets:silhouette,scaleY:0.58,duration:360,yoyo:true,repeat:-1,delay:i*120,ease:"Sine.InOut"});

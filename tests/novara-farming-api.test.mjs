@@ -172,8 +172,8 @@ test("Fixed-price crop sale uses signed Telegram identity and validated item qua
     p_telegram_user_id:"887766",p_item_id:"sunflower",p_quantity:12,p_action_id:"423e4567-e89b-42d3-a456-426614174000"
   });
 });
-test("Fixed-price crop sale rejects fruit patch items and invalid quantities before Supabase",async()=>{
-  for(const body of [{itemId:"tomato",quantity:1,actionId:"423e4567-e89b-42d3-a456-426614174000"},{itemId:"sunflower",quantity:0,actionId:"423e4567-e89b-42d3-a456-426614174000"}]){
+test("Fixed-price crop sale rejects invalid quantities before Supabase",async()=>{
+  for(const body of [{itemId:"sunflower",quantity:0,actionId:"423e4567-e89b-42d3-a456-426614174000"}]){
     const calls=[],env=makeEnv(calls),token=await createSessionToken("887766",sessionSecret);
     const response=await worker.fetch(await request("/api/farming/sell",token,body),env);
     assert.equal(response.status,400);assert.equal(calls.length,0);
@@ -202,16 +202,40 @@ test("Expanded field crop shop sales pass only the server-allowlisted item ID",a
     p_telegram_user_id:"123456",p_item_id:"cauliflower",p_quantity:3,p_action_id:"323e4567-e89b-42d3-a456-426614174000"
   });
 });
-test("Fruit Patch tomato cannot be planted or sold as an ordinary field crop",async()=>{
+test("Fruit Patch fruit remains blocked from ordinary field planting",async()=>{
   const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
   const plant=await worker.fetch(await request("/api/farming/action",token,{
     action:"plant",actionId:"423e4567-e89b-42d3-a456-426614174000",plotIndex:1,cropId:"tomato"
   }),env);
   assert.equal(plant.status,400);
   assert.equal(calls.length,0);
-  const sale=await worker.fetch(await request("/api/farming/sell",token,{
-    itemId:"tomato",quantity:1,actionId:"523e4567-e89b-42d3-a456-426614174000"
-  }),env);
-  assert.equal(sale.status,400);
-  assert.equal(calls.length,0);
+});
+
+test("Fruit Patch actions use signed Telegram identity and a dedicated RPC",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("441122",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/fruit-action",token,{
+  action:"plant",actionId:"623e4567-e89b-42d3-a456-426614174000",plotIndex:2,cropId:"blueberry",telegramUserId:"999999"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_fruit_action"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{p_telegram_user_id:"441122",p_action:"plant",p_plot_index:2,p_crop_id:"blueberry",p_action_id:"623e4567-e89b-42d3-a456-426614174000"});
+});
+test("Fruit Patch API rejects unsupported fruit and invalid bed index before Supabase",async()=>{
+ for(const body of [{action:"plant",actionId:"723e4567-e89b-42d3-a456-426614174000",plotIndex:1,cropId:"sunflower"},{action:"harvest",actionId:"823e4567-e89b-42d3-a456-426614174000",plotIndex:4}]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("441122",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/fruit-action",token,body),env);
+  assert.equal(response.status,400);assert.equal(calls.length,0);
+ }
+});
+test("Fruit items can be listed on the NOVARA player market",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("554466",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/market",token,{action:"list",actionId:"923e4567-e89b-42d3-a456-426614174000",itemId:"apple",quantity:2,priceEach:6}),env);
+ assert.equal(response.status,200);assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
+ assert.equal(JSON.parse(calls[0].init.body).p_item_id,"apple");
+});
+test("Fruit items can be sold to the fixed-price NOVARA shop",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("554466",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/sell",token,{itemId:"banana",quantity:3,actionId:"a23e4567-e89b-42d3-a456-426614174000"}),env);
+ assert.equal(response.status,200);assert.equal(calls[0].url.endsWith("/rpc/novara_farm_sell_crop"),true);
+ assert.equal(JSON.parse(calls[0].init.body).p_item_id,"banana");
 });

@@ -2,7 +2,7 @@ export type FieldCropId =
  | "sunflower"|"potato"|"rhubarb"|"pumpkin"|"zucchini"|"carrot"|"yam"
  | "cabbage"|"broccoli"|"soybean"|"beetroot"|"pepper"|"cauliflower"|"parsnip"
  | "eggplant"|"corn"|"onion"|"radish"|"wheat"|"turnip"|"kale"|"artichoke"|"barley";
-export type CropId=FieldCropId|"tomato";
+export type CropId=FieldCropId|"tomato"|"lemon"|"blueberry"|"orange"|"apple"|"banana";
 export interface CropDefinition {
  id:FieldCropId;name:string;emoji:string;seedCost:number;sellPrice:number;growSeconds:number;
  harvest:number;xp:number;unlockLevel:number;color:number;

@@ -9,7 +9,7 @@ export interface CropDefinition {
 }
 export interface FruitDefinition {
  id:"tomato"|"lemon"|"blueberry"|"orange"|"apple"|"banana";name:string;seedCost:number;sellPrice:number;firstHarvestSeconds:number;
- replenishSeconds:number;unlockLevel:number;harvestsPerPlant:[3,5];color:number;
+ replenishSeconds:number;unlockLevel:number;harvestsPerPlant:[3,5];color:number;emoji:string;
 }
 // Base crop catalogue values. NOVARA uses one currency: NOVARA Tokens.
 export const CROPS:CropDefinition[]=[

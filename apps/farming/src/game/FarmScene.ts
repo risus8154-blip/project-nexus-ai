@@ -349,6 +349,22 @@ export class FarmScene extends Phaser.Scene {
     for(const [x,y] of [[28,99],[118,96],[124,91]] as number[][]){g.fillStyle(0xb7b39a);g.fillEllipse(x,y,15,8);}
     // garden path and cottage
     g.fillStyle(0xd8bd83);g.fillEllipse(285,474,360,72);g.fillStyle(0xe8d3a2);g.fillEllipse(285,474,340,58);
+    // Modular cobblestone walkways connect the garden to the farmhouse and barn.
+    const pathStone=(x:number,y:number,w:number,h:number,seed:number)=>{
+      g.fillStyle(0x77654c,0.2);g.fillEllipse(x+2,y+h-1,w+3,5);
+      g.fillStyle(seed%3===0?0xb6a27d:seed%3===1?0xc8b48d:0xa99572);
+      g.fillRoundedRect(x,y,w,h,3);
+      g.fillStyle(0xe4d3ad,0.62);g.fillRoundedRect(x+2,y+1,Math.max(3,w-5),2,1);
+      g.lineStyle(1,0x8e7a5d,0.48);g.strokeRoundedRect(x,y,w,h,3);
+    };
+    for(let i=0;i<10;i++){const y=444-i*12;pathStone(270+(i%2)*9,y,18,9,i);}
+    for(let i=0;i<7;i++){const x=270+i*12;pathStone(x,137-(i%2)*3,12,8,i+10);}
+    // Tiny grass seams and moss tufts break up the paving edges.
+    for(let i=0;i<18;i++){
+      const x=248+((i*29)%112),y=428+((i*17)%44);
+      g.fillStyle(i%2?0x6c9b55:0x88ad63,0.85);
+      g.fillEllipse(x,y,5,2);g.fillEllipse(x+3,y-2,4,2);
+    }
     g.fillStyle(C.wood);g.fillRoundedRect(383,23,148,105,9);g.fillStyle(0x704b3a);g.fillTriangle(368,55,456,2,546,55);
     g.fillStyle(0xf3dfad);g.fillRect(402,57,108,68);g.fillStyle(0x9ac7d1);g.fillRect(415,70,25,22);g.fillRect(471,70,25,22);
     g.lineStyle(3,0x80573d);g.lineBetween(427,70,427,92);g.lineBetween(415,81,440,81);g.lineBetween(483,70,483,92);g.lineBetween(471,81,496,81);

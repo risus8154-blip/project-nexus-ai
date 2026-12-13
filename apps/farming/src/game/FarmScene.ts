@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addGuideCourier(); this.createNightCycle(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -303,6 +303,37 @@ export class FarmScene extends Phaser.Scene {
     this.events.on("novara-night-alpha",(alpha:number)=>fireflies.setAlpha(alpha));
   }
   // Layered environmental animation; independent from the redrawable crop board.
+  private addScarecrowLandmark(){
+    const x=468,y=466;
+    const shadow=this.add.ellipse(x,y+15,35,9,0x354b32,0.2).setDepth(2);
+    const figure=this.add.container(x,y).setDepth(4);
+    const post=this.add.graphics();
+    post.fillStyle(0x765039);post.fillRoundedRect(-2,-2,4,34,1);
+    post.lineStyle(2,0x9a704a,0.9);post.lineBetween(-1,7,-19,-3);post.lineBetween(1,7,19,-3);
+    const clothes=this.add.graphics();
+    clothes.fillStyle(0x9c6a45);clothes.fillTriangle(-13,0,13,0,17,21);clothes.fillTriangle(-13,0,-17,21,17,21);
+    clothes.fillStyle(0xe0b76f);clothes.fillRect(-13,2,26,4);
+    clothes.fillStyle(0x668b50);clothes.fillRect(-17,5,5,13);clothes.fillRect(12,5,5,13);
+    clothes.fillStyle(0xf0dfb8);clothes.fillCircle(0,-11,10);
+    clothes.fillStyle(0x6b503b);clothes.fillCircle(-3,-12,1.2);clothes.fillCircle(4,-12,1.2);
+    clothes.lineStyle(1,0x9a6950);clothes.lineBetween(-3,-7,3,-7);
+    clothes.fillStyle(0x8d6040);clothes.fillRoundedRect(-13,-21,26,4,2);
+    clothes.fillStyle(0xb47d4d);clothes.fillTriangle(-9,-21,0,-31,9,-21);
+    clothes.fillStyle(0xead29b);clothes.fillRect(-8,-20,16,2);
+    const patches=this.add.graphics();patches.fillStyle(0xf1d18c);patches.fillRect(-8,5,6,5);patches.fillStyle(0xd8a66a);patches.fillRect(4,12,6,5);
+    figure.add([post,clothes,patches]);
+    const scarf=this.add.graphics();scarf.fillStyle(0xc65e50);scarf.fillTriangle(3,-2,21,1,15,6);scarf.fillTriangle(15,4,23,10,13,8);figure.add(scarf);
+    this.tweens.add({targets:figure,angle:1.8,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:scarf,angle:9,duration:780,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:shadow,scaleX:1.06,alpha:0.14,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Two tiny birds perch briefly nearby, then flutter away on a gentle loop.
+    for(let i=0;i<2;i++){
+      const bird=this.add.container(x-25+i*49,y-28).setDepth(5);
+      const art=this.add.graphics();art.fillStyle(0x59634e);art.fillEllipse(0,0,8,5);art.fillTriangle(2,-1,8,-3,5,2);art.fillStyle(0xe2b65d);art.fillTriangle(4,0,9,1,4,2);
+      bird.add(art);
+      this.tweens.add({targets:bird,y:bird.y-5,duration:950+i*170,yoyo:true,repeat:-1,delay:i*430,ease:"Sine.InOut"});
+    }
+  }
   private addTreeBaseDetails(){
     const layer=this.add.container(0,0).setDepth(1.35);
     const trees=[[45,208,31],[510,255,28],[44,402,25],[145,94,23]];

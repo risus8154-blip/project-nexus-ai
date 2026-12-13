@@ -544,8 +544,24 @@ export class FarmScene extends Phaser.Scene {
       this.add.image(44,402,treeKeys[2]).setScale(1.85).setOrigin(0.5,0.82),
       this.add.image(145,94,treeKeys[3]).setScale(1.75).setOrigin(0.5,0.82)
     ];
-    treeSprites.forEach(tree=>tree.setTint(palette.trees));
+    treeSprites.forEach((tree,index)=>{
+      tree.setTint(palette.trees);
+      // Grounding shadows and a restrained breeze make the canopy feel planted in the world.
+      const shadow=this.add.ellipse(tree.x,tree.y-2,tree.displayWidth*0.42,tree.displayHeight*0.12,0x405b3c,0.2).setDepth(1);
+      this.board.add(shadow);
+      this.tweens.add({targets:tree,angle:index%2===0?1.7:-1.5,duration:2600+index*370,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*210});
+      this.tweens.add({targets:shadow,scaleX:1.06,alpha:0.14,duration:2600+index*370,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*210});
+    });
     this.board.add(treeSprites);
+    // Tiny distant birds cross the open sky on a slow, looping flight path.
+    const birds=this.add.container(-28,34).setDepth(4);
+    const birdArt=this.add.graphics();
+    birdArt.lineStyle(1.5,0x526d58,0.72);
+    birdArt.beginPath();birdArt.moveTo(0,3);birdArt.lineTo(4,0);birdArt.lineTo(8,3);
+    birdArt.moveTo(12,7);birdArt.lineTo(16,4);birdArt.lineTo(20,7);
+    birdArt.strokePath();
+    birds.add(birdArt);this.board.add(birds);
+    this.tweens.add({targets:birds,x:590,y:birds.y-9,duration:18500,repeat:-1,ease:"Linear",onRepeat:()=>{birds.setPosition(-28,34);}});
     // A working well landmark beside the entrance path, with mushroom and lantern details.
     const well=this.add.image(133,124,"novara-pixel-well").setScale(1.8).setOrigin(0.5,0.8);
     const mushroom=this.add.image(482,399,"novara-pixel-mushroom").setScale(1.25).setOrigin(0.5,0.82);

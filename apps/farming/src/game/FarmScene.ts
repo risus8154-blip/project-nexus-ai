@@ -1171,6 +1171,11 @@ export class FarmScene extends Phaser.Scene {
     boots.fillStyle(0xc18b5b);boots.fillRect(-5,6,2,1);boots.fillRect(3,6,2,1);
     const eyeGlint=this.add.graphics();
     eyeGlint.fillStyle(0xffffff,0.9);eyeGlint.fillCircle(-1.5,-4.5,0.55);eyeGlint.fillCircle(3.5,-4.5,0.55);
+    // A short neckerchief and its loose tail add a distinct courier silhouette.
+    const scarf=this.add.graphics();
+    scarf.fillStyle(0xb85c4e,0.98);scarf.fillTriangle(-5,-1,5,-1,1,3);
+    scarf.fillStyle(0xd97961,0.95);scarf.fillTriangle(2,1,7,7,1,5);
+    scarf.lineStyle(0.7,0x8f493e,0.85);scarf.lineBetween(2,2,5,6);
     const courierBadge=this.add.graphics();
     courierBadge.fillStyle(0xe7c36e,0.98);courierBadge.fillCircle(0,-10,2.2);
     courierBadge.fillStyle(0x8b5b38,0.95);courierBadge.fillCircle(0,-10,0.8);
@@ -1179,12 +1184,13 @@ export class FarmScene extends Phaser.Scene {
     parcelStamp.fillStyle(0x8d5542,0.85);parcelStamp.fillRect(-8,-2,2,1);
     const satchelBuckle=this.add.graphics();
     satchelBuckle.fillStyle(0xe9c477,0.98);satchelBuckle.fillRoundedRect(7,1,3,2,0.5);
-    courier.add([shadow,art,satchel,parcel,boots,eyeGlint,courierBadge,parcelStamp,satchelBuckle]);
+    courier.add([shadow,art,satchel,parcel,boots,eyeGlint,scarf,courierBadge,parcelStamp,satchelBuckle]);
     this.tweens.add({targets:shadow,scaleX:0.88,alpha:0.17,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:art,y:-1,duration:210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:boots,y:1,duration:180,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:satchel,angle:4,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:parcel,angle:-2,duration:420,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:scarf,angle:7,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:90});
     const loop=[...route.slice(1),...route.slice(0,-1).reverse()];
     let cursor=0;
     const step=()=>{

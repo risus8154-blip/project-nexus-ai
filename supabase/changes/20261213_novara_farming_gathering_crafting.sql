@@ -172,31 +172,27 @@ begin
   v_fiber:=case p_item_id when 'rope' then 2 else 0 end*p_quantity;
   v_plank:=case p_item_id when 'sturdy_crate' then 4 else 0 end*p_quantity;
   v_rope:=case p_item_id when 'sturdy_crate' then 2 else 0 end*p_quantity;
-  if v_wood>0 then
-   update public.novara_farm_inventory set quantity=quantity-v_wood
-    where telegram_user_id=p_telegram_user_id and item_id='wood' and quantity>=v_wood;
-   if not found then return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','wood','required',v_wood); end if;
+  -- Validate every ingredient before consuming any of them, so failed recipes cannot partially debit inventory.
+  if v_wood>0 and coalesce((select quantity from public.novara_farm_inventory where telegram_user_id=p_telegram_user_id and item_id='wood'),0)<v_wood then
+   return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','wood','required',v_wood);
   end if;
-  if v_stone>0 then
-   update public.novara_farm_inventory set quantity=quantity-v_stone
-    where telegram_user_id=p_telegram_user_id and item_id='stone' and quantity>=v_stone;
-   if not found then return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','stone','required',v_stone); end if;
+  if v_stone>0 and coalesce((select quantity from public.novara_farm_inventory where telegram_user_id=p_telegram_user_id and item_id='stone'),0)<v_stone then
+   return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','stone','required',v_stone);
   end if;
-  if v_fiber>0 then
-   update public.novara_farm_inventory set quantity=quantity-v_fiber
-    where telegram_user_id=p_telegram_user_id and item_id='fiber' and quantity>=v_fiber;
-   if not found then return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','fiber','required',v_fiber); end if;
+  if v_fiber>0 and coalesce((select quantity from public.novara_farm_inventory where telegram_user_id=p_telegram_user_id and item_id='fiber'),0)<v_fiber then
+   return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','fiber','required',v_fiber);
   end if;
-  if v_plank>0 then
-   update public.novara_farm_inventory set quantity=quantity-v_plank
-    where telegram_user_id=p_telegram_user_id and item_id='plank' and quantity>=v_plank;
-   if not found then return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','plank','required',v_plank); end if;
+  if v_plank>0 and coalesce((select quantity from public.novara_farm_inventory where telegram_user_id=p_telegram_user_id and item_id='plank'),0)<v_plank then
+   return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','plank','required',v_plank);
   end if;
-  if v_rope>0 then
-   update public.novara_farm_inventory set quantity=quantity-v_rope
-    where telegram_user_id=p_telegram_user_id and item_id='rope' and quantity>=v_rope;
-   if not found then return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','rope','required',v_rope); end if;
+  if v_rope>0 and coalesce((select quantity from public.novara_farm_inventory where telegram_user_id=p_telegram_user_id and item_id='rope'),0)<v_rope then
+   return jsonb_build_object('ok',false,'code','insufficient_materials','itemId','rope','required',v_rope);
   end if;
+  if v_wood>0 then update public.novara_farm_inventory set quantity=quantity-v_wood where telegram_user_id=p_telegram_user_id and item_id='wood'; end if;
+  if v_stone>0 then update public.novara_farm_inventory set quantity=quantity-v_stone where telegram_user_id=p_telegram_user_id and item_id='stone'; end if;
+  if v_fiber>0 then update public.novara_farm_inventory set quantity=quantity-v_fiber where telegram_user_id=p_telegram_user_id and item_id='fiber'; end if;
+  if v_plank>0 then update public.novara_farm_inventory set quantity=quantity-v_plank where telegram_user_id=p_telegram_user_id and item_id='plank'; end if;
+  if v_rope>0 then update public.novara_farm_inventory set quantity=quantity-v_rope where telegram_user_id=p_telegram_user_id and item_id='rope'; end if;
   insert into public.novara_farm_inventory(telegram_user_id,item_id,quantity)
    values(p_telegram_user_id,p_item_id,p_quantity)
    on conflict(telegram_user_id,item_id) do update set quantity=public.novara_farm_inventory.quantity+excluded.quantity;

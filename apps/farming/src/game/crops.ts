@@ -17,3 +17,6 @@ export function cropStage(plot: PlotState, now = Date.now()): 0 | 1 | 2 | 3 {
   const progress = Math.min(1, Math.max(0, (now - plot.plantedAt) / (crop.growSeconds * 1000)));
   return progress >= 1 ? 3 : progress >= 0.66 ? 2 : progress >= 0.28 ? 1 : 0;
 }
+export function canHarvest(plot: PlotState, now = Date.now()): boolean {
+  return Boolean(plot.cropId && plot.watered && cropStage(plot, now) === 3);
+}

@@ -46,8 +46,8 @@ export class FarmScene extends Phaser.Scene {
       // straw hat brim and crown
       px(6,5,22,3,"#9a673d");px(10,1,14,5,"#e7b94f");px(12,0,10,2,"#f4d477");px(8,4,18,2,"#d69a3f");
     }
-    texture.refresh();
     for(let frame=0;frame<4;frame++)texture.add(String(frame),0,frame*32,0,32,32);
+    texture.refresh();
     this.anims.create({key:"novara-farmer-walk",frames:[0,1,2,3].map(frame=>({key:"novara-farmer-walk",frame:String(frame)})),frameRate:7,repeat:-1});
   }
   private addChickenCompanion(){

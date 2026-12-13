@@ -1,6 +1,6 @@
 # NOVARA Land Upgrade Economy
 
-Status: Staging implementation foundation added; land purchases remain disabled. The XP gate, separate land-level field, server-only upgrade RPC and locked economy-config table exist in Staging. No active land prices have been configured, and Production has not been changed.
+Status: Staging implementation foundation added; land purchases remain disabled. The XP gate, separate land-level field, server-only upgrade RPC, locked economy-config table, and shared 25 XP per UTC day cap exist in Staging. No active land prices have been configured, and Production has not been changed.
 
 ## Player-facing rule
 
@@ -50,7 +50,7 @@ A land level is never granted automatically when XP increases. The player's XP l
 
 ## Required implementation dependencies
 
-The existing Farming prototype still does not have a complete, enforced daily task/reward schedule and daily issuance cap. Therefore its true maximum daily net farming earnings are not yet defined. The Staging schema now contains a server-only configuration table and the upgrade RPC fails closed when no active destination-level earning cap exists. **Do not add a price, activate upgrades, or claim the 45-day guarantee until the daily reward schedule and caps are implemented and tested.**
+The existing Farming prototype still does not have a complete, enforced daily token reward schedule and token issuance cap. XP has a separate shared 25 XP per UTC day cap. Therefore its true maximum daily net farming earnings are not yet defined. The Staging schema now contains a server-only configuration table and the upgrade RPC fails closed when no active destination-level earning cap exists. **Do not add a price, activate upgrades, or claim the 45-day guarantee until the daily reward schedule and caps are implemented and tested.**
 
 Before enabling upgrades:
 1. Define every daily task, its reward, eligibility, reset boundary, and per-player daily cap. Delivery counts must follow the agreed progression: levels 1–10 = 2/day; 11–25 = 3/day; 26–50 = 4/day; 51–75 = 5/day; 76–100 = 6/day.

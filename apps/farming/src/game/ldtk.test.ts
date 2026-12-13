@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extractLdtkEntities, ldtkWorldPosition } from "./ldtk";
+import { extractLdtkEntities, extractLdtkLevelData, ldtkWorldPosition } from "./ldtk";
 
 describe("LDtk map adapter", () => {
   const project = {
     levels: [{
-      identifier: "Meadowbrook", worldX: 320, worldY: 96,
+      identifier: "Meadowbrook", worldX: 320, worldY: 96, pxWid: 160, pxHei: 96,
       layerInstances: [{
         __identifier: "Entities",
         entityInstances: [{ __identifier: "NPCSpawn", iid: "npc-spawn-1", px: [48, 64], width: 16, height: 16, fieldInstances: [] }]
@@ -23,5 +23,37 @@ describe("LDtk map adapter", () => {
   it("rejects malformed projects and missing levels", () => {
     expect(() => extractLdtkEntities({}, "Meadowbrook")).toThrow("levels array");
     expect(() => extractLdtkEntities(project, "Unknown")).toThrow("level not found");
+  });
+  it("extracts layer metadata and non-zero collision grid cells", () => {
+    const authored = {
+      levels: [{
+        identifier: "Meadowbrook", worldX: 100, worldY: 200, pxWid: 64, pxHei: 32,
+        layerInstances: [{
+          __identifier: "Collision", __type: "IntGrid", __gridSize: 16, __cWid: 4, __cHei: 2,
+          pxTotalOffsetX: 0, pxTotalOffsetY: 0, intGridCsv: [0, 1, 0, 0, 0, 0, 2, 0]
+        }]
+      }]
+    };
+    const data = extractLdtkLevelData(authored, "Meadowbrook");
+    expect(data.layers[0]).toMatchObject({ identifier: "Collision", type: "IntGrid", gridSize: 16, columns: 4, rows: 2 });
+    expect(data.collision).toEqual([
+      { x: 116, y: 200, width: 16, height: 16, value: 1 },
+      { x: 132, y: 216, width: 16, height: 16, value: 2 }
+    ]);
+    expect(data).toMatchObject({ pixelWidth: 64, pixelHeight: 32 });
+  });
+  it("ignores invalid grid values and caps collision parsing to declared dimensions", () => {
+    const authored = {
+      levels: [{
+        identifier: "Meadowbrook", worldX: 0, worldY: 0,
+        layerInstances: [{
+          __identifier: "Collision", __type: "IntGrid", __gridSize: 16, __cWid: 2, __cHei: 1,
+          intGridCsv: [1, Number.NaN, 1, 1]
+        }]
+      }]
+    };
+    expect(extractLdtkLevelData(authored, "Meadowbrook").collision).toEqual([
+      { x: 0, y: 0, width: 16, height: 16, value: 1 }
+    ]);
   });
 });

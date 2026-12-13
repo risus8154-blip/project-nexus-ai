@@ -262,4 +262,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).not.toContain("1+((tx*7+ty*13+Math.floor(tx/4))%4)");
   });
 
+  it("keeps the seed stall compact and gives farm cards tactile visual feedback", () => {
+    expect(cssSource).toContain("#shop{max-height:540px;overflow-y:auto;overscroll-behavior:contain");
+    expect(cssSource).toContain("#shop .side-heading{position:sticky");
+    expect(cssSource).toContain(".market-row:hover{background:#fbf8e9}");
+    expect(cssSource).toContain(".resource-card:hover{transform:translateY(-2px)");
+    expect(cssSource).toContain("@media(max-width:760px){");
+    expect(cssSource).toContain("@media(prefers-reduced-motion:reduce){");
+  });
+
 });

@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addTreeBaseDetails(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
@@ -537,6 +537,35 @@ export class FarmScene extends Phaser.Scene {
       this.tweens.add({targets:bird,y:bird.y-5,duration:950+i*170,yoyo:true,repeat:-1,delay:i*430,ease:"Sine.InOut"});
       this.tweens.add({targets:wing,angle:-24,duration:310,yoyo:true,repeat:-1,delay:i*210,ease:"Sine.InOut"});
     }
+  }
+  private addMeadowRimDetails(){
+    // Small, restrained edge dressing frames the playable farm without
+    // cluttering crop plots, paths or touch targets.
+    const rim=this.add.container(0,0).setDepth(1.72);
+    const tufts=[[18,286],[34,370],[552,188],[541,344],[526,488],[150,510],[238,503],[330,506],[470,505],[18,116]];
+    tufts.forEach(([x,y],i)=>{
+      const grass=this.add.graphics();
+      grass.lineStyle(1.2,i%2?0x527c43:0x668e4d,0.9);
+      grass.lineBetween(x,y+4,x-3,y-3);grass.lineBetween(x,y+4,x+1,y-5);grass.lineBetween(x,y+4,x+4,y-2);
+      grass.fillStyle(0xa4c779,0.72);grass.fillEllipse(x+2,y+2,4,2);
+      rim.add(grass);
+      if(i%3===0)this.tweens.add({targets:grass,angle:i%2?6:-6,duration:1700+i*80,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    const stones=[[24,300,3],[39,306,2],[534,352,3],[548,359,2],[510,496,3],[493,501,2],[162,505,2],[178,512,3],[350,498,2],[367,504,3]];
+    stones.forEach(([x,y,r],i)=>{
+      const pebble=this.add.ellipse(x,y,r*2.2,r*1.2,i%2?0xa49c82:0xc0b397,0.82).setStrokeStyle(0.7,0x777663,0.35);
+      rim.add(pebble);
+    });
+    // Three tiny mushroom pairs add scale and color to the outer meadow.
+    [[28,392],[536,420],[205,492]].forEach(([x,y],i)=>{
+      const mushroom=this.add.container(x,y);
+      const stem=this.add.ellipse(0,2,3,6,0xe8d9b9,0.95);
+      const cap=this.add.ellipse(0,-1,9,6,i===1?0xd47a55:0xb85d4e,0.96);
+      const spots=this.add.graphics();spots.fillStyle(0xf4d9b0,0.9);spots.fillCircle(-2,-2,0.9);spots.fillCircle(2,-1,0.8);
+      mushroom.add([stem,cap,spots]);rim.add(mushroom);
+      if(i===1)this.tweens.add({targets:cap,scaleX:1.08,duration:1900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    this.board.add(rim);
   }
   private addTreeBaseDetails(){
     const layer=this.add.container(0,0).setDepth(1.35);

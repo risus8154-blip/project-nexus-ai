@@ -374,8 +374,12 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(i%2?0x5f914d:0x76a85b,0.72);
       g.fillRect(x,y,2,5);g.fillRect(x+3,y-2,2,4);
     }
-    // winding stream and stepping stones
-    g.fillStyle(0x6bbdcc);g.fillEllipse(75,72,155,90);g.fillStyle(C.water);g.fillEllipse(72,66,150,84);
+    // Winding stream uses a repeatable pixel-water tile clipped to its organic bank shape.
+    const waterTile=this.add.tileSprite(0,0,160,94,"novara-tile-water").setOrigin(0).setPosition(-8,19);
+    const waterMaskShape=this.make.graphics({x:0,y:0,add:false});
+    waterMaskShape.fillStyle(0xffffff,1);waterMaskShape.fillEllipse(72,66,150,84);
+    waterTile.setMask(waterMaskShape.createGeometryMask());this.board.add(waterTile);
+    g.fillStyle(0x6bbdcc);g.lineStyle(3,0x6bbdcc,0.65);g.strokeEllipse(72,66,155,90);
     g.fillStyle(0xc4edf0,0.8);g.fillEllipse(40,48,32,5);g.fillEllipse(91,78,42,4);g.fillEllipse(112,48,20,3);
     // Layered riverbank: dark wet edge, pale sand lip and embedded pebbles.
     g.lineStyle(5,0x4d9da7,0.78);g.strokeEllipse(72,66,153,87);
@@ -396,14 +400,14 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0xd8bd83);g.fillEllipse(285,474,360,72);g.fillStyle(0xe8d3a2);g.fillEllipse(285,474,340,58);
     // Modular cobblestone walkways connect the garden to the farmhouse and barn.
     const pathTiles=this.add.container(0,0);this.board.add(pathTiles);
-    const pathStone=(x:number,y:number,w:number,h:number,seed:number)=>{
+    const pathStone=(x:number,y:number,w:number,h:number)=>{
       g.fillStyle(0x77654c,0.2);g.fillEllipse(x+2,y+h-1,w+3,5);
       const stone=this.add.tileSprite(x,y,w,h,"novara-tile-cobble").setOrigin(0).setAlpha(0.96);
       pathTiles.add(stone);
       g.lineStyle(1,0x8e7a5d,0.48);g.strokeRoundedRect(x,y,w,h,3);
     };
-    for(let i=0;i<10;i++){const y=444-i*12;pathStone(270+(i%2)*9,y,18,9,i);}
-    for(let i=0;i<7;i++){const x=270+i*12;pathStone(x,137-(i%2)*3,12,8,i+10);}
+    for(let i=0;i<10;i++){const y=444-i*12;pathStone(270+(i%2)*9,y,18,9);}
+    for(let i=0;i<7;i++){const x=270+i*12;pathStone(x,137-(i%2)*3,12,8);}
     // Tiny grass seams and moss tufts break up the paving edges.
     for(let i=0;i<18;i++){
       const x=248+((i*29)%112),y=428+((i*17)%44);
@@ -500,7 +504,9 @@ export class FarmScene extends Phaser.Scene {
       const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropStage(p);
       g.fillStyle(i===this.selected?0xffd86e:0x76503a);g.fillRoundedRect(x-5,y-5,74,74,8);
       g.fillStyle(0xd1a16b);g.fillRoundedRect(x-2,y-2,68,68,6);
-      g.fillStyle(C.soil);g.fillRoundedRect(x,y,64,64,5);
+      const soilTile=this.add.tileSprite(x,y,64,64,"novara-tile-soil").setOrigin(0).setAlpha(0.98);
+      this.board.add(soilTile);
+      g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
       g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
       if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}
       if(i===this.selected){g.lineStyle(2,0xfff3bd,1);g.strokeRoundedRect(x-7,y-7,78,78,9);}

@@ -6,7 +6,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 
 export class FarmScene extends Phaser.Scene {
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
-  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,rhubarb:1,pumpkin:1,zucchini:1,cabbage:1,};
+  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){
@@ -26,7 +26,7 @@ export class FarmScene extends Phaser.Scene {
     this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());
   }
   selectSeed(id:FieldCropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}
-  buySeed(id:FieldCropId){const crop=CROPS.find(x=>x.id===id)!;if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
+  buySeed(id:FieldCropId){const crop=CROPS.find(x=>x.id===id)!;if(crop.unlockLevel>1)return{ok:false,message:`Reach XP Level ${crop.unlockLevel} to unlock ${crop.name}.`};if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
   plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
   water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
   harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}

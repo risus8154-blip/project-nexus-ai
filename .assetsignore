@@ -3,3 +3,5 @@
 !/scripts/
 scripts/*
 !scripts/novara-miniapp.js
+!/farming/
+!/farming/**

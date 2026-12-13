@@ -93,6 +93,9 @@ describe("LDtk map adapter", () => {
     expect(tiles).toHaveLength(35 * 33);
     expect(tiles[0]).toMatchObject({ layerIdentifier: "Ground", x: 0, y: 0, sourceX: 0, sourceY: 0, tileId: 0 });
     expect(tiles.every((tile) => tile.x >= 0 && tile.x < 560 && tile.y >= 0 && tile.y < 528)).toBe(true);
+    expect(new Set(tiles.map((tile) => tile.tileId)).size).toBe(4);
+    expect(new Set(tiles.map((tile) => `${tile.x},${tile.y},${tile.tileId}`)).size).toBe(35 * 33);
+    expect(tiles.some((tile) => tile.flipX || tile.flipY)).toBe(true);
   });
   it("preserves LDtk tile flip flags and pixel offsets", () => {
     const authored = {

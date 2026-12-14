@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FISH_HABITAT_LABELS, NOVARA_FISH_CATALOGUE } from "./fishCatalog";
 
 type FishingPhase = "idle" | "waiting" | "bite" | "caught" | "missed";
 
@@ -73,6 +74,16 @@ export function FishingPractice() {
       <button className="action-harvest" onClick={reel} disabled={phase !== "bite"}>Reel in!</button>
     </div>
     {(phase === "caught" || phase === "missed") && <button className="fishing-reset" onClick={reset}>Practice again</button>}
-    <small className="fishing-disclaimer">Practice only: no fish inventory, XP or NOVARA Tokens are awarded.</small>
+    <details className="fishing-field-guide">
+      <summary>🐟 Fisherman's field guide <span>{NOVARA_FISH_CATALOGUE.length} species planned</span></summary>
+      <ul aria-label="NOVARA fish species catalogue">
+        {NOVARA_FISH_CATALOGUE.map(fish => <li key={fish.id}>
+          <span className="fishing-guide-art" aria-hidden="true">{fish.emoji}</span>
+          <span className="fishing-guide-copy"><b>{fish.name}</b><small>{FISH_HABITAT_LABELS[fish.habitat]} · {fish.rarity}</small><small>{fish.note}</small></span>
+        </li>)}
+      </ul>
+      <p>Habitat, bait and catch rules will be enabled only after the secure fishing service is implemented.</p>
+    </details>
+    <small className="fishing-disclaimer">Practice only: no fish inventory, XP or NOVARA Tokens are awarded. The field guide is a preview, not a live catch catalogue.</small>
   </section>;
 }

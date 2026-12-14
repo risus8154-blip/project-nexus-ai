@@ -13,8 +13,8 @@ test("first Level 100 completion is recorded from server XP updates, not client 
 });
 
 test("only one eligible first-place winner can be recorded under concurrent completion", () => {
-  assert.match(migration, /winner_slot smallint primary key default 1 check \(winner_slot = 1\)/i);
-  assert.match(migration, /on conflict \(winner_slot\) do nothing/i);
+  assert.match(migration, /completion_order bigint generated always as identity primary key/i);
+  assert.match(migration, /pg_advisory_xact_lock\(7429011001\)/i);
   assert.match(migration, /verification_status text not null default 'pending_manual_review'/i);
 });
 
@@ -29,6 +29,6 @@ test("winner record requires active 18+ player, Telegram binding and prior IP el
 
 test("winner storage is private and does not automatically pay or mint the planned prize", () => {
   assert.match(migration, /enable row level security/i);
-  assert.match(migration, /revoke all on public\.novara_championship_first_completion from public, anon, authenticated/i);
+  assert.match(migration, /revoke all on public\.novara_championship_completions from public, anon, authenticated/i);
   assert.doesNotMatch(migration, /insert into public\.novara_token_ledger|update public\.novara_token_ledger|payout/i);
 });

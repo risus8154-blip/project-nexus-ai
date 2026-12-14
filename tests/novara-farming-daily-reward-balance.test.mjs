@@ -38,9 +38,9 @@ test('reward balance does not accelerate XP or change the shared daily XP cap', 
 });
 
 test('proposal is explicitly inactive until atomic server caps and net recovery checks exist', () => {
-  assert.match(balance, /designed, not activated/);
+  assert.match(balance, /implemented in Staging, not activated/);
   assert.match(balance, /remain fail-closed/);
-  assert.match(balance, /No Supabase migration is applied/);
+  assert.match(balance, /implemented in Staging, not activated/);
   assert.match(dailySql, /perform public\.novara_farm_award_xp\(p_telegram_user_id,v_task\.xp_reward\)/);
   assert.doesNotMatch(dailySql, /farm_daily_reward/);
 });

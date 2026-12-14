@@ -16,7 +16,7 @@
 
 ## Privacy and enforcement
 - Cloudflare Worker reads the platform-provided `CF-Connecting-IP` header; it does not trust an IP value sent by the client.
-- The Worker HMAC-SHA256 hashes the address with a dedicated secret (`NOVARA_CHAMPIONSHIP_IP_SECRET`). The raw address is not sent to Supabase or stored.
+- The Worker HMAC-SHA256 hashes the address with a dedicated secret (`NOVARA_CHAMPIONSHIP_IP_SECRET`). Raw IP addresses are never stored; only a keyed digest is sent to Supabase.
 - Supabase stores only the 64-character digest, Telegram account ID and claim timestamp. A unique constraint on the digest serializes competing claims from the same public IP.
 - Telegram identity and 18+ active-player eligibility are verified server-side.
 - A player keeps the first successful IP claim. A later IP change does not create a second eligible account.

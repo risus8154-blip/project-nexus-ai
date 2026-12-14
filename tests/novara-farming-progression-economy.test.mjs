@@ -63,3 +63,22 @@ test("plant and water XP use the shared UTC daily cap instead of direct incremen
   assert.equal(progression.split("perform public.novara_farm_award_xp(p_telegram_user_id,1)").length - 1, 2);
   assert.equal(progression.includes("update public.novara_farms set xp=xp+"), false);
 });
+
+
+test("documented XP curve numerically matches the 20-year level-100 target", () => {
+  const required = (level) => Math.ceil(1192.5 + 13 * level);
+  const cumulative = (targetLevel) => {
+    let total = 0;
+    for (let level = 1; level < targetLevel; level += 1) total += required(level);
+    return total;
+  };
+
+  assert.equal(cumulative(10), 11_322);
+  assert.equal(Math.ceil(cumulative(10) / 25), 453);
+  assert.equal(cumulative(100), 182_457);
+  assert.equal(Math.ceil(cumulative(100) / 25), 7_299);
+  assert.match(dailySpec, /11,322 \| 453/);
+  assert.match(dailySpec, /182,457 \| 7,299/);
+  assert.match(dailySpec, /20\.00 years/);
+  assert.match(readFileSync(new URL("../apps/farming/DAILY_REWARD_BALANCE.md", import.meta.url), "utf8"), /453 full-cap days/);
+});

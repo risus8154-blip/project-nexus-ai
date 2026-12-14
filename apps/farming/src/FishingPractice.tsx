@@ -123,7 +123,8 @@ export function FishingPractice({ sessionToken = "" }: { sessionToken?: string }
     setServerPending(action);
     try {
       const result = await submitFarmingFishingAction(sessionToken, action, details);
-      setFishingState(result.fishing);
+      if (result.fishing) setFishingState(result.fishing);
+      else await refreshFishing();
       const actionResult = result.actionResult || {};
       if (action === "cast") setServerMessage("Cast saved by the server. Watch the bite window.");
       else if (action === "reel") {

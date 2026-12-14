@@ -129,3 +129,8 @@ These are the documented base crop values used for the initial field progression
 - The existing secure delivery-claim endpoint remains the only path that consumes inventory and awards XP. NPC presentation does not create extra orders or alter server rewards.
 
 - Cooked meal inventory quantities are visible in the Harvest Basket; recipes are not yet player-market tradable.
+
+
+## Meadowbrook village wayfinder
+- Added a handcrafted wooden village signpost with Pond and Orchard directions, painted plaque details and a gently moving ribbon.
+- The wayfinder is a cosmetic landmark only; it does not claim region travel, unlock locations or grant items, XP or NOVARA Tokens.

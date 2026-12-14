@@ -2,7 +2,9 @@
 set -euo pipefail
 
 schema_file="${1:-novara-staging-schema.sql}"
+seed_file="${2:-supabase/bootstrap/novara_runtime_seed.sql}"
 test -s "$schema_file"
+test -s "$seed_file"
 
 container_id="$(docker ps --filter 'ancestor=postgres:17' --format '{{.ID}}' | head -n 1)"
 if [[ -z "$container_id" ]]; then
@@ -35,8 +37,10 @@ SQL
 
 docker cp "$tmp_dir/roles.sql" "$container_id:/tmp/novara-bootstrap-roles.sql"
 docker cp "$schema_file" "$container_id:/tmp/novara-staging-schema.sql"
+docker cp "$seed_file" "$container_id:/tmp/novara-runtime-seed.sql"
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-bootstrap-roles.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-staging-schema.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-runtime-seed.sql
 
 cat > "$tmp_dir/assertions.sql" <<'SQL'
 DO $audit$
@@ -101,7 +105,35 @@ BEGIN
     RAISE EXCEPTION 'Schema-only bootstrap unexpectedly restored player or token data';
   END IF;
 
-  RAISE NOTICE 'PASS: restored % public tables with RLS, RPC hardening, ACLs and no player/token data.', v_table_count;
+  IF (SELECT count(*) FROM public.novara_game_economy) <> 1
+     OR NOT EXISTS (
+       SELECT 1 FROM public.novara_game_economy
+        WHERE id = 1
+          AND total_supply = 10000000000
+          AND game_pool = 3000000000
+          AND pool_used = 0
+          AND referral_payouts_enabled = false
+     ) THEN
+    RAISE EXCEPTION 'NOVARA game-economy runtime seed is missing or incorrect';
+  END IF;
+
+  IF (SELECT count(*) FROM public.novara_farm_fruit_timing_config) <> 6
+     OR EXISTS (
+       SELECT 1 FROM public.novara_farm_fruit_timing_config
+        WHERE first_harvest_seconds <> 4680
+           OR regrowth_seconds <> 4680
+           OR active
+     ) THEN
+    RAISE EXCEPTION 'Fruit Patch runtime seeds must remain six inactive 4,680-second configs';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.novara_farm_daily_reward_schedules)
+     OR EXISTS (SELECT 1 FROM public.novara_farm_daily_sale_cap_config)
+     OR EXISTS (SELECT 1 FROM public.novara_farm_land_economy_config) THEN
+    RAISE EXCEPTION 'Unverified daily rewards, sale caps and land pricing must remain unconfigured';
+  END IF;
+
+  RAISE NOTICE 'PASS: restored % public tables with RLS, RPC hardening, ACLs, clean player/token tables and guarded runtime seeds.', v_table_count;
 END
 $audit$;
 SQL

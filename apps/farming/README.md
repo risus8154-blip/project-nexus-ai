@@ -134,3 +134,9 @@ These are the documented base crop values used for the initial field progression
 ## Meadowbrook village wayfinder
 - Added a handcrafted wooden village signpost with Pond and Orchard directions, painted plaque details and a gently moving ribbon.
 - The wayfinder is a cosmetic landmark only; it does not claim region travel, unlock locations or grant items, XP or NOVARA Tokens.
+
+
+## Seasonal Meadowbrook landmark dressing
+- Spring adds a colorful flower planter, Summer a produce basket, Autumn a pumpkin harvest crate, and Winter a small snowman.
+- Props refresh when the server season changes and use the existing redraw cleanup lifecycle.
+- These are visual details only: they do not add event quests, inventory, XP, NOVARA Tokens or crop-speed bonuses.

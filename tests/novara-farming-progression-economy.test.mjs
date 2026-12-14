@@ -130,3 +130,12 @@ test("land economy config must reference a currently active, in-window reward sc
   assert.match(landRewardScheduleLink, /Keep empty until reward issuance RPCs, caps and idempotency are deployed and tested/i);
   assert.doesNotMatch(landRewardScheduleLink, /insert into public\.novara_farm_daily_reward_schedules/i);
 });
+
+
+const landRewardScheduleIndex = readFileSync(new URL("../supabase/changes/20261214_novara_farming_land_reward_schedule_index.sql", import.meta.url), "utf8");
+
+test("land reward schedule foreign key has a covering lookup index", () => {
+  assert.match(landRewardScheduleIndex, /on public\\.novara_farm_land_economy_config \\(reward_schedule_version\\)/i);
+  assert.match(landRewardScheduleIndex, /where reward_schedule_version is not null/i);
+  assert.match(landRewardScheduleIndex, /create index if not exists/i);
+});

@@ -68,7 +68,7 @@ language sql
 stable
 security definer
 set search_path=''
-as $
+as $$
   select jsonb_build_object(
     'ok', true,
     'winner', (
@@ -84,7 +84,7 @@ as $
       limit 1
     )
   );
-$;
+$$;
 revoke all on function public.novara_championship_get_first_verified_completion() from public, anon, authenticated;
 grant execute on function public.novara_championship_get_first_verified_completion() to service_role;
 

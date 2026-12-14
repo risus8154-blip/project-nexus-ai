@@ -1,6 +1,6 @@
 # NOVARA Land Upgrade Economy
 
-Status: Staging implementation foundation added; land purchases remain disabled. The XP gate, separate land-level field, server-only upgrade RPC, locked economy-config table, shared 25 XP per UTC day cap, and reward-schedule version registry exist in Staging. Land configs now require a foreign-key link to a schedule version, and both progression display and purchase RPC require that exact schedule version to be active and within its validity window. The schedule registry and active land config remain empty; daily NOVARA reward issuance is not yet implemented. Production has not been changed.
+Status: Staging implementation foundation added; land purchases remain disabled. The XP gate, separate land-level field, server-only upgrade RPC, locked economy-config table, shared 25 XP per UTC day cap, and reward-schedule version registry exist in Staging. Land configs now require a foreign-key link to a schedule version, and both progression display and purchase RPC require that exact schedule version to be active and within its validity window. The schedule registry and active land config remain empty; the aggregate daily NOVARA reward claim RPC is implemented in Staging but its schedule is inactive. Production has not been changed.
 
 ## Player-facing rule
 

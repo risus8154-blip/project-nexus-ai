@@ -202,3 +202,19 @@ This is a pool ceiling, not a forecast. It excludes daily rewards, other games a
 ### Decision
 
 The simulator confirms that small sale caps can leave even best-case sampled players with negative net after required delivery seed inputs. Higher caps improve some outcomes but do not eliminate the high-level Winter deficit and consume the shared pool faster. **Do not activate any cap, token reward, fruit timer or land price from these model results.** Keep the 45-day land-recovery formula blocked until real player action/stock observations and isolated concurrency/replay tests validate the model.
+
+
+## 9. Rollback-only Staging RPC verification (2026-12-14)
+
+A single-transaction synthetic-player test was executed against NOVARA-STAGING inside a PL/pgSQL exception subtransaction. The test deliberately raised a sentinel exception after assertions so **all test writes were rolled back**. It verified:
+
+- One valid seed purchase succeeds and increments the field-action counter once.
+- Replaying the same action UUID returns the stored response with `duplicate=true` and does not consume another action slot.
+- A forced future `last_action_at` is rejected with `field_action_rate_limited`.
+- A counter set to 10,000 is rejected with `field_action_daily_limit`.
+- An invalid crop is rejected without incrementing the successful-action count.
+- A simulated exhausted shared pool returns `shop_token_pool_unavailable`; the crop inventory is not debited.
+
+Post-test read-only verification returned zero synthetic player, farm, rate-limit, action, wallet-ledger and farm-ledger rows; zero active sale-cap rows; and `pool_used=0`. This confirms the rollback boundary worked.
+
+This is a sequential RPC/idempotency/guard test, **not a true concurrent multi-session stress test**. Concurrent identical requests, two-player pool races and database lock contention still require a dedicated multi-connection test environment before release.

@@ -8,7 +8,7 @@
 
 | Rule | Current implementation |
 |---|---|
-| XP to next level | `ceil(100 + 25 × current_level^1.5)` |
+| XP to next level | `ceil(1192.5 + 13 × current_level)` |
 | Daily XP cap | 25 XP per player per UTC day, shared across XP-awarding activities |
 | Level calculation | Server-derived from cumulative XP; capped at level 100 |
 | Starting land | Land level 1 |
@@ -21,6 +21,14 @@
 XP award amounts currently in the server SQL: planting +1; watering +1; harvest +1 for sunflower/wheat/potato and +2 for carrot/tomato; delivery +1, except delivery order numbers 3 and 6 award +2. The shared 25 XP cap still applies. These rules are not changed by this unlock blueprint.
 
 ## 2. Global unlock rules
+
+### 20-year level-100 target
+
+- The revised server formula is `ceil(1192.5 + 13 × current_level)` XP for each next level (current levels 1–99).
+- Total XP from level 1 to level 100 is **182,457 XP**. At the full daily cap of 25 XP every day, this is **7,299 days**, or approximately **20.0 years** (365-day-year planning basis).
+- Milestone estimates at the full 25 XP/day cap: level 10 ≈ 1.24 years; level 25 ≈ 3.57 years; level 50 ≈ 8.15 years; level 75 ≈ 13.63 years; level 100 ≈ 20.0 years.
+- These are best-case maximum-XP estimates, not guaranteed player timelines. Players earning less than 25 XP/day will take longer. Keep the existing 25 XP/day UTC cap unchanged.
+- The level curve is monotonically increasing, and the server remains the source of truth. Any future XP award change must be rebalanced against this 20-year budget.
 
 1. **XP is the gate, not an automatic grant.** Reaching a level unlocks eligibility. Items that require a purchase still cost NOVARA and must be bought through the server.
 2. **Land is sequential.** A player must have XP level at least equal to the destination land level, own the previous land level, and pay its configured NOVARA price. No skipping levels.

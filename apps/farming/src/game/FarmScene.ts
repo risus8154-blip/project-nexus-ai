@@ -10,7 +10,7 @@ export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
   constructor(){super("FarmScene");}
   preload(){
     this.load.json("novara-ldtk-meadowbrook",`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`);
@@ -589,7 +589,7 @@ export class FarmScene extends Phaser.Scene {
   private addFarmerCharacter(){
     const shadow=this.add.ellipse(286,153,28,8,0x4d6942,0.25).setDepth(2);
     const actor=this.add.container(286,151).setDepth(3);this.farmerActor=actor;this.farmerShadow=shadow;
-    const farmer=this.add.sprite(0,0,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35);
+    const farmer=this.add.sprite(0,0,"novara-farmer-walk","0").setOrigin(0.5,1).setScale(1.35);this.farmerSprite=farmer;
     farmer.setFrame("0");
     const tool=this.add.graphics().setPosition(13,-19);
     tool.fillStyle(0x805438);tool.fillRoundedRect(-1,-1,3,19,1);
@@ -619,12 +619,12 @@ export class FarmScene extends Phaser.Scene {
     }});
   }
   private moveFarmerTo(x:number,y:number){
-    if(!this.farmerActor||!this.farmerShadow)return;
+    if(!this.farmerActor||!this.farmerShadow||!this.farmerSprite)return;
     const targetX=Phaser.Math.Clamp(x,28,516),targetY=Phaser.Math.Clamp(y,142,480);
     const distance=Phaser.Math.Distance.Between(this.farmerActor.x,this.farmerActor.y,targetX,targetY);
     if(distance<8)return;
     const duration=Phaser.Math.Clamp(distance*7,320,1800);
-    const farmer=this.farmerActor.getAt(0) as Phaser.GameObjects.Sprite;
+    const farmer=this.farmerSprite;
     farmer.setFlipX(targetX<this.farmerActor.x);
     this.farmerIdleTween?.stop();farmer.y=0;
     farmer.play("novara-farmer-walk",true);

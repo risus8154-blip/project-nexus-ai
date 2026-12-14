@@ -9,13 +9,20 @@ async function capture(name, options = {}) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   page.on("console", message => {
-    if (message.type() === "error") console.error(`[${name}] browser console: ${message.text()}`);
+    if (message.type() === "error") {
+      console.error(`[${name}] browser console: ${message.text()}`);
+      consoleErrors.push(message.text());
+    }
   });
   page.on("requestfailed", request => {
     if (request.url().startsWith("http://127.0.0.1:5174/")) {
-      console.error(`[${name}] request failed: ${request.url()} — ${request.failure()?.errorText}`);
+      const failure = `${request.url()} — ${request.failure()?.errorText}`;
+      console.error(`[${name}] request failed: ${failure}`);
+      failedRequests.push(failure);
     }
   });
 
@@ -45,7 +52,9 @@ async function capture(name, options = {}) {
     }
     await page.screenshot({ path: `${output}/${name}.png`, fullPage: true });
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
-    console.log(`[${name}] Farm UI and Phaser canvas rendered successfully.`);
+    if (consoleErrors.length) throw new Error(`[${name}] Browser console errors:\n${consoleErrors.join("\n")}`);
+    if (failedRequests.length) throw new Error(`[${name}] Failed local requests:\n${failedRequests.join("\n")}`);
+    console.log(`[${name}] Farm UI and Phaser canvas rendered without browser errors or failed local requests.`);
   } catch (error) {
     await page.screenshot({ path: `${output}/${name}-failure.png`, fullPage: true }).catch(() => {});
     const failureMetrics = await page.evaluate(() => ({ rootHeight: document.querySelector("#root")?.getBoundingClientRect().height, bodyText: document.body.innerText.slice(0, 500), farmShell: !!document.querySelector(".farm-shell"), canvas: !!document.querySelector("#farm-game canvas") })).catch(() => null);

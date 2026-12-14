@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
 const migration = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
+const claimGuard = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget_claim_guard.sql", root), "utf8");
 const catalogue = readFileSync(new URL("apps/farming/src/game/crops.ts", root), "utf8");
 
 test("delivery selector keeps server unlock and season gates while applying per-order seed ceilings", () => {
@@ -39,4 +40,11 @@ test("daily board keeps existing 2/3/4/5/6 order progression and server-only exe
   assert.match(migration, /novara_farm_get_daily_board\(bigint\)/i);
   assert.match(migration, /d\.order_no>v_order_count or d\.quantity<>1/i);
   assert.match(migration, /revoke all on function public\.novara_farm_daily_delivery_crop\(integer,text,bigint,date,integer\)[\s\S]*from public,anon,authenticated/i);
+});
+
+
+test("legacy multi-item delivery claims fail closed until the board is refreshed", () => {
+  assert.match(claimGuard, /v_task\.quantity<>1/i);
+  assert.match(claimGuard, /delivery_board_refresh_required/i);
+  assert.match(claimGuard, /novara_farm_claim_delivery\(bigint,integer,uuid\)/i);
 });

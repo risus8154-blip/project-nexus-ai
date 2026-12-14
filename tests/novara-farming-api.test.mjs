@@ -440,3 +440,14 @@ test("Caught fish can be listed on the NOVARA player market",async()=>{
   assert.equal(JSON.parse(calls[0].init.body).p_item_id,itemId);
  }
 });
+
+test("Caught fish stay in player trading and cannot enter the fixed-price crop shop",async()=>{
+ for(const itemId of ["silver_minnow","sunscale_perch","reed_carp","blueglass_trout","moonfin_koi"]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554466",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/sell",token,{
+   itemId,quantity:1,actionId:crypto.randomUUID()
+  }),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+ }
+});

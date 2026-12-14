@@ -66,7 +66,7 @@ These are upper bounds only. Pool runway assumes 1,000,000 daily active players 
 
 ## 3. Delivery cost simulation
 
-The actual Staging selector `novara_farm_daily_delivery_crop` was called for 5 synthetic IDs (100001–100005), all 100 XP levels, all four seasons, and each level's actual 2/3/4/5/6 delivery slots. This is 2,000 player-level-season boards and approximately 12,000 order lines. For each order, the current server quantity rule (1 or 2 items) was multiplied by the canonical seed cost.
+The actual Staging selector `novara_farm_daily_delivery_crop` was called for 5 synthetic IDs (100001–100005), all 100 XP levels, all four seasons, and each level's actual 2/3/4/5/6 delivery slots. This is 2,000 player-level-season boards and 8,800 order lines. For each order, the current server quantity rule (1 or 2 items) was multiplied by the canonical seed cost.
 
 Average seed replacement cost for all daily deliveries in the sample:
 

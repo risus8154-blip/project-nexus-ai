@@ -7,7 +7,8 @@ const cropSource = readFileSync(new URL("apps/farming/src/game/crops.ts", root),
 const seasonSource = readFileSync(new URL("supabase/changes/20261213_novara_farming_live_season_calendar.sql", root), "utf8");
 const deliverySource = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
 const rateSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_field_action_rate_limit.sql", root), "utf8");
-const saleGuardSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_timing_sale_cap_guard.sql", root), "utf8");\nconst saleLedgerSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_sale_ledger_classification.sql", root), "utf8");
+const saleGuardSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_timing_sale_cap_guard.sql", root), "utf8");
+const saleLedgerSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_sale_ledger_classification.sql", root), "utf8");
 
 const DAY_SECONDS = 24 * 60 * 60;
 const PLOT_COUNT = 16;

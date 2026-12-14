@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const workflow = readFileSync(new URL("../.github/workflows/novara-staging-schema-audit.yml", import.meta.url), "utf8");
 const validator = readFileSync(new URL("../scripts/validate-novara-staging-db-url.mjs", import.meta.url), "utf8");
+const restore = readFileSync(new URL("../scripts/test-novara-staging-schema-restore.sh", import.meta.url), "utf8");
 
 test("Staging schema audit is manual or reusable and serializes executions", () => {
   assert.match(workflow, /workflow_dispatch:/);
@@ -51,6 +52,26 @@ test("schema audit keeps ACL statements available for disposable bootstrap valid
   assert.match(workflow, /--schema-only --no-owner/);
   assert.doesNotMatch(workflow, /--no-privileges/);
   assert.match(workflow, /Upload schema-only audit artifact/);
+});
+
+test("schema snapshot is restored into a blank PostgreSQL 17 database with ACL and RLS assertions", () => {
+  assert.match(workflow, /image: postgres:17/);
+  assert.match(workflow, /Restore schema-only snapshot into disposable PostgreSQL 17/);
+  assert.match(workflow, /bash scripts\/test-novara-staging-schema-restore\.sh novara-staging-schema\.sql/);
+  for (const marker of [
+    "DROP SCHEMA public CASCADE",
+    "CREATE ROLE anon NOLOGIN",
+    "CREATE ROLE authenticated NOLOGIN",
+    "CREATE ROLE service_role NOLOGIN BYPASSRLS",
+    "CREATE ROLE supabase_admin NOLOGIN BYPASSRLS",
+    "p.relrowsecurity",
+    "SECURITY DEFINER",
+    "search_path=\"\"",
+    "has_function_privilege('anon'",
+    "has_function_privilege('service_role'",
+    "novara_farm_action_rate_limits",
+    "Schema-only bootstrap unexpectedly restored player or token data",
+  ]) assert.ok(restore.includes(marker), "missing clean-restore assertion: " + marker);
 });
 
 test("live Staging audit checks Farming RLS, RPC hardening, grants and action cap", () => {

@@ -30,7 +30,7 @@ test("rejects pooler ports and non-PostgreSQL protocols", () => {
 
 test("rejects a missing SSL requirement or a different database", () => {
   assert.notEqual(run(base).status, 0);
-  assert.notEqual(run(base.replace("/postgres", "/template1") + "?sslmode=require").status, 0);
+  assert.notEqual(run(base.replace(":5432/postgres", ":5432/template1") + "?sslmode=require").status, 0);
 });
 
 test("rejects malformed or missing connection strings without echoing secrets", () => {

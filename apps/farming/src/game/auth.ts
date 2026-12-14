@@ -185,8 +185,13 @@ export async function submitFarmingAnimalBuildingUpgrade(sessionToken:string,bui
  return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_building",buildingId,actionId:crypto.randomUUID()},sessionToken);
 }
 
-export async function submitFarmingCook(sessionToken:string,recipeId:"vegetable_stew"|"fruit_salad"|"farmhouse_omelette",quantity:number):Promise<FarmApiState>{
- return postJson<FarmApiState>("/api/farming/cook",{recipeId,quantity,actionId:crypto.randomUUID()},sessionToken);
+export type FarmingCookingActionResponse = Partial<FarmApiState> & {
+ ok: true;
+ cookingResult: Record<string, unknown>;
+ stateRefreshPending?: boolean;
+};
+export async function submitFarmingCook(sessionToken:string,recipeId:"vegetable_stew"|"fruit_salad"|"farmhouse_omelette",quantity:number):Promise<FarmingCookingActionResponse>{
+ return postJson<FarmingCookingActionResponse>("/api/farming/cook",{recipeId,quantity,actionId:crypto.randomUUID()},sessionToken);
 }
 
 

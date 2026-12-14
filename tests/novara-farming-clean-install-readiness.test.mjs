@@ -70,7 +70,7 @@ test("historical SQL dependencies are documented without claiming a full order",
     "20261213_novara_farming_xp_land_progression.sql",
     "20261214_novara_farming_growth_time_plus_30_percent.sql",
     "20261214_novara_farming_field_action_rate_limit.sql",
-    "not an executable migration-order manifest",
+    "**not** an executable migration-order manifest",
     "Unlisted files and their cross-dependencies still require review",
   ]) assert.ok(migrationMap.includes(marker), "missing migration dependency note: " + marker);
 });

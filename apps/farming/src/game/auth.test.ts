@@ -236,6 +236,17 @@ describe("NOVARA Farming server authority",()=>{
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/farming/action");
   });
+  it("shows a useful server code when a farming API error has no error message", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: false, code: "fishing_cooldown_active" }), {
+      status: 409, headers: { "content-type": "application/json" }
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(getFarmingState("farm-session")).rejects.toMatchObject({
+      name: "NovaraApiError", status: 409, message: "fishing cooldown active"
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("stops a farm-state request when the server rejects an expired session",async()=>{
     const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({ok:false,error:"Session expired."}),{status:401,headers:{"content-type":"application/json"}}));
     vi.stubGlobal("fetch",fetchMock);

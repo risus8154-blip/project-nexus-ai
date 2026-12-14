@@ -6,6 +6,7 @@ const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
 const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
+const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
   .map((match) => match[1]);
@@ -354,6 +355,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('}else if(id==="turnip"){');
     expect(sceneSource).toContain('id==="cauliflower";');
     expect(sceneSource).toContain('stage>=7?8:6');
+  });
+
+  it("renders original fruit-specific orchard trees with reduced-motion support", () => {
+    expect(fruitPatchSource).toContain('className={`fruit-tree fruit-tree--${fruit.id}`}');
+    for (const fruit of ["tomato","lemon","blueberry","orange","apple","banana"]) {
+      expect(cssSource).toContain(`.fruit-tree--${fruit}`);
+    }
+    expect(cssSource).toContain("@media(prefers-reduced-motion:reduce){.fruit-tree-canopy{animation:none!important}}");
   });
 
   it("keeps the top navigation compact on narrow 320px phones", () => {

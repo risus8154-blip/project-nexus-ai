@@ -728,7 +728,7 @@ async function handleFarmingMarket(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
   const actions = ["list", "buy", "cancel"];
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana","wood","stone","fiber","plank","stone_brick","rope","sturdy_crate","egg","milk","wool","animal_feed"];
+  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana","wood","stone","fiber","plank","stone_brick","rope","sturdy_crate","egg","milk","wool","animal_feed","silver_minnow","sunscale_perch","reed_carp","blueglass_trout","moonfin_koi"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||
       (body.action !== "list" && !isUuid(body.listingId)) ||
       (body.action === "list" && (!crops.includes(body.itemId) ||

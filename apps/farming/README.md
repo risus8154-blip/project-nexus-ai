@@ -164,3 +164,11 @@ These are the documented base crop values used for the initial field progression
 ## Cloud Sheep Meadowbrook companion
 - Meadowbrook now includes an original, hand-drawn Cloud Sheep with layered wool curls, a soft face, ear detail, gentle idle motion and periodic blinking.
 - This is ambient scenery only; it does not create livestock ownership, consume feed, produce Wool, grant XP or mint NOVARA Tokens. The server-authoritative Animal Yard remains unchanged.
+
+
+## NOVARA fishing field guide (preview)
+
+- Added an original five-species catalogue covering Meadowbrook Pond, Riverside and Woodland Pools, with descriptive rarity and habitat notes.
+- The catalogue is read-only presentation data. It does not simulate actual drop rates, grant catches, consume bait, award XP or change NOVARA balances.
+- A keyboard-accessible native disclosure keeps the guide compact on mobile.
+- Live fishing remains blocked on a reviewed database migration and server-authoritative cast/reel endpoint, inventory rules, bait consumption, rod durability and replay-safe rewards. No migration has been applied.

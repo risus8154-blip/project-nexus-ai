@@ -64,29 +64,39 @@ The sale cap is a **gross direct-shop payout limit per player per UTC day**. Und
 
 These are upper bounds only. Pool runway assumes 1,000,000 daily active players all receive the full cap every day and ignores every other pool-funded reward. It is not a forecast. No cap value has been approved or activated.
 
-## 3. Delivery cost simulation
+## 3. XP-tier delivery seed budget simulation
 
-The actual Staging selector `novara_farm_daily_delivery_crop` was called for 5 synthetic IDs (100001–100005), all 100 XP levels, all four seasons, and each level's actual 2/3/4/5/6 delivery slots. This is 2,000 player-level-season boards and 8,800 order lines. For each order, the current server quantity rule (1 or 2 items) was multiplied by the canonical seed cost.
+The Staging delivery selector now filters by the player's XP unlock, current server season and a maximum seed price per order. New delivery orders require exactly one harvested item, so the hard maximum cost of a full board is bounded by the level-tier budget below. Seed prices, crop sale prices and unlock levels are unchanged.
 
-Average seed replacement cost for all daily deliveries in the sample:
+| XP band | Orders/day | Max seed price/order | Hard max board input |
+|---|---:|---:|---:|
+| 1–10 | 2 | 0.20 | 0.40 |
+| 11–25 | 3 | 0.30 | 0.90 |
+| 26–50 | 4 | 0.50 | 2.00 |
+| 51–75 | 5 | 0.75 | 3.75 |
+| 76–100 | 6 | 1.00 | 6.00 |
 
-| XP band | Spring | Summer | Autumn | Winter | Proposed daily reward |
+The actual Staging selector was sampled for 5 synthetic IDs (100001–100005), all 100 XP levels, all four seasons and each tier's order count: 2,000 boards and 8,800 order lines. All 8,800 orders returned an unlocked, in-season crop. No sampled board exceeded its hard budget.
+
+Average total seed input per board in that sample:
+
+| XP band | Spring | Summer | Autumn | Winter | Hard board budget |
 |---|---:|---:|---:|---:|---:|
-| 1–10 | 5.07 | 9.00 | 3.43 | 6.88 | 0.11 |
-| 11–25 | 9.88 | 17.44 | 9.23 | 15.85 | 0.15 |
-| 26–50 | 13.16 | 22.81 | 14.40 | 22.88 | 0.19 |
-| 51–75 | 20.93 | 25.35 | 17.33 | 28.55 | 0.23 |
-| 76–100 | 28.76 | 26.94 | 19.07 | 37.87 | 0.27 |
+| 1–10 | 0.2160 | 0.3044 | 0.2540 | 0.2000 | 0.40 |
+| 11–25 | 0.3100 | 0.3860 | 0.4000 | 0.3000 | 0.90 |
+| 26–50 | 0.8660 | 0.4700 | 1.4000 | 0.4000 | 2.00 |
+| 51–75 | 1.1280 | 0.5540 | 1.6200 | 0.5000 | 3.75 |
+| 76–100 | 2.5400 | 0.6020 | 2.8000 | 4.0200 | 6.00 |
 
-The sample's lowest and highest per-board seed costs ranged from 0.03–21.00 in level band 1–10, 0.82–35.00 in 11–25, 0.83–37.00 in 26–50, 1.68–47.00 in 51–75, and 4.34–58.00 in 76–100.
+The selector uses a deterministic player/day/order hash, so repeated reads do not reroll orders. If the board is re-read after this migration, unfinished orders with a quantity other than one are replaced; completed orders remain immutable. Daily order counts remain 2/3/4/5/6. This is an XP progression sink, not a NOVARA payout. Daily token rewards remain inactive.
 
-Even granting a candidate 0.25 gross shop cap (0.125 best-case net shop margin) and the proposed daily token reward, the sampled average delivery seed cost exceeds both combined in every XP band and season. This excludes additional action costs and foregone sale value. The proposed daily token rewards are inactive; no rewards were issued.
+For comparison, the proposed token reward plus best-case net shop proceeds under a 0.25 gross sale cap (0.125 net at a 50% gross margin) totals 0.235, 0.275, 0.315, 0.355 and 0.395 NOVARA across the five XP bands. The sampled average delivery input exceeds that combined amount in most upper-tier seasons, while some entry-tier seasons are below it. The proposed reward schedule is still inactive and these figures do not establish a positive or guaranteed daily net income.
 
 ## 4. 45-day land pricing decision
 
 The formula remains `ceil(45 × verified maximum daily net earnings)`, but the input must be **net of seed replacement costs for required daily deliveries**, not just gross crop sales.
 
-The current delivery input costs make daily net negative in the tested scenarios. Therefore:
+The revised selector now bounds delivery input by XP tier, but this alone does not establish net daily NOVARA earnings: the daily token schedule is inactive, shop issuance has no active cap, and fruit remains disabled. Therefore:
 - No land price rows were inserted.
 - No `economy_verified` marker was set.
 - No reward schedule was activated.
@@ -95,11 +105,12 @@ The current delivery input costs make daily net negative in the tested scenarios
 
 ## 5. Required design decision before pricing
 
-At least one of these systems must be redesigned and re-simulated before the 45-day guarantee can be calculated:
-1. Lower delivery item quantities and constrain the selector to a controlled seed-cost budget.
-2. Increase delivery payouts enough to cover actual replacement costs (then re-check 3B pool runway).
-3. Make delivery progression XP-only and remove token rewards, then explicitly decide whether the required crop input is an intentional NOVARA sink.
-4. Add a separate, funded delivery-payout budget with a hard per-player/global issuance ceiling.
+The delivery seed-input budget and quantity reduction are now implemented in Staging. Remaining requirements before the 45-day guarantee can be calculated:
+1. Decide whether the daily delivery XP sink remains optional and whether a NOVARA token reward should exist at all.
+2. If token rewards are retained, fund them and set hard per-player and global issuance ceilings; then re-check 3B pool runway.
+3. Activate and test a server-enforced direct-shop sale cap only after the earning model and pool limits are approved.
+4. Run a full 24-hour simulation with real action delays, inventory stock, planting/watering/harvest cadence, season boundaries, cap behavior, pool exhaustion, replay and concurrent requests.
+5. Only then calculate verified net earnings and land recovery prices.
 
 Do not silently change seed prices, crop selling prices, delivery quantities, or the user's fixed seed-price rule as part of this audit.
 

@@ -285,6 +285,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(marketSidebar).toBeGreaterThan(fruitPatch);
   });
 
+  it("adds the Meadowbrook village wayfinder as a cosmetic landmark", () => {
+    expect(sceneSource).toContain("private addVillageWayfinder()");
+    expect(sceneSource).toContain("this.addVillageWayfinder();");
+    expect(sceneSource).toContain('"MEADOWBROOK"');
+    expect(sceneSource).toContain('"ORCHARD"');
+    expect(sceneSource).toContain('"POND"');
+    expect(sceneSource).toContain("presentation-only: signs never gate travel or rewards");
+  });
+
   it("adds dusk-only fireflies without covering crop plots", () => {
     expect(sceneSource).toContain("Fireflies gather along the meadow edges after dusk");
     expect(sceneSource).toContain('this.events.on("novara-night-alpha"');

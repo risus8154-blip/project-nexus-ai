@@ -64,7 +64,7 @@ test("schema snapshot is restored into a blank PostgreSQL 17 database with ACL a
     "CREATE ROLE authenticated NOLOGIN",
     "CREATE ROLE service_role NOLOGIN BYPASSRLS",
     "CREATE ROLE supabase_admin NOLOGIN BYPASSRLS",
-    "p.relrowsecurity",
+    "c.relrowsecurity",
     "SECURITY DEFINER",
     "search_path=\"\"",
     "has_function_privilege('anon'",

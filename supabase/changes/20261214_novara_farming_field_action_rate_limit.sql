@@ -31,12 +31,8 @@ begin
   end if;
   v_def := replace(v_def,v_old,v_new);
 
-  v_old := $q$  if exists(select 1 from public.novara_farm_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
-    select response into v_response from public.novara_farm_actions where action_id=p_action_id;
-    return v_response || jsonb_build_object('duplicate',true);
-  end if;
-$q$;
-  v_new := v_old || $q$  -- Advisory lock serializes this user's field actions, including the rate-limit check.
+  v_old := '  v_season:=public.novara_farm_get_season(v_now)->>''name'';';
+  v_new := $q$  -- Farm/plot rows exist before the per-player rate-limit row is inserted.
   v_rate_now:=clock_timestamp();
   insert into public.novara_farm_action_rate_limits(telegram_user_id,action_day,action_count)
     values(p_telegram_user_id,v_rate_day,0) on conflict(telegram_user_id) do nothing;
@@ -59,9 +55,9 @@ $q$;
     return jsonb_build_object('ok',false,'code','field_action_rate_limited','retryAfterMs',
       greatest(1,ceil(extract(epoch from (interval '250 milliseconds'-(v_rate_now-v_last_action_at)))*1000)::integer));
   end if;
-$q$;
+$q$ || '  v_season:=public.novara_farm_get_season(v_now)->>''name'';';
   if position(v_old in v_def)=0 then
-    raise exception 'Could not locate field action idempotency block; refusing to patch';
+    raise exception 'Could not locate field action season block; refusing to patch';
   end if;
   v_def := replace(v_def,v_old,v_new);
 

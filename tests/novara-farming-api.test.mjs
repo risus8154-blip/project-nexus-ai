@@ -387,3 +387,43 @@ test("Cooking sends only the signed Telegram identity and server recipe fields",
   p_telegram_user_id:"778899",p_recipe_id:"vegetable_stew",p_quantity:2,p_action_id:"123e4567-e89b-42d3-a456-426614174000"
  });
 });
+
+
+test("Fishing state uses signed Telegram identity and the dedicated server RPC",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("881122",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/fishing",token,{action:"state"}),env);
+ assert.equal(response.status,200);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_get_fishing_state"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{p_telegram_user_id:"881122"});
+});
+
+test("Fishing actions use signed Telegram identity and server-side RPC allowlists",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("772233",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/fishing",token,{
+  action:"buy_bait",quantity:4,actionId:"a23e4567-e89b-42d3-a456-426614174000",telegramUserId:"999999"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls.length,2);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_fishing_action"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  p_telegram_user_id:"772233",p_action:"buy_bait",p_habitat:null,p_quantity:4,
+  p_cast_id:null,p_action_id:"a23e4567-e89b-42d3-a456-426614174000"
+ });
+ assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_fishing_state"),true);
+});
+
+test("Fishing cast and reel require valid habitats and cast IDs before Supabase",async()=>{
+ const cases=[
+  {action:"cast",habitat:"ocean",actionId:"b23e4567-e89b-42d3-a456-426614174000"},
+  {action:"reel",castId:"not-a-uuid",actionId:"c23e4567-e89b-42d3-a456-426614174000"},
+  {action:"buy_bait",quantity:21,actionId:"d23e4567-e89b-42d3-a456-426614174000"},
+  {action:"hack",actionId:"e23e4567-e89b-42d3-a456-426614174000"}
+ ];
+ for(const body of cases){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("661144",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/fishing",token,body),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+ }
+});

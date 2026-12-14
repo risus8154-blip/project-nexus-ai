@@ -28,6 +28,17 @@ test("raw IP addresses are not stored and missing verification fails championshi
   assert.match(worker, /ordinary NOVARA login remains available/i);
 });
 
+test("eligible players can refresh championship status after completing their profile", () => {
+  const app = readFileSync(new URL("../apps/farming/src/App.tsx", import.meta.url), "utf8");
+  const auth = readFileSync(new URL("../apps/farming/src/game/auth.ts", import.meta.url), "utf8");
+  assert.match(worker, /handleChampionshipEligibility/);
+  assert.match(worker, /\/api\/championship\/eligibility/);
+  assert.match(auth, /getChampionshipEligibility/);
+  assert.match(app, /refreshChampionshipEligibility\(sessionToken\)/);
+  assert.match(app, /\$100,000 USD planned prize pool/);
+  assert.match(app, /One public IP can qualify one player/);
+});
+
 test("the restriction is championship-only and preserves normal play for shared-IP users", () => {
   assert.match(policy, /Other legitimate accounts sharing that IP may still log in and play the normal game/i);
   assert.match(policy, /not eligible for this championship/i);

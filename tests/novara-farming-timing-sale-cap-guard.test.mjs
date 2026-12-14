@@ -19,7 +19,7 @@ test("fruit timing is server-configured and fail-closed until audited", () => {
 test("direct shop sale cap is per-player, UTC-day, serialized and fail-closed", () => {
   assert.match(migration, /daily_sale_cap_not_configured/);
   assert.match(migration, /daily_sale_limit_reached/);
-  assert.match(migration, /event_type=''farm_market_sale''/);
+  assert.match(migration, /event_type=''farm_shop_sale''/);
   assert.match(migration, /date_trunc\(''day'',clock_timestamp\(\) at time zone ''UTC''\)/);
   assert.match(migration, /pg_advisory_xact_lock\(p_telegram_user_id\)/);
   assert.match(migration, /for update;/);

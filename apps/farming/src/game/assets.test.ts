@@ -292,6 +292,16 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('kind==="pollen"?25');
   });
 
+  it("adds season-specific decorative props without gameplay rewards", () => {
+    expect(sceneSource).toContain("private addSeasonalLandmarkDecor()");
+    expect(sceneSource).toContain("this.addSeasonalLandmarkDecor();");
+    expect(sceneSource).toContain('this.seasonName==="Spring"');
+    expect(sceneSource).toContain('this.seasonName==="Summer"');
+    expect(sceneSource).toContain('this.seasonName==="Autumn"');
+    expect(sceneSource).toContain('this.seasonName==="Winter"');
+    expect(sceneSource).toContain("never mint rewards or alter crop timings");
+  });
+
   it("adds the Meadowbrook village wayfinder as a cosmetic landmark", () => {
     expect(sceneSource).toContain("private addVillageWayfinder()");
     expect(sceneSource).toContain("this.addVillageWayfinder();");

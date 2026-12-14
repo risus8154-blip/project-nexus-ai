@@ -729,3 +729,20 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
 .fruit-tree--banana{--canopy:#719b4a;--fruit:#f1d15b}
 @media(prefers-reduced-motion:no-preference){.fruit-tree-canopy{animation:orchard-breeze 4.8s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes orchard-breeze{to{transform:rotate(1.5deg) translateY(1px)}}}
 @media(prefers-reduced-motion:reduce){.fruit-tree-canopy{animation:none!important}}
+
+
+/* NOVARA fishing field guide — compact, keyboard-native disclosure. */
+.fishing-field-guide{margin-top:12px;border:1px solid #e7dfc2;border-radius:12px;background:#fff9e8;overflow:hidden}
+.fishing-field-guide>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;color:#4f7044;font-size:11px;font-weight:900;cursor:pointer;list-style:none}
+.fishing-field-guide>summary::-webkit-details-marker{display:none}
+.fishing-field-guide>summary::after{content:"＋";font-size:14px;color:#a17b37}
+.fishing-field-guide[open]>summary::after{content:"−"}
+.fishing-field-guide>summary span{margin-left:auto;color:#a18a5a;font-size:9px;font-weight:700}
+.fishing-field-guide ul{display:grid;gap:7px;margin:0;padding:0 10px 10px;list-style:none}
+.fishing-field-guide li{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #eee5d0;border-radius:10px;background:#fffef8}
+.fishing-guide-art{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#eaf1df;font-size:21px}
+.fishing-guide-copy{display:grid;gap:3px;min-width:0}
+.fishing-guide-copy b{color:#526c43;font-size:11px}
+.fishing-guide-copy small{color:#89836d;font-size:9px;line-height:1.35}
+.fishing-field-guide>p{margin:0;padding:0 12px 11px;color:#8b816c;font-size:9px;line-height:1.45}
+.fishing-disclaimer{display:block;margin-top:9px;color:#8b816c;font-size:9px;line-height:1.45}

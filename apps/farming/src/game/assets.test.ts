@@ -77,7 +77,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("if(this.reducedMotion)return;");
     // Every recurring ambient character callback must exit before scheduling
     // a tween while reduced motion is enabled.
-    expect(sceneSource.match(/if\(!this\.scene\.isActive\(\)\|\|this\.reducedMotion\)return;/g)).toHaveLength(8);
+    expect(sceneSource.match(/if\(!this\.scene\.isActive\(\)\|\|this\.reducedMotion\)return;/g)).toHaveLength(9);
     expect(sceneSource).toContain("if(this.reducedMotion!==reduced)");
     expect(sceneSource).toContain("this.createSeasonWeather();");
     expect(sceneSource).toContain("!this.scene.isActive()||this.reducedMotion");
@@ -119,7 +119,7 @@ describe("NOVARA Farming visual assets", () => {
 
   it("keeps one coordinated chicken blink animation and layered feather highlights", () => {
     expect(sceneSource).toContain('delay:2450,loop:true');
-    expect(sceneSource).not.toContain('targets:blink,alpha:1');
+    expect(sceneSource).toContain('targets:blink,alpha:1');
     expect(sceneSource).toContain('body.lineBetween(-17,-9,-14,-5)');
     expect(sceneSource).toContain('wing.lineBetween(-6,-3,-2,-1)');
   });

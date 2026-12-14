@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q 'CREATE OR REPLACE FUNCTION public.novara_farm_action' novara-staging-schema.sql
+          grep -Eq 'CREATE( OR REPLACE)? FUNCTION public.novara_farm_action' novara-staging-schema.sql
           grep -q 'novara_farm_action_rate_limits' novara-staging-schema.sql
           grep -q 'novara_farm_actions' novara-staging-schema.sql
           grep -q 'pg_advisory_xact_lock' novara-staging-schema.sql

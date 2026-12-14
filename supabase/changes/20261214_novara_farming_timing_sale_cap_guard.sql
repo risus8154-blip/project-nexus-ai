@@ -68,6 +68,7 @@ declare
   v_new text;
 begin
   v_def:=pg_get_functiondef('public.novara_farm_sell_crop(bigint,text,integer,uuid)'::regprocedure);
+  if position('pg_advisory_xact_lock(p_telegram_user_id)' in v_def)=0 then raise exception 'Per-player sale serialization lock missing'; end if;
 
   v_old:='v_used numeric(24,8);';
   v_new:='v_used numeric(24,8); v_daily_cap numeric(24,8); v_daily_paid numeric(24,8);';

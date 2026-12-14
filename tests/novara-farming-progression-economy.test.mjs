@@ -162,3 +162,16 @@ test("daily Farming token rewards are one-per-UTC-day, completion-gated and pool
   assert.doesNotMatch(dailyTokenRewardSchema, /insert into public\.novara_farm_daily_reward_schedules/i);
   assert.doesNotMatch(dailyTokenRewardRpc, /insert into public\.novara_farm_daily_reward_schedules/i);
 });
+
+const farmingWorkerSource = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
+const farmingAppSource = readFileSync(new URL("../apps/farming/src/App.tsx", import.meta.url), "utf8");
+const farmingProgressionRpc = dailyTokenRewardRpc;
+
+test("daily reward claim is exposed through authenticated Worker and only shown when schedule is active", () => {
+  assert.match(farmingWorkerSource, /handleFarmingDailyTokenRewardClaim/);
+  assert.match(farmingWorkerSource, /novara_farm_claim_daily_token_reward/);
+  assert.match(farmingWorkerSource, /\/api\/farming\/daily-reward\/claim/);
+  assert.match(farmingAppSource, /submitFarmingDailyTokenRewardClaim/);
+  assert.match(farmingAppSource, /snapshot\.dailyTokenRewardConfigured\?/);
+  assert.match(farmingProgressionRpc, /dailyTokenRewardConfigured/);
+});

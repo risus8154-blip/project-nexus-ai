@@ -15,7 +15,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - At the time of inspection, the Staging database had zero Farming profiles, zero rate-limit rows and zero Farming action rows. One existing core player was present; no user records were modified.
 - Live Staging schema/RLS/RPC privilege audit run 49334286961 passed.
 - The schema-only export now retains PostgreSQL ACL statements (while excluding object ownership and all table data).
-- The exported Staging public schema and ACLs restored successfully into a fresh disposable PostgreSQL 17 database in run 49335393324.
+- The exported Staging public schema and ACLs restored successfully into a fresh disposable PostgreSQL 17 database in run 49335507570.
 - The restore smoke test verified all restored public tables have RLS, the Farming action RPC remains SECURITY DEFINER with an empty search_path, service_role-only execution is preserved, the rate-limit table is not directly available to client roles, explicit service_role table ACLs survive, and no player/token rows were exported.
 - The bootstrap then applied `supabase/bootstrap/novara_runtime_seed.sql`: 10B total supply, 3B game pool, referral payouts disabled, six 4,680-second inactive fruit timing rows, and empty daily reward/sale-cap/land-economy configuration tables.
 - The snapshot contained 41 public tables, 43 functions and 41 RLS-enabled tables at export time.

@@ -64,7 +64,7 @@ values(9000000000000000000);
 insert into public.novara_token_ledger
   (beneficiary_user_id,event_type,amount,idempotency_key,source_event_id,source_telegram_user_id)
 values
-  (9000000000000000000,'mining',10,
+  (9000000000000000000,'mining',1,
    'd3b2a1c0-9e8f-4d76-a543-abcdef012345',
    'e2a1c9b8-7d6e-4f50-9a12-abcdef012345',
    9000000000000000000);

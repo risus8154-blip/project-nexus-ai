@@ -608,6 +608,16 @@ async function handleFarmingChoreClaim(request, env) {
   if (!result?.ok) return json(result, 400);
   return await farmingActionResponse(env, session.userId, result, "claim");
 }
+async function handleFarmingDailyTokenRewardClaim(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!isUuid(body.actionId)) return json({ ok: false, code: "invalid_daily_reward_claim" }, 400);
+  const result = await supabaseRpc(env, "novara_farm_claim_daily_token_reward", {
+    p_telegram_user_id: session.userId, p_action_id: body.actionId
+  });
+  if (!result?.ok) return json(result, 400);
+  return await farmingActionResponse(env, session.userId, result, "claim");
+}
 async function handleFarmingUpgrade(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -1003,6 +1013,7 @@ export default {
         if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
         if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);
         if (url.pathname === "/api/farming/chore/claim" && request.method === "POST") return await handleFarmingChoreClaim(request, env);
+        if (url.pathname === "/api/farming/daily-reward/claim" && request.method === "POST") return await handleFarmingDailyTokenRewardClaim(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {

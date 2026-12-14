@@ -115,3 +115,18 @@ test("Farming foreign-key lookup paths have covering indexes without changing ac
   assert.equal((farmingFkIndexes.match(/create index if not exists/gi) || []).length, 4);
   assert.doesNotMatch(farmingFkIndexes, /create policy|grant |revoke /i);
 });
+
+
+const landRewardScheduleLink = readFileSync(new URL("../supabase/changes/20261214_novara_farming_land_reward_schedule_link.sql", import.meta.url), "utf8");
+
+test("land economy config must reference a currently active, in-window reward schedule version", () => {
+  assert.match(landRewardScheduleLink, /create table if not exists public\\.novara_farm_daily_reward_schedules/i);
+  assert.match(landRewardScheduleLink, /reward_schedule_version text/i);
+  assert.match(landRewardScheduleLink, /foreign key \\(reward_schedule_version\\)[\\s\\S]*?references public\\.novara_farm_daily_reward_schedules\\(version\\)/i);
+  assert.equal((landRewardScheduleLink.match(/s\\.active=true/g) || []).length, 2);
+  assert.equal((landRewardScheduleLink.match(/s\\.valid_from<=clock_timestamp\\(\\)/g) || []).length, 2);
+  assert.equal((landRewardScheduleLink.match(/s\\.valid_until is null or s\\.valid_until>clock_timestamp\\(\\)/g) || []).length, 2);
+  assert.match(landRewardScheduleLink, /'land_economy_not_configured'/i);
+  assert.match(landRewardScheduleLink, /Keep empty until reward issuance RPCs, caps and idempotency are deployed and tested/i);
+  assert.doesNotMatch(landRewardScheduleLink, /insert into public\\.novara_farm_daily_reward_schedules/i);
+});

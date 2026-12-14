@@ -46,3 +46,18 @@ Before enabling this schedule, a separate migration must:
 6. Pass CI and Staging end-to-end tests before anyone applies migrations or enables land upgrades.
 
 No Supabase migration is applied by this proposal.
+
+
+## Ledger integration finding (Staging schema audit)
+
+The existing primary `novara_token_ledger` currently accepts only `mining` and `referral` event types. Do not widen that production-facing ledger constraint as a shortcut for Farming rewards. Farming wallet adjustments are already represented by `novara_farm_token_ledger`, and fixed-price crop-shop payouts draw from the shared `novara_game_economy` pool under a row lock while increasing `pool_used`.
+
+A future daily-task reward migration must therefore:
+- Add a dedicated, constrained Farming task-reward event type to `novara_farm_token_ledger`.
+- Use a separate per-player/per-UTC-day claim record with unique task identity and action UUID idempotency.
+- Atomically consume/complete the delivery or chore, add the reward ledger entry, and reserve the payout against the same capped game pool.
+- Enforce the level-band daily ceiling (0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA) transactionally under the player lock and pool row lock.
+- Keep market transfers out of the farming reward budget and never create a second currency.
+- Add replay, concurrent-claim, pool-exhaustion and daily-cap boundary tests before activating any schedule version.
+
+This is an implementation constraint discovered from the live Staging schema, not a change to the proposed reward amounts. No token reward has been activated by this audit.

@@ -1,6 +1,6 @@
 # NOVARA Land Upgrade Economy
 
-Status: Staging implementation foundation added; land purchases remain disabled. The XP gate, separate land-level field, server-only upgrade RPC, locked economy-config table, and shared 25 XP per UTC day cap exist in Staging. No active land prices have been configured, and Production has not been changed.
+Status: Staging implementation foundation added; land purchases remain disabled. The XP gate, separate land-level field, server-only upgrade RPC, locked economy-config table, shared 25 XP per UTC day cap, and reward-schedule version registry exist in Staging. Land configs now require a foreign-key link to a schedule version, and both progression display and purchase RPC require that exact schedule version to be active and within its validity window. The schedule registry and active land config remain empty; daily NOVARA reward issuance is not yet implemented. Production has not been changed.
 
 ## Player-facing rule
 
@@ -23,7 +23,7 @@ The recovery estimate shown to players is:
 
 `recovery_days = upgrade_cost / destination_level_max_daily_net_earnings`
 
-The intended release rule is to reject an upgrade if the configured daily-net value is missing, zero, negative, stale, or not tied to the active reward configuration. **Current implementation does not yet enforce the stale/version-link checks:** `novara_farm_upgrade_land` currently checks only that the destination-level row is active, its daily-net value is positive, and `config_version` is non-null. The configuration table has no reward-schedule version/reference or validity window, and the RPC does not compare its version with an active reward schedule. The RPC currently fails closed only because there are no active configuration rows. Do not activate any row until the schema and RPC enforce an exact active reward-schedule version link and freshness/validity check, with regression tests. Round prices upward; never round down. A price/configuration change must not retroactively change a player's already completed upgrade.
+The release rule rejects an upgrade if the configured daily-net value is missing, zero, stale, or not tied to an active reward configuration. The Staging schema now requires `reward_schedule_version` on every active land config and uses a foreign key to the server-only `novara_farm_daily_reward_schedules` registry. Both `novara_farm_get_progression` and `novara_farm_upgrade_land` join the exact version and require it to be active, already within `valid_from`, and not past `valid_until`. This closes the stale/version-link gap at the land-config boundary. However, the registry is deliberately empty because the actual daily token reward issuance RPCs, caps, and idempotency are not yet implemented. A registry row must not be activated until those reward controls are live and tested. No land config or prices are active, so upgrades remain fail-closed. Round prices upward; never round down. A price/configuration change must not retroactively change a player's already completed upgrade.
 
 ## What counts as daily net farming earnings
 

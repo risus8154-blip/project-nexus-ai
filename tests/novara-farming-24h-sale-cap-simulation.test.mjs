@@ -22,11 +22,12 @@ test("candidate sale-cap scenarios use 45-day net recovery and remain inactive",
   assert.doesNotMatch(capMigration, /insert into public\.novara_farm_daily_sale_cap_config/i);
 });
 
-test("sampled delivery seed inputs exceed best-case sale margin plus proposed token rewards", () => {
+test("budgeted delivery inputs are capped, but token rewards remain too small for most upper tiers", () => {
   const proposedRewards = [0.11, 0.15, 0.19, 0.23, 0.27];
-  const minimumSeasonAverageInputs = [3.428, 9.2347, 14.4048, 17.3264, 19.0704];
+  const minimumSeasonAverageInputs = [0.2, 0.3, 0.4, 0.5, 0.602];
   const bestCaseShopNet = 0.125; // 0.25 gross cap at a 50% gross margin.
-  for (let i = 0; i < proposedRewards.length; i++) {
+  assert.ok(minimumSeasonAverageInputs[0] < proposedRewards[0] + bestCaseShopNet);
+  for (let i = 1; i < proposedRewards.length; i++) {
     assert.ok(minimumSeasonAverageInputs[i] > proposedRewards[i] + bestCaseShopNet);
   }
 });

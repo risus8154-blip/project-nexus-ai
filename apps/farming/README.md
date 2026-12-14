@@ -111,6 +111,7 @@ These are the documented base crop values used for the initial field progression
 - Mature field crops have distinct hand-drawn Phaser silhouettes for rhubarb stalks, beetroot bulbs, cauliflower heads, carrot/parsnip taproots, radish bulbs, potato clusters, yam tubers, turnips, vines, leafy crops, tall grains and sunflower heads.
 - Visual details are original NOVARA artwork drawn with Phaser Graphics; no Sunflower Land sprite files are copied.
 - These are in-scene graphics, not a standalone exported sprite atlas. Dedicated authored sprite sheets and directional character animation remain future art tasks.
+- The Fruit Patch now renders six original orchard-tree vignettes with fruit-specific palettes for tomato, lemon, blueberry, orange, apple and banana. Their gentle canopy sway respects the reduced-motion preference; tree art remains presentation-only.
 
 ## Fishing (practice prototype)
 - Meadowbrook now includes a playable bite-timing practice loop: cast, wait for the bobber dip, then reel within the short response window.

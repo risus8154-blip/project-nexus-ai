@@ -11,9 +11,11 @@ test("Staging schema audit is manual or reusable and serializes executions", () 
   assert.match(workflow, /cancel-in-progress: false/);
 });
 
-test("schema audit exports public schema only and excludes ownership and privileges", () => {
-  assert.match(workflow, /pg_dump "\$STAGING_DB_URL" --schema-only --no-owner --no-privileges/);
+test("schema audit exports public schema and ACLs without ownership or table data", () => {
+  assert.match(workflow, /pg_dump "\$STAGING_DB_URL" --schema-only --no-owner/);
+  assert.doesNotMatch(workflow, /pg_dump[^\n]*--no-privileges/);
   assert.match(workflow, /--schema=public/);
+  assert.match(workflow, /Export schema and ACLs only/);
   assert.doesNotMatch(workflow, /pg_dump[^\n]*--data-only/);
   assert.doesNotMatch(workflow, /pg_dump[^\n]*--inserts/);
 });
@@ -43,6 +45,12 @@ test("schema audit asserts the production Farming action and rate-limit invarian
     "field_action_rate_limited",
     "field_action_daily_limit",
   ]) assert.ok(workflow.includes(marker), "missing schema marker: " + marker);
+});
+
+test("schema audit keeps ACL statements available for disposable bootstrap validation", () => {
+  assert.match(workflow, /--schema-only --no-owner/);
+  assert.doesNotMatch(workflow, /--no-privileges/);
+  assert.match(workflow, /Upload schema-only audit artifact/);
 });
 
 test("live Staging audit checks Farming RLS, RPC hardening, grants and action cap", () => {

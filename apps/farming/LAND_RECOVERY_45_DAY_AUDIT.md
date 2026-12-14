@@ -101,3 +101,9 @@ These are deliberately optimistic upper bounds, **not** measured player earnings
 - Fruit Patch if later activated: four banana plots, five harvests per planting, 78 minutes per harvest, 18 NOVARA net margin per five-harvest planting: (4 × 86,400 ÷ (5 × 4,680) × 18 = 265.85) NOVARA/day. A purely illustrative 45-day multiple would be 11,964 NOVARA.
 
 The fruit figure is currently hypothetical because all fruit timing rows are inactive. The field figure also ignores mandatory water/plant/harvest action time and any daily cap. These figures must **not** be inserted as `max_daily_net_earnings` or used as land prices. Staging currently has zero daily sale-cap rows, zero land-economy rows, and zero daily reward schedules. No enforceable measured maximum daily net earning exists yet, so the 45-day price calculation remains blocked.
+
+## Follow-up: 24-hour simulation and delivery economics (2026-12-14)
+
+See [ECONOMY_24H_SALE_CAP_SIMULATION.md](./ECONOMY_24H_SALE_CAP_SIMULATION.md) for the updated production upper bounds, candidate cap scenarios, and Staging delivery cost sampling.
+
+Key blocker: daily delivery seed replacement costs exceed the best-case net shop margin plus the proposed daily token reward in every sampled XP band/season. The 45-day recovery formula must use net earnings after these delivery inputs. Until delivery economics are redesigned, land prices, sale cap and token reward schedule remain inactive.

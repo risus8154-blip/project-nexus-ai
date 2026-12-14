@@ -130,7 +130,7 @@ export default function App() {
   useEffect(()=>{
     if(authState!=="ready")return;
     let active=true;
-    getFarmingState(sessionToken).then(data=>{if(!active)return;if(!await applyFarmingActionResponse(data))return;setFarmLoaded(true);})
+    getFarmingState(sessionToken).then(data=>{if(!active)return;const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setFarmLoaded(true);})
       .catch((error:unknown)=>{if(!active)return;setAuthError(error instanceof Error?error.message:"Farm data could not be loaded.");setAuthState("error");});
     return()=>{active=false;};
   },[authState,sessionToken]);

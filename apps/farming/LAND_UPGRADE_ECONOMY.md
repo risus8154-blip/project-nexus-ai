@@ -23,7 +23,7 @@ The recovery estimate shown to players is:
 
 `recovery_days = upgrade_cost / destination_level_max_daily_net_earnings`
 
-The server must reject the upgrade if the configured daily-net value is missing, zero, negative, stale, or not tied to the active reward configuration. Round prices upward; never round down. A price/configuration change must not retroactively change a player's already completed upgrade.
+The intended release rule is to reject an upgrade if the configured daily-net value is missing, zero, negative, stale, or not tied to the active reward configuration. **Current implementation does not yet enforce the stale/version-link checks:** `novara_farm_upgrade_land` currently checks only that the destination-level row is active, its daily-net value is positive, and `config_version` is non-null. The configuration table has no reward-schedule version/reference or validity window, and the RPC does not compare its version with an active reward schedule. The RPC currently fails closed only because there are no active configuration rows. Do not activate any row until the schema and RPC enforce an exact active reward-schedule version link and freshness/validity check, with regression tests. Round prices upward; never round down. A price/configuration change must not retroactively change a player's already completed upgrade.
 
 ## What counts as daily net farming earnings
 

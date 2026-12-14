@@ -2280,6 +2280,14 @@ export class FarmScene extends Phaser.Scene {
       g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
       g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
       if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}
+      // Harvest-ready crops receive a tiny animated gold marker, adapted as
+      // an original Phaser cue from the maturity indicators seen in the reviewed
+      // farming references. It is visual-only; server harvest eligibility is unchanged.
+      if(p.cropId&&stage===8){
+        const readyMarker=this.add.star(x+54,y+10,4,2,5,0xffe39a,0.92).setDepth(4).setScale(0.72);
+        this.board.add(readyMarker);
+        this.tweens.add({targets:readyMarker,alpha:0.42,scale:0.9,angle:45,duration:900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      }
       if(i===this.selected){g.lineStyle(2,0xfff3bd,1);g.strokeRoundedRect(x-7,y-7,78,78,9);}
     }
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);

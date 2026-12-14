@@ -29,9 +29,10 @@ test("progression migration patches an existing Farming RPC and is not a blank-d
   assert.match(readiness, /forward patches of deployed functions/);
 });
 
-test("live RPC concurrency is not claimed from the isolated imitation harness", () => {
-  assert.match(readiness, /does \*\*not\*\* execute the live/);
-  assert.match(readiness, /Actual live RPC multi-session stress test: \*\*NOT RUN\*\*/);
+test("live RPC verification is distinguished from the isolated imitation harness", () => {
+  assert.match(readiness, /Actual live Staging RPC verification run 49333232144 passed/);
+  assert.match(readiness, /isolated PostgreSQL concurrency harness remains a test-only imitation/);
+  assert.match(readiness, /not a 500,000-concurrent-player load test/);
 });
 
 test("no Supabase CLI config is silently assumed for a clean-install test", () => {

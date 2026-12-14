@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-schema_file="${1:-novara-staging-schema.sql}"
+schema_file="${1:-supabase/bootstrap/novara_staging_schema.sql}"
 seed_file="${2:-supabase/bootstrap/novara_runtime_seed.sql}"
 test -s "$schema_file"
 test -s "$seed_file"

@@ -7,7 +7,7 @@ const cropSource = readFileSync(new URL("apps/farming/src/game/crops.ts", root),
 const seasonSource = readFileSync(new URL("supabase/changes/20261213_novara_farming_live_season_calendar.sql", root), "utf8");
 const deliverySource = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
 const rateSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_field_action_rate_limit.sql", root), "utf8");
-const saleGuardSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_timing_sale_cap_guard.sql", root), "utf8");
+const saleGuardSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_timing_sale_cap_guard.sql", root), "utf8");\nconst saleLedgerSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_sale_ledger_classification.sql", root), "utf8");
 
 const DAY_SECONDS = 24 * 60 * 60;
 const PLOT_COUNT = 16;
@@ -290,7 +290,7 @@ test("delivery board inputs are mandatory inventory sinks and are not counted as
 test("sale cap and shared-pool assumptions match the fail-closed Staging RPC", () => {
   assert.match(saleGuardSource, /daily_sale_cap_not_configured/i);
   assert.match(saleGuardSource, /daily_sale_limit_reached/i);
-  assert.match(saleGuardSource, /farm_shop_sale/i);
+  assert.match(saleLedgerSource, /farm_shop_sale/i);
   assert.match(saleGuardSource, /shop_token_pool_unavailable/i);
   assert.match(rateSource, /interval '250 milliseconds'/i);
   assert.match(rateSource, /action_count between 0 and 10000/i);

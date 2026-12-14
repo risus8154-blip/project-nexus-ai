@@ -1,19 +1,18 @@
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import test from "node:test";
 
 const scene = readFileSync(new URL("../apps/farming/src/game/FarmScene.ts", import.meta.url), "utf8");
 
-describe("NOVARA farmer movement sprite reference", () => {
-  it("stores the farmer sprite independently of decorative container children", () => {
-    expect(scene).toMatch(/private farmerSprite\?:Phaser\.GameObjects\.Sprite/);
-    expect(scene).toMatch(/this\.farmerSprite=farmer/);
-  });
+test("farmer sprite is stored independently of decorative container children", () => {
+  assert.match(scene, /private farmerSprite\?:Phaser\.GameObjects\.Sprite/);
+  assert.match(scene, /this\.farmerSprite=farmer/);
+});
 
-  it("moves and flips the actual farmer sprite, not container child zero", () => {
-    const movement = scene.slice(scene.indexOf("private moveFarmerTo("), scene.indexOf("// Lightweight original ambient animation"));
-    expect(movement).toContain("!this.farmerSprite");
-    expect(movement).toContain("const farmer=this.farmerSprite");
-    expect(movement).toContain("farmer.setFlipX(targetX<this.farmerActor.x)");
-    expect(movement).not.toContain("this.farmerActor.getAt(0)");
-  });
+test("farmer movement flips and moves the actual sprite, not container child zero", () => {
+  const movement = scene.slice(scene.indexOf("private moveFarmerTo("), scene.indexOf("// Lightweight original ambient animation"));
+  assert.ok(movement.includes("!this.farmerSprite"));
+  assert.ok(movement.includes("const farmer=this.farmerSprite"));
+  assert.ok(movement.includes("farmer.setFlipX(targetX<this.farmerActor.x)"));
+  assert.ok(!movement.includes("this.farmerActor.getAt(0)"));
 });

@@ -92,3 +92,12 @@ Staging verification confirmed the 23-crop server map contains the updated value
 ## Fruit action safety follow-up — 2026-12-14
 
 A server RPC ordering issue was found during the catalogue audit: when fruit timing was inactive, the old planting flow could decrement a seed before returning `fruit_timing_not_configured`; a repeat harvest could similarly credit inventory before validating the active regrowth config. The new migration `20261214_novara_farming_fruit_timing_guard_order.sql` reorders both checks so timing validation happens before seed debit or inventory credit. It is applied to NOVARA-STAGING. A read-only verification confirmed both ordering invariants and confirmed all six fruit timing rows remain configured at 4,680 seconds and inactive.
+
+## Updated theoretical throughput after +30% timers
+
+These are deliberately optimistic upper bounds, **not** measured player earnings or approved land prices. They assume continuous replant/harvest with zero player-action delay, all plots available, all harvests sold, no stock constraints, and no daily sale cap:
+
+- Field-only: 16 sunflower plots, 78-second cycles, 0.01 NOVARA seed-to-sale margin each: (16 × 86,400 ÷ 78 × 0.01 = 177.23) NOVARA/day. A purely illustrative 45-day multiple would be 7,976 NOVARA.
+- Fruit Patch if later activated: four banana plots, five harvests per planting, 78 minutes per harvest, 18 NOVARA net margin per five-harvest planting: (4 × 86,400 ÷ (5 × 4,680) × 18 = 265.85) NOVARA/day. A purely illustrative 45-day multiple would be 11,964 NOVARA.
+
+The fruit figure is currently hypothetical because all fruit timing rows are inactive. The field figure also ignores mandatory water/plant/harvest action time and any daily cap. These figures must **not** be inserted as `max_daily_net_earnings` or used as land prices. Staging currently has zero daily sale-cap rows, zero land-economy rows, and zero daily reward schedules. No enforceable measured maximum daily net earning exists yet, so the 45-day price calculation remains blocked.

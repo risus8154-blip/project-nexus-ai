@@ -17,13 +17,14 @@ function unique(values) {
 }
 
 export function analyzeMigrationContent(file, sql) {
+  const createsFunctions = unique([...sql.matchAll(/create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?([a-z_][\\w]*)\\s*\\(/gi)].map(m => m[1]));
   const statements = {
     createsTables: unique([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][\w]*)/gi)].map(m => m[1])),
     altersTables: unique([...sql.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][\w]*)/gi)].map(m => m[1])),
     dropsTables: unique([...sql.matchAll(/drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][\w]*)/gi)].map(m => m[1])),
     createsFunctions: unique([...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z_][\w]*)\s*\(/gi)].map(m => m[1])),
     replacesFunctionDefinitions: unique([...sql.matchAll(/pg_get_functiondef\s*\(/gi)].map(() => 'pg_get_functiondef')),
-    referencedFunctions: unique([...sql.matchAll(/(?:public\.)?(novara_[a-z_][\w]*)\s*\(/gi)].map(m => m[1]).filter(name => !statements.createsFunctions.includes(name))),
+    referencedFunctions: unique([...sql.matchAll(/(?:public\.)?(novara_[a-z_][\w]*)\s*\(/gi)].map(m => m[1]).filter(name => !createsFunctions.includes(name))),
     configSeeds: unique([...sql.matchAll(/insert\s+into\s+(?:public\.)?(novara_[a-z_][\w]*(?:config|schedule|economy)[a-z_]*)/gi)].map(m => m[1])),
     securityMarkers: unique([
       ...(/enable\s+row\s+level\s+security/gi.test(sql) ? ['rls-enable'] : []),

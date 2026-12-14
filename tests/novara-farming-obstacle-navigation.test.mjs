@@ -11,6 +11,7 @@ test("farmer navigation routes around static and authored collision cells", () =
   assert.match(navigation, /for \(const cell of collision\)/);
   assert.match(navigation, /dontCrossCorners: true/);
   assert.match(navigation, /nearestWalkable/);
+  assert.match(navigation, /targetIsWalkable && Math\.hypot/);
 });
 
 test("farmer movement follows path waypoints and keeps gameplay state untouched", () => {

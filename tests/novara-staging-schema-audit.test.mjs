@@ -94,7 +94,7 @@ test("schema snapshot is restored into a blank PostgreSQL 17 database with ACL a
     "novara_farm_daily_sale_cap_config",
     "novara_farm_land_economy_config",
   ]) assert.ok(runtimeSeed.includes(marker), "missing runtime seed invariant: " + marker);
-  assert.match(bootstrapReadme, /not a replay of\\s+the historical/);
+  assert.match(bootstrapReadme, /not a replay of\s+the historical/);
 });
 
 test("live Staging audit checks Farming RLS, RPC hardening, grants and action cap", () => {

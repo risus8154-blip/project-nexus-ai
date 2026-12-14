@@ -85,7 +85,9 @@ The plot counts and unlock milestones must be stored in server-controlled level 
 - Performance Advisor may still report these new indexes as unused because the staging database has no representative workload yet. That is not evidence the indexes are unnecessary; validate with production-like query plans/load before pruning.
 
 
-## Verified daily-task input-cost audit (Staging schema, 2026-12-14)
+## Historical fixed-board input-cost audit (superseded 2026-12-14)
+
+The fixed sunflower/wheat/potato/carrot/tomato board described below was the pre-redesign implementation. Its exact figures are retained as historical evidence only. The active Staging generator now uses XP- and season-filtered field crops; see the updated audit below.
 
 The current daily board generator and server purchase functions were compared directly. This is a blocker for land pricing:
 

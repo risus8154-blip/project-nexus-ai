@@ -18,10 +18,11 @@ test('NOVARA Mine launches Farming inside the same Worker Mini App origin', asyn
 });
 
 test('Mine and Farming authenticate the same verified Telegram player identity', async () => {
-  const [mineClient, farmAuth, worker] = await Promise.all([
+  const [mineClient, farmAuth, worker, farmApp] = await Promise.all([
     read('../scripts/novara-miniapp.js'),
     read('../apps/farming/src/game/auth.ts'),
-    read('../worker/index.js')
+    read('../worker/index.js'),
+    read('../apps/farming/src/App.tsx')
   ]);
 
   assert.match(mineClient, /api\("\/api\/session",\s*\{\s*initData:\s*tg\.initData\s*\}\)/);

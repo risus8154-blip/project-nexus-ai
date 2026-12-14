@@ -12,7 +12,7 @@
 - Planned prize pool: **US$100,000**, intended for one first-place winner: the first verified, championship-eligible player to reach server-calculated Level 100.
 - The authoritative completion time must come from a server transaction/audit record, never the browser clock. If completion events are tied at database precision, use the earliest committed Level 100 award transaction; if still indistinguishable, pause winner declaration for manual audit rather than guess.
 - The current IP claim is only an eligibility gate. It does not rank players, lock the prize, prove one human, or pay funds.
-- A private Staging migration now records the first eligible Level 100 completion from server-side XP updates in a single-winner database row. The row starts as `pending_manual_review`; simultaneous completion attempts are serialized by its singleton primary key.
+- A private Staging migration now records every eligible Level 100 completion from server-side XP updates in a serialized database ledger. The earliest verified completion is first place; if an earlier finisher is disqualified, the next verified finisher can be considered. Each row starts as `pending_manual_review`.
 - The winner record does not issue a token or cash transfer. Manual verification and separately secured prize funding/rules remain mandatory.
 - The prize is a **planned** pool only. Do not call it funded, guaranteed, or live until the full funds are secured, official rules are published, and eligibility, payment, tax and jurisdictional legal reviews are complete.
 

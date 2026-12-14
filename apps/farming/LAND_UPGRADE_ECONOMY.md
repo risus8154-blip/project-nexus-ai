@@ -74,3 +74,12 @@ Use these five visual tiers while keeping individual levels 1–100:
 Character/farm XP progression is defined separately in `DAILY_TASKS_AND_DELIVERIES.md`. It uses an escalating server-authoritative XP curve and is intentionally separate from token earnings. Never let NOVARA Token purchases or market trades buy or grant XP.
 
 The plot counts and unlock milestones must be stored in server-controlled level configuration. Do not trust plot counts, level numbers, prices, or rewards supplied by the browser.
+
+
+## Reward schedule foreign-key integrity and indexing (Staging)
+
+- Active land-economy rows must reference a version in the server-only daily reward schedule registry.
+- Both the progression display and upgrade purchase RPC require that exact schedule to be active and inside its UTC-independent timestamp validity window.
+- The reward-schedule foreign key has a partial B-tree index on `reward_schedule_version` for non-null values. The staging Performance Advisor no longer reports any unindexed foreign keys after this addition.
+- Staging constraint probes verified that an active land config without a schedule version is rejected and that a non-existent schedule version is rejected by the foreign key. Probe rows were rolled back; no prices or reward schedules were activated.
+- Performance Advisor may still report these new indexes as unused because the staging database has no representative workload yet. That is not evidence the indexes are unnecessary; validate with production-like query plans/load before pruning.

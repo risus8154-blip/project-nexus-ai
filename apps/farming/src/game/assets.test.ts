@@ -58,6 +58,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("this.weatherLayer=undefined");
   });
 
+  it("adds a pulsing gold marker only to visually harvest-ready field crops", () => {
+    expect(sceneSource).toContain("if(p.cropId&&stage===8)");
+    expect(sceneSource).toContain("this.add.star(x+54,y+10,4,2,5,0xffe39a,0.92)");
+    expect(sceneSource).toContain("targets:readyMarker,alpha:0.42,scale:0.9,angle:45");
+    expect(sceneSource).toContain("server harvest eligibility is unchanged");
+  });
+
   it("keeps pixel-perfect rendering enabled in the Phaser scene", () => {
     expect(appSource).toContain("pixelArt:true");
     expect(appSource).toContain("antialias:false");

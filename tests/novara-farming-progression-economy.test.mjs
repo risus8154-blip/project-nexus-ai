@@ -188,3 +188,15 @@ test("land and reward schedules cannot activate before net-earnings audit verifi
   assert.match(dailyBoardMigration, /when 5 then 'tomato'/i);
   assert.match(dailyBoardMigration, /1 \+ mod\(n\+v_level,2\)/i);
 });
+
+const seasonAwareDelivery = readFileSync(new URL("../supabase/changes/20261214_novara_farming_season_aware_delivery_board.sql", import.meta.url), "utf8");
+
+test("daily delivery generator only selects unlocked in-season crops deterministically", () => {
+  assert.match(seasonAwareDelivery, /novara_farm_daily_delivery_crop/i);
+  assert.match(seasonAwareDelivery, /p_season = any\(public\.novara_farm_crop_seasons\(c\.crop_id\)\)/i);
+  assert.match(seasonAwareDelivery, /c\.required_level <= greatest\(1,least\(100,p_level\)\)/i);
+  assert.match(seasonAwareDelivery, /hashtext\([\s\S]*p_telegram_user_id::text[\s\S]*p_task_day::text[\s\S]*p_order_no::text/i);
+  assert.match(seasonAwareDelivery, /completed_at is null/i);
+  assert.match(seasonAwareDelivery, /grant execute on function public\.novara_farm_get_daily_board\(bigint\) to service_role/i);
+  assert.match(seasonAwareDelivery, /revoke all on function public\.novara_farm_get_daily_board\(bigint\) from public,anon,authenticated/i);
+});

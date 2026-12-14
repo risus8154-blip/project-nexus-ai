@@ -1,7 +1,8 @@
 begin;
 
--- The first verified, IP-eligible player to reach server-calculated Level 100
--- is recorded once. This is a winner record only; it never transfers or mints funds.
+-- Record every eligible Level 100 completion in serialized database order.
+-- The earliest verified row is the first-place finisher; later rows provide
+-- an auditable fallback if an earlier finisher is disqualified.
 do $$
 begin
   if to_regclass('public.novara_championship_ip_claims') is null
@@ -11,8 +12,8 @@ begin
 end;
 $$;
 
-create table if not exists public.novara_championship_first_completion (
-  winner_slot smallint primary key default 1 check (winner_slot = 1),
+create table if not exists public.novara_championship_completions (
+  completion_order bigint generated always as identity primary key,
   telegram_user_id bigint not null unique references public.novara_players(telegram_user_id) on delete restrict,
   xp_at_completion bigint not null check (xp_at_completion >= 0),
   completed_at timestamptz not null default clock_timestamp(),
@@ -20,8 +21,8 @@ create table if not exists public.novara_championship_first_completion (
     check (verification_status in ('pending_manual_review','verified','disqualified'))
 );
 
-alter table public.novara_championship_first_completion enable row level security;
-revoke all on public.novara_championship_first_completion from public, anon, authenticated;
+alter table public.novara_championship_completions enable row level security;
+revoke all on public.novara_championship_completions from public, anon, authenticated;
 
 create or replace function public.novara_championship_record_first_completion()
 returns trigger
@@ -48,12 +49,12 @@ begin
     return new;
   end if;
 
-  -- A singleton primary key serializes simultaneous first-completion attempts.
-  -- The database transaction that inserts this row wins; no client timestamp is trusted.
-  insert into public.novara_championship_first_completion
-    (winner_slot, telegram_user_id, xp_at_completion)
-  values (1, new.telegram_user_id, new.xp)
-  on conflict (winner_slot) do nothing;
+  -- The transaction-scoped lock ensures completion order is assigned serially.
+  perform pg_catalog.pg_advisory_xact_lock(7429011001);
+  insert into public.novara_championship_completions
+    (telegram_user_id, xp_at_completion)
+  values (new.telegram_user_id, new.xp)
+  on conflict (telegram_user_id) do nothing;
 
   return new;
 end;

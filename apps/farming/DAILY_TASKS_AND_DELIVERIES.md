@@ -80,6 +80,14 @@ Current Staging implementation (server-calculated):
 
 These values are starting caps for Staging playtests. All XP sources share one server-enforced maximum of **25 XP per player per UTC day**; unused daily XP does not roll over. Planting, watering, harvests, and future delivery/chore/weekly rewards must all call the same award function. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
 
+### Field-action anti-abuse limits (Staging)
+
+- The server field-action RPC accepts at most one successful field action per player every **250 milliseconds**.
+- The same RPC enforces a maximum of **10,000 successful field actions per player per UTC day**. This includes seed purchases, planting, watering and harvesting.
+- Replayed action IDs return the stored result and do not consume another rate-limit slot. Failed actions do not increment the successful-action counter.
+- The rate-limit state is server-only; anonymous and authenticated clients cannot read or modify it directly. These controls are abuse protections, not a target gameplay speed or an earnings guarantee.
+
+
 ### Escalating level requirement
 
 The active server migration defines the XP required to move from current XP level L to L+1 as:

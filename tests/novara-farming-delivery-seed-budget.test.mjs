@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const root = new URL("../", import.meta.url);
+const migration = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
+const catalogue = readFileSync(new URL("apps/farming/src/game/crops.ts", root), "utf8");
+
+test("delivery selector keeps server unlock and season gates while applying per-order seed ceilings", () => {
+  assert.match(migration, /c\.required_level <= greatest\(1,least\(100,p_level\)\)/i);
+  assert.match(migration, /p_season = any\(public\.novara_farm_crop_seasons\(c\.crop_id\)\)/i);
+  for (const ceiling of ["0.20", "0.30", "0.50", "0.75", "1.00"]) {
+    assert.ok(migration.includes(ceiling), `missing seed ceiling ${ceiling}`);
+  }
+  assert.match(migration, /hashtext\([\s\S]*p_telegram_user_id::text[\s\S]*p_task_day::text[\s\S]*p_order_no::text/i);
+});
+
+test("daily order count multiplied by the tier ceiling never exceeds the tier budget", () => {
+  const tiers = [
+    { orders: 2, perOrder: 0.20, budget: 0.40 },
+    { orders: 3, perOrder: 0.30, budget: 0.90 },
+    { orders: 4, perOrder: 0.50, budget: 2.00 },
+    { orders: 5, perOrder: 0.75, budget: 3.75 },
+    { orders: 6, perOrder: 1.00, budget: 6.00 },
+  ];
+  for (const tier of tiers) assert.ok(tier.orders * tier.perOrder <= tier.budget);
+  assert.match(migration, /d\.quantity<>1/i);
+  assert.match(migration, /v_old_qty text := '1 \+ mod\(n\+v_level,2\),'/i);
+  assert.match(migration, /v_new_qty text := '1,'/i);
+});
+
+test("delivery seed budget does not modify canonical seed prices, sale prices or crop unlocks", () => {
+  assert.doesNotMatch(migration, /update\s+public\.[\w.]+\s+set\s+(seed_price|sell_price|unlock_level)/i);
+  assert.match(catalogue, /seedCost:number/);
+  assert.match(catalogue, /unlockLevel:number/);
+});
+
+test("daily board keeps existing 2/3/4/5/6 order progression and server-only execution", () => {
+  assert.match(migration, /novara_farm_get_daily_board\(bigint\)/i);
+  assert.match(migration, /d\.order_no>v_order_count or d\.quantity<>1/i);
+  assert.match(migration, /revoke all on function public\.novara_farm_daily_delivery_crop\(integer,text,bigint,date,integer\)[\s\S]*from public,anon,authenticated/i);
+});

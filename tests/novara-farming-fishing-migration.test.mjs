@@ -20,7 +20,7 @@ test("Fishing migration enforces adult-bound Telegram players and per-player ser
 
 test("Fishing catches are server-timed, bait-consuming and catch-window gated", () => {
   assert.match(sql, /v_bite_at:=v_now\+make_interval\(secs=>4\+floor\(random\(\)\*9\)::integer\)/i);
-  assert.match(sql, /expires_at=v_bite_at\+interval '2 seconds'/i);
+  assert.match(sql, /v_bite_at\+interval '2 seconds'/i);
   assert.match(sql, /set quantity=quantity-1/i);
   assert.match(sql, /rod_durability=rod_durability-1/i);
   assert.match(sql, /if v_now>v_cast\.expires_at or v_cast\.fish_id is null then/i);

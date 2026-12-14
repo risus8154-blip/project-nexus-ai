@@ -143,3 +143,13 @@ After deploying the XP/season-aware crop selector, a fresh sample was calculated
 Even the lowest sampled seed-input cost in each XP band exceeds its entire proposed gross daily token reward ceiling. This excludes watering/tool costs and assumes all delivery items are grown by the player; it also excludes market purchases and sale proceeds from the recovery calculation. The sample is sufficient to show that the current reward proposal is not a positive-net self-production economy, but it is not a sufficient global audit to publish maximum net earnings or land prices.
 
 **Decision unchanged:** keep the reward schedule and all land prices inactive. Next balance work must reduce required recurring inputs, redesign the reward/task relationship, or explicitly treat delivery tasks as optional inventory sinks rather than claim a positive net return. Do not silently increase token rewards or change crop prices without a separately reviewed economy proposal.
+
+
+## Seed pricing and unlock audit (2026-12-14)
+
+- Seed prices are fixed per crop and identical for every player. XP level controls whether a crop is unlocked; it does not multiply or increase the price of an already-unlocked seed.
+- The current client crop catalogue and Staging `novara_farm_action` seed-purchase price map match for all 23 field crops. Existing values were not changed in this audit.
+- Seed purchase already checks the server-derived XP level and returns `crop_locked` with the required level when a crop is locked.
+- A separate server-side planting guard now repeats the XP unlock check. This is required because seeds can also enter a player's inventory through player-to-player market purchases; market acquisition must not bypass level progression.
+- The planting guard changes no seed prices, XP curve, or season rules. It preserves server-authoritative validation and returns the same `crop_locked` response for a locked crop.
+- Staging migration: `20261214_novara_farming_plant_xp_unlock_guard.sql`. Apply and verify on Staging before treating the guard as deployed. Production remains untouched.

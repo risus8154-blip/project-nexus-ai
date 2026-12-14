@@ -143,52 +143,52 @@ export type FarmingActionResponse = Partial<FarmApiState> & {
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/state",{},sessionToken);
 }
-export async function submitFarmingAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string):Promise<FarmApiState>{
+export async function submitFarmingAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/action",{action,actionId:crypto.randomUUID(),plotIndex,cropId},sessionToken);
 }
-export async function submitFarmingMarketAction(sessionToken:string,action:"list"|"buy"|"cancel",details:Record<string,unknown>):Promise<FarmApiState>{
+export async function submitFarmingMarketAction(sessionToken:string,action:"list"|"buy"|"cancel",details:Record<string,unknown>):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/market",{action,actionId:crypto.randomUUID(),...details},sessionToken);
 }
-export async function submitFarmingLandUpgrade(sessionToken:string):Promise<FarmApiState>{
+export async function submitFarmingLandUpgrade(sessionToken:string):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/upgrade",{actionId:crypto.randomUUID()},sessionToken);
 }
 
-export async function submitFarmingDeliveryClaim(sessionToken:string,orderNo:number):Promise<FarmApiState>{
+export async function submitFarmingDeliveryClaim(sessionToken:string,orderNo:number):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/delivery/claim",{orderNo,actionId:crypto.randomUUID()},sessionToken);
 }
-export async function submitFarmingChoreClaim(sessionToken:string,choreId:"plant"|"water"|"harvest"):Promise<FarmApiState>{
+export async function submitFarmingChoreClaim(sessionToken:string,choreId:"plant"|"water"|"harvest"):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/chore/claim",{choreId,actionId:crypto.randomUUID()},sessionToken);
 }
 
-export async function submitFarmingShopSale(sessionToken:string,itemId:CropId,quantity:number):Promise<FarmApiState>{
+export async function submitFarmingShopSale(sessionToken:string,itemId:CropId,quantity:number):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/sell",{itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
 }
 
-export async function submitFarmingFruitAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId):Promise<FarmApiState>{
+export async function submitFarmingFruitAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/fruit-action",{action,actionId:crypto.randomUUID(),plotIndex,cropId},sessionToken);
 }
 
-export async function submitFarmingWorkshopAction(sessionToken:string,action:"buy_tool"|"repair"|"gather"|"craft",itemId:string,quantity=1):Promise<FarmApiState>{
+export async function submitFarmingWorkshopAction(sessionToken:string,action:"buy_tool"|"repair"|"gather"|"craft",itemId:string,quantity=1):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/workshop",{action,itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
 }
 
-export async function submitFarmingAnimalAction(sessionToken:string,action:"buy"|"feed"|"collect",animalType:"chicken"|"cow"|"sheep",animalId?:string):Promise<FarmApiState>{
+export async function submitFarmingAnimalAction(sessionToken:string,action:"buy"|"feed"|"collect",animalType:"chicken"|"cow"|"sheep",animalId?:string):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/animals",{action,animalType,animalId,actionId:crypto.randomUUID()},sessionToken);
 }
-export async function submitFarmingBreedAnimals(sessionToken:string,motherId:string,fatherId:string):Promise<FarmApiState>{
+export async function submitFarmingBreedAnimals(sessionToken:string,motherId:string,fatherId:string):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/animals",{action:"breed",motherId,fatherId,actionId:crypto.randomUUID()},sessionToken);
 }
-export async function submitFarmingBarnUpgrade(sessionToken:string):Promise<FarmApiState>{
+export async function submitFarmingBarnUpgrade(sessionToken:string):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_barn",actionId:crypto.randomUUID()},sessionToken);
 }
 
-export async function submitFarmingAnimalCareAction(sessionToken:string,animalId:string):Promise<FarmApiState>{
+export async function submitFarmingAnimalCareAction(sessionToken:string,animalId:string):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/animals",{action:"treat",animalType:"chicken",animalId,actionId:crypto.randomUUID()},sessionToken);
 }
-export async function submitFarmingAnimalFeedProduction(sessionToken:string,batches:number):Promise<FarmApiState>{
+export async function submitFarmingAnimalFeedProduction(sessionToken:string,batches:number):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/animals",{action:"produce_feed",batches,actionId:crypto.randomUUID()},sessionToken);
 }
-export async function submitFarmingAnimalBuildingUpgrade(sessionToken:string,buildingId:string):Promise<FarmApiState>{
+export async function submitFarmingAnimalBuildingUpgrade(sessionToken:string,buildingId:string):Promise<FarmingActionResponse>{
  return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_building",buildingId,actionId:crypto.randomUUID()},sessionToken);
 }
 

@@ -18,6 +18,8 @@ export type PlayerStats = {
   ok: boolean;
   profileComplete?: boolean;
   playerName?: string;
+  championshipEligible?: boolean;
+  championshipEligibilityCode?: string;
   [key: string]: unknown;
 };
 
@@ -84,6 +86,16 @@ export async function saveTelegramPlayerProfile(sessionToken: string, playerName
   return postJson<PlayerStats>("/api/me", {}, sessionToken);
 }
 
+
+
+export type ChampionshipEligibility = {
+  ok: boolean;
+  eligible: boolean;
+  code: string;
+};
+export async function getChampionshipEligibility(sessionToken:string):Promise<ChampionshipEligibility>{
+  return postJson<ChampionshipEligibility>("/api/championship/eligibility",{},sessionToken);
+}
 
 export type FarmApiState = {
   ok: true;

@@ -31,7 +31,7 @@ The real upgrade calculation must use maximum daily **net** farming earnings, af
 
 The economy is intentionally slow:
 - XP is not increased by token rewards.
-- The existing 25 XP/day shared cap remains unchanged. At the current XP curve, level 10 takes at least 148 full-cap days from a fresh account.
+- The existing 25 XP/day shared cap remains unchanged. At the current XP curve, level 10 takes at least 453 full-cap days from a fresh account; level 100 takes at least 7,299 full-cap days (20.00 years).
 - Higher levels unlock more delivery slots gradually, but the per-delivery NOVARA amount stays flat. This avoids a sudden high-level token multiplier.
 - The total daily ceiling rises only from 0.11 to 0.27 NOVARA across all 100 levels.
 

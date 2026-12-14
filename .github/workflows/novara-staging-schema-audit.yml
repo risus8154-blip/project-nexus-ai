@@ -26,27 +26,7 @@ jobs:
             echo "::error::Add NOVARA_STAGING_DB_URL as a GitHub Actions secret. Use the Staging project's direct PostgreSQL connection string only."
             exit 1
           fi
-          # Parse the connection string without printing it. Accept only the
-          # exact Supabase direct-DB endpoint for the approved Staging project.
-          node --input-type=module <<'NODE'
-          const raw = process.env.STAGING_DB_URL;
-          let url;
-          try {
-            url = new URL(raw);
-          } catch {
-            console.error("::error::NOVARA_STAGING_DB_URL is not a valid PostgreSQL URL.");
-            process.exit(1);
-          }
-          const expectedHost = "db.hzritlnejleigokmrimy.supabase.co";
-          if (!["postgres:", "postgresql:"].includes(url.protocol) ||
-              url.hostname !== expectedHost ||
-              (url.port && url.port !== "5432") ||
-              (url.pathname && url.pathname !== "/postgres") ||
-              !["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode"))) {
-            console.error("::error::Only the approved Staging direct PostgreSQL host, database, port and SSL mode are allowed.");
-            process.exit(1);
-          }
-          NODE
+          node scripts/validate-novara-staging-db-url.mjs
 
       - name: Install PostgreSQL client
         run: |

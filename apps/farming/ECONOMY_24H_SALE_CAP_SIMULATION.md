@@ -123,3 +123,34 @@ Do not silently change seed prices, crop selling prices, delivery quantities, or
 - Fruit timing table has six inactive rows.
 - Land economy config and daily reward schedule registry remain empty.
 - No production project or production deployment was touched.
+
+
+## 7. Action-limited 24-hour field-crop model (Staging, 2026-12-14)
+
+The field-action RPC now enforces a 250 ms minimum interval between successful actions and a maximum of 10,000 successful field actions per player per UTC day. A standard repeatable crop cycle requires four field actions: buy one seed, plant, water, and harvest. This gives a hard action-budget ceiling of 2,500 complete crop cycles per day. Replayed action IDs and failed actions do not consume the quota.
+
+The following model applies the new action budget to 16 field plots and the current crop growth times, seed prices and sale prices. It assumes the player has the required XP unlock, all plots are available, crop cycles are scheduled without human downtime, and every harvested item can be sold immediately. It excludes daily delivery inputs, tools, animal/fishing/crafting systems, market trades, and all other opportunity costs.
+
+| Season | Highest modeled crop | Minimum XP unlock | Natural 24h cycles across 16 plots | Cycles after 10,000-action cap | Modeled gross margin |
+|---|---|---:|---:|---:|---:|
+| Spring | Rhubarb | 1 | 1,760 | 1,760 | 158.40 NOVARA |
+| Summer | Zucchini | 2 | 576 | 576 | 115.20 NOVARA |
+| Autumn | Pumpkin | 2 | 576 | 576 | 115.20 NOVARA |
+| Winter | Potato | 1 | 3,536 | 2,500 | 100.00 NOVARA |
+
+The daily action cap is binding for the Winter Potato scenario and the fast-cycle crops such as Sunflower. For example, Sunflower is limited to 2,500 cycles and 25.00 NOVARA theoretical margin rather than its 177.12 zero-action-limit ceiling. The selected crops above do not prove achievable player earnings: the model is still an idealized production ceiling, not a measured player simulation.
+
+### Payout and inventory reality check
+
+- Staging currently has no active direct-shop sale cap. The direct-shop sale RPC remains fail-closed when no cap is configured, so **realized shop-sale token payout from this model is currently zero**.
+- The Staging audit found no existing farm profiles, occupied plots, stored inventory, seed stock or Farming actions in the inspected 24-hour window. There is no live player history from which to estimate actual action cadence or stock availability.
+- The current model does not simulate delivery inventory consumption, actual player idle time, daily sale-cap exhaustion, shared-pool exhaustion, concurrent sale transactions or replay attempts against a live farm. These remain mandatory before any economy schedule or land price can be activated.
+- Do not use the modeled margins above as `max_daily_net_earnings`, sale-cap settings, or 45-day land-recovery prices.
+
+### Staging implementation and verification
+
+- XP curve restored to `ceil(1192.5 + 13 × current_level)`: 182,457 total XP, 7,299 days at the 25 XP/day cap (approximately 19.98 years).
+- `novara_farm_action` now checks per-player UTC-day action count and 250 ms burst interval before applying a field action, then increments the counter only on successful completion.
+- Idempotent replays return the stored result before quota checks; failed actions do not increment the successful-action count.
+- The rate-limit table has RLS enabled and direct access revoked from `public`, `anon` and `authenticated`. The field RPC remains executable only by `service_role`.
+- These changes are Staging-only. Sale caps, fruit timers, daily NOVARA rewards and land prices remain inactive.

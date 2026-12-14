@@ -13,18 +13,23 @@ try {
   process.exit(1);
 }
 
-const expectedHost = "db.hzritlnejleigokmrimy.supabase.co";
-const valid =
-  ["postgres:", "postgresql:"].includes(url.protocol) &&
-  url.hostname === expectedHost &&
-  Boolean(url.username && url.password) &&
-  (!url.port || url.port === "5432") &&
-  url.pathname === "/postgres" &&
-  !url.hash &&
-  ["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode"));
+const checks = {
+  protocol: ["postgres:", "postgresql:"].includes(url.protocol),
+  host: url.hostname === "db.hzritlnejleigokmrimy.supabase.co",
+  username_present: Boolean(url.username),
+  password_present: Boolean(url.password),
+  port: !url.port || url.port === "5432",
+  database: url.pathname === "/postgres",
+  no_fragment: !url.hash,
+  sslmode: ["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode")),
+};
 
-if (!valid) {
-  console.error("Only the approved NOVARA Staging direct PostgreSQL host, database, port and SSL mode are allowed.");
+const failedChecks = Object.entries(checks)
+  .filter(([, passed]) => !passed)
+  .map(([name]) => name);
+
+if (failedChecks.length > 0) {
+  console.error("NOVARA Staging database URL rejected. Failed checks: " + failedChecks.join(", "));
   process.exit(1);
 }
 

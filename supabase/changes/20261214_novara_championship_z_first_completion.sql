@@ -62,6 +62,32 @@ $$;
 
 revoke all on function public.novara_championship_record_first_completion() from public, anon, authenticated;
 
+create or replace function public.novara_championship_get_first_verified_completion()
+returns jsonb
+language sql
+stable
+security definer
+set search_path=''
+as $
+  select jsonb_build_object(
+    'ok', true,
+    'winner', (
+      select jsonb_build_object(
+        'completionOrder', c.completion_order,
+        'telegramUserId', c.telegram_user_id,
+        'completedAt', c.completed_at,
+        'xpAtCompletion', c.xp_at_completion
+      )
+      from public.novara_championship_completions c
+      where c.verification_status = 'verified'
+      order by c.completion_order asc
+      limit 1
+    )
+  );
+$;
+revoke all on function public.novara_championship_get_first_verified_completion() from public, anon, authenticated;
+grant execute on function public.novara_championship_get_first_verified_completion() to service_role;
+
 drop trigger if exists novara_championship_first_completion_trigger on public.novara_farms;
 create trigger novara_championship_first_completion_trigger
 after update of xp on public.novara_farms

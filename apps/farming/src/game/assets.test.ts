@@ -343,6 +343,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("if(!this.scene.isActive()||this.reducedMotion)return;");
   });
 
+  it("renders distinct mature tomato, strawberry and cauliflower crop silhouettes", () => {
+    expect(sceneSource).toContain('if(stage>=5&&id==="tomato")');
+    expect(sceneSource).toContain('if(stage>=5&&id==="strawberry")');
+    expect(sceneSource).toContain('if(stage>=6&&id==="cauliflower")');
+    expect(sceneSource).toContain('id==="cauliflower";');
+    expect(sceneSource).toContain('stage>=7?8:6');
+  });
+
   it("keeps the top navigation compact on narrow 320px phones", () => {
     expect(cssSource).toContain("@media(max-width:360px)");
     expect(cssSource).toContain(".game-topbar{gap:6px}");

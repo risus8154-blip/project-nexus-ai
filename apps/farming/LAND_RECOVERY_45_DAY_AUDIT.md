@@ -88,3 +88,7 @@ The Farming growth timers were increased by exactly 30% in the feature branch an
 - The longer growth cycle changes daily production capacity, so the prior 45-day recovery analysis must be recalculated against the new timings and a verified daily sale cap before land economy activation.
 
 Staging verification confirmed the 23-crop server map contains the updated values, all six fruit rows are set to 4,680 seconds, and zero fruit rows are active.
+
+## Fruit action safety follow-up — 2026-12-14
+
+A server RPC ordering issue was found during the catalogue audit: when fruit timing was inactive, the old planting flow could decrement a seed before returning `fruit_timing_not_configured`; a repeat harvest could similarly credit inventory before validating the active regrowth config. The new migration `20261214_novara_farming_fruit_timing_guard_order.sql` reorders both checks so timing validation happens before seed debit or inventory credit. It is applied to NOVARA-STAGING. A read-only verification confirmed both ordering invariants and confirmed all six fruit timing rows remain configured at 4,680 seconds and inactive.

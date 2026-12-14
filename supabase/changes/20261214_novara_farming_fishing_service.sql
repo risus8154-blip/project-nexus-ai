@@ -17,7 +17,8 @@ alter table public.novara_farm_token_ledger add constraint novara_farm_token_led
   'farm_harvest','farm_seed_purchase','farm_market_buy','farm_market_sale',
   'farm_land_upgrade','farm_tool_purchase','farm_tool_repair',
   'farm_animal_purchase','farm_animal_breeding','farm_barn_upgrade',
-  'farm_vet_treatment','farm_building_upgrade','farm_fishing_purchase'
+  'farm_vet_treatment','farm_building_upgrade','farm_fishing_purchase',
+  'farm_shop_sale','farm_daily_task_reward'
  ));
 
 create table if not exists public.novara_farm_fishing_gear (

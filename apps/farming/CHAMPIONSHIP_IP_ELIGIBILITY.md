@@ -8,6 +8,12 @@
 - This is a championship-only restriction, not a global login ban.
 - No browser/device fingerprinting is used.
 
+## First-completion prize plan
+- Planned prize pool: **US$100,000**, intended for one first-place winner: the first verified, championship-eligible player to reach server-calculated Level 100.
+- The authoritative completion time must come from a server transaction/audit record, never the browser clock. If completion events are tied at database precision, use the earliest committed Level 100 award transaction; if still indistinguishable, pause winner declaration for manual audit rather than guess.
+- The current IP claim is only an eligibility gate. It does not rank players, lock the prize, prove one human, or pay funds.
+- The prize is a **planned** pool only. Do not call it funded, guaranteed, or live until the full funds are secured, official rules are published, and eligibility, payment, tax and jurisdictional legal reviews are complete.
+
 ## Privacy and enforcement
 - Cloudflare Worker reads the platform-provided `CF-Connecting-IP` header; it does not trust an IP value sent by the client.
 - The Worker HMAC-SHA256 hashes the address with a dedicated secret (`NOVARA_CHAMPIONSHIP_IP_SECRET`). The raw address is not sent to Supabase or stored.

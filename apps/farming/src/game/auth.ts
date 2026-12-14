@@ -200,12 +200,18 @@ export type FarmingFishingAction = "buy_rod"|"repair_rod"|"buy_bait"|"cast"|"ree
 export async function getFarmingFishingState(sessionToken:string):Promise<FarmingFishingState>{
  return postJson<FarmingFishingState>("/api/farming/fishing",{action:"state"},sessionToken);
 }
+export type FarmingFishingActionResponse = {
+  ok: true;
+  fishing?: FarmingFishingState["fishing"];
+  actionResult: Record<string, unknown>;
+  stateRefreshPending?: boolean;
+};
 export async function submitFarmingFishingAction(
  sessionToken:string,
  action:FarmingFishingAction,
  details:Record<string,unknown>={}
-):Promise<FarmingFishingState & {actionResult:Record<string,unknown>}>{
- return postJson<FarmingFishingState & {actionResult:Record<string,unknown>}>(
+):Promise<FarmingFishingActionResponse>{
+ return postJson<FarmingFishingActionResponse>(
   "/api/farming/fishing",{action,actionId:crypto.randomUUID(),...details},sessionToken
  );
 }

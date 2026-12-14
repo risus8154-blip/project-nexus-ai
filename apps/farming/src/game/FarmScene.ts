@@ -562,7 +562,14 @@ export class FarmScene extends Phaser.Scene {
     bell.add(bellArt);cow.add([shadow,legs,body,tail,collar,head,bell,bellGlint]);
     this.tweens.add({targets:bell,angle:12,duration:390,yoyo:true,repeat:-1,repeatDelay:1750,ease:"Sine.InOut"});
     this.tweens.add({targets:bellGlint,alpha:0.25,duration:900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-    this.tweens.add({targets:cow,x:cow.x-15,duration:5200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    // Bounded, slow grazing walks adapt the reviewed animal-wander pattern
+    // without importing its Godot implementation or affecting farm interactions.
+    this.time.addEvent({delay:2600,loop:true,callback:()=>{
+      if(!this.scene.isActive()||this.reducedMotion)return;
+      const nextX=414+Math.random()*48,nextY=418+Math.random()*37;
+      cow.setScale(nextX<cow.x?-1:1,1);
+      this.tweens.add({targets:cow,x:nextX,y:nextY,duration:1500+Math.random()*650,ease:"Sine.InOut"});
+    }});
     // Slow breathing, ear flicks and a soft shadow pulse add life without busy motion.
     this.tweens.add({targets:body,scaleY:1.025,duration:1850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:shadow,scaleX:1.06,alpha:0.15,duration:1850,yoyo:true,repeat:-1,ease:"Sine.InOut"});

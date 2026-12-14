@@ -43,11 +43,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Export schema only (never table data)
+      - name: Export schema and ACLs only (never table data)
         shell: bash
         run: |
           set -euo pipefail
-          pg_dump "$STAGING_DB_URL" --schema-only --no-owner --no-privileges \
+          pg_dump "$STAGING_DB_URL" --schema-only --no-owner \
             --schema=public --file=novara-staging-schema.sql
           test -s novara-staging-schema.sql
           chmod 600 novara-staging-schema.sql

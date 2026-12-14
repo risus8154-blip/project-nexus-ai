@@ -451,3 +451,26 @@ test("Caught fish stay in player trading and cannot enter the fixed-price crop s
   assert.equal(calls.length,0);
  }
 });
+
+test("Fishing action success is preserved when the follow-up state refresh fails",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+  env.FETCH=async(url,init)=>{
+    calls.push({url:String(url),init});
+    if(String(url).endsWith("/rpc/novara_farm_fishing_action")){
+      return Response.json({ok:true,action:"buy_bait",cost:5});
+    }
+    if(String(url).endsWith("/rpc/novara_farm_get_fishing_state")){
+      return Response.json({message:"temporary state read failure"},{status:503});
+    }
+    return Response.json({ok:true});
+  };
+  const response=await worker.fetch(await request("/api/farming/fishing",token,{
+    action:"buy_bait",quantity:5,actionId:"123e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.ok,true);
+  assert.equal(body.actionResult.action,"buy_bait");
+  assert.equal(body.stateRefreshPending,true);
+  assert.equal(calls.length,2);
+});

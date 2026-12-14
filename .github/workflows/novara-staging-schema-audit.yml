@@ -170,4 +170,4 @@ jobs:
           name: novara-staging-schema-audit
           path: novara-staging-schema.sql
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 90

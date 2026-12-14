@@ -143,3 +143,19 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .animal-building-card small{font-size:10px;color:#81775f;line-height:1.4}
 .animal-sick{color:#9a3d2c!important;background:#fbe9e3!important}
 @media(max-width:700px){.animal-care-panel{align-items:flex-start;flex-direction:column}.animal-care-panel button{width:100%}.animal-building-grid{grid-template-columns:1fr}.animal-building-card{align-items:flex-start;flex-wrap:wrap}.animal-building-card button{width:100%}}
+
+
+/* NOVARA Level 100 championship banner. This is staged only; production release is gated on verified prize funding and published payout rules. */
+.championship-banner{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.62fr);align-items:center;gap:18px;overflow:hidden;margin:0 0 20px;padding:22px 24px;border:1px solid #d7a943;border-radius:18px;background:radial-gradient(ellipse at 15% 0,#fff1a9 0,#f8d978 38%,#e7b84f 100%);box-shadow:0 5px 0 #d4aa4c;color:#4d3a18}
+.championship-banner-copy{position:relative;z-index:1}
+.championship-kicker{font-size:9px;font-weight:1000;letter-spacing:.16em;color:#8a5d20}
+.championship-banner h2{margin:7px 0 3px;font-size:clamp(23px,4.5vw,39px);line-height:1.05;letter-spacing:-.045em;color:#654218}
+.championship-banner h2 span{display:block;font-size:clamp(34px,6vw,58px);color:#6e3e12;text-shadow:0 2px 0 #ffe9a0}
+.championship-banner-copy p{margin:8px 0;color:#684c21;font-size:14px;font-weight:900}
+.championship-banner-copy small{display:block;max-width:650px;color:#775d31;font-size:9px;line-height:1.5}
+.championship-banner-status{position:relative;z-index:1;display:grid;gap:7px;padding:14px;border:1px solid #c79539;border-radius:13px;background:#fff8dfd9;color:#6e5124}
+.championship-banner-status b{font-size:10px;letter-spacing:.06em}
+.championship-banner-status span{font-size:12px;font-weight:900}
+.championship-banner-status small{font-size:9px;line-height:1.45;color:#88704b}
+.championship-banner-art{position:absolute;z-index:-1;right:30%;bottom:-30px;display:flex;gap:20px;opacity:.18;font-size:65px;transform:rotate(-12deg);pointer-events:none}
+@media(max-width:700px){.championship-banner{grid-template-columns:1fr;gap:12px;margin-bottom:16px;padding:18px}.championship-banner-status{padding:11px}.championship-banner-art{right:3%;font-size:48px}}

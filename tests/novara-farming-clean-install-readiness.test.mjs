@@ -6,6 +6,8 @@ const core = readFileSync(new URL("../supabase/changes/novara_core_schema_previe
 const economy = readFileSync(new URL("../supabase/changes/20261213_novara_farming_token_economy.sql", import.meta.url), "utf8");
 const progression = readFileSync(new URL("../supabase/changes/20261213_novara_farming_xp_land_progression.sql", import.meta.url), "utf8");
 const readiness = readFileSync(new URL("../docs/NOVARA_FARMING_CLEAN_INSTALL_READINESS.md", import.meta.url), "utf8");
+const liveRpc = readFileSync(new URL("../scripts/test-novara-staging-live-farming-rpc.sh", import.meta.url), "utf8");
+const concurrencyWorkflow = readFileSync(new URL("../.github/workflows/novara-farming-postgres-concurrency.yml", import.meta.url), "utf8");
 
 test("core preview is not misrepresented as a complete NOVARA/Farming bootstrap", () => {
   assert.match(core, /create table if not exists public\.novara_players/);
@@ -34,4 +36,26 @@ test("live RPC concurrency is not claimed from the isolated imitation harness", 
 
 test("no Supabase CLI config is silently assumed for a clean-install test", () => {
   assert.equal(existsSync(new URL("../supabase/config.toml", import.meta.url)), false);
+});
+
+test("live Staging RPC test uses a reserved synthetic identity and guaranteed cleanup", () => {
+  for (const marker of [
+    'readonly TEST_USER_ID="9000000000000000000"',
+    "FIXTURE_CREATED=1",
+    "trap cleanup EXIT",
+    "trap 'exit 130' INT",
+    "trap 'exit 143' TERM",
+    "delete from public.novara_farm_actions",
+    "delete from public.novara_farm_action_rate_limits",
+    "delete from public.novara_farm_token_ledger",
+    "delete from public.novara_farms",
+    "delete from public.novara_players",
+    "set local role service_role",
+    "Expected 8 RPC responses",
+    "fresh !== 1 || duplicates !== 7",
+    "field_action_rate_limited",
+    "field_action_daily_limit",
+  ]) assert.ok(liveRpc.includes(marker), "live RPC safety check missing: " + marker);
+  assert.match(concurrencyWorkflow, /if: github\.event_name == 'push'/);
+  assert.match(concurrencyWorkflow, /STAGING_DB_URL: \$\{\{ secrets\.NOVARA_STAGING_DB_URL \}\}/);
 });

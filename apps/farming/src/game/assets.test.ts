@@ -345,8 +345,13 @@ describe("NOVARA Farming visual assets", () => {
 
   it("renders distinct mature rhubarb, beetroot and cauliflower crop silhouettes", () => {
     expect(sceneSource).toContain('if(stage>=6&&id==="rhubarb")');
-    expect(sceneSource).toContain('if(stage>=6&&id==="beetroot")');
+    expect(sceneSource).toContain('else if(id==="beetroot")');
     expect(sceneSource).toContain('if(stage>=6&&id==="cauliflower")');
+    expect(sceneSource).toContain('if(id==="carrot"||id==="parsnip")');
+    expect(sceneSource).toContain('}else if(id==="radish"){');
+    expect(sceneSource).toContain('}else if(id==="potato"){');
+    expect(sceneSource).toContain('}else if(id==="yam"){');
+    expect(sceneSource).toContain('}else if(id==="turnip"){');
     expect(sceneSource).toContain('id==="cauliflower";');
     expect(sceneSource).toContain('stage>=7?8:6');
   });

@@ -35,3 +35,13 @@ test("Fishing actions are replay-safe and cannot select their own catch", () => 
   assert.match(sql, /p_cast_id uuid/i);
   assert.doesNotMatch(sql, /p_fish_id/i);
 });
+
+
+test("Fishing ledger constraint preserves prior animal and building economy events", () => {
+  for (const event of [
+    "farm_harvest","farm_seed_purchase","farm_market_buy","farm_market_sale",
+    "farm_land_upgrade","farm_tool_purchase","farm_tool_repair",
+    "farm_animal_purchase","farm_animal_breeding","farm_barn_upgrade",
+    "farm_vet_treatment","farm_building_upgrade","farm_fishing_purchase"
+  ]) assert.match(sql, new RegExp("'" + event + "'"));
+});

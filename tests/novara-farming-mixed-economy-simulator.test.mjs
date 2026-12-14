@@ -19,12 +19,20 @@ const MAX_CYCLES = Math.floor(DAILY_FIELD_ACTION_LIMIT / FIELD_ACTIONS_PER_CYCLE
 const XP_DAILY_CAP = 25;
 const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
 const CANDIDATE_CAPS = [0.25, 0.5, 1, 2, 5, 10];
-const REPRESENTATIVE_LEVELS = [5, 18, 38, 63, 88];
+const REPRESENTATIVE_LEVELS = [1, 2, 18, 38, 63, 88];
 
 // Read-only Staging sample: user 100001, UTC task day 2026-12-14.
 // The delivery RPC is deterministic for user/day/order; these are its actual
 // returned crops and XP rewards for one synthetic ID at five progression bands.
 const DELIVERY_FIXTURE = {
+  "1|Spring": [{ crop: "rhubarb", xp: 1 }, { crop: "rhubarb", xp: 1 }],
+  "1|Summer": [{ crop: "potato", xp: 1 }, { crop: "potato", xp: 1 }],
+  "1|Autumn": [{ crop: "potato", xp: 1 }, { crop: "potato", xp: 1 }],
+  "1|Winter": [{ crop: "potato", xp: 1 }, { crop: "potato", xp: 1 }],
+  "2|Spring": [{ crop: "rhubarb", xp: 1 }, { crop: "rhubarb", xp: 1 }],
+  "2|Summer": [{ crop: "zucchini", xp: 1 }, { crop: "zucchini", xp: 1 }],
+  "2|Autumn": [{ crop: "potato", xp: 1 }, { crop: "potato", xp: 1 }],
+  "2|Winter": [{ crop: "potato", xp: 1 }, { crop: "potato", xp: 1 }],
   "5|Spring": [{ crop: "rhubarb", xp: 1 }, { crop: "rhubarb", xp: 1 }],
   "5|Summer": [{ crop: "zucchini", xp: 1 }, { crop: "zucchini", xp: 1 }],
   "5|Autumn": [{ crop: "potato", xp: 1 }, { crop: "potato", xp: 1 }],
@@ -258,7 +266,7 @@ test("mixed-crop simulator stays synchronized with the server crop, season, and 
   }
 });
 
-test("20 representative deterministic Staging delivery boards produce feasible mixed-crop 24-hour schedules", () => {
+test("24 representative deterministic Staging delivery boards produce feasible mixed-crop 24-hour schedules", () => {
   let scenarioCount = 0;
   for (const level of REPRESENTATIVE_LEVELS) {
     for (const season of SEASONS) {
@@ -276,7 +284,7 @@ test("20 representative deterministic Staging delivery boards produce feasible m
       }
     }
   }
-  assert.equal(scenarioCount, 120);
+  assert.equal(scenarioCount, 144);
 });
 
 test("delivery board inputs are mandatory inventory sinks and are not counted as shop sales", () => {

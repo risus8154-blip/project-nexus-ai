@@ -63,6 +63,71 @@ jobs:
           grep -q 'field_action_daily_limit' novara-staging-schema.sql
           echo "Schema export contains the expected Farming RPC and rate-limit guards."
 
+      - name: Verify live Staging RLS and RPC privileges
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $audit$
+          DECLARE
+            v_unprotected text;
+            v_action_oid regprocedure := 'public.novara_farm_action(bigint,text,integer,text,uuid)'::regprocedure;
+            v_security_definer boolean;
+            v_config text[];
+            v_constraint text;
+          BEGIN
+            SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+              INTO v_unprotected
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public'
+               AND c.relkind = 'r'
+               AND c.relname LIKE 'novara_farm_%'
+               AND NOT c.relrowsecurity;
+            IF v_unprotected IS NOT NULL THEN
+              RAISE EXCEPTION 'Farming tables without RLS: %', v_unprotected;
+            END IF;
+
+            SELECT p.prosecdef, p.proconfig
+              INTO v_security_definer, v_config
+              FROM pg_proc p
+             WHERE p.oid = v_action_oid;
+            IF NOT v_security_definer THEN
+              RAISE EXCEPTION 'novara_farm_action must remain SECURITY DEFINER';
+            END IF;
+            IF NOT ('search_path=""' = ANY(COALESCE(v_config, ARRAY[]::text[]))) THEN
+              RAISE EXCEPTION 'novara_farm_action must pin an empty search_path';
+            END IF;
+            IF has_function_privilege('anon', v_action_oid, 'EXECUTE')
+               OR has_function_privilege('authenticated', v_action_oid, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Farming action RPC must not be executable by anon or authenticated';
+            END IF;
+            IF NOT has_function_privilege('service_role', v_action_oid, 'EXECUTE') THEN
+              RAISE EXCEPTION 'service_role must retain Farming action RPC execution';
+            END IF;
+            IF has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'SELECT')
+               OR has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'INSERT')
+               OR has_table_privilege('authenticated', 'public.novara_farm_action_rate_limits', 'SELECT')
+               OR has_table_privilege('authenticated', 'public.novara_farm_action_rate_limits', 'INSERT') THEN
+              RAISE EXCEPTION 'Rate-limit table must not be directly accessible to client roles';
+            END IF;
+
+            SELECT pg_get_constraintdef(con.oid)
+              INTO v_constraint
+              FROM pg_constraint con
+              JOIN pg_class c ON c.oid = con.conrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public'
+               AND c.relname = 'novara_farm_action_rate_limits'
+               AND con.conname = 'novara_farm_action_rate_limits_action_count_check';
+            IF v_constraint IS NULL OR v_constraint NOT LIKE '%10000%' THEN
+              RAISE EXCEPTION 'Rate-limit daily action cap constraint is missing';
+            END IF;
+          END
+          $audit$;
+          SQL
+          echo "Live Staging RLS, SECURITY DEFINER, search_path, grants and daily cap verified."
+
       - name: Upload schema-only audit artifact
         uses: actions/upload-artifact@v4
         with:

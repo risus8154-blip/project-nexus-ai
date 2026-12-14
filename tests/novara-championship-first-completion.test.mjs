@@ -21,7 +21,7 @@ test("eligible Level 100 completions are serialized into an auditable order", ()
 });
 
 test("winner record requires active 18+ player, Telegram binding and prior IP eligibility", () => {
-  assert.match(migration, /join public\.novara_championship_ip_claims/i);
+  assert.match(migration, /from public\.novara_championship_ip_claims/i);
   assert.match(migration, /p\.status = 'active'/i);
   assert.match(migration, /p\.declared_age_years between 18 and 120/i);
   assert.match(migration, /p\.age_attested_at is not null/i);

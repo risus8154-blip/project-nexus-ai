@@ -70,47 +70,48 @@ NOVARA uses a deliberately slow, long-term progression system. XP rewards per ac
 
 ### XP sources and intentionally small awards
 
-Initial Staging balance proposal (all awards are server-calculated):
-- Plant one eligible crop: 1 XP, once per plot/crop cycle.
-- Water one eligible growing crop: 1 XP, once per crop growth cycle.
-- Harvest one eligible crop: 1–2 XP depending on verified grow duration; repeated fast crops cannot dominate.
-- Complete a delivery: 3–8 XP based on order difficulty and item requirements.
-- Complete a daily chore: 1–3 XP based on difficulty.
-- Complete a weekly milestone: 5–10 XP, with a strict weekly claim limit.
-- Gathering, crafting and animal-care XP will be similarly small and effort-weighted when those systems are introduced.
+Current Staging implementation (server-calculated):
+- Plant one eligible crop: 1 XP, once per valid plant action.
+- Water one eligible growing crop: 1 XP, once per valid water action.
+- Harvest one eligible crop: 1–2 XP based on the server-verified crop.
+- Complete a delivery: 1–2 XP from the server-generated order.
+- Complete a daily chore: 1 XP after the matching plant, water or harvest action is verified.
+- Gathering, crafting, animal-care and weekly milestone XP must remain disabled until their server-side award rules and tests are implemented.
 
 These values are starting caps for Staging playtests. All XP sources share one server-enforced maximum of **25 XP per player per UTC day**; unused daily XP does not roll over. Planting, watering, harvests, and future delivery/chore/weekly rewards must all call the same award function. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
 
 ### Escalating level requirement
 
-For the first Staging balancing pass, the XP required to move from current XP level L to L+1 is:
+The active server migration defines the XP required to move from current XP level L to L+1 as:
 
-`XP_to_next_level = ceil(100 + 25 × L^1.5)`
+`XP_to_next_level = ceil(1192.5 + 13 × L)`
 
-The requirements increase at every level. Reaching XP level 10 requires **3,679 total XP cumulatively** from a fresh level-1 account; after reaching level 10, the next level requires 891 additional XP. Example requirements:
+The shared server-enforced cap is **25 XP per player per UTC day**. The total required to reach level 100 is **182,457 XP**, or **7,299 full-cap days (20.00 years)** from a fresh level-1 account. This is a theoretical minimum; missed tasks and days without the full 25 XP make progression slower.
+
+Example requirements:
 | Current XP level | XP needed for next level |
 |---:|---:|
-| 1 | 125 |
-| 5 | 380 |
-| 10 | 891 |
-| 25 | 3,225 |
-| 50 | 8,939 |
-| 75 | 16,338 |
-| 99 | 24,726 |
+| 1 | 1,206 |
+| 5 | 1,258 |
+| 10 | 1,323 |
+| 25 | 1,518 |
+| 50 | 1,843 |
+| 75 | 2,168 |
+| 99 | 2,480 |
 
 Cumulative XP needed to reach selected levels from a fresh level-1 account:
-| Target XP level | Total XP required |
-|---:|---:|
-| 2 | 125 |
-| 5 | 826 |
-| 10 | 3,679 |
-| 11 | 4,570 |
-| 25 | 32,113 |
-| 50 | 177,301 |
-| 75 | 486,480 |
-| 100 | 997,475 |
+| Target XP level | Total XP required | Minimum full-cap days |
+|---:|---:|---:|
+| 2 | 1,206 | 49 |
+| 5 | 4,902 | 197 |
+| 10 | 11,322 | 453 |
+| 11 | 12,645 | 506 |
+| 25 | 32,532 | 1,302 |
+| 50 | 74,382 | 2,976 |
+| 75 | 124,357 | 4,975 |
+| 100 | 182,457 | 7,299 |
 
-With 3,679 cumulative XP to reach level 10 and a hard cap of 25 XP per UTC day, a new player needs at least **148 days** even if they earn the full daily cap every day. Actual progression will take longer for players who earn less than the cap. Levels beyond 10 become progressively harder. Validate the feel with Staging playtests; tune only server-owned configuration, never client values.
+These values are calculated from the same server-owned formula in `20261213_novara_farming_xp_land_progression.sql`. Do not use the older 100 + 25 × L^1.5 proposal or its obsolete level totals. Any future curve change must update the SQL, UI, documentation and regression tests together.
 
 ### XP level gates land upgrades
 

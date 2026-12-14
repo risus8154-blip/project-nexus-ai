@@ -11,7 +11,7 @@ export function FruitPatch({season,xpLevel,seeds,inventory,plots,busy,onAction}:
  useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
  return <section className="side-card fruit-patch" id="fruit-patch">
   <div className="side-heading"><div><span className="eyebrow">ORCHARD · REPEATED HARVEST</span><h3>Fruit Patch</h3></div><span>🍓</span></div>
-  <p className="side-intro">Four dedicated fruit beds. Plant once, water once, then collect 3–5 harvests. Each growth cycle uses the shared 24-second timer. The server controls the real harvest time.</p>
+  <p className="side-intro">Four dedicated fruit beds. Plant once, water once, then collect 3–5 harvests. Each growth cycle uses the server-configured orchard timer. The server controls the real harvest time.</p>
   <div className="fruit-seed-picker">{FRUITS.map(f=><button key={f.id} type="button" className={selected===f.id?"fruit-seed selected":"fruit-seed"} onClick={()=>setSelected(f.id)}><span>{f.emoji}</span><b>{f.name}</b><small>Lv {f.unlockLevel} · {f.seedCost} ✿ · ×{safeSeeds[f.id]||0}</small></button>)}</div>
   <div className="fruit-plot-grid">{Array.from({length:4},(_,i)=>safePlots.find(p=>p.plotIndex===i)||{plotIndex:i,cropId:null,plantedAt:null,watered:false,nextHarvestAt:null,harvestsRemaining:0}).map(p=>{
    const fruit=FRUITS.find(f=>f.id===p.cropId);const ready=!!fruit&&p.watered&&remaining(p.nextHarvestAt,now)===0;

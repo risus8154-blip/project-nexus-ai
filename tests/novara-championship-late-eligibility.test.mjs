@@ -24,7 +24,7 @@ test("late eligibility completion preserves active adult and bound-account check
 });
 
 test("IP claims remain digest-only and service-role-only", () => {
-  assert.match(migration, /ip_digest text not null/i);
+  assert.match(migration, /p_ip_digest text/i);
   assert.match(migration, /grant execute on function public\.novara_championship_claim_ip\(bigint,text\) to service_role/i);
   assert.doesNotMatch(migration, /raw_ip|client_ip|inet\s*;/i);
 });

@@ -41,7 +41,7 @@ export function analyzeMigrationContent(file, sql) {
     transactionWrapped: /^\s*begin\s*;/i.test(sql) && /commit\s*;\s*$/i.test(sql),
     usesDynamicSql: /\bexecute\s+(?:format\s*\(|[a-z_])/i.test(sql),
     patchesExistingFunctionText: /pg_get_functiondef\s*\(/i.test(sql),
-    usesCatalogIntrospection: /pg_catalog\.|information_schema\.|pg_proc|pg_class/i.test(sql),
+    usesCatalogIntrospection: /pg_catalog\.|information_schema\.|pg_get_functiondef|pg_proc|pg_class/i.test(sql),
     statements,
   };
 }

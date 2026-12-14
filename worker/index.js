@@ -464,6 +464,11 @@ async function supabaseRpc(env, functionName, payload) {
   }
   return data;
 }
+async function championshipIpDigest(ipAddress, secret) {
+  if (typeof ipAddress !== "string" || !ipAddress || ipAddress.length > 64 ||
+      typeof secret !== "string" || secret.length < 32) return null;
+  return hex(await hmac(new TextEncoder().encode(secret), "NOVARA_CHAMPIONSHIP_IP_V1:" + ipAddress));
+}
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
@@ -482,14 +487,34 @@ async function handleSession(request, env) {
     const message = "This Telegram account cannot be activated. Please contact support if you believe this is an error.";
     return json({ ok: false, error: message, code: binding?.code || "binding_failed" }, conflict ? 409 : 403);
   }
-  const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true } });
+  let championshipEligible = false;
+  let championshipEligibilityCode = "ip_verification_unavailable";
+  const clientIp = request.headers.get("cf-connecting-ip") || "";
+  const ipDigest = await championshipIpDigest(clientIp, env.NOVARA_CHAMPIONSHIP_IP_SECRET);
+  if (ipDigest) {
+    try {
+      const claim = await supabaseRpc(env, "novara_championship_claim_ip", {
+        p_telegram_user_id: telegram.userId,
+        p_ip_digest: ipDigest
+      });
+      championshipEligible = claim?.ok === true && claim?.eligible === true;
+      championshipEligibilityCode = String(claim?.code || "ip_verification_unavailable").slice(0, 64);
+    } catch {
+      // Championship eligibility fails closed; ordinary NOVARA login remains available.
+      championshipEligible = false;
+    }
+  }
+
+  const audited = await auditEvent(env, { telegram_user_id: Number(telegram.userId), event_code: "telegram_account_bound", severity: "info", details: { existing: binding.existing === true, championshipEligible, championshipEligibilityCode } });
   if (!audited) return json({ ok: false, error: "Security audit is temporarily unavailable. Please retry." }, 503);
   const sessionToken = await createSessionToken(telegram.userId, env.NOVARA_SESSION_SECRET);
   return json({
     ok: true,
     sessionToken,
     expiresIn: SESSION_TTL_SECONDS,
-    referralStatus: String(binding.referralStatus || "none")
+    referralStatus: String(binding.referralStatus || "none"),
+    championshipEligible,
+    championshipEligibilityCode
   });
 }
 async function sessionFromRequest(request, env) {

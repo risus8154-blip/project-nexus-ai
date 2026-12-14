@@ -1605,6 +1605,20 @@ export class FarmScene extends Phaser.Scene {
     robin.add([robinShadow,robinBody,wing]);this.staticLayer.add(robin);
     this.tweens.add({targets:wing,angle:18,duration:180,yoyo:true,repeat:-1,repeatDelay:1900,ease:"Sine.InOut"});
     this.tweens.add({targets:robin,y:138,duration:1050,yoyo:true,repeat:-1,repeatDelay:800,ease:"Sine.InOut"});
+
+    // A pair of tiny meadow butterflies loop around the garden edge, away
+    // from crop hit targets and the farmer's main walking lanes.
+    const butterfly=this.add.container(514,330).setDepth(4.8);
+    const butterflyShadow=this.add.ellipse(0,5,10,3,0x354b32,0.12);
+    const butterflyWings=this.add.graphics();
+    butterflyWings.fillStyle(0xe7a8b0,0.95);
+    butterflyWings.fillEllipse(-4,-2,7,9);butterflyWings.fillEllipse(4,-2,7,9);
+    butterflyWings.fillStyle(0xffe4c7,0.92);
+    butterflyWings.fillEllipse(-3,-3,3,4);butterflyWings.fillEllipse(3,-3,3,4);
+    butterflyWings.fillStyle(0x6b5946,1);butterflyWings.fillRoundedRect(-0.8,-4,1.6,9,1);
+    butterfly.add([butterflyShadow,butterflyWings]);this.staticLayer.add(butterfly);
+    this.tweens.add({targets:butterflyWings,scaleY:0.42,duration:170,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:butterfly,x:522,y:324,duration:1850,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addVillageWayfinder(){
     // A handcrafted village wayfinder gives the open meadow a readable landmark.

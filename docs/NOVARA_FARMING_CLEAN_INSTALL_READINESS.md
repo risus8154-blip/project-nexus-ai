@@ -15,7 +15,9 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - At the time of inspection, the Staging database had zero Farming profiles, zero rate-limit rows and zero Farming action rows. One existing core player was present; no user records were modified.
 - Live Staging schema/RLS/RPC privilege audit run 49334286961 passed.
 - The schema-only export now retains PostgreSQL ACL statements (while excluding object ownership and all table data).
-- The exported Staging public schema restored successfully into a fresh disposable PostgreSQL 17 database. The restore smoke test verified all restored public tables have RLS, the Farming action RPC remains SECURITY DEFINER with an empty search_path, service_role-only execution is preserved, the rate-limit table is not directly available to client roles, explicit service_role table ACLs survive, and no player/token rows were exported.
+- The exported Staging public schema and ACLs restored successfully into a fresh disposable PostgreSQL 17 database in run 49335393324.
+- The restore smoke test verified all restored public tables have RLS, the Farming action RPC remains SECURITY DEFINER with an empty search_path, service_role-only execution is preserved, the rate-limit table is not directly available to client roles, explicit service_role table ACLs survive, and no player/token rows were exported.
+- The bootstrap then applied `supabase/bootstrap/novara_runtime_seed.sql`: 10B total supply, 3B game pool, referral payouts disabled, six 4,680-second inactive fruit timing rows, and empty daily reward/sale-cap/land-economy configuration tables.
 - The snapshot contained 41 public tables, 43 functions and 41 RLS-enabled tables at export time.
 - Actual live Staging RPC verification run 49333232144 passed: eight independent sessions raced the same action UUID and produced one fresh purchase plus seven duplicate responses; the 250ms guard, 10,000/day cap and replay-before-limit behavior also passed.
 - The synthetic Staging player, farm, fruit plots, action/rate-limit rows and both token-ledger entries were removed. A follow-up read-only query confirmed zero remaining rows for the reserved synthetic identity.
@@ -28,17 +30,17 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 3. `20261213_novara_farming_xp_land_progression.sql` modifies the already-existing Farming action function by reading and replacing fragments from `pg_get_functiondef('public.novara_farm_action(...)')`. That patch requires the earlier Farming base function to exist and to match the expected text.
 4. Several subsequent changes are forward patches of deployed functions, so alphabetical replay on an empty database is not a substitute for a canonical ordered bootstrap.
 
-## Safe next steps
+## Remaining safe next steps
 
-- Build a complete, versioned NOVARA core + Farming bootstrap from reviewed schema definitions, preserving the existing Mining and wallet contracts.
+- Build a canonical ordered migration baseline from the verified snapshot and runtime seeds, preserving the existing Mining and wallet contracts.
 - Separate base object creation from forward-only function patches; make patch preconditions explicit and fail closed.
-- Create a disposable PostgreSQL 17 database from zero and replay the canonical ordered migration set there.
-- Run schema assertions, function/grant/RLS checks, and the full Farming regression suite against that disposable database.
-- Only after that, design a controlled live-RPC concurrency test with a dedicated synthetic account and guaranteed cleanup. Do not run a high-volume test against real player IDs or the live economy pool.
+- Replay the historical `supabase/changes` chain only after dependencies and ordering are explicitly mapped. Do not blindly replay it on an empty database.
+- Review any additional static data/config seeds not covered by the current game-economy and fruit-timing seed file.
+- Expand live RPC verification to other Farming RPCs only with a dedicated synthetic account and guaranteed cleanup. Do not run a high-volume test against real player IDs or the live economy pool.
 
 ## Current decision
 
-Schema snapshot restore: **PASS** for the exported public schema and ACLs on disposable PostgreSQL 17.
+Schema snapshot + runtime seed restore: **PASS** on disposable PostgreSQL 17.
 
 Canonical migration-chain replay: **NOT VERIFIED**. The snapshot restore is a schema-bootstrap smoke test, not proof that the repository's historical `supabase/changes` files replay cleanly in order. A complete ordered migration baseline and runtime seed-data plan are still needed.
 

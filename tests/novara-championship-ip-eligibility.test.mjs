@@ -35,7 +35,9 @@ test("eligible players can refresh championship status after completing their pr
   assert.match(worker, /\/api\/championship\/eligibility/);
   assert.match(auth, /getChampionshipEligibility/);
   assert.match(app, /refreshChampionshipEligibility\(sessionToken\)/);
-  assert.match(app, /\$100,000 USD planned prize pool/);
+  assert.match(app, /\$100,000/);
+  assert.match(app, /PLANNED CHAMPIONSHIP PRIZE POOL/);
+  assert.match(app, /Funding is not yet confirmed/);
   assert.match(app, /One public IP can qualify one player/);
 });
 

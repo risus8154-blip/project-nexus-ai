@@ -16,7 +16,7 @@ psql_staging() {
 cleanup() {
   local exit_code=$?
   if [[ "$FIXTURE_CREATED" -eq 1 ]]; then
-    psql_staging >/dev/null <<SQL || echo "::error::Synthetic Staging fixture cleanup failed; manual cleanup is required."
+    if ! psql_staging >/dev/null <<SQL
 begin;
 delete from public.novara_farm_actions where telegram_user_id = $TEST_USER_ID;
 delete from public.novara_farm_action_rate_limits where telegram_user_id = $TEST_USER_ID;
@@ -31,6 +31,10 @@ delete from public.novara_telegram_account_bindings where telegram_user_id = $TE
 delete from public.novara_players where telegram_user_id = $TEST_USER_ID;
 commit;
 SQL
+    then
+      echo "::error::Synthetic Staging fixture cleanup failed; manual cleanup is required."
+      exit_code=1
+    fi
   fi
   rm -rf "$TMP_DIR"
   exit "$exit_code"
@@ -45,7 +49,9 @@ do $guard$
 begin
   if exists(select 1 from public.novara_players where telegram_user_id=9000000000000000000)
      or exists(select 1 from public.novara_farms where telegram_user_id=9000000000000000000)
-     or exists(select 1 from public.novara_token_ledger where beneficiary_user_id=9000000000000000000 or source_telegram_user_id=9000000000000000000) then
+     or exists(select 1 from public.novara_token_ledger where beneficiary_user_id=9000000000000000000 or source_telegram_user_id=9000000000000000000)
+     or exists(select 1 from public.novara_farm_actions where action_id='f4e9d1a2-6b3c-4d5e-8f70-123456789abc'::uuid)
+     or exists(select 1 from public.novara_token_ledger where source_event_id='e2a1c9b8-7d6e-4f50-9a12-abcdef012345'::uuid) then
     raise exception 'Reserved synthetic test identity already exists; aborting without changes';
   end if;
 end

@@ -22,6 +22,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - Actual live Staging RPC verification run 49333232144 passed: eight independent sessions raced the same action UUID and produced one fresh purchase plus seven duplicate responses; the 250ms guard, 10,000/day cap and replay-before-limit behavior also passed.
 - The synthetic Staging player, farm, fruit plots, action/rate-limit rows and both token-ledger entries were removed. A follow-up read-only query confirmed zero remaining rows for the reserved synthetic identity.
 - The isolated PostgreSQL concurrency harness remains a test-only imitation and is not evidence about the live RPC. Its deterministic 20-session same-key variant passed run 49336236867.
+- Extended live Staging RPC verification run 49344610412 passed: eight independent sessions using the same action UUID produced one purchase and seven idempotent replays; eight distinct action UUIDs racing at the 9,999-action boundary produced one purchase and seven guarded rejections. The run also rechecked the 250ms guard, 10,000/day cap and replay-before-limit. The script's transactional purchase/ROLLBACK assertion passed, and the workflow completed successfully.
 
 ## Why a blank-database migration-chain run is not safe yet
 
@@ -44,6 +45,6 @@ Schema snapshot + runtime seed restore: **PASS** on disposable PostgreSQL 17.
 
 Canonical migration-chain replay: **NOT VERIFIED**. The snapshot restore is a schema-bootstrap smoke test, not proof that the repository's historical `supabase/changes` files replay cleanly in order. A complete ordered migration baseline and runtime seed-data plan are still needed.
 
-Live Staging RPC idempotency/concurrency check: **PASS** for the tested eight-session same-key race and the specified rate-limit guards. This is not a 500,000-concurrent-player load test and does not prove every Farming RPC is concurrency-safe.
+Live Staging RPC idempotency/concurrency check: **PASS** for the tested eight-session same-key race, distinct-key quota-boundary race, transaction rollback assertion and specified rate-limit guards (workflow run 49344610412). This is not a 500,000-concurrent-player load test and does not prove every Farming RPC is concurrency-safe.
 
 No production deployment or PR merge is authorized by this audit.

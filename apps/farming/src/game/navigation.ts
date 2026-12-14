@@ -94,8 +94,12 @@ export function findFarmerRoute(
     return null;
   };
 
+  const targetColumn = Math.floor(targetX / CELL_SIZE);
+  const targetRow = Math.floor(targetY / CELL_SIZE);
+  const targetIsWalkable = targetColumn >= 0 && targetColumn < GRID_WIDTH &&
+    targetRow >= 0 && targetRow < GRID_HEIGHT && grid.isWalkableAt(targetColumn, targetRow);
   const start = nearestWalkable(Math.floor(startX / CELL_SIZE), Math.floor(startY / CELL_SIZE));
-  const end = nearestWalkable(Math.floor(targetX / CELL_SIZE), Math.floor(targetY / CELL_SIZE));
+  const end = nearestWalkable(targetColumn, targetRow);
   if (!start || !end) return [];
   const path = new PathFinding.AStarFinder({ allowDiagonal: true, dontCrossCorners: true })
     .findPath(start[0], start[1], end[0], end[1], grid);
@@ -106,6 +110,6 @@ export function findFarmerRoute(
     y: row * CELL_SIZE + CELL_SIZE / 2
   }));
   const last = waypoints[waypoints.length - 1];
-  if (Math.hypot(last.x - targetX, last.y - targetY) > 4) waypoints.push({ x: targetX, y: targetY });
+  if (targetIsWalkable && Math.hypot(last.x - targetX, last.y - targetY) > 4) waypoints.push({ x: targetX, y: targetY });
   return waypoints;
 }

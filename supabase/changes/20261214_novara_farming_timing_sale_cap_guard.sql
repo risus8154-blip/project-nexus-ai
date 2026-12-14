@@ -80,7 +80,7 @@ begin
   select max_daily_sale_tokens into v_daily_cap from public.novara_farm_daily_sale_cap_config where id=1 and active=true;
   if not found then return jsonb_build_object(''ok'',false,''code'',''daily_sale_cap_not_configured''); end if;
   select coalesce(sum(delta),0) into v_daily_paid from public.novara_farm_token_ledger
-    where telegram_user_id=p_telegram_user_id and event_type=''farm_market_sale''
+    where telegram_user_id=p_telegram_user_id and event_type=''farm_shop_sale''
       and created_at >= (date_trunc(''day'',clock_timestamp() at time zone ''UTC'') at time zone ''UTC'');
   if v_daily_paid+v_total>v_daily_cap then return jsonb_build_object(''ok'',false,''code'',''daily_sale_limit_reached'',''dailyLimit'',v_daily_cap,''alreadyPaid'',v_daily_paid); end if;';
   if position(v_old in v_def)=0 then raise exception 'Shop sale pool lock point not found'; end if;

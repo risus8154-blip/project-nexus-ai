@@ -24,6 +24,7 @@ delete from public.novara_farm_token_ledger where telegram_user_id = $TEST_USER_
 delete from public.novara_farm_seeds where telegram_user_id = $TEST_USER_ID;
 delete from public.novara_farm_inventory where telegram_user_id = $TEST_USER_ID;
 delete from public.novara_farm_plots where telegram_user_id = $TEST_USER_ID;
+delete from public.novara_farm_fruit_plots where telegram_user_id = $TEST_USER_ID;
 delete from public.novara_farms where telegram_user_id = $TEST_USER_ID;
 delete from public.novara_token_ledger
  where beneficiary_user_id = $TEST_USER_ID or source_telegram_user_id = $TEST_USER_ID;

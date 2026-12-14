@@ -24,7 +24,8 @@ test("repository checkout and database target validation precede PostgreSQL inst
   const installAt = workflow.indexOf("Install PostgreSQL client");
   const dumpAt = workflow.indexOf("pg_dump");
   assert.ok(checkoutAt >= 0 && validateAt > checkoutAt && installAt > validateAt && dumpAt > installAt);
-  assert.match(validator, /db\.hzritlnejleigokmrimy\.supabase\.co/);
+  assert.match(validator, /aws-\\d\+-ap-southeast-1\\.pooler\\.supabase\\.com/);
+  assert.match(validator, /postgres\\.hzritlnejleigokmrimy/);
   assert.match(validator, /url\.searchParams\.get\("sslmode"\)/);
 });
 

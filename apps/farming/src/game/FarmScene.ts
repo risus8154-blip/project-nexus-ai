@@ -10,7 +10,7 @@ export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
     this.load.json("novara-ldtk-meadowbrook",`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`);
@@ -64,6 +64,7 @@ export class FarmScene extends Phaser.Scene {
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
       if(this.interior){this.closeBuildingInterior();return;}
       const px=pointer.worldX,py=pointer.worldY;
+      if(this.guideCourier&&Phaser.Math.Distance.Between(px,py,this.guideCourier.x,this.guideCourier.y)<24){this.showCourierDialogue();return;}
       if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
       if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
       if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
@@ -628,6 +629,7 @@ export class FarmScene extends Phaser.Scene {
     const route=findFarmerRoute(this.farmerActor.x,this.farmerActor.y,targetX,targetY,collision);
     if(route.length<2)return;
     const farmer=this.farmerSprite,actor=this.farmerActor,shadow=this.farmerShadow;
+    farmer.setFlipX(targetX<actor.x);
     this.farmerIdleTween?.stop();farmer.y=0;
     farmer.play("novara-farmer-walk",true);
     this.tweens.killTweensOf(actor);
@@ -1716,6 +1718,7 @@ export class FarmScene extends Phaser.Scene {
     this.tweens.add({targets:markerFlag,y:-2,duration:520,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     this.tweens.add({targets:marker,alpha:0.88,duration:1600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     const courier=this.add.container(route[0].x,route[0].y).setDepth(4);
+    this.guideCourier=courier;
     const shadow=this.add.ellipse(0,9,22,7,0x4d6942,0.26);
     const art=this.add.graphics();
     art.fillStyle(0x6f4935);art.fillRoundedRect(-7,-9,14,17,3);
@@ -1786,6 +1789,31 @@ export class FarmScene extends Phaser.Scene {
       }});
     };
     step();
+  }
+  private showCourierDialogue(){
+    if(!this.guideCourier||!this.scene.isActive())return;
+    this.courierDialogue?.destroy(true);
+    const x=Phaser.Math.Clamp(this.guideCourier.x,76,484);
+    const y=Phaser.Math.Clamp(this.guideCourier.y-42,36,440);
+    const bubble=this.add.container(x,y).setDepth(40);
+    const panel=this.add.graphics();
+    panel.fillStyle(0x49392d,0.24);panel.fillRoundedRect(-69,-19,138,40,7);
+    panel.fillStyle(0xfff4d4,0.98);panel.fillRoundedRect(-67,-21,134,38,6);
+    panel.lineStyle(1.5,0x8b6545,0.95);panel.strokeRoundedRect(-67,-21,134,38,6);
+    panel.fillStyle(0xfff4d4,0.98);panel.fillTriangle(-9,16,1,16,-3,23);
+    panel.lineStyle(1,0x8b6545,0.85);panel.lineBetween(-9,16,-3,23);panel.lineBetween(-3,23,1,16);
+    const message=this.add.text(0,-2,"Need seeds? Visit the Seed Market!",{
+      fontFamily:"Arial",fontSize:"9px",fontStyle:"bold",color:"#5b4634",
+      align:"center",wordWrap:{width:118},lineSpacing:1
+    }).setOrigin(0.5);
+    bubble.add([panel,message]);
+    this.courierDialogue=bubble;
+    this.tweens.add({targets:bubble,y:y-5,alpha:0.98,duration:150,ease:"Sine.Out"});
+    this.time.delayedCall(2600,()=>{
+      if(!bubble.active)return;
+      this.tweens.add({targets:bubble,alpha:0,y:y-12,duration:180,ease:"Sine.In",onComplete:()=>bubble.destroy()});
+      if(this.courierDialogue===bubble)this.courierDialogue=undefined;
+    });
   }
   private closeBuildingInterior(){
     this.interior?.destroy(true);

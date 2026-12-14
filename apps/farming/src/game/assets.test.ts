@@ -16,6 +16,11 @@ function assetPath(url: string): string {
 }
 
 describe("NOVARA Farming visual assets", () => {
+  it("loads the LDtk map from the configured Farming base path", () => {
+    expect(sceneSource).toContain('`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`');
+    expect(existsSync(resolve(publicRoot, "assets/maps/meadowbrook.ldtk.json"))).toBe(true);
+  });
+
   it("ships every image referenced by the Phaser preload list", () => {
     expect(assetUrls.length).toBeGreaterThan(0);
     for (const url of assetUrls) {

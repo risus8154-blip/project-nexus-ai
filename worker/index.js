@@ -517,6 +517,27 @@ async function handleSession(request, env) {
     championshipEligibilityCode
   });
 }
+async function handleChampionshipEligibility(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const clientIp = request.headers.get("cf-connecting-ip") || "";
+  const ipDigest = await championshipIpDigest(clientIp, env.NOVARA_CHAMPIONSHIP_IP_SECRET);
+  if (!ipDigest) {
+    return json({ ok: true, eligible: false, code: "ip_verification_unavailable" });
+  }
+  try {
+    const claim = await supabaseRpc(env, "novara_championship_claim_ip", {
+      p_telegram_user_id: session.userId,
+      p_ip_digest: ipDigest
+    });
+    return json({
+      ok: claim?.ok === true,
+      eligible: claim?.ok === true && claim?.eligible === true,
+      code: String(claim?.code || "ip_verification_unavailable").slice(0, 64)
+    }, claim?.ok === true ? 200 : 403);
+  } catch {
+    return json({ ok: true, eligible: false, code: "ip_verification_unavailable" });
+  }
+}
 async function sessionFromRequest(request, env) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
@@ -949,6 +970,7 @@ export default {
         if (!configured(env)) return json({ ok: false, error: "NOVARA backend secrets are not configured." }, 503);
         if (url.pathname === "/api/public-stats" && request.method === "GET") return await handlePublicStats(env);
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
+        if (url.pathname === "/api/championship/eligibility" && request.method === "POST") return await handleChampionshipEligibility(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
         if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);

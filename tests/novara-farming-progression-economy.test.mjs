@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const progression = readFileSync(new URL("../supabase/changes/20261213_novara_farming_xp_land_progression.sql", import.meta.url), "utf8");
+const dailyBoard = readFileSync(new URL("../supabase/changes/20261213_novara_farming_daily_delivery_chore_board.sql", import.meta.url), "utf8");
+const economySpec = readFileSync(new URL("../apps/farming/LAND_UPGRADE_ECONOMY.md", import.meta.url), "utf8");
+const dailySpec = readFileSync(new URL("../apps/farming/DAILY_TASKS_AND_DELIVERIES.md", import.meta.url), "utf8");
+
+test("land upgrades remain disabled until a versioned server economy config is activated", () => {
+  assert.match(progression, /active boolean not null default false/i);
+  assert.match(progression, /where destination_land_level=v_next and active=true/i);
+  assert.match(progression, /land_economy_not_configured/i);
+  assert.match(progression, /v_cost:=ceil\(45\*v_daily\)/i);
+  assert.doesNotMatch(progression, /insert into public\.novara_farm_land_economy_config/i);
+  assert.match(economySpec, /Do not add a price, activate upgrades, or claim the 45-day guarantee until/i);
+});
+
+test("land upgrade checks sequential XP gates, locks player actions and debits atomically", () => {
+  assert.match(progression, /pg_advisory_xact_lock\(p_telegram_user_id\)/i);
+  assert.match(progression, /v_xp_level<v_next/i);
+  assert.match(progression, /'xp_level_required'/i);
+  assert.match(progression, /'insufficient_tokens'/i);
+  assert.match(progression, /insert into public\.novara_farm_token_ledger[\s\S]*?'farm_land_upgrade'/i);
+  assert.match(progression, /update public\.novara_farms set land_level=v_next/i);
+  assert.match(progression, /action_id=p_action_id and telegram_user_id=p_telegram_user_id/i);
+});
+
+test("land XP curve is server-owned, increasing and bounded to levels 1 through 100", () => {
+  assert.match(progression, /ceil\(100 \+ 25 \* power\(p_current_level::numeric, 1\.5\)\)/i);
+  assert.match(progression, /p_current_level between 1 and 99/i);
+  assert.match(progression, /while v_level < 100 loop/i);
+  assert.match(economySpec, /land must never exceed XP level/i);
+});
+
+test("daily delivery counts follow the five agreed progression bands", () => {
+  assert.match(dailyBoard, /when v_level<=10 then 2 when v_level<=25 then 3 when v_level<=50 then 4[\s\S]*?when v_level<=75 then 5 else 6/i);
+  assert.match(dailySpec, /1–10 \| 2/);
+  assert.match(dailySpec, /11–25 \| 3/);
+  assert.match(dailySpec, /26–50 \| 4/);
+  assert.match(dailySpec, /51–75 \| 5/);
+  assert.match(dailySpec, /76–100 \| 6/);
+});
+
+test("daily board resets on UTC date and delivery claims consume goods once before XP award", () => {
+  assert.match(dailyBoard, /clock_timestamp\(\) at time zone 'UTC'/i);
+  assert.match(dailyBoard, /primary key \(telegram_user_id,task_day,order_no\)/i);
+  assert.match(dailyBoard, /pg_advisory_xact_lock\(p_telegram_user_id\)/i);
+  assert.match(dailyBoard, /quantity=quantity-v_task\.quantity/i);
+  assert.match(dailyBoard, /set completed_at=clock_timestamp\(\)/i);
+  assert.match(dailyBoard, /novara_farm_award_xp\(p_telegram_user_id,v_task\.xp_reward\)/i);
+  assert.match(dailyBoard, /action_id=p_action_id and telegram_user_id=p_telegram_user_id/i);
+  assert.match(dailyBoard, /novara_farm_award_xp\(p_telegram_user_id,v_xp\)/i);
+});
+
+test("daily token issuance remains explicitly separate from XP task counts and 45-day pricing", () => {
+  assert.match(dailySpec, /Daily NOVARA Token reward totals remain subject to server-enforced economy caps/i);
+  assert.match(economySpec, /The existing Farming prototype still does not have a complete, enforced daily token reward schedule and token issuance cap/i);
+  assert.match(economySpec, /Sale proceeds are excluded from the 45-day farming-task recovery calculation/i);
+});

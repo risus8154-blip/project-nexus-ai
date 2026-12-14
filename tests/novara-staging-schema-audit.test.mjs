@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const workflow = readFileSync(new URL("../.github/workflows/novara-staging-schema-audit.yml", import.meta.url), "utf8");
+const validator = readFileSync(new URL("../scripts/validate-novara-staging-db-url.mjs", import.meta.url), "utf8");
+
+test("Staging schema audit is manual or reusable and serializes executions", () => {
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /workflow_call:/);
+  assert.match(workflow, /cancel-in-progress: false/);
+});
+
+test("schema audit exports public schema only and excludes ownership and privileges", () => {
+  assert.match(workflow, /pg_dump "\$STAGING_DB_URL" --schema-only --no-owner --no-privileges/);
+  assert.match(workflow, /--schema=public/);
+  assert.doesNotMatch(workflow, /pg_dump[^\n]*--data-only/);
+  assert.doesNotMatch(workflow, /pg_dump[^\n]*--inserts/);
+});
+
+test("database target validation runs before installing or connecting PostgreSQL tools", () => {
+  const validateAt = workflow.indexOf("node scripts/validate-novara-staging-db-url.mjs");
+  const installAt = workflow.indexOf("Install PostgreSQL client");
+  const dumpAt = workflow.indexOf("pg_dump");
+  assert.ok(validateAt >= 0 && installAt > validateAt && dumpAt > installAt);
+  assert.match(validator, /db\.hzritlnejleigokmrimy\.supabase\.co/);
+  assert.match(validator, /url\.searchParams\.get\("sslmode"\)/);
+});
+
+test("schema audit asserts the production Farming action and rate-limit invariants", () => {
+  for (const marker of [
+    "CREATE( OR REPLACE)? FUNCTION public.novara_farm_action",
+    "novara_farm_action_rate_limits",
+    "novara_farm_actions",
+    "pg_advisory_xact_lock",
+    "field_action_rate_limited",
+    "field_action_daily_limit",
+  ]) assert.ok(workflow.includes(marker), "missing schema marker: " + marker);
+});
+
+test("schema-only artifact is short-lived and workflow has read-only repository permissions", () => {
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.match(workflow, /retention-days: 1/);
+  assert.match(workflow, /never table data/i);
+});

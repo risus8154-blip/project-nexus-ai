@@ -117,6 +117,7 @@ export type FarmApiState = {
   landUpgradeEligible: boolean;
   landUpgradeConfigured: boolean;
   landUpgradeCost: string | null;
+  dailyTokenRewardConfigured?: boolean;
   plots: Array<{ plotIndex:number; cropId:FieldCropId|null; plantedAt:string|null; watered:boolean }>;
   fruitPlots: Array<{plotIndex:number;cropId:FruitId|null;plantedAt:string|null;watered:boolean;nextHarvestAt:string|null;harvestsRemaining:number}>;
   seeds: Record<string,number>;

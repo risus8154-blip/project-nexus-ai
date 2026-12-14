@@ -17,8 +17,10 @@ const expectedHost = "db.hzritlnejleigokmrimy.supabase.co";
 const valid =
   ["postgres:", "postgresql:"].includes(url.protocol) &&
   url.hostname === expectedHost &&
+  Boolean(url.username && url.password) &&
   (!url.port || url.port === "5432") &&
-  (!url.pathname || url.pathname === "/postgres") &&
+  url.pathname === "/postgres" &&
+  !url.hash &&
   ["require", "verify-ca", "verify-full"].includes(url.searchParams.get("sslmode"));
 
 if (!valid) {

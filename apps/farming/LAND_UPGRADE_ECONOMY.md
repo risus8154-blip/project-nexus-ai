@@ -83,3 +83,39 @@ The plot counts and unlock milestones must be stored in server-controlled level 
 - The reward-schedule foreign key has a partial B-tree index on `reward_schedule_version` for non-null values. The staging Performance Advisor no longer reports any unindexed foreign keys after this addition.
 - Staging constraint probes verified that an active land config without a schedule version is rejected and that a non-existent schedule version is rejected by the foreign key. Probe rows were rolled back; no prices or reward schedules were activated.
 - Performance Advisor may still report these new indexes as unused because the staging database has no representative workload yet. That is not evidence the indexes are unnecessary; validate with production-like query plans/load before pruning.
+
+
+## Verified daily-task input-cost audit (Staging schema, 2026-12-14)
+
+The current daily board generator and server purchase functions were compared directly. This is a blocker for land pricing:
+
+- Delivery items are generated in a fixed sequence: sunflower, wheat, potato, carrot, tomato, sunflower. Quantity is `1 + mod(order_no + XP_level, 2)`.
+- Crop seed prices in the server RPC are: sunflower 0.01, wheat 5.00, potato 0.10, carrot 0.50 NOVARA per seed.
+- Wheat requires XP level 5. The level 1–4 daily board nevertheless requests wheat, so those players cannot self-produce the required order item.
+- Carrot requires XP level 2 but is only plantable in Spring/Autumn. It is still requested by every level-26+ board.
+- Tomato is a fruit crop, requires XP level 13, costs 5 NOVARA per seed and yields 3–5 harvests per planted seed. It is requested by level-51+ boards. Tomato is only available in Spring/Autumn.
+- The board generator does not filter delivery items by XP unlock or current season. A player might still complete an order from saved inventory or another player's market, but that is not a reliable daily self-production path.
+
+### Illustrative minimum seed-input cost per generated board
+
+Assumptions: all delivery items are self-produced; one seed produces one standard crop; tomato seed cost is amortized over its server-defined 3–5 harvests; chore actions are performed while growing one of the delivery crops, so no extra chore-only seed is added. These figures exclude tools, buildings, market purchases, and other opportunity costs.
+
+| XP level band | Odd XP level: input cost | Even XP level: input cost | Daily token ceiling |
+|---|---:|---:|---:|
+| 1–10 | 10.01* | 5.02* | 0.11 |
+| 11–25 | 10.11 | 5.22 | 0.15 |
+| 26–50 | 11.11 | 5.72 | 0.19 |
+| 51–75 | 12.11–12.78 | 7.72–9.05 | 0.23 |
+| 76–100 | 12.13–12.80 | 7.73–9.06 | 0.27 |
+
+* Levels 1–4 cannot actually produce the wheat order because wheat unlocks at level 5. The numeric seed-cost illustration is for the same board pattern once wheat is unlocked.
+
+Even before other costs, the task reward ceiling is far below the required crop-seed input cost. The net task result is negative across the displayed level bands under this self-production model. The reward schedule therefore cannot be treated as positive daily net earnings, and gross reward × 45 is not a valid land price.
+
+Season constraints make this worse: carrot and tomato are Spring/Autumn-only, while the board continues to request them during Summer/Winter. Current Staging season is Summer, so carrot and tomato cannot be planted from seed through their normal server actions today.
+
+### Safety gate added
+
+A Staging migration adds `economy_verified` and `economy_audit_version` to the schedule registry. The database now rejects setting a schedule to active unless a named economy audit has been marked verified. This gate is intentionally false for all current rows. It prevents accidental schedule activation and, because land config references the same active schedule, prevents land upgrades from being configured against an unaudited reward schedule.
+
+**Decision:** no level 2–100 land prices are generated or activated. Before pricing, the daily board must be redesigned to generate only level-unlocked, in-season tasks, and the token reward/input-cost balance must be recalculated. The resulting per-level net must be positive and server-verifiable; otherwise the 45-day recovery formula has no valid positive input. No arbitrary reward increases or seed-price changes were made.

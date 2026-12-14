@@ -6,7 +6,7 @@ const CELL_SIZE = 28;
 const GRID_WIDTH = 20;
 const GRID_HEIGHT = 18;
 type GridNodeMatrix = { nodes: Array<Array<{ walkable: boolean }>> };
-const isWalkable = (grid: PathFinding.Grid, x: number, y: number): boolean =>
+const isWalkable = (grid: unknown, x: number, y: number): boolean =>
   (grid as unknown as GridNodeMatrix).nodes[y]?.[x]?.walkable === true;
 
 /** Client-side route only; never decides gameplay, inventory, XP or NOVARA balances. */

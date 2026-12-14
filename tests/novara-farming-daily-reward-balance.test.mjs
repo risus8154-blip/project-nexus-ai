@@ -32,24 +32,37 @@ test('all 100 destination land levels map to exactly one configured reward tier'
 
 test('reward balance does not accelerate XP or change the shared daily XP cap', () => {
   assert.match(balance, /No NOVARA reward grants XP/);
-  assert.match(balance, /25 XP\/day shared cap remains unchanged/);
+  assert.match(balance, /25 XP\\/day shared cap remains unchanged/);
   assert.match(xpSql, /xp_awarded between 0 and 25/);
-  assert.match(xpSql, /least\(p_requested_xp, greatest\(0, 25-v_used\)\)/);
+  assert.match(xpSql, /least\\(p_requested_xp, greatest\\(0, 25-v_used\\)\\)/);
 });
 
 test('proposal is explicitly inactive until atomic server caps and net recovery checks exist', () => {
   assert.match(balance, /implemented in Staging, not activated/);
   assert.match(balance, /remain fail-closed/);
   assert.match(balance, /implemented in Staging, not activated/);
-  assert.match(dailySql, /perform public\.novara_farm_award_xp\(p_telegram_user_id,v_task\.xp_reward\)/);
+  assert.match(dailySql, /perform public\\.novara_farm_award_xp\\(p_telegram_user_id,v_task\\.xp_reward\\)/);
   assert.doesNotMatch(dailySql, /farm_daily_reward/);
 });
 
 const rewardClaimSql = readFileSync(new URL('../supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql', import.meta.url), 'utf8');
 const scheduleLinkSql = readFileSync(new URL('../supabase/changes/20261214_novara_farming_land_reward_schedule_link.sql', import.meta.url), 'utf8');
+const progressionForwardFixSql = readFileSync(new URL('../supabase/changes/20261214_novara_farming_progression_xp_status_forward_fix.sql', import.meta.url), 'utf8');
 
 test('daily reward progression response preserves the shared daily XP cap status', () => {
-  assert.match(rewardClaimSql, /'xpDailyCap',25/);
-  assert.match(rewardClaimSql, /'xpEarnedToday',coalesce\(v_today_xp,0\)/);
-  assert.match(rewardClaimSql, /'xpRemainingToday',greatest\(0,25-coalesce\(v_today_xp,0\)\)/);
+  for (const sql of [rewardClaimSql, scheduleLinkSql, progressionForwardFixSql]) {
+    assert.match(sql, /'xpDailyCap',25/);
+    assert.match(sql, /'xpEarnedToday',coalesce\\(v_today_xp,0\\)/);
+    assert.match(sql, /'xpRemainingToday',greatest\\(0,25-coalesce\\(v_today_xp,0\\)\\)/);
+  }
+});
+
+test('forward repair is idempotent, keeps daily rewards inactive, and preserves service-role-only execution', () => {
+  assert.match(progressionForwardFixSql, /create or replace function public\\.novara_farm_get_progression\\(p_telegram_user_id bigint\\)/);
+  assert.match(progressionForwardFixSql, /dailyTokenRewardConfigured/);
+  assert.match(progressionForwardFixSql, /from public\\.novara_farm_daily_reward_schedules s[\\s\\S]*s\\.active=true/);
+  assert.match(progressionForwardFixSql, /revoke all on function public\\.novara_farm_get_progression\\(bigint\\)[\\s\\S]*from public,anon,authenticated/);
+  assert.match(progressionForwardFixSql, /grant execute on function public\\.novara_farm_get_progression\\(bigint\\)[\\s\\S]*to service_role/);
+  assert.doesNotMatch(progressionForwardFixSql, /insert into public\\.novara_farm_daily_reward_schedules/i);
+  assert.match(progressionForwardFixSql, /commit;/i);
 });

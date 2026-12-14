@@ -175,3 +175,16 @@ test("daily reward claim is exposed through authenticated Worker and only shown 
   assert.match(farmingAppSource, /snapshot\.dailyTokenRewardConfigured\?/);
   assert.match(farmingProgressionRpc, /dailyTokenRewardConfigured/);
 });
+
+const economyVerificationGate = readFileSync(new URL("../supabase/changes/20261214_novara_farming_economy_verification_gate.sql", import.meta.url), "utf8");
+const dailyBoardMigration = readFileSync(new URL("../supabase/changes/20261213_novara_farming_daily_delivery_chore_board.sql", import.meta.url), "utf8");
+
+test("land and reward schedules cannot activate before net-earnings audit verification", () => {
+  assert.match(economyVerificationGate, /economy_verified boolean not null default false/i);
+  assert.match(economyVerificationGate, /economy_audit_version text/i);
+  assert.match(economyVerificationGate, /not active[\s\S]*economy_verified=true[\s\S]*economy_audit_version is not null/i);
+  assert.match(dailyBoardMigration, /when 2 then 'wheat'/i);
+  assert.match(dailyBoardMigration, /when 4 then 'carrot'/i);
+  assert.match(dailyBoardMigration, /when 5 then 'tomato'/i);
+  assert.match(dailyBoardMigration, /1 \+ mod\(n\+v_level,2\)/i);
+});

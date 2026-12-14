@@ -14,7 +14,7 @@ function frontendCatalog(source) {
 }
 
 function sqlCaseMap(source, variable, endMarker) {
-  const start = source.indexOf(variable + ":=case p_crop_id");
+  const start = source.lastIndexOf(variable + ":=case p_crop_id");
   assert.notEqual(start, -1, `Missing server-side ${variable} map`);
   const end = source.indexOf(endMarker, start);
   assert.notEqual(end, -1, `Missing end of server-side ${variable} map`);

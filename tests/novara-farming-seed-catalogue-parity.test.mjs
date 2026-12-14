@@ -16,8 +16,7 @@ function frontendCatalog(source) {
 }
 
 function sqlCaseMap(source, variable) {
-  const escaped = variable.replace(/[.*+?^\x24{}()|[\]\\]/g, "\\$&");
-  const block = source.match(new RegExp(escaped + String.raw`:=case p_crop_id([\\s\\S]*?)end;`, "i"));
+  const block = source.match(new RegExp(variable + String.raw`:=case p_crop_id([\s\S]*?)end;`, "i"));
   assert.ok(block, `Missing server-side ${variable} map`);
   const rows = new Map();
   for (const match of block[1].matchAll(/when\s+'([^']+)'\s+then\s+([0-9.]+)/gi)) {

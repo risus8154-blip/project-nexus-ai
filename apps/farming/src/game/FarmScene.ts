@@ -94,6 +94,18 @@ export class FarmScene extends Phaser.Scene {
       sky.add(star);
       this.tweens.add({targets:star,alpha:0.22,scale:0.65,duration:900+(i%5)*260,yoyo:true,repeat:-1,delay:i*95,ease:"Sine.InOut"});
     }
+    // Fireflies drift above the meadow after dusk; they are decorative only.
+    const fireflySpots:[[number,number],[number,number],[number,number],[number,number]]=[
+      [74,326],[132,392],[286,344],[518,292]
+    ];
+    fireflySpots.forEach(([x,y],index)=>{
+      const glow=this.add.circle(x,y,7,0xcaf28a,0.12);
+      const light=this.add.circle(x,y,2,0xe7ffad,0.9);
+      sky.add([glow,light]);
+      this.tweens.add({targets:[glow,light],x:x+(index%2?8:-7),y:y-8,duration:2600+index*420,yoyo:true,repeat:-1,delay:index*380,ease:"Sine.InOut"});
+      this.tweens.add({targets:glow,alpha:0.025,scale:0.55,duration:1150+index*170,yoyo:true,repeat:-1,delay:index*260,ease:"Sine.InOut"});
+      this.tweens.add({targets:light,alpha:0.18,scale:0.65,duration:900+index*190,yoyo:true,repeat:-1,delay:index*310,ease:"Sine.InOut"});
+    });
     this.setWorldTime(this.worldHour);
   }
   private addNightLandmarkLights(){

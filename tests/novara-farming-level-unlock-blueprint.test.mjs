@@ -23,8 +23,17 @@ test('delivery bands match the implemented five-tier progression', () => {
   ]) assert.ok(spec.includes(row), `Missing progression band: ${row}`);
 });
 
+test('blueprint uses a monotonic XP curve that reaches level 100 in about 20 years at the daily cap', () => {
+  const requirements = Array.from({ length: 99 }, (_, index) => Math.ceil(1192.5 + 13 * (index + 1)));
+  assert.equal(requirements.reduce((sum, value) => sum + value, 0), 182457);
+  assert.ok(requirements.every((value, index) => index === 0 || value > requirements[index - 1]));
+  assert.ok(Math.abs(182457 / 25 / 365 - 20) < 0.01);
+});
+
 test('blueprint preserves server-authoritative XP, UTC cap and sequential land gates', () => {
-  assert.match(spec, /ceil\(100 \+ 25 × current_level\^1\.5\)/);
+  assert.match(spec, /ceil\(1192\.5 \+ 13 × current_level\)/);
+  assert.match(spec, /182,457 XP/);
+  assert.match(spec, /approximately \*\*20\.0 years\*\*/);
   assert.match(spec, /25 XP per player per UTC day/);
   assert.match(spec, /destination land level cannot exceed XP level/);
   assert.match(spec, /Fail closed/);

@@ -452,6 +452,37 @@ test("Caught fish stay in player trading and cannot enter the fixed-price crop s
  }
 });
 
+test("Committed Farming mutations remain successful when the shared farm-state refresh fails",async()=>{
+ const token=await createSessionToken("332211",sessionSecret);
+ const cases=[
+  {path:"/api/farming/action",body:{action:"harvest",plotIndex:0,actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_action"},
+  {path:"/api/farming/fruit-action",body:{action:"harvest",plotIndex:0,actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_fruit_action"},
+  {path:"/api/farming/workshop",body:{action:"gather",itemId:"wood",quantity:1,actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_workshop_action"},
+  {path:"/api/farming/animals",body:{action:"buy",animalType:"chicken",actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_animal_action"},
+  {path:"/api/farming/market",body:{action:"cancel",listingId:crypto.randomUUID(),actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_market_action"},
+  {path:"/api/farming/upgrade",body:{actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_upgrade_land"},
+  {path:"/api/farming/delivery/claim",body:{orderNo:1,actionId:crypto.randomUUID()},key:"claim",rpc:"novara_farm_claim_delivery"},
+  {path:"/api/farming/chore/claim",body:{choreId:"plant",actionId:crypto.randomUUID()},key:"claim",rpc:"novara_farm_claim_chore"},
+  {path:"/api/farming/sell",body:{itemId:"sunflower",quantity:1,actionId:crypto.randomUUID()},key:"sale",rpc:"novara_farm_sell_crop"}
+ ];
+ for(const item of cases){
+  const calls=[],env=makeEnv(calls);
+  env.FETCH=async(url,init)=>{
+   calls.push({url:String(url),init});
+   if(String(url).endsWith("/rpc/novara_farm_get_state")) return Response.json({message:"temporary state outage"},{status:503});
+   return Response.json({ok:true,action:item.rpc});
+  };
+  const response=await worker.fetch(await request(item.path,token,item.body),env);
+  const body=await response.json();
+  assert.equal(response.status,200,item.path);
+  assert.equal(body.ok,true,item.path);
+  assert.equal(body.stateRefreshPending,true,item.path);
+  assert.equal(body[item.key].action,item.rpc,item.path);
+  assert.equal(calls.length,2,item.path);
+  assert.equal(calls[0].url.endsWith("/rpc/"+item.rpc),true,item.path);
+ }
+});
+
 test("Cooking action success is preserved when the follow-up farm state refresh fails",async()=>{
   const calls=[],env=makeEnv(calls),token=await createSessionToken("223344",sessionSecret);
   env.FETCH=async(url,init)=>{

@@ -10,6 +10,12 @@ npm run audit:novara-migrations
 
 The inventory identifies explicit table/function DDL, references, function-body patching through `pg_get_functiondef`, dynamic SQL, and selected security markers. It is a static scanner, not a PostgreSQL parser or dependency solver. A reference to a function does not prove that the referenced function is absent at that point in a migration.
 
+## Live Staging migration-history cross-check
+
+A read-only Staging migration-history query on 2026-12-14 reported **71 applied migration records**, including **45 Farming-named records**. The latest recorded version was `20261214101833` (`novara_farming_progression_xp_status_forward_fix`). This is not a one-to-one mirror of the **67 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened Ludo timeout entry). That divergence is another reason not to infer a replay order from the repository filenames alone.
+
+The latest Staging schema export/restore audit passed on run [49342643490](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49342643490). Its schema-only artifact is retained until **2027-03-14** (artifact ID `16785626137`).
+
 ## Findings that block blind clean-install replay
 
 1. `novara_core_schema_preview.sql` is only a partial core schema: it creates the player, Telegram binding, points ledger, and challenge tables. It is not a complete NOVARA/Mine or Farming base schema.

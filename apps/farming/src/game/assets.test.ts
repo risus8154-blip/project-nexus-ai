@@ -285,6 +285,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(marketSidebar).toBeGreaterThan(fruitPatch);
   });
 
+  it("renders summer pollen as a distinct slow-drifting weather particle", () => {
+    expect(sceneSource).toContain('"snow"|"leaf"|"rain"|"pollen"');
+    expect(sceneSource).toContain('makeDrifter(i,0xffe6a0,"pollen")');
+    expect(sceneSource).toContain('kind==="pollen"?5900');
+    expect(sceneSource).toContain('kind==="pollen"?25');
+  });
+
   it("adds the Meadowbrook village wayfinder as a cosmetic landmark", () => {
     expect(sceneSource).toContain("private addVillageWayfinder()");
     expect(sceneSource).toContain("this.addVillageWayfinder();");

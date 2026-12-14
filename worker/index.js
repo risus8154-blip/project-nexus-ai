@@ -705,10 +705,17 @@ async function handleFarmingFishing(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await supabaseRpc(env, "novara_farm_get_fishing_state", {
-    p_telegram_user_id: session.userId
-  });
-  return json(state?.ok ? { ...state, actionResult: result } : state, state?.ok ? 200 : 503);
+  let state = null;
+  try {
+    state = await supabaseRpc(env, "novara_farm_get_fishing_state", {
+      p_telegram_user_id: session.userId
+    });
+  } catch {
+    // The action RPC has already committed. Never report a committed purchase
+    // as failed merely because the follow-up state read is temporarily down.
+  }
+  if (state?.ok) return json({ ...state, actionResult: result }, 200);
+  return json({ ok: true, actionResult: result, stateRefreshPending: true }, 200);
 }
 async function handleFarmingCook(request, env) {
   const session = await sessionFromRequest(request, env);

@@ -93,3 +93,13 @@ test("animal health daily checks use an explicit UTC calendar day, not the datab
   assert.match(animalHealthUtc, /a\.last_health_check_on<v_today/i);
   assert.doesNotMatch(animalHealthUtc, /current_date/i);
 });
+
+
+const animalTreatmentCooldown = readFileSync(new URL("../supabase/changes/20261214_novara_farming_animal_treatment_health_cooldown.sql", import.meta.url), "utf8");
+
+test("treated animals cannot receive a second deterministic illness roll on the same UTC day", () => {
+  assert.match(animalTreatmentCooldown, /a\.last_treated_at is null or \(a\.last_treated_at at time zone 'UTC'\)::date<v_today/i);
+  assert.match(animalTreatmentCooldown, /a\.last_health_check_on<v_today/i);
+  assert.match(animalTreatmentCooldown, /a\.disease_code is null/i);
+  assert.doesNotMatch(animalTreatmentCooldown, /current_date/i);
+});

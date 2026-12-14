@@ -102,6 +102,54 @@ NODE
 state="$(psql_staging -qAt -c "select r.action_count || '|' || s.quantity || '|' || count(l.id) from public.novara_farm_action_rate_limits r join public.novara_farm_seeds s using(telegram_user_id) join public.novara_farm_token_ledger l using(telegram_user_id) where r.telegram_user_id=$TEST_USER_ID and s.item_id='sunflower' and l.event_type='farm_seed_purchase' group by r.action_count,s.quantity")"
 test "$state" = "1|1|1"
 
+# Race distinct action UUIDs against the final daily quota slot. Exactly one
+# transaction may purchase; all other independent sessions must be rejected.
+psql_staging -c "update public.novara_farm_action_rate_limits set action_count=9999,last_action_at=null where telegram_user_id=$TEST_USER_ID" >/dev/null
+for i in $(seq 1 8); do
+  case "$i" in
+    1) id="30000000-0000-4000-8000-000000000001" ;;
+    2) id="30000000-0000-4000-8000-000000000002" ;;
+    3) id="30000000-0000-4000-8000-000000000003" ;;
+    4) id="30000000-0000-4000-8000-000000000004" ;;
+    5) id="30000000-0000-4000-8000-000000000005" ;;
+    6) id="30000000-0000-4000-8000-000000000006" ;;
+    7) id="30000000-0000-4000-8000-000000000007" ;;
+    8) id="30000000-0000-4000-8000-000000000008" ;;
+  esac
+  (psql_staging -qAt -c "begin; set local role service_role; select public.novara_farm_action($TEST_USER_ID,'buy_seed',null,'sunflower','$id'::uuid); commit;" > "$TMP_DIR/distinct-$i.json") &
+done
+wait
+node --input-type=module - "$TMP_DIR" <<'NODE'
+import { readdirSync, readFileSync } from "node:fs";
+const dir = process.argv[2];
+const files = readdirSync(dir).filter(x => x.startsWith("distinct-") && x.endsWith(".json"));
+if (files.length !== 8) throw new Error(`Expected 8 distinct-key RPC responses, got ${files.length}`);
+let fresh = 0, rejected = 0;
+for (const file of files) {
+  const raw = readFileSync(`${dir}/${file}`, "utf8").trim().split("\\n").at(-1);
+  const result = JSON.parse(raw);
+  if (result.ok === true && result.duplicate !== true) fresh++;
+  else if (result.ok === false && ["field_action_daily_limit", "field_action_rate_limited"].includes(result.code)) rejected++;
+  else throw new Error(`Unexpected distinct-key race response: ${JSON.stringify(result)}`);
+}
+if (fresh !== 1 || rejected !== 7) throw new Error(`Expected 1 fresh + 7 rejected distinct-key actions; got ${fresh} + ${rejected}`);
+console.log("PASS: distinct-key quota race produced exactly one purchase and seven guarded rejections.");
+NODE
+state="$(psql_staging -qAt -c "select r.action_count || '|' || s.quantity || '|' || count(l.id) from public.novara_farm_action_rate_limits r join public.novara_farm_seeds s using(telegram_user_id) join public.novara_farm_token_ledger l using(telegram_user_id) where r.telegram_user_id=$TEST_USER_ID and s.item_id='sunflower' and l.event_type='farm_seed_purchase' group by r.action_count,s.quantity")"
+test "$state" = "10000|2|2"
+
+# Execute a real purchase RPC inside a transaction and roll it back. The
+# response must be successful inside the transaction, but no state may persist.
+psql_staging -c "update public.novara_farm_action_rate_limits set action_count=0,last_action_at=null where telegram_user_id=$TEST_USER_ID" >/dev/null
+rollback_response="$(psql_staging -qAt -c "begin; set local role service_role; select public.novara_farm_action($TEST_USER_ID,'buy_seed',null,'sunflower','40000000-0000-4000-8000-000000000001'::uuid); rollback;")"
+ROLLBACK_RESPONSE="$rollback_response" node --input-type=module <<'NODE'
+const raw = process.env.ROLLBACK_RESPONSE.trim().split("\\n")[0];
+const result = JSON.parse(raw);
+if (result.ok !== true || result.duplicate === true) throw new Error(`Expected a fresh successful RPC before rollback: ${raw}`);
+NODE
+state="$(psql_staging -qAt -c "select r.action_count || '|' || s.quantity || '|' || (select count(*) from public.novara_farm_token_ledger l where l.telegram_user_id=r.telegram_user_id and l.event_type='farm_seed_purchase') from public.novara_farm_action_rate_limits r join public.novara_farm_seeds s using(telegram_user_id) where r.telegram_user_id=$TEST_USER_ID and s.item_id='sunflower'")"
+test "$state" = "0|2|2"
+
 # Exercise the live 250ms guard with a future timestamp, then the daily cap.
 psql_staging -c "update public.novara_farm_action_rate_limits set last_action_at=clock_timestamp()+interval '1 hour' where telegram_user_id=$TEST_USER_ID" >/dev/null
 rate="$(psql_staging -qAt -c "begin; set local role service_role; select public.novara_farm_action($TEST_USER_ID,'buy_seed',null,'sunflower','11111111-2222-4333-8444-555555555555'::uuid)->>'code'; commit;")"

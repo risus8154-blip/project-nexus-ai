@@ -218,6 +218,20 @@ export default function App() {
       <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE · LEVEL {snapshot.xpLevel}</small><b>{snapshot.xpIntoLevel} <i>/ {snapshot.xpToNextLevel||"MAX"} XP</i></b><small>Daily XP {snapshot.xpEarnedToday}/{snapshot.xpDailyCap} · {snapshot.xpRemainingToday} left today</small></div><div className="xp-track"><span style={{width:(snapshot.xpToNextLevel?Math.min(100,snapshot.xpIntoLevel/snapshot.xpToNextLevel*100):100)+"%"}}/></div></div>
       <div className="resource-card"><span className="resource-icon">🧺</span><div><small>HARVESTED</small><b>{totalHarvest} <i>items</i></b></div></div>
     </section>
+    <section className="championship-banner" id="level-100-championship" aria-labelledby="championship-title">
+      <div className="championship-banner-art" aria-hidden="true"><span>🌻</span><span>🌾</span><span>🌻</span></div>
+      <div className="championship-banner-copy">
+        <span className="championship-kicker">NOVARA FARMING WORLD · FIRST TO LEVEL 100</span>
+        <h2 id="championship-title"><span>$100,000</span> USD GUARANTEED PRIZE POOL</h2>
+        <p>Be the first eligible farmer to reach Level 100 and win the championship prize.</p>
+        <small>Championship activation is subject to published eligibility, verification and payout rules. The prize must be fully funded and secured before this guarantee is displayed to players.</small>
+      </div>
+      <div className="championship-banner-status">
+        <b>🏆 LEVEL 100 CHAMPIONSHIP</b>
+        <span>FIRST ELIGIBLE FARMER TO LEVEL 100</span>
+        <small>One eligible player per public IP. Other players sharing that IP may still play normally.</small>
+      </div>
+    </section>
     <div className="main-layout">
       <section className="farm-column" id="farm">
         <div className="section-title"><div><span className="eyebrow">YOUR LITTLE PARADISE</span><h2>Meadowbrook Farm</h2></div><span className="plot-count">🌱 16 plots</span></div>

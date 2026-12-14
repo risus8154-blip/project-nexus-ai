@@ -222,8 +222,18 @@ export default function App() {
     setBoardPending("cooking");
     try{
       const data=await submitFarmingCook(sessionToken,recipeId,quantity);
-      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
-      setMessage("Meal cooked and saved to your farm inventory.");
+      if(data.stateRefreshPending){
+        try{
+          const refreshed=await getFarmingState(sessionToken);
+          const next=fromApiState(refreshed);setServerSnapshot(next);setSnapshot(next);
+          setMessage("Meal cooked and saved. Farm inventory has been refreshed.");
+        }catch{
+          setMessage("Meal cooked successfully. Inventory refresh is temporarily unavailable; reopen the farm to sync.");
+        }
+      }else{
+        const next=fromApiState(data as FarmApiState);setServerSnapshot(next);setSnapshot(next);
+        setMessage("Meal cooked and saved to your farm inventory.");
+      }
     }catch(error){setMessage(error instanceof Error?error.message:"Cooking failed.");}
     finally{setBoardPending("");}
   };

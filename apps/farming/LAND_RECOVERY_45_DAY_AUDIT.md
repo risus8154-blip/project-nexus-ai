@@ -110,7 +110,7 @@ Key blocker: daily delivery seed replacement costs exceed the best-case net shop
 
 ## XP-tier delivery seed budget follow-up — 2026-12-14
 
-The new Staging migration `20261214_novara_farming_delivery_seed_budget.sql` applies a seed-price ceiling to each daily delivery order, sets every new order quantity to one, and replaces unfinished legacy orders with quantity other than one on board refresh. Completed orders remain immutable. The selector still enforces crop unlock level and current server season and remains deterministic by player, UTC date and order number.
+The new Staging migrations `20261214_novara_farming_delivery_seed_budget.sql` and `20261214_novara_farming_delivery_seed_budget_claim_guard.sql` apply a seed-price ceiling to each daily delivery order, set every new order quantity to one, replace unfinished legacy orders with quantity other than one on board refresh, and make the claim RPC reject stale multi-item orders until refresh. Completed orders remain immutable. The selector still enforces crop unlock level and current server season and remains deterministic by player, UTC date and order number.
 
 | XP band | Orders | Max seed cost/order | Max board input |
 |---|---:|---:|---:|

@@ -55,3 +55,13 @@ export function cropStage(plot:PlotState,now=Date.now()):0|1|2|3{
  return progress>=1?3:progress>=.66?2:progress>=.28?1:0;
 }
 export function canHarvest(plot:PlotState,now=Date.now()):boolean{return Boolean(plot.cropId&&plot.watered&&cropStage(plot,now)===3);}
+export type CropVisualStage=0|1|2|3|4|5|6|7|8;
+/** Nine purely visual growth beats; harvest eligibility still uses the four-stage server-compatible cropStage clock. */
+export function cropVisualStage(plot:PlotState,now=Date.now()):CropVisualStage{
+ if(!plot.cropId||!plot.plantedAt)return 0;
+ const crop=CROPS.find(item=>item.id===plot.cropId);
+ if(!crop)return 0;
+ const progress=Math.min(1,Math.max(0,(now-plot.plantedAt)/(crop.growSeconds*1000)));
+ if(progress>=1)return 8;
+ return Math.min(7,Math.floor(progress*8)) as CropVisualStage;
+}

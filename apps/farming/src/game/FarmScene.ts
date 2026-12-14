@@ -2405,7 +2405,58 @@ export class FarmScene extends Phaser.Scene {
     // Night overlay and sky are managed once by createNightCycle(); keeping them
     // outside this redrawable board prevents duplicate layers and tween leaks.
 
+    this.addSeasonalLandmarkDecor();
     this.lastStageSignature=this.getCropStageSignature();
+  }
+  private addSeasonalLandmarkDecor(){
+    // Small seasonal props refresh with the authoritative season snapshot.
+    // They are cosmetic only and never mint rewards or alter crop timings.
+    const decor=this.add.container(0,0).setDepth(3.92);
+    const ground=this.add.graphics();
+    ground.fillStyle(0x354b32,0.16);ground.fillEllipse(0,0,58,12);
+    decor.add(ground);
+    if(this.seasonName==="Spring"){
+      const planter=this.add.graphics();
+      planter.fillStyle(0x805438,1);planter.fillRoundedRect(-22,-14,44,13,2);
+      planter.fillStyle(0xb98555,1);planter.fillRect(-20,-13,40,3);
+      planter.fillStyle(0x5b8745,1);planter.fillRect(-19,-19,38,7);
+      for(let i=0;i<5;i++){
+        const x=-15+i*7,y=-21-(i%2)*3,color=[0xf19bb7,0xf1cf6b,0xb9a4e9,0xe98783,0xf4d88b][i];
+        planter.fillStyle(0x4e8046,1);planter.fillRect(x,y+3,1,8);
+        planter.fillStyle(color,1);for(let petal=0;petal<5;petal++){const angle=petal*Math.PI*2/5;planter.fillCircle(x+Math.cos(angle)*2.2,y+Math.sin(angle)*2.2,1.7);}
+        planter.fillStyle(0xffedb0,1);planter.fillCircle(x,y,1);
+      }
+      decor.add(planter);decor.setPosition(143,474);
+    }else if(this.seasonName==="Summer"){
+      const basket=this.add.graphics();
+      basket.fillStyle(0x805438,1);basket.fillRoundedRect(-20,-13,40,16,2);
+      basket.lineStyle(2,0xb98555,1);basket.beginPath();basket.arc(0,-12,15,Math.PI,Math.PI*2,false);basket.strokePath();
+      for(let i=0;i<4;i++){basket.lineStyle(1,0xc18b58,0.95);basket.lineBetween(-16+i*10,-10,-16+i*10,1);}
+      basket.fillStyle(0xd95d4d,1);basket.fillCircle(-9,-17,6);basket.fillCircle(3,-19,7);basket.fillStyle(0xf1c96d,1);basket.fillCircle(13,-16,5);
+      basket.fillStyle(0x65924d,1);basket.fillEllipse(-9,-23,5,2);basket.fillEllipse(3,-26,6,2);
+      decor.add(basket);decor.setPosition(405,475);
+    }else if(this.seasonName==="Autumn"){
+      const harvest=this.add.graphics();
+      harvest.fillStyle(0x8b5b38,1);harvest.fillRoundedRect(-23,-8,46,13,2);
+      harvest.fillStyle(0xb77d4d,1);harvest.fillRect(-20,-6,40,2);
+      harvest.fillStyle(0xd97836,1);harvest.fillEllipse(-12,-15,16,13);harvest.fillEllipse(5,-16,18,15);
+      harvest.lineStyle(1,0x9d552f,0.9);harvest.lineBetween(-12,-20,-12,-10);harvest.lineBetween(5,-23,5,-9);
+      harvest.fillStyle(0x638448,1);harvest.fillRect(-13,-23,3,4);harvest.fillRect(4,-25,3,4);
+      harvest.fillStyle(0xe8c16d,1);harvest.fillRect(-20,-25,6,3);harvest.fillRect(14,-26,6,3);
+      decor.add(harvest);decor.setPosition(143,475);
+    }else{
+      const snowman=this.add.graphics();
+      snowman.fillStyle(0x718b99,0.22);snowman.fillEllipse(0,0,37,7);
+      snowman.fillStyle(0xf3fbff,1);snowman.fillCircle(0,-9,10);snowman.fillCircle(0,-23,7);
+      snowman.fillStyle(0x4d6573,1);snowman.fillRect(-7,-31,14,3);snowman.fillRect(-5,-39,10,9);
+      snowman.fillStyle(0x344b55,1);snowman.fillCircle(-2,-24,0.9);snowman.fillCircle(2,-24,0.9);
+      snowman.fillStyle(0xe28b55,1);snowman.fillTriangle(0,-21,0,-18,7,-20);
+      snowman.lineStyle(1.5,0x8b5b38,1);snowman.lineBetween(-8,-12,-17,-17);snowman.lineBetween(8,-12,17,-17);
+      snowman.fillStyle(0xb94f49,1);snowman.fillRoundedRect(-9,-17,18,3,1);
+      decor.add(snowman);decor.setPosition(405,478);
+    }
+    this.board.add(decor);
+    this.tweens.add({targets:decor,y:decor.y-1,duration:2400,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private playFarmAction(kind:"plant"|"water"|"harvest",plotIndex:number){
     if(!this.farmerActor||!this.farmerShadow||!this.farmerTool)return;

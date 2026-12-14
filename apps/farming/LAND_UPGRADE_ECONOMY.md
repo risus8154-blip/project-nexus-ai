@@ -119,3 +119,8 @@ Season constraints make this worse: carrot and tomato are Spring/Autumn-only, wh
 A Staging migration adds `economy_verified` and `economy_audit_version` to the schedule registry. The database now rejects setting a schedule to active unless a named economy audit has been marked verified. This gate is intentionally false for all current rows. It prevents accidental schedule activation and, because land config references the same active schedule, prevents land upgrades from being configured against an unaudited reward schedule.
 
 **Decision:** no level 2–100 land prices are generated or activated. Before pricing, the daily board must be redesigned to generate only level-unlocked, in-season tasks, and the token reward/input-cost balance must be recalculated. The resulting per-level net must be positive and server-verifiable; otherwise the 45-day recovery formula has no valid positive input. No arbitrary reward increases or seed-price changes were made.
+
+
+## Delivery-board eligibility correction (Staging, 2026-12-14)
+
+The daily delivery generator was changed to choose only crops that are both unlocked at the player's XP level and plantable in the current server season. Selection is deterministic by player, UTC task day and order number. Unfinished stale/ineligible orders are replaced on board refresh; completed orders remain unchanged. A 2,400-case Staging matrix (levels 1–100, four seasons, six order positions) reported zero locked-crop, out-of-season, missing-selection or nondeterminism failures. This removes the prior impossible-order defect but does not make the current token reward schedule economically viable: seed/input costs and reward caps still require a separate audited balance before activation.

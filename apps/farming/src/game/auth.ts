@@ -171,3 +171,29 @@ export async function submitFarmingAnimalBuildingUpgrade(sessionToken:string,bui
 export async function submitFarmingCook(sessionToken:string,recipeId:"vegetable_stew"|"fruit_salad"|"farmhouse_omelette",quantity:number):Promise<FarmApiState>{
  return postJson<FarmApiState>("/api/farming/cook",{recipeId,quantity,actionId:crypto.randomUUID()},sessionToken);
 }
+
+
+export type FarmingFishingState = {
+  ok: true;
+  fishing: {
+    rodOwned: boolean;
+    rodDurability: number;
+    rodMaxDurability: number;
+    bait: number;
+    activeCast: { castId: string; habitat: "pond"|"river"|"woodland-water"; biteAt: string; expiresAt: string } | null;
+    habitats: Array<"pond"|"river"|"woodland-water">;
+  };
+};
+export type FarmingFishingAction = "buy_rod"|"repair_rod"|"buy_bait"|"cast"|"reel";
+export async function getFarmingFishingState(sessionToken:string):Promise<FarmingFishingState>{
+ return postJson<FarmingFishingState>("/api/farming/fishing",{action:"state"},sessionToken);
+}
+export async function submitFarmingFishingAction(
+ sessionToken:string,
+ action:FarmingFishingAction,
+ details:Record<string,unknown>={}
+):Promise<FarmingFishingState & {actionResult:Record<string,unknown>}>{
+ return postJson<FarmingFishingState & {actionResult:Record<string,unknown>}>(
+  "/api/farming/fishing",{action,actionId:crypto.randomUUID(),...details},sessionToken
+ );
+}

@@ -19,7 +19,7 @@ returns bigint
 language sql immutable strict set search_path=''
 as $$
   select case when p_current_level between 1 and 99
-    then ceil(100 + 25 * power(p_current_level::numeric, 1.5))::bigint
+    then ceil(1192.5 + 13 * p_current_level)::bigint
     else null end;
 $$;
 

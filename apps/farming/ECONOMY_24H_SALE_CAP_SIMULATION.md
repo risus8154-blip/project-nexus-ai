@@ -109,7 +109,7 @@ The delivery seed-input budget and quantity reduction are now implemented in Sta
 1. Decide whether the daily delivery XP sink remains optional and whether a NOVARA token reward should exist at all.
 2. If token rewards are retained, fund them and set hard per-player and global issuance ceilings; then re-check 3B pool runway.
 3. Activate and test a server-enforced direct-shop sale cap only after the earning model and pool limits are approved.
-4. Run a full 24-hour simulation with real action delays, inventory stock, planting/watering/harvest cadence, season boundaries, cap behavior, pool exhaustion, replay and concurrent requests.
+4. Validate this mixed-crop model against real player action timing, seed wallet float, inventory stock, season-boundary windows, concurrent sales, pool exhaustion and replay behavior.
 5. Only then calculate verified net earnings and land recovery prices.
 
 Do not silently change seed prices, crop selling prices, delivery quantities, or the user's fixed seed-price rule as part of this audit.
@@ -123,7 +123,6 @@ Do not silently change seed prices, crop selling prices, delivery quantities, or
 - Fruit timing table has six inactive rows.
 - Land economy config and daily reward schedule registry remain empty.
 - No production project or production deployment was touched.
-
 
 ## 7. Action-limited 24-hour field-crop model (Staging, 2026-12-14)
 
@@ -154,3 +153,52 @@ The daily action cap is binding for the Winter Potato scenario and fast-cycle cr
 - Idempotent replays return the stored result before quota checks; failed actions do not increment the successful-action count.
 - The rate-limit table has RLS enabled and direct access revoked from `public`, `anon` and `authenticated`. The field RPC remains executable only by `service_role`.
 - These changes are Staging-only. Sale caps, fruit timers, daily NOVARA rewards and land prices remain inactive.
+
+## 8. Mixed-crop 24-hour sale-cap simulation (2026-12-14)
+
+A deterministic mixed-crop simulator and regression test were added at `tests/novara-farming-mixed-economy-simulator.test.mjs`. It reads the current 23-crop TypeScript catalogue and the SQL season/delivery catalogues directly, so crop price, grow-time, unlock or season drift fails the test.
+
+### Model boundaries
+
+- 16 plots, 24 hours within one season, no starting seed inventory, and all crop cycles buy one seed from the player's opening NOVARA wallet float.
+- One field crop cycle uses four successful field actions: buy seed, plant, water and harvest. The 10,000-action daily limit therefore permits at most 2,500 cycles; the 250 ms cooldown requires 41.7 minutes to execute 10,000 actions, which fits inside the 24-hour window.
+- Daily delivery orders are mandatory inventory sinks: one harvested crop unit per order is consumed, earns only its configured XP, and is not counted as a shop sale.
+- The delivery items are the actual deterministic Staging RPC results for synthetic Telegram ID `100001`, task day `2026-12-14`, at representative levels 5, 18, 38, 63 and 88 in each season (20 boards total).
+- For each candidate gross sale cap, the simulator uses an integer-cent unbounded optimizer to choose a low-seed-cost sale-crop mix, then verifies all selected crop cycles can be scheduled across 16 individual 24-hour plot windows. It respects XP unlocks and season availability.
+- Net is defined as gross direct-shop payout minus seed purchases for both delivery items and sale inventory. A sufficient opening NOVARA balance is assumed; the required seed float is reported as seed spend. No extra token reward is assumed.
+- This is a deterministic best-case planning model, not a measured player forecast or a proof of a globally optimal schedule. It does not include human idle time, other game systems, inventory already held, or season transitions inside the 24-hour window. Shop sales are modeled one unit at a time so the transaction-level daily cap is never exceeded.
+
+### Results across 20 sampled boards
+
+| Candidate gross sale cap | Net range across 20 boards | Boards with negative net |
+|---:|---:|---:|
+| No active cap (current Staging) | No shop payout; delivery seed spend only | 20 |
+| 0.25 NOVARA | -4.16 to -0.16 | 20 / 20 |
+| 0.50 NOVARA | -4.08 to 0.00 | 19 / 20 |
+| 1.00 NOVARA | -3.92 to 0.24 | 13 / 20 |
+| 2.00 NOVARA | -3.58 to 0.80 | 6 / 20 |
+| 5.00 NOVARA | -2.58 to 2.24 | 3 / 20 |
+| 10.00 NOVARA | -0.92 to 4.80 | 1 / 20 |
+
+At level 88 in Winter, the sampled six-order board consumes four Cabbage and two Potato units. At a 10 NOVARA gross cap, the model can sell 9.98 NOVARA of produce but requires 10.90 NOVARA in seed purchases, resulting in a -0.92 NOVARA net for that day. This is a concrete example of delivery inputs overwhelming shop margin even at a much higher cap.
+
+These results are tied to one synthetic player's deterministic delivery boards; the separate 2,000-board Staging selector sample remains the broader eligibility/budget check. The results must not be presented as every player's guaranteed outcome.
+
+### Shared 3B pool runway
+
+The current Staging economy row reports a 3,000,000,000 NOVARA game pool and zero used. If 1,000,000 DAU each received the full gross cap every day, with no other pool-funded issuance:
+
+| Gross cap per player/day | Maximum pool issuance/day | Theoretical 3B pool runway |
+|---:|---:|---:|
+| 0.25 | 250,000 | 12,000 days / 32.9 years |
+| 0.50 | 500,000 | 6,000 days / 16.4 years |
+| 1.00 | 1,000,000 | 3,000 days / 8.2 years |
+| 2.00 | 2,000,000 | 1,500 days / 4.1 years |
+| 5.00 | 5,000,000 | 600 days / 1.64 years |
+| 10.00 | 10,000,000 | 300 days / 0.82 years |
+
+This is a pool ceiling, not a forecast. It excludes daily rewards, other games and any other issuance. It also does not model 500,000 peak concurrent sales, database lock contention, transaction retries or simultaneous pool exhaustion.
+
+### Decision
+
+The simulator confirms that small sale caps can leave even best-case sampled players with negative net after required delivery seed inputs. Higher caps improve some outcomes but do not eliminate the high-level Winter deficit and consume the shared pool faster. **Do not activate any cap, token reward, fruit timer or land price from these model results.** Keep the 45-day land-recovery formula blocked until real player action/stock observations and isolated concurrency/replay tests validate the model.

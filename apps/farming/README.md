@@ -108,7 +108,7 @@ These are the documented base crop values used for the initial field progression
 
 ## Crop visual growth and crop-specific silhouettes
 - Field plots render nine presentation stages from a visible seed through a harvest-ready mature plant. The gameplay harvest clock remains separate and server-compatible; this visual progression never grants early harvest access.
-- Mature field crops have distinct hand-drawn Phaser silhouettes for tomato clusters, strawberry berries, cauliflower heads, roots, vines, tall grains and sunflower heads.
+- Mature field crops have distinct hand-drawn Phaser silhouettes for rhubarb stalks, beetroot bulbs, cauliflower heads, roots, vines, tall grains and sunflower heads.
 - Visual details are original NOVARA artwork drawn with Phaser Graphics; no Sunflower Land sprite files are copied.
 - These are in-scene graphics, not a standalone exported sprite atlas. Dedicated authored sprite sheets and directional character animation remain future art tasks.
 

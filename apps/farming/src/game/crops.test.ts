@@ -14,5 +14,5 @@ describe("NOVARA crop catalogue and growth clock",()=>{
   expect(cropVisualStage(plot,plantedAt+78_000_000)).toBe(8);
   expect(cropVisualStage({cropId:null,plantedAt:null,watered:false},plantedAt)).toBe(0);
  });
- it("requires watering and maturity",()=>{const t=2_000_000;const dry={cropId:"sunflower" as const,plantedAt:t,watered:false};expect(canHarvest(dry,t+78000)).toBe(false);expect(canHarvest({...dry,watered:true},t+77999)).toBe(false);expect(canHarvest({...dry,watered:true},t+60000)).toBe(true);});
+ it("requires watering and maturity",()=>{const t=2_000_000;const dry={cropId:"sunflower" as const,plantedAt:t,watered:false};expect(canHarvest(dry,t+78000)).toBe(false);expect(canHarvest({...dry,watered:true},t+77999)).toBe(false);expect(canHarvest({...dry,watered:true},t+78000)).toBe(true);});
 });

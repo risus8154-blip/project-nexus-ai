@@ -103,3 +103,15 @@ test("treated animals cannot receive a second deterministic illness roll on the 
   assert.match(animalTreatmentCooldown, /a\.disease_code is null/i);
   assert.doesNotMatch(animalTreatmentCooldown, /current_date/i);
 });
+
+
+const farmingFkIndexes = readFileSync(new URL("../supabase/changes/20261214_novara_farming_fk_performance_indexes.sql", import.meta.url), "utf8");
+
+test("Farming foreign-key lookup paths have covering indexes without changing access policy", () => {
+  assert.match(farmingFkIndexes, /on public\\.novara_farm_animals \\(mother_id\\)/i);
+  assert.match(farmingFkIndexes, /on public\\.novara_farm_animals \\(father_id\\)/i);
+  assert.match(farmingFkIndexes, /on public\\.novara_farm_cook_actions \\(telegram_user_id\\)/i);
+  assert.match(farmingFkIndexes, /on public\\.novara_farm_fishing_actions \\(telegram_user_id\\)/i);
+  assert.equal((farmingFkIndexes.match(/create index if not exists/gi) || []).length, 4);
+  assert.doesNotMatch(farmingFkIndexes, /create policy|grant |revoke /i);
+});

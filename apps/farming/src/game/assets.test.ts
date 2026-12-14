@@ -91,7 +91,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("if(this.reducedMotion)return;");
     // Every recurring ambient character callback must exit before scheduling
     // a tween while reduced motion is enabled.
-    expect(sceneSource.match(/if\(!this\.scene\.isActive\(\)\|\|this\.reducedMotion\)return;/g)).toHaveLength(9);
+    expect(sceneSource.match(/if\(!this\.scene\.isActive\(\)\|\|this\.reducedMotion\)return;/g)).toHaveLength(10);
     expect(sceneSource).toContain("if(this.reducedMotion!==reduced)");
     expect(sceneSource).toContain("this.createSeasonWeather();");
     expect(sceneSource).toContain("!this.scene.isActive()||this.reducedMotion");

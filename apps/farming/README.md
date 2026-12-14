@@ -2,6 +2,18 @@
 
 Original NOVARA pixel-art farming module built with React, TypeScript, Vite and Phaser 3. It uses broad cozy-farming conventions without copying another game's code, art, maps, characters, branding or exact UI.
 
+## External farming-game graphics/code review
+The following public projects were reviewed as technical references. NOVARA does not import their source files, sprite sheets, maps, branding or proprietary presentation.
+
+| Reference | Useful techniques reviewed | Reuse decision |
+|---|---|---|
+| [Seasons Gone](https://github.com/elliotfontaine/untitled-farming-sim) | Crop atlas frame selection, maturity/condition cues, animal idle/wander animation, resource-driven crop data | MIT code license is present. No third-party art was copied; asset provenance is separate. Concepts are independently implemented in Phaser. |
+| [Godot Farming](https://github.com/dongyu-games/godot-farming) | Seven-frame crop growth, tile autotiling, harvest feedback and resource-driven crop definitions | Project code is GPL-3.0 and PNG art is CC BY-SA 4.0. No code or art imported; only broad techniques reviewed. |
+| [Farmland](https://github.com/Adrigarsu/farmland) | Directional character/tool animation, layered world tiles, nature props and interiors | No project LICENSE file was found; the referenced Sprout Lands pack has separate distribution terms. No code or art imported. |
+| [Fazenda Asclepio](https://github.com/marlon-agents/Fazenda-asclepio-) | Seasonal terrain/prop palettes, weather particles, ambient light, day/night mood, mobile touch UI | No repository LICENSE file was found during review. No code or assets imported; seasonal presentation was treated as a design reference only. |
+
+The latest independently authored Phaser improvement adds a pulsing gold marker to visually mature crops. This cue never changes server-side harvest eligibility. Existing NOVARA seasonal tree palettes, drifting weather particles, ground dressing and night ambience are also original project implementations.
+
 ## Field crop catalogue (Staging)
 
 All costs and fixed shop values are NOVARA Tokens. Harvested crops go to storage; harvesting does not mint tokens. Players can sell to the fixed-price farm shop or list produce on the player-to-player NOVARA market.

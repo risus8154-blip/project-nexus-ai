@@ -39,7 +39,7 @@ test('Mining and Farming display and spend one aggregate NOVARA token balance', 
 
   assert.match(worker, /async function addLegacyWalletAdjustments/);
   assert.match(worker, /return json\(await addLegacyWalletAdjustments\(env, session\.userId, result\)\)/);
-  assert.match(worker, /novara_farm_wallet_adjustment\(p_telegram_user_id\)/);
+  assert.match(worker, /supabaseRpc\(env, "novara_farm_wallet_adjustment", \{ p_telegram_user_id: userId \}\)/);
   assert.match(farmingEconomy, /select coalesce\(sum\(amount\),0\)\+public\.novara_farm_wallet_adjustment\(p_telegram_user_id\)/);
   assert.match(farmingEconomy, /from public\.novara_token_ledger/);
   assert.match(farmingEconomy, /from public\.novara_farm_token_ledger/);

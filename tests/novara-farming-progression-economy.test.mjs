@@ -82,3 +82,14 @@ test("documented XP curve numerically matches the 20-year level-100 target", () 
   assert.match(dailySpec, /20\.00 years/);
   assert.match(readFileSync(new URL("../apps/farming/DAILY_REWARD_BALANCE.md", import.meta.url), "utf8"), /453 full-cap days/);
 });
+
+
+const animalHealthUtc = readFileSync(new URL("../supabase/changes/20261214_novara_farming_animal_health_utc.sql", import.meta.url), "utf8");
+
+test("animal health daily checks use an explicit UTC calendar day, not the database session timezone", () => {
+  assert.match(animalHealthUtc, /v_today date:=\(v_now at time zone 'UTC'\)::date/i);
+  assert.match(animalHealthUtc, /md5\(a\.telegram_user_id::text\|\|':'\|\|a\.id::text\|\|':'\|\|v_today::text\)/i);
+  assert.match(animalHealthUtc, /last_health_check_on=v_today/i);
+  assert.match(animalHealthUtc, /a\.last_health_check_on<v_today/i);
+  assert.doesNotMatch(animalHealthUtc, /current_date/i);
+});

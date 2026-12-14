@@ -14,7 +14,7 @@ import { NpcDeliveryBoard } from "./NpcDeliveryBoard";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, type FarmApiState } from "./game/auth";
+import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, getChampionshipEligibility, type FarmApiState } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketFishId = "silver_minnow"|"sunscale_perch"|"reed_carp"|"blueglass_trout"|"moonfin_koi";
@@ -41,6 +41,8 @@ export default function App() {
   const [sellPrice,setSellPrice] = useState("2");
   const [serverSnapshot,setServerSnapshot] = useState<Snapshot|null>(null);
   const [authError,setAuthError] = useState("");
+  const [championshipEligible,setChampionshipEligible] = useState<boolean|null>(null);
+  const [championshipEligibilityCode,setChampionshipEligibilityCode] = useState("checking");
   const [profileName,setProfileName] = useState("");
   const [profileAge,setProfileAge] = useState("18");
   const [adultConfirmed,setAdultConfirmed] = useState(false);
@@ -48,6 +50,16 @@ export default function App() {
   const [displayName,setDisplayName] = useState("Little Farmer");
   const [message,setMessage] = useState("A sunny new day! Choose a plot and plant your first seed.");
   const [game,setGame] = useState<Phaser.Game | null>(null);
+  const refreshChampionshipEligibility=async(token:string)=>{
+    try{
+      const status=await getChampionshipEligibility(token);
+      setChampionshipEligible(status.eligible===true);
+      setChampionshipEligibilityCode(status.code||"verification_unavailable");
+    }catch{
+      setChampionshipEligible(false);
+      setChampionshipEligibilityCode("ip_verification_unavailable");
+    }
+  };
   const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=(data.plots||[]).find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:current.selected,fruitPlots:(data.fruitPlots||[]).map(p=>({...p})),seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
@@ -77,6 +89,7 @@ export default function App() {
       if (!active) return;
       setSessionToken(token);
       if (typeof stats.playerName === "string" && stats.playerName) setDisplayName(stats.playerName);
+      if (stats.profileComplete === true) void refreshChampionshipEligibility(token);
       setAuthState(stats.profileComplete === true ? "ready" : "profile-required");
     }).catch((error: unknown)=>{
       if (!active) return;
@@ -93,6 +106,7 @@ export default function App() {
       const stats = await saveTelegramPlayerProfile(sessionToken, profileName, Number(profileAge));
       if (typeof stats.playerName === "string" && stats.playerName) setDisplayName(stats.playerName);
       else setDisplayName(profileName.trim());
+      await refreshChampionshipEligibility(sessionToken);
       setAuthState("ready");
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Profile could not be saved.");
@@ -275,6 +289,12 @@ export default function App() {
       </section>
       <aside className="side-column">
         <section className="side-card" id="shop" role="region" aria-label="Seed stall inventory" tabIndex={0}><div className="side-heading"><div><span className="eyebrow">A LITTLE SHOP</span><h3>Seed Stall</h3></div><span>🏡</span></div><p className="side-intro">Good things grow from tiny seeds.</p>{CROPS.map(item=><div className="market-row" key={item.id}><span className="market-crop">{item.emoji}</span><span className="market-name"><b>{item.name}</b><small>Unlock Lv {item.unlockLevel} · {formatGrowTime(item.growSeconds)} · Sell {item.sellPrice} ✿ · {snapshot.season&&isCropInSeason(item.id,snapshot.season.name)?"In season":"Out of season"}</small></span><button onClick={()=>buy(item.id)} disabled={snapshot.xpLevel<item.unlockLevel||!snapshot.season||!isCropInSeason(item.id,snapshot.season.name)}>{snapshot.xpLevel<item.unlockLevel?`Level ${item.unlockLevel}`:!snapshot.season?"Syncing…":!isCropInSeason(item.id,snapshot.season.name)?"Out of season":`${item.seedCost} ✿`}</button></div>)}</section>
+        <section className="side-card" id="level-100-championship" aria-label="Level 100 championship">
+          <div className="side-heading"><div><span className="eyebrow">FIRST TO LEVEL 100</span><h3>Level 100 Championship</h3></div><span>🏆</span></div>
+          <p className="side-intro"><b>$100,000 USD planned prize pool.</b> The first verified, eligible player to reach Level 100 is intended to win the full first-place pool.</p>
+          <div className="storage-row"><span>Championship eligibility</span><b>{championshipEligible===true?"Eligible":championshipEligible===false?(championshipEligibilityCode==="ip_already_claimed"?"Not eligible · IP already claimed":championshipEligibilityCode==="player_not_eligible"?"18+ profile required":"Verification pending"):"Checking…"}</b></div>
+          <p className="field-help">One public IP can qualify one player. Other players on that IP can still play normally. Prize activation depends on confirmed funding and published official rules; it is not currently a live or guaranteed payout.</p>
+        </section>
         <section className="side-card" id="land-upgrade"><div className="side-heading"><div><span className="eyebrow">LONG-TERM PROGRESSION</span><h3>Land Expansion</h3></div><span>🏡</span></div><p className="side-intro">XP level unlocks eligibility. You must then pay NOVARA Tokens to upgrade your land.</p><div className="storage-row"><span>XP Level</span><b>{snapshot.xpLevel}</b></div><div className="storage-row"><span>Current Land</span><b>Level {snapshot.landLevel}</b></div>{snapshot.nextLandLevel===null?<p className="empty-market">You have reached the initial maximum land level.</p>:<><div className="storage-row"><span>Next Land</span><b>Level {snapshot.nextLandLevel}</b></div>{!snapshot.landUpgradeEligible?<p className="empty-market">Reach XP Level {snapshot.nextLandLevel} to unlock this land upgrade.</p>:!snapshot.landUpgradeConfigured?<p className="empty-market">Upgrade price is not active yet. NOVARA is verifying the 45-day reward cap before enabling purchases.</p>:<><div className="storage-row"><span>Upgrade cost</span><b>{snapshot.landUpgradeCost} ✿</b></div><button className="action-primary" onClick={()=>void upgradeLand()} disabled={authState!=="ready"||landUpgradePending}>{landUpgradePending?"Processing secure upgrade…":"Upgrade land with NOVARA Tokens"}</button></>}</>}</section>
         <NpcDeliveryBoard orders={snapshot.deliveries||[]} inventory={snapshot.inventory} busy={authState!=="ready"||boardPending!==""} onClaim={(orderNo)=>void claimDelivery(orderNo)} />
         <section className="side-card" id="chore-board"><div className="side-heading"><div><span className="eyebrow">SMALL STEPS EVERY DAY</span><h3>Chore Board</h3></div><span>📒</span></div><p className="side-intro">Complete farm actions, then claim each chore once. All XP shares the daily cap.</p>{(snapshot.chores||[]).map(chore=><div className="market-row" key={chore.choreId}><span className="market-crop">{chore.choreId==="plant"?"🌱":chore.choreId==="water"?"💧":"🧺"}</span><span className="market-name"><b>{chore.title}</b><small>{chore.progress}/{chore.target} complete · {chore.xpReward} XP</small></span>{chore.claimed?<span className="plot-status">DONE</span>:<button onClick={()=>void claimChore(chore.choreId)} disabled={authState!=="ready"||boardPending!==""||chore.progress<chore.target}>{boardPending==="chore:"+chore.choreId?"Claiming…":"Claim XP"}</button>}</div>)}</section>

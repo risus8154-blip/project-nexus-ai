@@ -126,3 +126,20 @@ A Staging migration adds `economy_verified` and `economy_audit_version` to the s
 ## Delivery-board eligibility correction (Staging, 2026-12-14)
 
 The daily delivery generator was changed to choose only crops that are both unlocked at the player's XP level and plantable in the current server season. Selection is deterministic by player, UTC task day and order number. Unfinished stale/ineligible orders are replaced on board refresh; completed orders remain unchanged. A 2,400-case Staging matrix (levels 1–100, four seasons, six order positions) reported zero locked-crop, out-of-season, missing-selection or nondeterminism failures. This removes the prior impossible-order defect but does not make the current token reward schedule economically viable: seed/input costs and reward caps still require a separate audited balance before activation.
+
+
+## Updated season-aware delivery input-cost sample (Staging, 2026-12-14)
+
+After deploying the XP/season-aware crop selector, a fresh sample was calculated from the actual database helper across all 100 XP levels and four seasons, using one synthetic player ID and one UTC task date. Only the configured number of orders per level band was included; quantities followed the current server formula. Seed prices were read from the active server crop-price map. These are a deterministic sample, not a proven global maximum across all possible player IDs and dates, because the order selector intentionally varies with player/day identity.
+
+| XP band | Sampled daily seed input min | Sampled daily seed input max | Sampled daily seed input average | Proposed gross daily reward ceiling |
+|---|---:|---:|---:|---:|
+| 1–10 | 0.03 | 21.00 | 6.7265 | 0.11 |
+| 11–25 | 3.15 | 23.00 | 14.9947 | 0.15 |
+| 26–50 | 9.02 | 26.20 | 20.4978 | 0.19 |
+| 51–75 | 19.20 | 38.00 | 26.6397 | 0.23 |
+| 76–100 | 23.20 | 43.51 | 34.5378 | 0.27 |
+
+Even the lowest sampled seed-input cost in each XP band exceeds its entire proposed gross daily token reward ceiling. This excludes watering/tool costs and assumes all delivery items are grown by the player; it also excludes market purchases and sale proceeds from the recovery calculation. The sample is sufficient to show that the current reward proposal is not a positive-net self-production economy, but it is not a sufficient global audit to publish maximum net earnings or land prices.
+
+**Decision unchanged:** keep the reward schedule and all land prices inactive. Next balance work must reduce required recurring inputs, redesign the reward/task relationship, or explicitly treat delivery tasks as optional inventory sinks rather than claim a positive net return. Do not silently increase token rewards or change crop prices without a separately reviewed economy proposal.

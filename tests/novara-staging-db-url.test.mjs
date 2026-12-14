@@ -28,6 +28,11 @@ test("rejects pooler ports and non-PostgreSQL protocols", () => {
   assert.notEqual(run("https://postgres:pw@db.hzritlnejleigokmrimy.supabase.co:5432/postgres?sslmode=require").status, 0);
 });
 
+test("rejects missing credentials and URL fragments", () => {
+  assert.notEqual(run("postgresql://db.hzritlnejleigokmrimy.supabase.co:5432/postgres?sslmode=require").status, 0);
+  assert.notEqual(run(base + "?sslmode=require#unexpected").status, 0);
+});
+
 test("rejects a missing SSL requirement or a different database", () => {
   assert.notEqual(run(base).status, 0);
   assert.notEqual(run(base.replace(":5432/postgres", ":5432/template1") + "?sslmode=require").status, 0);

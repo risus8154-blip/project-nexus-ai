@@ -13,9 +13,13 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - `anon` and `authenticated` cannot execute it; `service_role` can.
 - Staging contains the expected rate-limit table with a 0..10,000 action-count constraint.
 - At the time of inspection, the Staging database had zero Farming profiles, zero rate-limit rows and zero Farming action rows. One existing core player was present; no user records were modified.
-- Live schema audit workflow run 49330422692 passed, including schema-only export and the live RLS/RPC privilege assertions.
-- Farming Prototype CI run 49330434433 passed.
-- PostgreSQL concurrency harness run 49330434682 passed. This harness uses an isolated test implementation; it does **not** execute the live `public.novara_farm_action` function.
+- Live Staging schema/RLS/RPC privilege audit run 49334286961 passed.
+- The schema-only export now retains PostgreSQL ACL statements (while excluding object ownership and all table data).
+- The exported Staging public schema restored successfully into a fresh disposable PostgreSQL 17 database. The restore smoke test verified all restored public tables have RLS, the Farming action RPC remains SECURITY DEFINER with an empty search_path, service_role-only execution is preserved, the rate-limit table is not directly available to client roles, explicit service_role table ACLs survive, and no player/token rows were exported.
+- The snapshot contained 41 public tables, 43 functions and 41 RLS-enabled tables at export time.
+- Actual live Staging RPC verification run 49333232144 passed: eight independent sessions raced the same action UUID and produced one fresh purchase plus seven duplicate responses; the 250ms guard, 10,000/day cap and replay-before-limit behavior also passed.
+- The synthetic Staging player, farm, fruit plots, action/rate-limit rows and both token-ledger entries were removed. A follow-up read-only query confirmed zero remaining rows for the reserved synthetic identity.
+- The isolated PostgreSQL concurrency harness remains a test-only imitation and is not evidence about the live RPC. A newer deterministic same-key version is under CI review.
 
 ## Why a blank-database migration-chain run is not safe yet
 
@@ -34,10 +38,10 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 
 ## Current decision
 
-Clean-install readiness: **NOT VERIFIED / BLOCKED by missing complete bootstrap**.
+Schema snapshot restore: **PASS** for the exported public schema and ACLs on disposable PostgreSQL 17.
 
-Live Staging schema/security audit: **PASS**.
+Canonical migration-chain replay: **NOT VERIFIED**. The snapshot restore is a schema-bootstrap smoke test, not proof that the repository's historical `supabase/changes` files replay cleanly in order. A complete ordered migration baseline and runtime seed-data plan are still needed.
 
-Actual live RPC multi-session stress test: **NOT RUN**. The passing isolated harness must not be described as proof of live RPC concurrency safety.
+Live Staging RPC idempotency/concurrency check: **PASS** for the tested eight-session same-key race and the specified rate-limit guards. This is not a 500,000-concurrent-player load test and does not prove every Farming RPC is concurrency-safe.
 
 No production deployment or PR merge is authorized by this audit.

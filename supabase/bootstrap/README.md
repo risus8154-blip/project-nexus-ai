@@ -23,8 +23,7 @@ The automated restore script is:
 bash scripts/test-novara-staging-schema-restore.sh novara-staging-schema.sql
 ```
 
-The schema artifact is short-lived and must be freshly generated from Staging;
-do not treat an old artifact as the current schema.
+The workflow retains each schema-only artifact for up to 90 days. Generate a fresh artifact from Staging before using it as a current snapshot; retention does not guarantee that an older artifact still matches the live schema.
 
 ## Runtime seed contract
 

@@ -50,6 +50,8 @@ language plpgsql security definer set search_path=''
 as $$
 declare v_farm public.novara_farms%rowtype; v_level integer; v_need bigint;
   v_used bigint := 0; v_daily numeric(24,8); v_cost numeric(24,8); v_version text;
+  v_today date := (clock_timestamp() at time zone 'UTC')::date;
+  v_today_xp integer := 0;
 begin
   if p_telegram_user_id is null or p_telegram_user_id <= 0 or not exists (
     select 1 from public.novara_players p
@@ -67,6 +69,10 @@ begin
     select coalesce(sum(public.novara_farm_xp_required(n)),0) into v_used
     from generate_series(1,v_level-1) n;
   end if;
+
+  select coalesce(x.xp_awarded,0) into v_today_xp
+    from public.novara_farm_xp_daily x
+    where x.telegram_user_id=p_telegram_user_id and x.xp_day=v_today;
 
   select c.max_daily_net_earnings,c.config_version
     into v_daily,v_version
@@ -88,6 +94,9 @@ begin
     'xpLevel',v_level,
     'xpIntoLevel',greatest(0,v_farm.xp-v_used),
     'xpToNextLevel',case when v_level<100 then v_need else 0 end,
+    'xpDailyCap',25,
+    'xpEarnedToday',coalesce(v_today_xp,0),
+    'xpRemainingToday',greatest(0,25-coalesce(v_today_xp,0)),
     'landLevel',v_farm.land_level,
     'nextLandLevel',case when v_farm.land_level<100 then v_farm.land_level+1 else null end,
     'landUpgradeEligible',v_farm.land_level<100 and v_level>=v_farm.land_level+1,

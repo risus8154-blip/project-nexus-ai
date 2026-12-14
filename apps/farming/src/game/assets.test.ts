@@ -58,6 +58,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("this.weatherLayer=undefined");
   });
 
+  it("keeps the cow's original bounded grazing movement inside the farm pen", () => {
+    expect(sceneSource).toContain("const nextX=414+Math.random()*48,nextY=418+Math.random()*37");
+    expect(sceneSource).toContain("cow.setScale(nextX<cow.x?-1:1,1)");
+    expect(sceneSource).toContain("if(!this.scene.isActive()||this.reducedMotion)return;");
+  });
+
   it("adds a pulsing gold marker only to visually harvest-ready field crops", () => {
     expect(sceneSource).toContain("if(p.cropId&&stage===8)");
     expect(sceneSource).toContain("this.add.star(x+54,y+10,4,2,5,0xffe39a,0.92)");

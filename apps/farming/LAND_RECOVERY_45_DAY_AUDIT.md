@@ -42,7 +42,7 @@ Fruit timing is configured at 4,680 seconds (78 minutes) for both first harvest 
 
 ### 3. Delivery rewards do not currently produce positive task net earnings
 
-The proposed reward values remain inactive. Even if enabled at the documented amounts, delivery and chore completion have no individual token payouts; one aggregate daily claim is paid only after all three chores and the level-specific delivery quota. Required delivery inventory is consumed. The sampled seed inputs from the season-aware board exceed the proposed daily reward ceiling in every XP band. Therefore the task loop alone is not a positive-net recurring earning source.
+The proposed reward values remain inactive. Even if enabled at the documented amounts, delivery and chore completion have no individual token payouts; one aggregate daily claim is paid only after all three chores and the level-specific delivery quota. Required delivery inventory is consumed. The earlier unbounded season-aware selector produced excessive seed input and has since been replaced by an XP-tier budgeted selector. Its new hard board-input ceilings are 0.40, 0.90, 2.00, 3.75 and 6.00 NOVARA across the five XP bands. A 2,000-board Staging sample stayed within those budgets, but this does not establish positive net token earnings: the reward schedule remains inactive and there is still no active shop-sale cap.
 
 ### 4. Player-to-player market transfers are not system earnings
 
@@ -107,3 +107,21 @@ The fruit figure is currently hypothetical because all fruit timing rows are ina
 See [ECONOMY_24H_SALE_CAP_SIMULATION.md](./ECONOMY_24H_SALE_CAP_SIMULATION.md) for the updated production upper bounds, candidate cap scenarios, and Staging delivery cost sampling.
 
 Key blocker: daily delivery seed replacement costs exceed the best-case net shop margin plus the proposed daily token reward in every sampled XP band/season. The 45-day recovery formula must use net earnings after these delivery inputs. Until delivery economics are redesigned, land prices, sale cap and token reward schedule remain inactive.
+
+## XP-tier delivery seed budget follow-up — 2026-12-14
+
+The new Staging migration `20261214_novara_farming_delivery_seed_budget.sql` applies a seed-price ceiling to each daily delivery order, sets every new order quantity to one, and replaces unfinished legacy orders with quantity other than one on board refresh. Completed orders remain immutable. The selector still enforces crop unlock level and current server season and remains deterministic by player, UTC date and order number.
+
+| XP band | Orders | Max seed cost/order | Max board input |
+|---|---:|---:|---:|
+| 1–10 | 2 | 0.20 | 0.40 |
+| 11–25 | 3 | 0.30 | 0.90 |
+| 26–50 | 4 | 0.50 | 2.00 |
+| 51–75 | 5 | 0.75 | 3.75 |
+| 76–100 | 6 | 1.00 | 6.00 |
+
+The Staging sample covered 5 synthetic IDs × 100 levels × 4 seasons = 2,000 boards and 8,800 order lines. It produced zero missing orders and zero budget overruns. Sampled average board input ranged from 0.20–0.3044 in levels 1–10, 0.30–0.40 in 11–25, 0.40–1.40 in 26–50, 0.50–1.62 in 51–75, and 0.602–4.02 in 76–100 depending on season. The hard cap is guaranteed by one item per order and the per-order seed-price ceiling; the sample is a distribution check, not the proof of the bound.
+
+This change does not alter crop seed prices, sale prices, unlock levels, XP awards, or the 2/3/4/5/6 order progression. It also does not activate any NOVARA rewards, sale caps, fruit timing, or land prices. The delivery board remains an XP progression sink; token rewards are zero until a separately reviewed schedule is activated.
+
+See [ECONOMY_24H_SALE_CAP_SIMULATION.md](./ECONOMY_24H_SALE_CAP_SIMULATION.md) for the updated seasonal sample, candidate cap scenarios and remaining blockers.

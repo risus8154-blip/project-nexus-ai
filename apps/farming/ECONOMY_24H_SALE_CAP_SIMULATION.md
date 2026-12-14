@@ -36,16 +36,16 @@ The model counts only harvests completed inside the 24-hour window. Long crops t
 
 ### Fruit Patch upper bound
 
-Fruit first and repeat harvest timers are 4,680 seconds. The server randomly assigns 3–5 harvests per planting. Using the expected four harvests and four full fruit plots, the theoretical 24-hour ceiling is 16 plantings and 64 harvested fruit units:
+Fruit first and repeat harvest timers are 4,680 seconds. With immediate replanting and no action delay, each of the four plots can produce 18 harvest events in 24 hours (first harvest after 4,680 seconds, then every 4,680 seconds). That is 72 harvested fruit units total. The server randomly assigns 3–5 harvests per planting. A renewal calculation for 18 harvests with equally likely 3/4/5 yields gives an expected 4.9012 plantings per plot (19.6049 across four plots); actual counts vary by random sequence.
 
-| Fruit | Gross shop value | Seed replacement cost | Gross margin |
+| Fruit | Gross shop value (72 units) | Expected seed replacement cost | Expected gross margin |
 |---|---:|---:|---:|
-| Tomato | 128.00 | 80.00 | 48.00 |
-| Lemon | 204.80 | 128.00 | 76.80 |
-| Blueberry | 256.00 | 160.00 | 96.00 |
-| Orange | 307.20 | 192.00 | 115.20 |
-| Apple | 384.00 | 240.00 | 144.00 |
-| Banana | 460.80 | 288.00 | 172.80 |
+| Tomato | 144.00 | 98.02 | 45.98 |
+| Lemon | 230.40 | 156.84 | 73.56 |
+| Blueberry | 288.00 | 196.05 | 91.95 |
+| Orange | 345.60 | 235.26 | 110.34 |
+| Apple | 432.00 | 294.07 | 137.93 |
+| Banana | 518.40 | 352.89 | 165.51 |
 
 Fruit timers remain inactive on Staging. These are model-only outputs and do not mean fruit gameplay has been enabled.
 

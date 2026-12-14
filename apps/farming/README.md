@@ -169,9 +169,9 @@ These are the documented base crop values used for the initial field progression
 ## NOVARA fishing field guide (preview)
 
 - Added an original five-species catalogue covering Meadowbrook Pond, Riverside and Woodland Pools, with descriptive rarity and habitat notes.
-- The catalogue is read-only presentation data. It does not simulate actual drop rates, grant catches, consume bait, award XP or change NOVARA balances.
+- The catalogue is read-only presentation data for names, habitats and rarity notes; actual catch selection and rewards remain server-authoritative.
 - A keyboard-accessible native disclosure keeps the guide compact on mobile.
-- Live fishing remains blocked on a reviewed database migration and server-authoritative cast/reel endpoint, inventory rules, bait consumption, rod durability and replay-safe rewards. No migration has been applied.
+- The later server-authoritative fishing implementation is documented below; the migration is still pending review and application.
 
 
 ## Server-authoritative fishing service (migration pending review)
@@ -181,7 +181,8 @@ The fishing prototype now has a dedicated signed-session Worker route at `POST /
 - The database owns bait consumption, rod durability, bite timestamps, catch windows, habitat-based fish selection, fish inventory and XP. The client cannot choose a fish, set a bite time, or award itself a catch.
 - Cast windows are generated server-side; a cast consumes one bait and one rod durability. Reeling before the bite is rejected; reeling after the window expires or on an empty woodland pool yields no fish.
 - Action UUIDs are stored in an isolated fishing idempotency table. A cross-account UUID collision is rejected.
-- Fish and bait are inventory items; NOVARA is the only spendable currency. Fish are not yet enabled in the player market or fixed-price shop.
-- The five field-guide species currently map to database item IDs: `silver_minnow`, `sunscale_perch`, `reed_carp`, `blueglass_trout`, and `moonfin_koi`.
+- Fish and bait are inventory items; NOVARA is the only spendable currency. Fish can be listed and traded through the existing NOVARA Player Market; they are not enabled in the fixed-price shop.
+- The market UI exposes all five fish species, shows readable fish names in listings, and displays each caught-fish inventory count in the Harvest Basket. The Worker and SQL market allow-lists accept the matching IDs.
+- The five field-guide species map to database item IDs: `silver_minnow`, `sunscale_perch`, `reed_carp`, `blueglass_trout`, and `moonfin_koi`.
 
 **Activation boundary:** this migration has only been committed to the Draft PR. It has not been applied to either Supabase project. Live fishing remains unavailable until the migration is reviewed, applied to the intended database, and the fishing RPCs are verified there. No production deploy was performed.

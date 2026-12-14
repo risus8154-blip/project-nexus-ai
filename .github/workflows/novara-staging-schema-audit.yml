@@ -3,6 +3,12 @@ name: NOVARA Staging Schema Export Audit
 on:
   workflow_dispatch:
   workflow_call:
+  push:
+    branches:
+      - feature/novara-farming-quality-integrations
+    paths:
+      - .github/workflows/novara-staging-schema-audit.yml
+      - scripts/validate-novara-staging-db-url.mjs
 
 permissions:
   contents: read

@@ -18,7 +18,7 @@ export const CROPS:CropDefinition[]=[
  {id:"rhubarb",name:"Rhubarb",emoji:"🌱",seedCost:.15,sellPrice:.24,growSeconds:780,harvest:1,xp:1,unlockLevel:1,color:0x9c526b},
  {id:"pumpkin",name:"Pumpkin",emoji:"🎃",seedCost:.2,sellPrice:.4,growSeconds:2340,harvest:1,xp:1,unlockLevel:2,color:0xef923e},
  {id:"zucchini",name:"Zucchini",emoji:"🥒",seedCost:.2,sellPrice:.4,growSeconds:2340,harvest:1,xp:1,unlockLevel:2,color:0x72a65c},
- {id:"carrot",name:"Carrot",emoji:"🥕",seedCost:.5,sellPrice:.8,growSeconds:4680,harvest:1,xp:1,unlockLevel:2,color:0xf28b3c},
+ {id:"carrot",name:"Carrot",emoji:"🥕",seedCost:.5,sellPrice:.8,growSeconds:4680,harvest:1,xp:2,unlockLevel:2,color:0xf28b3c},
  {id:"yam",name:"Yam",emoji:"🍠",seedCost:.5,sellPrice:.8,growSeconds:4680,harvest:1,xp:1,unlockLevel:2,color:0x9b7658},
  {id:"cabbage",name:"Cabbage",emoji:"🥬",seedCost:1,sellPrice:1.5,growSeconds:9360,harvest:1,xp:1,unlockLevel:3,color:0x70a65a},
  {id:"broccoli",name:"Broccoli",emoji:"🥦",seedCost:1,sellPrice:1.5,growSeconds:9360,harvest:1,xp:1,unlockLevel:3,color:0x568c48},

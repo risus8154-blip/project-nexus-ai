@@ -71,6 +71,7 @@ as $$
 declare
   v_existing public.novara_championship_ip_claims%rowtype;
   v_xp bigint;
+  v_was_existing boolean := false;
 begin
   if p_telegram_user_id is null or p_telegram_user_id <= 0
      or p_ip_digest is null or p_ip_digest !~ '^[a-f0-9]{64}$' then
@@ -92,7 +93,9 @@ begin
     from public.novara_championship_ip_claims
     where telegram_user_id=p_telegram_user_id;
 
-  if not found then
+  if found then
+    v_was_existing := true;
+  else
     insert into public.novara_championship_ip_claims(telegram_user_id,ip_digest)
     values(p_telegram_user_id,p_ip_digest)
     on conflict do nothing;
@@ -113,7 +116,7 @@ begin
     return jsonb_build_object(
       'ok',true,
       'eligible',true,
-      'code',case when v_existing.claimed_at is not null then 'already_claimed' else 'eligible_first_claim' end,
+      'code',case when v_was_existing then 'already_claimed' else 'eligible_first_claim' end,
       'claimedAt',v_existing.claimed_at
     );
   end if;

@@ -228,3 +228,19 @@ The existing 45-day land-upgrade RPC remains fail-closed while destination-level
 The Staging delivery generator now selects only field crops whose server-defined unlock level is at or below the player's current XP level and whose crop-season list contains the current server season. The crop selection is deterministic per player, UTC task day and order number, so repeated board reads do not reroll tasks. Daily order counts remain 2/3/4/5/6 across the agreed XP bands. Existing unfinished orders that become invalid for the player's current level/season are replaced; completed orders are retained. If a valid crop pool is unexpectedly empty, the generator fails closed by not inventing an unavailable item.
 
 The migration was applied to NOVARA-STAGING. A database matrix checked all 100 XP levels × 4 seasons × 6 order slots (2,400 cases): zero missing crop selections, zero locked crops, zero out-of-season crops and zero nondeterministic selections. The helper and board RPC are not executable by anon/authenticated; service_role can execute the board RPC. This is a crop-only order-generation improvement; gathered goods, animals, crafting and mixed multi-item orders remain future work.
+
+## XP-tier delivery seed-input budgets — 2026-12-14
+
+The Staging delivery selector now applies a maximum seed cost per order while retaining the player's XP unlock gate, the current server season, deterministic player/day/order selection, and the existing 2/3/4/5/6 daily order counts.
+
+| XP level | Orders/day | Max seed cost/order | Max total seed input/day |
+|---|---:|---:|---:|
+| 1–10 | 2 | 0.20 NOVARA | 0.40 NOVARA |
+| 11–25 | 3 | 0.30 NOVARA | 0.90 NOVARA |
+| 26–50 | 4 | 0.50 NOVARA | 2.00 NOVARA |
+| 51–75 | 5 | 0.75 NOVARA | 3.75 NOVARA |
+| 76–100 | 6 | 1.00 NOVARA | 6.00 NOVARA |
+
+Each new order requests exactly one harvested crop. An unfinished older order with a quantity other than one is replaced when the board is refreshed; completed orders remain immutable. The selector only chooses a crop if it is unlocked, in-season and at or below that XP tier's seed-price ceiling. This can mean that an expensive newly unlocked crop does not appear in the delivery board; the crop remains available for normal farming and trading. **Seed prices and sale prices do not change with XP level.**
+
+Staging simulation sampled five synthetic player IDs over all 100 levels and four seasons (2,000 boards / 8,800 orders). All orders were generated, and no sampled board exceeded its tier budget. This is a hard input-cost bound, not a NOVARA reward or earning promise. Deliveries continue to award XP only. Daily token reward schedules and land upgrade prices remain disabled pending the separate net-earnings and issuance-cap audit.

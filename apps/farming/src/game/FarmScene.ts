@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { CROPS, cropStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
+import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
 import { findCourierRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
@@ -1884,7 +1884,7 @@ export class FarmScene extends Phaser.Scene {
     label.setDepth(30);
   }
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
-  private getCropStageSignature(){return this.plots.map(plot=>cropStage(plot)).join("");}
+  private getCropStageSignature(){return this.plots.map(plot=>cropVisualStage(plot)).join("");}
   private clearRedrawableBoard(){
     // Board decorations create looping tweens (trees, glints and ambient
     // lights). Kill tweens for every nested child before destroying the old
@@ -2272,7 +2272,7 @@ export class FarmScene extends Phaser.Scene {
     }
     // garden plots with wooden edging
     for(let i=0;i<16;i++){
-      const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropStage(p);
+      const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropVisualStage(p);
       g.fillStyle(i===this.selected?0xffd86e:0x76503a);g.fillRoundedRect(x-5,y-5,74,74,8);
       g.fillStyle(0xd1a16b);g.fillRoundedRect(x-2,y-2,68,68,6);
       const soilTile=this.add.tileSprite(x,y,64,64,"novara-tile-soil").setOrigin(0).setAlpha(0.98);
@@ -2539,19 +2539,20 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0xd7bd8d,0.9);g.fillEllipse(center,y+39,5,2);
       g.fillStyle(0x7a563a,0.8);g.fillRect(center-1,y+37,2,3);
     }
-    if(stage===0){
-      g.fillStyle(0x568a43);g.fillRect(center-2,y+31,4,13);
-      g.fillStyle(0x78b65a);g.fillEllipse(center-5,y+34,10,5);g.fillEllipse(center+5,y+34,10,5);
-    } else {
+    if(stage===1){
+      // The first visible sprout is deliberately tiny; stage zero remains a seed.
+      g.fillStyle(0x568a43);g.fillRect(center-1,y+34,2,10);
+      g.fillStyle(0x78b65a);g.fillEllipse(center-4,y+35,7,4);g.fillEllipse(center+4,y+35,7,4);
+    } else if(stage>=2) {
       const tall=id==="corn"||id==="wheat"||id==="barley";
       const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke";
-      const stemTop=tall?y+5:stage===1?y+20:y+13;
+      const stemTop=tall?y+5:stage<=3?y+20:stage<=5?y+15:y+13;
       g.fillStyle(0x376f42);g.fillRoundedRect(center-2,stemTop,4,y+43-stemTop,2);
       // Alternating leaf pairs with highlights and darker undersides.
-      const leafRows=stage===1?2:leafy?4:3;
+      const leafRows=stage<=3?2:stage<=5?3:leafy?4:3;
       for(let row=0;row<leafRows;row++){
         const ly=stemTop+7+row*(leafy?7:8);
-        const spread=stage===1?10:leafy?17:14;
+        const spread=stage<=3?10:stage<=5?12:leafy?17:14;
         g.fillStyle(0x3f7e45);g.fillEllipse(center-spread,ly+2,18,9);
         g.fillStyle(0x69a95a);g.fillEllipse(center-spread+1,ly,15,7);
         g.fillStyle(0x3f7e45);g.fillEllipse(center+spread,ly+2,18,9);
@@ -2570,7 +2571,7 @@ export class FarmScene extends Phaser.Scene {
         for(let stalk=0;stalk<3;stalk++){
           const sx=center-11+stalk*11;
           g.fillRoundedRect(sx-1,y+8,3,35,1);
-          if(stage>=2){
+          if(stage>=6){
             g.fillStyle(id==="corn"?0xf0cd54:0xe7cb78);
             g.fillEllipse(sx+1,y+14+(stalk%2)*4,7,15);
             g.fillStyle(0x6d9b49);
@@ -2579,25 +2580,25 @@ export class FarmScene extends Phaser.Scene {
           g.fillStyle(id==="corn"?0x75a94c:0xd2b15e);
         }
       } else if(leafy){
-        g.fillStyle(crop.color);g.fillEllipse(center,y+23,stage===3?21:14,stage===3?17:12);
+        g.fillStyle(crop.color);g.fillEllipse(center,y+23,stage>=7?21:14,stage>=7?17:12);
         g.fillStyle(0x9acb75,0.9);g.fillEllipse(center-4,y+20,8,6);
         g.fillEllipse(center+5,y+25,7,5);
-      } else if(stage>=2){
+      } else if(stage>=5){
         // Main crop body: shape varies for roots, fruiting crops and flowering crops.
         if(id==="carrot"||id==="parsnip"||id==="radish"||id==="beetroot"||id==="turnip"||id==="yam"||id==="potato"){
-          g.fillStyle(crop.color);g.fillEllipse(center,y+39,stage===3?17:11,stage===3?12:8);
+          g.fillStyle(crop.color);g.fillEllipse(center,y+39,stage>=7?17:11,stage>=7?12:8);
           if(id==="carrot"||id==="parsnip")g.fillTriangle(center-5,y+37,center+5,y+37,center,y+51);
           g.fillStyle(0xffdfb0,0.65);g.fillCircle(center-4,y+36,2);
         } else {
           g.fillStyle(0x426e3c,0.8);g.fillEllipse(center,y+28,24,15);
-          g.fillStyle(crop.color);g.fillCircle(center-5,y+24,stage===3?8:6);
+          g.fillStyle(crop.color);g.fillCircle(center-5,y+24,stage>=7?8:6);
           g.fillCircle(center+5,y+22,stage===3?8:6);
           g.fillCircle(center,y+17,stage===3?8:6);
           g.fillStyle(0xffedbd,0.85);g.fillCircle(center-7,y+21,2);g.fillCircle(center+2,y+15,2);
         }
       }
       // Crop-specific silhouettes make the mature field readable at a glance.
-      if(stage>=2&&["pumpkin","zucchini","pepper","eggplant"].includes(id)){
+      if(stage>=5&&["pumpkin","zucchini","pepper","eggplant"].includes(id)){
         const vine=id==="pumpkin"?0x477d43:0x3e7543;
         g.lineStyle(3,vine,0.95);g.lineBetween(center-17,y+38,center-7,y+26);g.lineBetween(center-7,y+26,center+5,y+31);g.lineBetween(center+5,y+31,center+17,y+20);
         g.fillStyle(0x78b765);g.fillEllipse(center-12,y+29,13,7);g.fillEllipse(center+8,y+30,14,7);
@@ -2613,23 +2614,23 @@ export class FarmScene extends Phaser.Scene {
           if(id==="pepper"){g.fillStyle(0xf27c58);g.fillEllipse(center+5,y+35,3,8);}
         }
       }
-      if(stage>=2&&id==="onion"){
+      if(stage>=5&&id==="onion"){
         g.fillStyle(0x6c9b4b);g.fillEllipse(center-5,y+18,7,19);g.fillEllipse(center+4,y+17,7,20);
         g.fillStyle(crop.color);g.fillEllipse(center,y+39,17,15);
         g.lineStyle(1,0xe5d5e5,0.75);g.lineBetween(center-5,y+33,center-3,y+45);g.lineBetween(center+4,y+33,center+3,y+45);
       }
-      if(stage>=2&&id==="soybean"){
+      if(stage>=5&&id==="soybean"){
         for(let pod=0;pod<3;pod++){const px=center-9+pod*9;g.fillStyle(0x79934c);g.fillEllipse(px,y+34+(pod%2)*4,8,5);g.fillStyle(0xb9c77c);g.fillCircle(px-2,y+34+(pod%2)*4,1.2);g.fillCircle(px+2,y+34+(pod%2)*4,1.2);}
       }
-      if(stage>=2&&(id==="wheat"||id==="barley")){
+      if(stage>=6&&(id==="wheat"||id==="barley")){
         for(let ear=0;ear<3;ear++){const ex=center-10+ear*10;g.lineStyle(1,0xc6a44e);g.lineBetween(ex,y+12,ex,y+3);for(let grain=0;grain<4;grain++){g.fillStyle(id==="wheat"?0xe8c66a:0xd2b76b);g.fillEllipse(ex+(grain%2?3:-3),y+5+grain*2,5,2.5);}}
       }
-      if(stage===3){
+      if(stage===8){
         // A subtle harvest-ready glint sits above the mature canopy.
         g.fillStyle(0xfff1bd,0.9);g.fillCircle(center-15,y+10,1.5);g.fillCircle(center+16,y+16,1.2);
         g.lineStyle(1,0xfff1bd,0.7);g.lineBetween(center-15,y+5,center-15,y+2);g.lineBetween(center+16,y+11,center+16,y+8);
       }
-      if(id==="sunflower"&&stage>=2){
+      if(id==="sunflower"&&stage>=6){
         g.fillStyle(0x4b813e);g.fillEllipse(center,y+17,23,10);
         g.fillStyle(0xf2c94c);for(let petal=0;petal<8;petal++){
           const angle=petal*Math.PI/4;
@@ -2638,7 +2639,7 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(0x76502f);g.fillCircle(center,y+7,6);
         g.fillStyle(0xffe9a1);g.fillCircle(center-2,y+5,2);
       }
-      if(stage===3&&id!=="sunflower"&&!leafy&&!tall){
+      if(stage===8&&id!=="sunflower"&&!leafy&&!tall){
         g.fillStyle(0xfff3d0,0.95);g.fillCircle(center+13,y+8,2);g.fillCircle(center+17,y+4,1.5);
       }
     }

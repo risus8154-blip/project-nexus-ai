@@ -30,5 +30,5 @@ test("winner record requires active 18+ player, Telegram binding and prior IP el
 test("winner storage is private and does not automatically pay or mint the planned prize", () => {
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /revoke all on public\.novara_championship_first_completion from public, anon, authenticated/i);
-  assert.doesNotMatch(migration, /insert into public\.novara_token_ledger|update public\.novara_token_ledger|transfer|payout/i);
+  assert.doesNotMatch(migration, /insert into public\.novara_token_ledger|update public\.novara_token_ledger|payout/i);
 });

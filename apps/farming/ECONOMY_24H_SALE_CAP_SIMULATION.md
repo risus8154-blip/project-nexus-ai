@@ -168,21 +168,21 @@ A deterministic mixed-crop simulator and regression test were added at `tests/no
 - Net is defined as gross direct-shop payout minus seed purchases for both delivery items and sale inventory. A sufficient opening NOVARA balance is assumed; the required seed float is reported as seed spend. No extra token reward is assumed.
 - This is a deterministic best-case planning model, not a measured player forecast or a proof of a globally optimal schedule. It does not include human idle time, other game systems, inventory already held, or season transitions inside the 24-hour window. Shop sales are modeled one unit at a time so the transaction-level daily cap is never exceeded.
 
-### Results across 20 sampled boards
+### Results across 24 sampled boards
 
 | Candidate gross sale cap | Net range across 20 boards | Boards with negative net |
 |---:|---:|---:|
 | No active cap (current Staging) | No shop payout; delivery seed spend only | 20 |
-| 0.25 NOVARA | -4.16 to -0.16 | 20 / 20 |
-| 0.50 NOVARA | -4.08 to 0.00 | 19 / 20 |
-| 1.00 NOVARA | -3.92 to 0.24 | 13 / 20 |
-| 2.00 NOVARA | -3.58 to 0.80 | 6 / 20 |
-| 5.00 NOVARA | -2.58 to 2.24 | 3 / 20 |
-| 10.00 NOVARA | -0.92 to 4.80 | 1 / 20 |
+| 0.25 NOVARA | -4.16 to -0.08 | 24 / 24 |
+| 0.50 NOVARA | -4.08 to 0.05 | 22 / 24 |
+| 1.00 NOVARA | -3.92 to 0.30 | 13 / 24 |
+| 2.00 NOVARA | -3.58 to 0.80 | 6 / 24 |
+| 5.00 NOVARA | -2.58 to 2.30 | 3 / 24 |
+| 10.00 NOVARA | -0.92 to 4.80 | 1 / 24 |
 
 At level 88 in Winter, the sampled six-order board consumes four Cabbage and two Potato units. At a 10 NOVARA gross cap, the model can sell 9.98 NOVARA of produce but requires 10.90 NOVARA in seed purchases, resulting in a -0.92 NOVARA net for that day. This is a concrete example of delivery inputs overwhelming shop margin even at a much higher cap.
 
-These results are tied to one synthetic player's deterministic delivery boards; the separate 2,000-board Staging selector sample remains the broader eligibility/budget check. The results must not be presented as every player's guaranteed outcome.
+The simulator includes both XP level 1 and level 2 so the initial unlock of Pumpkin/Zucchini is represented, plus one representative level in each higher delivery/reward band. These results are tied to one synthetic player's deterministic delivery boards; the separate 2,000-board Staging selector sample remains the broader eligibility/budget check. The results must not be presented as every player's guaranteed outcome.
 
 ### Shared 3B pool runway
 

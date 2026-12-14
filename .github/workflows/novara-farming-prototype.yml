@@ -1,6 +1,7 @@
 name: NOVARA Farming Prototype CI
 
 on:
+  # Re-run the full browser smoke suite for every farming PR head update.
   pull_request:
     paths:
       - "apps/farming/**"

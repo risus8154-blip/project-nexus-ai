@@ -2585,11 +2585,35 @@ export class FarmScene extends Phaser.Scene {
         g.fillEllipse(center+5,y+25,7,5);
       } else if(stage>=5){
         // Main crop body: shape varies for roots, fruiting crops and flowering crops.
-        if(id==="carrot"||id==="parsnip"||id==="radish"||id==="beetroot"||id==="turnip"||id==="yam"||id==="potato"){
-          g.fillStyle(crop.color);g.fillEllipse(center,y+39,stage>=7?17:11,stage>=7?12:8);
-          if(id==="carrot"||id==="parsnip")g.fillTriangle(center-5,y+37,center+5,y+37,center,y+51);
-          g.fillStyle(0xffdfb0,0.65);g.fillCircle(center-4,y+36,2);
-        } else {
+        if(id==="carrot"||id==="parsnip"){
+          const rootColor=id==="carrot"?0xef873c:0xd9c79e;
+          g.fillStyle(rootColor);g.fillEllipse(center,y+38,stage>=7?13:9,13);
+          g.fillTriangle(center-6,y+36,center+6,y+36,center,y+53);
+          g.fillStyle(id==="carrot"?0xffc078:0xf0e3c5,0.8);
+          g.fillTriangle(center-2,y+36,center+2,y+36,center,y+48);
+          g.fillStyle(0x4e8a46);g.fillEllipse(center-4,y+25,10,6);g.fillEllipse(center+4,y+25,10,6);
+        }else if(id==="radish"){
+          g.fillStyle(0xd64f59);g.fillEllipse(center,y+37,stage>=7?17:12,13);
+          g.fillStyle(0xf4e7d4);g.fillTriangle(center-5,y+39,center+5,y+39,center,y+52);
+          g.fillStyle(0x4f8c49);g.fillEllipse(center-4,y+23,9,8);g.fillEllipse(center+4,y+22,9,8);
+        }else if(id==="potato"){
+          g.fillStyle(0xb98a58);g.fillEllipse(center-5,y+39,13,10);g.fillEllipse(center+5,y+36,12,10);
+          g.fillStyle(0xd8b17c);g.fillEllipse(center-6,y+37,4,3);g.fillEllipse(center+5,y+34,3,2);
+          g.fillStyle(0x598b47);g.fillEllipse(center-6,y+24,10,6);g.fillEllipse(center+5,y+22,11,7);
+        }else if(id==="yam"){
+          g.fillStyle(0x91634e);g.fillEllipse(center,y+39,stage>=7?22:15,9);
+          g.fillStyle(0xc18d6c);g.fillEllipse(center-3,y+37,10,3);
+          g.fillStyle(0x4d8445);g.fillEllipse(center-5,y+23,11,7);g.fillEllipse(center+5,y+21,10,6);
+        }else if(id==="turnip"){
+          g.fillStyle(0xe9dfc5);g.fillEllipse(center,y+39,stage>=7?19:14,13);
+          g.fillStyle(0x8b9c60);g.fillEllipse(center,y+34,stage>=7?19:14,7);
+          g.fillStyle(0xf6ead1);g.fillTriangle(center-4,y+43,center+4,y+43,center,y+52);
+          g.fillStyle(0x4c8746);g.fillEllipse(center-4,y+22,9,8);g.fillEllipse(center+5,y+21,10,8);
+        }else if(id==="beetroot"){
+          g.fillStyle(0x6e9c4b);g.fillEllipse(center-5,y+18,8,16);g.fillEllipse(center+5,y+16,8,17);
+          g.fillStyle(0xa94e70);g.fillEllipse(center,y+39,16,14);
+          g.fillStyle(0xd78aa0);g.fillEllipse(center-3,y+36,4,5);
+        }else{
           g.fillStyle(0x426e3c,0.8);g.fillEllipse(center,y+28,24,15);
           g.fillStyle(crop.color);g.fillCircle(center-5,y+24,stage>=7?8:6);
           g.fillCircle(center+5,y+22,stage>=7?8:6);

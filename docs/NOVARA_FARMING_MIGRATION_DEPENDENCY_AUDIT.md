@@ -56,7 +56,7 @@ These are verified source-level prerequisites and sequencing constraints, **not*
 
 ## Restore evidence and limits
 
-- Staging-derived schema-only snapshot + runtime seeds restored successfully into disposable PostgreSQL 17 in the prior schema-audit run.
+- Staging-derived schema-only snapshot + runtime seeds restored successfully into disposable PostgreSQL 17 in the prior schema-audit run. The schema-audit workflow now retains future schema-only artifacts for up to 90 days.
 - Runtime seeds keep the 10B supply / 3B game pool, six inactive fruit timing rows, and intentionally empty daily reward, sale-cap, and land-economy activation tables.
 - The successful snapshot restore is **not** a successful replay of all 67 historical SQL change files.
 - No historical migration file was reordered, rewritten, or replayed against Staging or Production as part of this audit.

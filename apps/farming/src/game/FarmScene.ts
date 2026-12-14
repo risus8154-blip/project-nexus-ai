@@ -2652,11 +2652,6 @@ export class FarmScene extends Phaser.Scene {
           g.fillStyle(0x477d43);g.fillEllipse(sx-4,y+17,13,7);
         }
       }
-      if(stage>=6&&id==="beetroot"){
-        g.fillStyle(0x6e9c4b);g.fillEllipse(center-5,y+18,8,16);g.fillEllipse(center+5,y+16,8,17);
-        g.fillStyle(0xa94e70);g.fillEllipse(center,y+39,16,14);
-        g.fillStyle(0xd78aa0);g.fillEllipse(center-3,y+36,4,5);
-      }
       if(stage>=6&&id==="cauliflower"){
         g.fillStyle(0xf2ead2);g.fillCircle(center,y+24,8);g.fillCircle(center-6,y+27,6);g.fillCircle(center+6,y+27,6);
         g.fillStyle(0xd9d0b8);g.fillCircle(center-2,y+21,2);g.fillCircle(center+4,y+26,2);

@@ -6,6 +6,7 @@ const core = readFileSync(new URL("../supabase/changes/novara_core_schema_previe
 const economy = readFileSync(new URL("../supabase/changes/20261213_novara_farming_token_economy.sql", import.meta.url), "utf8");
 const progression = readFileSync(new URL("../supabase/changes/20261213_novara_farming_xp_land_progression.sql", import.meta.url), "utf8");
 const readiness = readFileSync(new URL("../docs/NOVARA_FARMING_CLEAN_INSTALL_READINESS.md", import.meta.url), "utf8");
+const migrationMap = readFileSync(new URL("../supabase/bootstrap/MIGRATION_DEPENDENCIES.md", import.meta.url), "utf8");
 const liveRpc = readFileSync(new URL("../scripts/test-novara-staging-live-farming-rpc.sh", import.meta.url), "utf8");
 const concurrencyWorkflow = readFileSync(new URL("../.github/workflows/novara-farming-postgres-concurrency.yml", import.meta.url), "utf8");
 
@@ -59,4 +60,17 @@ test("live Staging RPC test uses a reserved synthetic identity and guaranteed cl
   ]) assert.ok(liveRpc.includes(marker), "live RPC safety check missing: " + marker);
   assert.match(concurrencyWorkflow, /if: github\.event_name == 'push'/);
   assert.match(concurrencyWorkflow, /STAGING_DB_URL: \$\{\{ secrets\.NOVARA_STAGING_DB_URL \}\}/);
+});
+
+test("historical SQL dependencies are documented without claiming a full order", () => {
+  for (const marker of [
+    "novara_core_schema_preview.sql",
+    "20261212_novara_hourly_mining_referrals_supply.sql",
+    "20261213_novara_farming_token_economy.sql",
+    "20261213_novara_farming_xp_land_progression.sql",
+    "20261214_novara_farming_growth_time_plus_30_percent.sql",
+    "20261214_novara_farming_field_action_rate_limit.sql",
+    "not an executable migration-order manifest",
+    "Unlisted files and their cross-dependencies still require review",
+  ]) assert.ok(migrationMap.includes(marker), "missing migration dependency note: " + marker);
 });

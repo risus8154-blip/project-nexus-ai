@@ -2619,23 +2619,19 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(crop.color);g.fillEllipse(center,y+39,17,15);
         g.lineStyle(1,0xe5d5e5,0.75);g.lineBetween(center-5,y+33,center-3,y+45);g.lineBetween(center+4,y+33,center+3,y+45);
       }
-      if(stage>=5&&id==="tomato"){
-        // Three round fruit clusters with star-shaped sepals distinguish tomatoes.
-        [[-8,34],[4,38],[12,29]].forEach(([dx,dy],index)=>{
-          g.fillStyle(index===1?0xc94b3e:0xe45b43);g.fillEllipse(center+dx,y+dy,9,8);
-          g.fillStyle(0x477d43);g.fillTriangle(center+dx-3,y+dy-4,center+dx+3,y+dy-4,center+dx,y+dy-8);
-          g.fillStyle(0xffb08a,0.75);g.fillRect(center+dx-2,y+dy-1,2,1);
-        });
+      if(stage>=6&&id==="rhubarb"){
+        // Mature ruby-red stalks and broad leaves distinguish rhubarb from leafy crops.
+        for(let stalk=0;stalk<3;stalk++){
+          const sx=center-8+stalk*8;
+          g.fillStyle(0x9d405b);g.fillRoundedRect(sx-2,y+20,4,25,2);
+          g.fillStyle(0xd77b86);g.fillRect(sx-1,y+24,1,17);
+          g.fillStyle(0x477d43);g.fillEllipse(sx-4,y+17,13,7);
+        }
       }
-      if(stage>=5&&id==="strawberry"){
-        // Heart-like berries, seed pixels and leafy crowns.
-        [[-8,38],[5,35],[13,41]].forEach(([dx,dy],index)=>{
-          g.fillStyle(index===1?0xd8444b:0xef5b60);
-          g.fillCircle(center+dx-2,y+dy-2,4);g.fillCircle(center+dx+2,y+dy-2,4);
-          g.fillTriangle(center+dx-6,y+dy-1,center+dx+6,y+dy-1,center+dx,y+dy+7);
-          g.fillStyle(0xffdf9b);g.fillRect(center+dx-2,y+dy-2,1,1);g.fillRect(center+dx+2,y+dy+1,1,1);
-          g.fillStyle(0x5b9147);g.fillTriangle(center+dx-5,y+dy-5,center+dx+5,y+dy-5,center+dx,y+dy-10);
-        });
+      if(stage>=6&&id==="beetroot"){
+        g.fillStyle(0x6e9c4b);g.fillEllipse(center-5,y+18,8,16);g.fillEllipse(center+5,y+16,8,17);
+        g.fillStyle(0xa94e70);g.fillEllipse(center,y+39,16,14);
+        g.fillStyle(0xd78aa0);g.fillEllipse(center-3,y+36,4,5);
       }
       if(stage>=6&&id==="cauliflower"){
         g.fillStyle(0xf2ead2);g.fillCircle(center,y+24,8);g.fillCircle(center-6,y+27,6);g.fillCircle(center+6,y+27,6);

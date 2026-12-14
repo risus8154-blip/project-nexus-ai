@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(new URL("../.github/workflows/novara-staging-schema-audit.yml", import.meta.url), "utf8");
 const validator = readFileSync(new URL("../scripts/validate-novara-staging-db-url.mjs", import.meta.url), "utf8");
 const restore = readFileSync(new URL("../scripts/test-novara-staging-schema-restore.sh", import.meta.url), "utf8");
+const runtimeSeed = readFileSync(new URL("../supabase/bootstrap/novara_runtime_seed.sql", import.meta.url), "utf8");
+const bootstrapReadme = readFileSync(new URL("../supabase/bootstrap/README.md", import.meta.url), "utf8");
 
 test("Staging schema audit is manual or reusable and serializes executions", () => {
   assert.match(workflow, /workflow_dispatch:/);
@@ -71,7 +73,28 @@ test("schema snapshot is restored into a blank PostgreSQL 17 database with ACL a
     "has_function_privilege('service_role'",
     "novara_farm_action_rate_limits",
     "Schema-only bootstrap unexpectedly restored player or token data",
+    "NOVARA game-economy runtime seed is missing or incorrect",
+    "Fruit Patch runtime seeds must remain six inactive 4,680-second configs",
+    "Unverified daily rewards, sale caps and land pricing must remain unconfigured",
   ]) assert.ok(restore.includes(marker), "missing clean-restore assertion: " + marker);
+  for (const marker of [
+    "10000000000",
+    "3000000000",
+    "4680",
+    "('tomato'",
+    "('lemon'",
+    "('blueberry'",
+    "('orange'",
+    "('apple'",
+    "('banana'",
+    "on conflict (id) do nothing",
+    "on conflict (crop_id) do nothing",
+    "referral_payouts_enabled then",
+    "novara_farm_daily_reward_schedules",
+    "novara_farm_daily_sale_cap_config",
+    "novara_farm_land_economy_config",
+  ]) assert.ok(runtimeSeed.includes(marker), "missing runtime seed invariant: " + marker);
+  assert.match(bootstrapReadme, /not a replay of the historical/);
 });
 
 test("live Staging audit checks Farming RLS, RPC hardening, grants and action cap", () => {

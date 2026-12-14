@@ -17,7 +17,7 @@ function unique(values) {
 }
 
 export function analyzeMigrationContent(file, sql) {
-  const createsFunctions = unique([...sql.matchAll(/create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?([a-z_][\\w]*)\\s*\\(/gi)].map(m => m[1]));
+  const createsFunctions = unique([...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z_][\w]*)\s*\(/gi)].map(m => m[1]));
   const statements = {
     createsTables: unique([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][\w]*)/gi)].map(m => m[1])),
     altersTables: unique([...sql.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][\w]*)/gi)].map(m => m[1])),

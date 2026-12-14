@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeMigrationContent } from '../scripts/audit-novara-migration-dependencies.mjs';
+import { analyzeMigrationContent, collectMigrationInventory } from '../scripts/audit-novara-migration-dependencies.mjs';
 
 test('NOVARA migration inventory reports DDL, function patches, and security markers', () => {
   const sql = `
@@ -36,4 +36,12 @@ test('NOVARA migration inventory does not claim a dependency order', () => {
   assert.equal(result.patchesExistingFunctionText, false);
   assert.equal(result.usesDynamicSql, false);
   assert.deepEqual(result.statements.createsTables, ['novara_farm_demo']);
+});
+
+test('NOVARA migration inventory scans the complete tracked SQL change set', async () => {
+  const inventory = await collectMigrationInventory();
+  assert.equal(inventory.length, 67);
+  assert.ok(inventory.some(item => item.file === '20261213_novara_farming_token_economy.sql'));
+  assert.ok(inventory.some(item => item.file === '20261214_novara_farming_field_action_rate_limit.sql' && item.patchesExistingFunctionText));
+  assert.ok(inventory.some(item => item.file === '20261214_novara_farming_progression_xp_status_forward_fix.sql'));
 });

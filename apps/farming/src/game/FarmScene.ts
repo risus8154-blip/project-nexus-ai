@@ -55,7 +55,7 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-water",16,16,["#79c8d8"],4);
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
@@ -1534,6 +1534,46 @@ export class FarmScene extends Phaser.Scene {
     robin.add([robinShadow,robinBody,wing]);this.staticLayer.add(robin);
     this.tweens.add({targets:wing,angle:18,duration:180,yoyo:true,repeat:-1,repeatDelay:1900,ease:"Sine.InOut"});
     this.tweens.add({targets:robin,y:138,duration:1050,yoyo:true,repeat:-1,repeatDelay:800,ease:"Sine.InOut"});
+  }
+  private addVillageWayfinder(){
+    // A handcrafted village wayfinder gives the open meadow a readable landmark.
+    // It is deliberately presentation-only: signs never gate travel or rewards.
+    const sign=this.add.container(397,246).setDepth(4.05);
+    const shadow=this.add.ellipse(1,17,34,8,0x344b32,0.2);
+    const post=this.add.graphics();
+    post.fillStyle(0x68452f,1);post.fillRoundedRect(-3,-13,6,34,1);
+    post.fillStyle(0xb78352,0.95);post.fillRect(-1,-12,2,29);
+    post.fillStyle(0x765039,1);post.fillRoundedRect(-7,17,14,3,1);
+    const board=this.add.graphics();
+    board.fillStyle(0x5c3d2c,1);board.fillRoundedRect(-30,-29,60,25,3);
+    board.fillStyle(0xb77d4d,1);board.fillRoundedRect(-28,-28,56,21,2);
+    board.fillStyle(0xe0b77a,0.96);board.fillRoundedRect(-25,-25,50,15,1);
+    board.lineStyle(1,0x8a5b39,0.9);board.strokeRoundedRect(-25,-25,50,15,1);
+    board.fillStyle(0x8b5a38,1);board.fillCircle(-23,-23,1.2);board.fillCircle(23,-23,1.2);
+    board.fillStyle(0x7b5135,1);board.fillTriangle(-27,-28,-20,-28,-24,-33);
+    const plaque=this.add.text(0,-22,"MEADOWBROOK",{
+      fontFamily:"monospace",fontSize:"6px",fontStyle:"bold",color:"#fff4d4",
+      stroke:"#765039",strokeThickness:1,align:"center"
+    }).setOrigin(0.5);
+    const left=this.add.graphics();
+    left.fillStyle(0x8d603e,1);left.fillRoundedRect(-36,-12,37,11,2);
+    left.fillStyle(0xe5c58b,1);left.fillRoundedRect(-34,-11,33,8,1);
+    left.fillStyle(0x765039,1);left.fillTriangle(-36,-12,-42,-6,-36,-1);
+    const right=this.add.graphics();
+    right.fillStyle(0x8d603e,1);right.fillRoundedRect(0,-12,37,11,2);
+    right.fillStyle(0xe5c58b,1);right.fillRoundedRect(2,-11,33,8,1);
+    right.fillStyle(0x765039,1);right.fillTriangle(37,-12,43,-6,37,-1);
+    const pond=this.add.text(-18,-10,"POND",{fontFamily:"monospace",fontSize:"5px",fontStyle:"bold",color:"#496c46"}).setOrigin(0.5);
+    const orchard=this.add.text(18,-10,"ORCHARD",{fontFamily:"monospace",fontSize:"5px",fontStyle:"bold",color:"#496c46"}).setOrigin(0.5);
+    const ribbon=this.add.graphics();
+    ribbon.fillStyle(0xc75f4e,1);ribbon.fillTriangle(17,-29,25,-27,21,-19);
+    ribbon.fillStyle(0xf1c36e,1);ribbon.fillCircle(20,-28,1.2);
+    sign.add([shadow,post,board,left,right,plaque,pond,orchard,ribbon]);
+    this.staticLayer.add(sign);
+    this.tweens.add({targets:ribbon,angle:7,duration:1250,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:sign,y:245,duration:2900,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const glint=this.add.circle(421,218,1.5,0xffedbd,0.75).setDepth(4.2);
+    this.tweens.add({targets:glint,alpha:0.12,scale:0.55,duration:1600,yoyo:true,repeat:-1,ease:"Sine.InOut"});
   }
   private addApiaryDetails(){
     // A compact wooden hive gives the orchard edge a recognizable apiary prop.

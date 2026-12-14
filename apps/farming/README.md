@@ -125,10 +125,11 @@ These are the documented base crop values used for the initial field progression
 - These are in-scene graphics, not a standalone exported sprite atlas. Dedicated authored sprite sheets and directional character animation remain future art tasks.
 - The Fruit Patch now renders six original orchard-tree vignettes with fruit-specific palettes for tomato, lemon, blueberry, orange, apple and banana. Their gentle canopy sway respects the reduced-motion preference; tree art remains presentation-only.
 
-## Fishing (practice prototype)
-- Meadowbrook now includes a playable bite-timing practice loop: cast, wait for the bobber dip, then reel within the short response window.
-- Practice attempts and successful timing are local UI counters only. This prototype deliberately grants no fish, XP, inventory items or NOVARA Tokens.
-- Production fishing progression remains pending a signed-session, server-authoritative Worker endpoint and database-backed fish/bait/rod durability rules. Do not treat practice catches as inventory.
+## Fishing (practice + server-authoritative integration)
+- Meadowbrook includes a reward-free local timing practice loop and a separate signed-session live fishing interface.
+- The live Worker route and database migration implement NOVARA-only rod/bait purchases, durability, server-generated bite windows, habitat fish selection, inventory and XP.
+- Fish can be listed on the NOVARA Player Market; the UI includes fish selection, readable listing names and Harvest Basket counts.
+- Live fishing and fish trading remain inactive until the reviewed SQL migrations are applied to the intended Supabase project and verified. Practice catches never grant inventory, XP or NOVARA Tokens.
 
 
 ## XP milestone skill tree (preview)
@@ -171,10 +172,10 @@ These are the documented base crop values used for the initial field progression
 - Added an original five-species catalogue covering Meadowbrook Pond, Riverside and Woodland Pools, with descriptive rarity and habitat notes.
 - The catalogue is read-only presentation data for names, habitats and rarity notes; actual catch selection and rewards remain server-authoritative.
 - A keyboard-accessible native disclosure keeps the guide compact on mobile.
-- The later server-authoritative fishing implementation is documented below; the migration is still pending review and application.
+- The catalogue is connected to the live fishing interface; catch selection and rewards remain server-authoritative.
 
 
-## Server-authoritative fishing service (migration pending review)
+## Server-authoritative fishing service (migration committed; database activation pending)
 The fishing prototype now has a dedicated signed-session Worker route at `POST /api/farming/fishing` and a Supabase migration at `supabase/changes/20261214_novara_farming_fishing_service.sql`.
 
 - Actions: inspect fishing state, purchase one rod (20 NOVARA), repair 10 durability (5 NOVARA), buy bait (1 NOVARA each, up to 20 per request), cast at Pond/River/Woodland Pools, and reel.

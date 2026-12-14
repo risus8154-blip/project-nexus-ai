@@ -643,13 +643,13 @@ export class FarmScene extends Phaser.Scene {
       }
       const previousX=actor.x;
       const duration=Phaser.Math.Clamp(Phaser.Math.Distance.Between(actor.x,actor.y,point.x,point.y)*7,110,260);
-      this.tweens.add({targets:actor,x:point.x,y:point.y,duration,ease:"Sine.Linear",onUpdate:()=>{
+      this.tweens.add({targets:actor,x:point.x,y:point.y,duration,ease:"Linear",onUpdate:()=>{
         farmer.setFlipX(actor.x<previousX);
       },onComplete:()=>{
         segment+=1;
         walkNext();
       }});
-      this.tweens.add({targets:shadow,x:point.x,y:point.y+2,duration,ease:"Sine.Linear"});
+      this.tweens.add({targets:shadow,x:point.x,y:point.y+2,duration,ease:"Linear"});
     };
     walkNext();
   }

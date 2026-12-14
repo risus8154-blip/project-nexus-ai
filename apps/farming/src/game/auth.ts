@@ -49,9 +49,14 @@ async function postJson<T>(path: string, body: Record<string, unknown>, token = 
   } catch {
     throw new Error("NOVARA could not reach the server. Check your connection and try again.");
   }
-  const data = await response.json().catch(() => null) as (T & { ok?: boolean; error?: string }) | null;
+  const data = await response.json().catch(() => null) as (T & { ok?: boolean; error?: string; code?: string }) | null;
   if (!response.ok || !data || data.ok !== true) {
-    throw new NovaraApiError(typeof data?.error === "string" ? data.error : "NOVARA could not complete the request.", response.status);
+    const serverMessage = typeof data?.error === "string" && data.error.trim()
+      ? data.error
+      : typeof data?.code === "string" && data.code.trim()
+        ? data.code.replace(/_/g, " ")
+        : "NOVARA could not complete the request.";
+    throw new NovaraApiError(serverMessage, response.status);
   }
   return data as T;
 }

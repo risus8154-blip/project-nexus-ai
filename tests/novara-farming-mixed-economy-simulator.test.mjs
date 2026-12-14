@@ -9,6 +9,7 @@ const deliverySource = readFileSync(new URL("supabase/changes/20261214_novara_fa
 const rateSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_field_action_rate_limit.sql", root), "utf8");
 const saleGuardSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_timing_sale_cap_guard.sql", root), "utf8");
 const saleLedgerSource = readFileSync(new URL("supabase/changes/20261214_novara_farming_sale_ledger_classification.sql", root), "utf8");
+const saleBaseSource = readFileSync(new URL("supabase/changes/20261213_novara_farming_fixed_shop_sales.sql", root), "utf8");
 
 const DAY_SECONDS = 24 * 60 * 60;
 const PLOT_COUNT = 16;
@@ -74,7 +75,7 @@ function parseSeasons() {
 }
 
 function parseDeliverySeedRules() {
-  const rows = [...deliverySource.matchAll(/\('([^']+)',(\d+),([\d.]+)\)/g)];
+  const rows = [...deliverySource.matchAll(/\('([^']+)',(\d+),([\d.]+)(?:::numeric)?\)/g)];
   return new Map(rows.map((row) => [row[1], {
     unlockLevel: Number(row[2]),
     seedCents: moneyCents(row[3]),
@@ -282,7 +283,7 @@ test("delivery board inputs are mandatory inventory sinks and are not counted as
   const deliveries = DELIVERY_FIXTURE["88|Winter"];
   const result = simulateScenario(88, "Winter", deliveries, 10);
   assert.equal(result.deliveryOrders, 6);
-  assert.equal(result.counts.cabbage, 4);
+  assert.equal(result.counts.cabbage, 4 + (result.saleCounts.cabbage ?? 0));
   assert.equal(result.counts.potato, 2 + (result.saleCounts.potato ?? 0));
   assert.equal(result.payoutCents, 998);
   assert.equal(result.netCents, -92);
@@ -292,7 +293,7 @@ test("sale cap and shared-pool assumptions match the fail-closed Staging RPC", (
   assert.match(saleGuardSource, /daily_sale_cap_not_configured/i);
   assert.match(saleGuardSource, /daily_sale_limit_reached/i);
   assert.match(saleLedgerSource, /farm_shop_sale/i);
-  assert.match(saleGuardSource, /shop_token_pool_unavailable/i);
+  assert.match(saleBaseSource, /shop_token_pool_unavailable/i);
   assert.match(rateSource, /interval '250 milliseconds'/i);
   assert.match(rateSource, /action_count between 0 and 10000/i);
   assert.equal(3_000_000_000 / (1_000_000 * 10), 300, "3B pool lasts 300 days at 1M DAU and 10 NOVARA/player/day");

@@ -140,3 +140,8 @@ These are the documented base crop values used for the initial field progression
 - Spring adds a colorful flower planter, Summer a produce basket, Autumn a pumpkin harvest crate, and Winter a small snowman.
 - Props refresh when the server season changes and use the existing redraw cleanup lifecycle.
 - These are visual details only: they do not add event quests, inventory, XP, NOVARA Tokens or crop-speed bonuses.
+
+
+## Cloud Sheep Meadowbrook companion
+- Meadowbrook now includes an original, hand-drawn Cloud Sheep with layered wool curls, a soft face, ear detail, gentle idle motion and periodic blinking.
+- This is ambient scenery only; it does not create livestock ownership, consume feed, produce Wool, grant XP or mint NOVARA Tokens. The server-authoritative Animal Yard remains unchanged.

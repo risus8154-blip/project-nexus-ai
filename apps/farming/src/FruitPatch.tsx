@@ -5,6 +5,7 @@ import { isCropInSeason,type SeasonName } from "./game/season";
 export type FruitPlotState={plotIndex:number;cropId:FruitId|null;plantedAt:string|null;watered:boolean;nextHarvestAt:string|null;harvestsRemaining:number};
 type Props={season:SeasonName|null;xpLevel:number;seeds:Record<string,number>;inventory:Record<string,number>;plots:FruitPlotState[];busy:boolean;onAction:(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId)=>void};
 const remaining=(at:string|null,now:number)=>at?Math.max(0,Math.ceil((Date.parse(at)-now)/1000)):0;
+const formatFruitTime=(seconds:number)=>{const h=Math.floor(seconds/3600);const m=Math.floor(seconds%3600/60);return [h?`${h} hr`:"",m?`${m} min`:""].filter(Boolean).join(" ");};
 export function FruitPatch({season,xpLevel,seeds,inventory,plots,busy,onAction}:Props){
  const safePlots=Array.isArray(plots)?plots:[];const safeSeeds=seeds||{};const safeInventory=inventory||{};
  const [selected,setSelected]=useState<FruitId>("tomato");const [now,setNow]=useState(Date.now());
@@ -12,7 +13,7 @@ export function FruitPatch({season,xpLevel,seeds,inventory,plots,busy,onAction}:
  return <section className="side-card fruit-patch" id="fruit-patch">
   <div className="side-heading"><div><span className="eyebrow">ORCHARD · REPEATED HARVEST</span><h3>Fruit Patch</h3></div><span>🍓</span></div>
   <p className="side-intro">Four dedicated fruit beds. Plant once, water once, then collect 3–5 harvests. Each growth cycle uses the server-configured orchard timer. The server controls the real harvest time.</p>
-  <div className="fruit-seed-picker">{FRUITS.map(f=><button key={f.id} type="button" className={selected===f.id?"fruit-seed selected":"fruit-seed"} onClick={()=>setSelected(f.id)}><span>{f.emoji}</span><b>{f.name}</b><small>Lv {f.unlockLevel} · {f.seedCost} ✿ · ×{safeSeeds[f.id]||0}</small></button>)}</div>
+  <div className="fruit-seed-picker">{FRUITS.map(f=><button key={f.id} type="button" className={selected===f.id?"fruit-seed selected":"fruit-seed"} onClick={()=>setSelected(f.id)}><span>{f.emoji}</span><b>{f.name}</b><small>Lv {f.unlockLevel} · {f.seedCost} ✿ · First {formatFruitTime(f.firstHarvestSeconds)} · Repeat {formatFruitTime(f.replenishSeconds)} · ×{safeSeeds[f.id]||0}</small></button>)}</div>
   <div className="fruit-plot-grid">{Array.from({length:4},(_,i)=>safePlots.find(p=>p.plotIndex===i)||{plotIndex:i,cropId:null,plantedAt:null,watered:false,nextHarvestAt:null,harvestsRemaining:0}).map(p=>{
    const fruit=FRUITS.find(f=>f.id===p.cropId);const ready=!!fruit&&p.watered&&remaining(p.nextHarvestAt,now)===0;
    const selectedFruit=FRUITS.find(f=>f.id===selected)!;const canBuy=!!season&&isCropInSeason(selected,season)&&xpLevel>=selectedFruit.unlockLevel;

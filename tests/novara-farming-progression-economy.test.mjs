@@ -141,23 +141,24 @@ test("land reward schedule foreign key has a covering lookup index", () => {
 });
 
 
+
 const dailyTokenRewardSchema = readFileSync(new URL("../supabase/changes/20261214_novara_farming_daily_token_reward_schema.sql", import.meta.url), "utf8");
 const dailyTokenRewardRpc = readFileSync(new URL("../supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql", import.meta.url), "utf8");
 
 test("daily Farming token rewards are one-per-UTC-day, completion-gated and pool-capped", () => {
   for (const band of ["0.11", "0.15", "0.19", "0.23", "0.27"]) {
-    assert.match(dailyTokenRewardSchema, new RegExp(band.replace(".", "\\.")));
+    assert.ok(dailyTokenRewardSchema.includes(`default ${band}`));
   }
   assert.match(dailyTokenRewardSchema, /farm_daily_task_reward/i);
-  assert.match(dailyTokenRewardSchema, /primary key\\s*\\(telegram_user_id\\s*,\\s*reward_day\\)/i);
-  assert.match(dailyTokenRewardRpc, /pg_advisory_xact_lock\\(p_telegram_user_id\\)/i);
+  assert.match(dailyTokenRewardSchema, /primary key\s*\(telegram_user_id\s*,\s*reward_day\)/i);
+  assert.match(dailyTokenRewardRpc, /pg_advisory_xact_lock\(p_telegram_user_id\)/i);
   assert.match(dailyTokenRewardRpc, /daily_chores_incomplete/i);
   assert.match(dailyTokenRewardRpc, /daily_deliveries_incomplete/i);
   assert.match(dailyTokenRewardRpc, /daily_reward_already_claimed/i);
   assert.match(dailyTokenRewardRpc, /game_reward_pool_exhausted/i);
-  assert.match(dailyTokenRewardRpc, /pool_used=pool_used\\+v_reward/i);
+  assert.match(dailyTokenRewardRpc, /pool_used=pool_used\+v_reward/i);
   assert.match(dailyTokenRewardRpc, /farm_daily_task_reward/i);
   assert.match(dailyTokenRewardRpc, /grant execute .* to service_role/i);
-  assert.doesNotMatch(dailyTokenRewardSchema, /insert into public\\.novara_farm_daily_reward_schedules/i);
-  assert.doesNotMatch(dailyTokenRewardRpc, /insert into public\\.novara_farm_daily_reward_schedules/i);
+  assert.doesNotMatch(dailyTokenRewardSchema, /insert into public\.novara_farm_daily_reward_schedules/i);
+  assert.doesNotMatch(dailyTokenRewardRpc, /insert into public\.novara_farm_daily_reward_schedules/i);
 });

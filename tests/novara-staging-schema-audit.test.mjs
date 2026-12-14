@@ -114,8 +114,8 @@ test("live Staging audit checks Farming RLS, RPC hardening, grants and action ca
   assert.match(workflow, /psql "\$STAGING_DB_URL" -X -v ON_ERROR_STOP=1/);
 });
 
-test("schema-only artifact is short-lived and workflow has read-only repository permissions", () => {
+test("schema-only artifact is retained for 90 days and workflow has read-only repository permissions", () => {
   assert.match(workflow, /permissions:\n  contents: read/);
-  assert.match(workflow, /retention-days: 1/);
+  assert.match(workflow, /retention-days: 90/);
   assert.match(workflow, /never table data/i);
 });

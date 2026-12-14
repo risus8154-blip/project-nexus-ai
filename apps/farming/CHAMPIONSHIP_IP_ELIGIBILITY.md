@@ -21,6 +21,8 @@
 - Telegram identity and 18+ active-player eligibility are verified server-side.
 - A player keeps the first successful IP claim. A later IP change does not create a second eligible account.
 - If the dedicated secret, IP header or database RPC is unavailable, normal game login continues but championship eligibility fails closed.
+- Before Staging activation, configure `NOVARA_CHAMPIONSHIP_IP_SECRET` as a Cloudflare Worker secret with at least 32 characters. Keep it stable: rotating it without a reviewed digest migration would create a new IP namespace and weaken the one-IP rule.
+- The authenticated `POST /api/championship/eligibility` route refreshes the claim after the player completes their 18+ profile; the UI displays the server response but cannot grant eligibility itself.
 
 ## Important limitations
 - Public IP is an imperfect household identity signal: mobile carrier NAT, offices, schools and shared Wi-Fi may cause unrelated people to share an IP. The agreed rule intentionally means only the first account on that public IP can enter this championship.

@@ -1405,7 +1405,7 @@ export class FarmScene extends Phaser.Scene {
     const layer=this.add.container(0,0).setDepth(8);
     this.weatherLayer=layer;
     if(this.reducedMotion)return;
-    const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain")=>{
+    const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain"|"pollen")=>{
       const x=12+((index*71)%536),startY=-12-((index*37)%500);
       let particle:Phaser.GameObjects.Shape;
       if(kind==="snow"){
@@ -1413,16 +1413,18 @@ export class FarmScene extends Phaser.Scene {
       }else if(kind==="leaf"){
         const leaf=this.add.ellipse(x,startY,6+(index%3),3+(index%2),color,0.9).setAngle(index*31);
         leaf.setStrokeStyle(0.7,0x80543a,0.55);particle=leaf;
+      }else if(kind==="pollen"){
+        particle=this.add.ellipse(x,startY,2+(index%3)*0.6,1.4+(index%2)*0.4,color,0.62).setAngle(index*23);
       }else{
         const drop=this.add.rectangle(x,startY,1.2,7+(index%4)*2,color,0.5).setAngle(12);
         particle=drop;
       }
       layer.add(particle);
-      const duration=kind==="snow"?5200+(index%6)*650:kind==="leaf"?6500+(index%5)*900:1100+(index%5)*180;
-      const drift=kind==="rain"?-10+(index%4)*4:kind==="leaf"?34+(index%5)*13:12+(index%4)*8;
-      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?540:535,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:0),alpha:kind==="leaf"?0.45:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
+      const duration=kind==="rain"?1100+(index%5)*180:kind==="leaf"?6500+(index%5)*900:kind==="pollen"?5900+(index%5)*520:5200+(index%6)*650;
+      const drift=kind==="rain"?-10+(index%4)*4:kind==="leaf"?34+(index%5)*13:kind==="pollen"?25+(index%5)*9:12+(index%4)*8;
+      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?540:535,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:kind==="pollen"?110:0),alpha:kind==="leaf"?0.45:kind==="pollen"?0.3:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
         particle.setPosition(12+((index*71)%536),-14);
-        particle.setAlpha(kind==="leaf"?0.9:kind==="snow"?0.82:0.5);
+        particle.setAlpha(kind==="leaf"?0.9:kind==="snow"?0.82:kind==="pollen"?0.62:0.5);
       }});
     };
     if(this.seasonName==="Winter"){
@@ -1445,7 +1447,7 @@ export class FarmScene extends Phaser.Scene {
       }
     }else{
       // Summer breeze is shown by a few slow golden pollen motes.
-      for(let i=0;i<10;i++)makeDrifter(i,0xffe6a0,"snow");
+      for(let i=0;i<10;i++)makeDrifter(i,0xffe6a0,"pollen");
     }
     if(this.seasonName==="Autumn"||this.seasonName==="Winter"){
       const gust=this.add.graphics();

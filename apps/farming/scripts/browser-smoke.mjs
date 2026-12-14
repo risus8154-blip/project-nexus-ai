@@ -11,7 +11,15 @@ async function capture(name, options = {}) {
   const pageErrors = [];
   const consoleErrors = [];
   const failedRequests = [];
+  const badResponses = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("response", response => {
+    if (response.status() >= 400 && response.url().startsWith("http://127.0.0.1:5174/")) {
+      const failure = `HTTP ${response.status()} ${response.url()}`;
+      console.error(`[${name}] bad local response: ${failure}`);
+      badResponses.push(failure);
+    }
+  });
   page.on("console", message => {
     if (message.type() === "error") {
       console.error(`[${name}] browser console: ${message.text()}`);
@@ -54,6 +62,7 @@ async function capture(name, options = {}) {
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
     if (consoleErrors.length) throw new Error(`[${name}] Browser console errors:\n${consoleErrors.join("\n")}`);
     if (failedRequests.length) throw new Error(`[${name}] Failed local requests:\n${failedRequests.join("\n")}`);
+    if (badResponses.length) throw new Error(`[${name}] Bad local HTTP responses:\n${badResponses.join("\n")}`);
     console.log(`[${name}] Farm UI and Phaser canvas rendered without browser errors or failed local requests.`);
   } catch (error) {
     await page.screenshot({ path: `${output}/${name}-failure.png`, fullPage: true }).catch(() => {});

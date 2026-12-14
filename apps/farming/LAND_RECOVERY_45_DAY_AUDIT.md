@@ -75,3 +75,16 @@ Market trades debit the buyer and credit the seller. They redistribute NOVARA be
 - `supabase/changes/20261213_novara_farming_zz_fruit_patch.sql`
 - `supabase/changes/20261214_novara_farming_land_reward_schedule_link.sql`
 - `supabase/changes/20261214_novara_farming_economy_verification_gate.sql`
+
+## 30% growth-time increase — 2026-12-14
+
+The Farming growth timers were increased by exactly 30% in the feature branch and NOVARA-STAGING.
+
+- All 23 field-crop server timers now use `ceil(previous_seconds × 1.30)`; the configured values are exact integer seconds (for the current catalogue, all values multiply cleanly).
+- The client catalogue mirrors the server values; seed prices, sale prices, XP unlock levels, XP awards, crop yields, and seasonal rules are unchanged.
+- Fruit Patch timing configuration now contains six rows (Tomato, Lemon, Blueberry, Orange, Apple, Banana), each set to 4,680 seconds (1 hour 18 minutes) for first harvest and regrowth. This applies the requested 30% increase to the existing 3,600-second minimum baseline.
+- All six fruit timing rows remain `active=false`. Fruit planting/harvesting remains fail-closed until the wider economy audit approves activation. The legacy 24-second timer is not re-enabled.
+- The direct-sale cap remains unconfigured and inactive. Land prices and daily rewards remain inactive.
+- The longer growth cycle changes daily production capacity, so the prior 45-day recovery analysis must be recalculated against the new timings and a verified daily sale cap before land economy activation.
+
+Staging verification confirmed the 23-crop server map contains the updated values, all six fruit rows are set to 4,680 seconds, and zero fruit rows are active.

@@ -14,7 +14,7 @@ import { NpcDeliveryBoard } from "./NpcDeliveryBoard";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, getChampionshipEligibility, type FarmApiState } from "./game/auth";
+import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, getChampionshipEligibility, type FarmApiState, type FarmingActionResponse } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketFishId = "silver_minnow"|"sunscale_perch"|"reed_carp"|"blueglass_trout"|"moonfin_koi";
@@ -68,6 +68,21 @@ export default function App() {
     landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:String(data.landUpgradeCost),
     selectedSeed:snapshot.selectedSeed,market:data.market||[],taskDay:data.taskDay||"",deliveryOrderCount:Number(data.deliveryOrderCount||2),season:data.season?{...data.season,receivedAtMs:Date.now()}:null,deliveries:data.deliveries||[],chores:data.chores||[],gathering:data.gathering||null,animals:{animals:data.animals||[],maxAnimals:data.maxAnimals||10,barnLevel:data.barnLevel||1,buildings:data.animalBuildings||{}}
   });
+  const applyFarmingActionResponse = async (data:FarmingActionResponse):Promise<boolean> => {
+    let state:FarmApiState|null = null;
+    if(data.stateRefreshPending){
+      try{state=await getFarmingState(sessionToken);}
+      catch{
+        setMessage("Action saved successfully. Farm sync is temporarily unavailable; reopen the farm to refresh your balance and inventory.");
+        return false;
+      }
+    }else{
+      state=data as FarmApiState;
+    }
+    const next=fromApiState(state);
+    setServerSnapshot(next);setSnapshot(next);
+    return true;
+  };
   useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
   const serverNowMs=snapshot.season?Date.parse(snapshot.season.serverTime)+(clockNow-snapshot.season.receivedAtMs):clockNow;
   const seasonRemainingMs=snapshot.season?Math.max(0,Date.parse(snapshot.season.nextSeasonAt)-serverNowMs):0;
@@ -115,7 +130,7 @@ export default function App() {
   useEffect(()=>{
     if(authState!=="ready")return;
     let active=true;
-    getFarmingState(sessionToken).then(data=>{if(!active)return;const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setFarmLoaded(true);})
+    getFarmingState(sessionToken).then(data=>{if(!active)return;if(!await applyFarmingActionResponse(data))return;setFarmLoaded(true);})
       .catch((error:unknown)=>{if(!active)return;setAuthError(error instanceof Error?error.message:"Farm data could not be loaded.");setAuthState("error");});
     return()=>{active=false;};
   },[authState,sessionToken]);
@@ -155,7 +170,7 @@ export default function App() {
   useEffect(()=>{if(game&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,serverSnapshot]);
   const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{
     const data=await submitFarmingAction(sessionToken,action,plotIndex,cropId);
-    const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+    if(!await applyFarmingActionResponse(data))return;
     playFarmSfx(action==="plant"||action==="water"||action==="harvest"?action:"seed");
     setMessage(action==="harvest"?"Harvest saved securely! NOVARA Tokens updated.":action==="buy_seed"?"Seed purchased with NOVARA Tokens.":"Farm action saved securely.");
   };
@@ -177,32 +192,32 @@ export default function App() {
     setLandUpgradePending(true);
     try{
       const data=await submitFarmingLandUpgrade(sessionToken);
-      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+      if(!await applyFarmingActionResponse(data))return;
       setMessage("Land upgraded successfully using NOVARA Tokens!");
     }catch(error){setMessage(error instanceof Error?error.message:"Land upgrade failed.");}
     finally{setLandUpgradePending(false);}
   };
   const marketAction=async(action:"list"|"buy"|"cancel",details:Record<string,unknown>)=>{
     if(authState==="preview"){setMessage("Player marketplace is available after secure Telegram sign-in.");return;}
-    try{const data=await submitFarmingMarketAction(sessionToken,action,details);const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setMessage(action==="list"?"Your item is now listed in the NOVARA Market.":action==="cancel"?"Listing cancelled; your items have been returned to storage.":"Trade complete! Items and NOVARA Tokens have been transferred securely.");}
+    try{const data=await submitFarmingMarketAction(sessionToken,action,details);if(!await applyFarmingActionResponse(data))return;setMessage(action==="list"?"Your item is now listed in the NOVARA Market.":action==="cancel"?"Listing cancelled; your items have been returned to storage.":"Trade complete! Items and NOVARA Tokens have been transferred securely.");}
     catch(error){setMessage(error instanceof Error?error.message:"Marketplace action failed.");}
   };
   const sellToShop=async(itemId:CropId,quantity:number)=>{
     if(authState!=="ready"||quantity<1)return;
-    try{const data=await submitFarmingShopSale(sessionToken,itemId,quantity);const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setMessage(`Sold ${quantity} ${itemId} for fixed NOVARA Token shop price.`);}
+    try{const data=await submitFarmingShopSale(sessionToken,itemId,quantity);if(!await applyFarmingActionResponse(data))return;setMessage(`Sold ${quantity} ${itemId} for fixed NOVARA Token shop price.`);}
     catch(error){setMessage(error instanceof Error?error.message:"Shop sale failed.");}
   };
   const claimDelivery=async(orderNo:number)=>{
     if(authState!=="ready"||boardPending)return;
     setBoardPending("delivery:"+orderNo);
-    try{const data=await submitFarmingDeliveryClaim(sessionToken,orderNo);const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setMessage("Delivery completed! Items submitted and XP awarded within today's limit.");}
+    try{const data=await submitFarmingDeliveryClaim(sessionToken,orderNo);if(!await applyFarmingActionResponse(data))return;setMessage("Delivery completed! Items submitted and XP awarded within today's limit.");}
     catch(error){setMessage(error instanceof Error?error.message:"Delivery could not be completed.");}
     finally{setBoardPending("");}
   };
   const claimChore=async(choreId:"plant"|"water"|"harvest")=>{
     if(authState!=="ready"||boardPending)return;
     setBoardPending("chore:"+choreId);
-    try{const data=await submitFarmingChoreClaim(sessionToken,choreId);const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setMessage("Daily chore claimed! XP added within today's limit.");}
+    try{const data=await submitFarmingChoreClaim(sessionToken,choreId);if(!await applyFarmingActionResponse(data))return;setMessage("Daily chore claimed! XP added within today's limit.");}
     catch(error){setMessage(error instanceof Error?error.message:"Chore could not be claimed.");}
     finally{setBoardPending("");}
   };
@@ -212,7 +227,7 @@ export default function App() {
     setBoardPending("workshop");
     try{
       const data=await submitFarmingWorkshopAction(sessionToken,action,itemId,quantity);
-      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+      if(!await applyFarmingActionResponse(data))return;
       setMessage(action==="gather"?`Collected ${itemId} for your farm.`:action==="craft"?`Crafted ${quantity} ${itemId}.`:action==="repair"?`${itemId} repaired with NOVARA Tokens.`:`${itemId} purchased with NOVARA Tokens.`);
     }catch(error){setMessage(error instanceof Error?error.message:"Workshop action failed.");}
     finally{setBoardPending("");}
@@ -252,7 +267,7 @@ export default function App() {
               :action==="upgrade_barn"
           ?await submitFarmingBarnUpgrade(sessionToken)
           :await submitFarmingAnimalAction(sessionToken,action,animalType,animalId);
-      const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);
+      if(!await applyFarmingActionResponse(data))return;
       setMessage(action==="buy"?"Animal adopted with NOVARA Tokens.":action==="feed"?"Animal fed. Product timer started.":action==="collect"?"Animal product collected into storage.":action==="breed"?"A baby animal is on the way. It matures in 7 days.":action==="upgrade_barn"?"Barn upgraded. Five more animal spaces unlocked.":action==="treat"?"Animal treated and returned to good health.":action==="produce_feed"?"Feed bags produced and added to storage.":"Specialist barn building upgraded.");
     }catch(error){setMessage(error instanceof Error?error.message:"Animal action failed.");}
     finally{setBoardPending("");}
@@ -260,7 +275,7 @@ export default function App() {
   const fruitAction=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId)=>{
     if(authState!=="ready"||boardPending)return;
     setBoardPending("fruit");
-    try{const data=await submitFarmingFruitAction(sessionToken,action,plotIndex,cropId);const next=fromApiState(data);setServerSnapshot(next);setSnapshot(next);setMessage(action==="harvest"?"Fruit collected and saved to storage.":action==="buy_seed"?"Fruit seed purchased with NOVARA Tokens.":"Fruit Patch action saved securely.");}
+    try{const data=await submitFarmingFruitAction(sessionToken,action,plotIndex,cropId);if(!await applyFarmingActionResponse(data))return;setMessage(action==="harvest"?"Fruit collected and saved to storage.":action==="buy_seed"?"Fruit seed purchased with NOVARA Tokens.":"Fruit Patch action saved securely.");}
     catch(error){setMessage(error instanceof Error?error.message:"Fruit Patch action failed.");}
     finally{setBoardPending("");}
   };

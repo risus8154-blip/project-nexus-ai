@@ -91,3 +91,38 @@ Still required before activation: synthetic player end-to-end tests for completi
 - After cleanup, Staging showed 0 active schedules, 0 persistent daily claims, 0 synthetic players and 0 daily-task reward ledger rows.
 
 These are focused transaction/concurrency tests, not a large-scale load test. No live reward schedule has been activated.
+
+
+## Input-cost audit: current task board is not yet a viable earning source
+
+The server daily-board generator currently assigns fixed items in order: sunflower, wheat, potato, carrot, tomato, sunflower. Quantity is `1 + mod(order_no + XP_level, 2)`. It does not filter by XP unlock or season.
+
+Server-authoritative seed costs:
+- Sunflower: 0.01 NOVARA; XP level 1; Spring/Summer.
+- Wheat: 5.00 NOVARA; XP level 5; all four seasons.
+- Potato: 0.10 NOVARA; XP level 1; Summer/Autumn/Winter.
+- Carrot: 0.50 NOVARA; XP level 2; Spring/Autumn.
+- Tomato: fruit seed costs 5.00 NOVARA, requires XP level 13, and gives 3–5 harvests (effective 1.00–1.67 NOVARA per tomato); Spring/Autumn only.
+
+The current daily token reward is a single aggregate amount after all chores and required deliveries. The delivery claim consumes inventory and awards XP; it does not pay the proposed 0.04 per delivery independently. The chore claim awards XP only; it does not pay the proposed 0.01 per chore independently.
+
+Illustrative self-production input costs (one seed per normal crop, tomato seed amortized over 3–5 yields; chores are performed while growing a required delivery crop):
+
+| XP band | Odd-level delivery seed cost | Even-level delivery seed cost | Aggregate token reward |
+|---|---:|---:|---:|
+| 1–10 | 10.01* | 5.02* | 0.11 |
+| 11–25 | 10.11 | 5.22 | 0.15 |
+| 26–50 | 11.11 | 5.72 | 0.19 |
+| 51–75 | 12.11–12.78 | 7.72–9.05 | 0.23 |
+| 76–100 | 12.13–12.80 | 7.73–9.06 | 0.27 |
+
+*Wheat is locked until level 5, so levels 1–4 cannot self-produce the current board's wheat order. These values are input-cost illustrations, not guaranteed spend: players may use saved inventory or the player market, but that changes the cost source rather than proving positive net earnings.*
+
+Current board season mismatches:
+- Level 26+ always includes carrot, but carrot cannot be planted in Summer/Winter.
+- Level 51+ always includes tomato, but tomato cannot be planted in Summer/Winter.
+- The board does not account for these restrictions when generating orders.
+
+**Conclusion:** the proposed token amounts are gross daily payouts, not positive net daily earnings. Under self-production, seed costs exceed the reward by a wide margin. No land price can be derived from these figures, and the 45-day guarantee is not satisfied by the current reward/task design.
+
+A new board version must select only level-unlocked, in-season items, and its token reward must cover the validated recurring input cost with a positive net amount. Only after that can a server-side per-level net-earnings schedule be audited and used to calculate `ceil(45 × daily_net)`. No reward amount, seed price, or land price was changed in this audit.

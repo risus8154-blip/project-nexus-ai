@@ -27,7 +27,7 @@ test("land upgrade checks sequential XP gates, locks player actions and debits a
 });
 
 test("land XP curve is server-owned, increasing and bounded to levels 1 through 100", () => {
-  assert.match(progression, /ceil\(100 \+ 25 \* power\(p_current_level::numeric, 1\.5\)\)/i);
+  assert.match(progression, /ceil\(1192\.5 \+ 13 \* p_current_level\)/i);
   assert.match(progression, /p_current_level between 1 and 99/i);
   assert.match(progression, /while v_level < 100 loop/i);
   assert.match(economySpec, /land must never exceed XP level/i);
@@ -57,4 +57,9 @@ test("daily token issuance remains explicitly separate from XP task counts and 4
   assert.match(dailySpec, /Daily NOVARA Token reward totals remain subject to server-enforced economy caps/i);
   assert.match(economySpec, /The existing Farming prototype still does not have a complete, enforced daily token reward schedule and token issuance cap/i);
   assert.match(economySpec, /Sale proceeds are excluded from the 45-day farming-task recovery calculation/i);
+});
+
+test("plant and water XP use the shared UTC daily cap instead of direct increments", () => {
+  assert.equal((progression.match(/perform public\\.novara_farm_award_xp\\(p_telegram_user_id,1\\)/g) || []).length, 2);
+  assert.doesNotMatch(progression, /update public\\.novara_farms set xp=xp\\+/i);
 });

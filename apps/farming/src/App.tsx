@@ -31,7 +31,7 @@ const formatGrowTime=(seconds:number)=>{
   if(hours)parts.push(hours+" hr");
   if(minutes)parts.push(minutes+" min");
   if(secs||parts.length===0)parts.push(secs+" sec");
-  return parts.slice(0,2).join(" ");
+  return parts.join(" ");
 };
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), fruitPlots:[], selected:0, seeds:{sunflower:4,potato:3,rhubarb:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, dailyTokenRewardConfigured:false, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, season:null, deliveries:[], chores:[], gathering:null, animals:null };
 

@@ -7,5 +7,12 @@ describe("NOVARA crop catalogue and growth clock",()=>{
  it("keeps six repeat-harvest fruits in the dedicated Fruit Patch catalogue",()=>{expect(FRUITS.map(f=>f.id)).toEqual(["tomato","lemon","blueberry","orange","apple","banana"]);for(const fruit of FRUITS){expect(fruit.firstHarvestSeconds).toBe(24);expect(fruit.replenishSeconds).toBe(24);expect(fruit.harvestsPerPlant).toEqual([3,5]);expect(fruit.seedCost).toBeGreaterThan(0);expect(fruit.sellPrice).toBeGreaterThan(0);}});
  it("enforces each of the 23 independent growth timers",()=>{const plantedAt=1_000_000;for(const c of CROPS){const p={cropId:c.id,plantedAt,watered:true};expect(cropStage(p,plantedAt+c.growSeconds*1000-1)).toBe(2);expect(cropStage(p,plantedAt+c.growSeconds*1000)).toBe(3);expect(canHarvest(p,plantedAt+c.growSeconds*1000)).toBe(true);}});
  it("renders nine visual growth stages without changing server harvest eligibility",()=>{for(const crop of CROPS){const plantedAt=5_000_000;const plot={cropId:crop.id,plantedAt,watered:true};for(let stage=0;stage<8;stage++){const at=plantedAt+Math.floor(crop.growSeconds*1000*stage/8);expect(cropVisualStage(plot,at),crop.id+" stage "+stage).toBe(stage);}const readyAt=plantedAt+crop.growSeconds*1000;expect(cropVisualStage(plot,readyAt)).toBe(8);expect(cropStage(plot,readyAt)).toBe(3);expect(canHarvest(plot,readyAt)).toBe(true);}});
+ it("clamps visual growth before planting and after maturity",()=>{
+  const plantedAt=7_000_000;
+  const plot={cropId:"sunflower" as const,plantedAt,watered:false};
+  expect(cropVisualStage(plot,plantedAt-60_000)).toBe(0);
+  expect(cropVisualStage(plot,plantedAt+60_000_000)).toBe(8);
+  expect(cropVisualStage({cropId:null,plantedAt:null,watered:false},plantedAt)).toBe(0);
+ });
  it("requires watering and maturity",()=>{const t=2_000_000;const dry={cropId:"sunflower" as const,plantedAt:t,watered:false};expect(canHarvest(dry,t+60000)).toBe(false);expect(canHarvest({...dry,watered:true},t+59999)).toBe(false);expect(canHarvest({...dry,watered:true},t+60000)).toBe(true);});
 });

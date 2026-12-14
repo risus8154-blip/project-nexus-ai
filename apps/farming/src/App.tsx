@@ -267,7 +267,7 @@ export default function App() {
         <AnimalYard state={snapshot.animals} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} serverNowMs={serverNowMs} busy={authState!=="ready"||boardPending!==""} onAction={(action,animalType,animalId,mateId,buildingId,batches)=>void animalAction(action,animalType,animalId,mateId,buildingId,batches)} />
         <GatheringWorkshop state={snapshot.gathering} inventory={snapshot.inventory} xpLevel={snapshot.xpLevel} tokens={snapshot.tokens} busy={authState!=="ready"||boardPending!==""} onAction={(action,itemId,quantity)=>void workshopAction(action,itemId,quantity)} />
         <FruitPatch season={snapshot.season?.name||null} xpLevel={snapshot.xpLevel} seeds={snapshot.seeds} inventory={snapshot.inventory} plots={snapshot.fruitPlots} busy={authState!=="ready"||boardPending==="fruit"} onAction={(action,plotIndex,cropId)=>void fruitAction(action,plotIndex,cropId)} />
-        <FishingPractice />
+        <FishingPractice sessionToken={authState==="ready"?sessionToken:""} />
         <SkillTree xpLevel={snapshot.xpLevel} />
         <CookingKitchen xpLevel={snapshot.xpLevel} inventory={snapshot.inventory} busy={authState!=="ready"||boardPending!==""} onCook={(recipeId,quantity)=>void cookRecipe(recipeId,quantity)} />
       </section>

@@ -100,6 +100,7 @@ create or replace function public.novara_farm_fishing_action(
 as $fishing_action$
 declare
  v_now timestamptz:=clock_timestamp();
+ v_bite_at timestamptz;
  v_cost numeric(24,8);
  v_balance numeric(24,8);
  v_rod integer;
@@ -192,10 +193,9 @@ begin
   else
    v_fish:=case when random()<0.04 then 'moonfin_koi' else null end;
   end if;
+  v_bite_at:=v_now+make_interval(secs=>4+floor(random()*9)::integer);
   insert into public.novara_farm_fishing_casts(telegram_user_id,habitat,fish_id,bite_at,expires_at)
-   values(p_telegram_user_id,p_habitat,v_fish,
-    v_now+make_interval(secs=>4+floor(random()*9)::integer),
-    v_now+make_interval(secs=>6+floor(random()*9)::integer))
+   values(p_telegram_user_id,p_habitat,v_fish,v_bite_at,v_bite_at+interval '2 seconds')
    returning id,bite_at,expires_at into v_cast.id,v_cast.bite_at,v_cast.expires_at;
   v_response:=jsonb_build_object('ok',true,'action','cast','castId',v_cast.id,
    'biteAt',v_cast.bite_at,'expiresAt',v_cast.expires_at,'baitConsumed',1,'rodDurability',v_rod-1);

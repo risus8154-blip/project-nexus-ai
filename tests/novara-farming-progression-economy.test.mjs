@@ -206,7 +206,7 @@ const plantUnlockGuard = readFileSync(new URL("../supabase/changes/20261214_nova
 const cropCatalogue = readFileSync(new URL("../apps/farming/src/game/crops.ts", import.meta.url), "utf8");
 
 test("market-acquired seeds cannot bypass server-side XP unlocks when planted", () => {
-  assert.match(plantUnlockGuard, /if p_action='plant' then[\s\S]*?v_required_level:=case p_crop_id[\s\S]*?novara_farm_level_from_xp\\(coalesce\\(v_total_xp,0\\)\\)<v_required_level[\s\S]*?'crop_locked'/i);
+  assert.match(plantUnlockGuard, /if p_action='plant' then[\s\S]*?v_required_level:=case p_crop_id[\s\S]*?novara_farm_level_from_xp\(coalesce\(v_total_xp,0\)\)<v_required_level[\s\S]*?'crop_locked'/i);
   assert.match(plantUnlockGuard, /when 'barley' then 14/i);
   assert.match(plantUnlockGuard, /p_crop_id is null/i);
   assert.match(cropCatalogue, /seedCost:number;.*unlockLevel:number/);

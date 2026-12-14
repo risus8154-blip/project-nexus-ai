@@ -28,19 +28,17 @@ The current canonical field catalogue and server RPC use matching fixed seed pri
 
 | Crop | Seed cost | Direct sale | Net per harvested unit | Grow time |
 |---|---:|---:|---:|---:|
-| Sunflower | 0.01 | 0.02 | 0.01 | 60 sec |
-| Potato | 0.10 | 0.14 | 0.04 | 300 sec |
-| Rhubarb | 0.15 | 0.24 | 0.09 | 600 sec |
-| Carrot | 0.50 | 0.80 | 0.30 | 3,600 sec |
-| Artichoke | 7.00 | 12.00 | 5.00 | 129,600 sec |
+| Sunflower | 0.01 | 0.02 | 0.01 | 78 sec |
+| Potato | 0.10 | 0.14 | 0.04 | 390 sec |
+| Rhubarb | 0.15 | 0.24 | 0.09 | 780 sec |
+| Carrot | 0.50 | 0.80 | 0.30 | 4,680 sec |
+| Artichoke | 7.00 | 12.00 | 5.00 | 168,480 sec |
 
-The field system currently has 16 plots. If all 16 plots were continuously replanted and harvested with no player-action delay, a purely mathematical upper bound for the fastest profitable eligible field crop would already be hundreds of NOVARA/day (e.g. sunflower: 16 × 1,440 harvest cycles × 0.01 = 230.4 NOVARA/day in Spring/Summer). This is not a realistic forecast; it demonstrates that the current growth timers and unrestricted action cadence cannot be used as a safe daily earning cap.
+The field system currently has 16 plots. If all 16 plots were continuously replanted and harvested with no player-action delay, a purely mathematical upper bound for the fastest profitable eligible field crop would already be hundreds of NOVARA/day (e.g. sunflower: 16 × (86,400 ÷ 78) harvest cycles × 0.01 = 177.23 NOVARA/day in Spring/Summer). This is not a realistic forecast; it demonstrates that the current growth timers and unrestricted action cadence cannot be used as a safe daily earning cap.
 
 ### 2. Fruit patch timings create a much larger potential arbitrage
 
-The current fruit catalogue and Staging fruit RPC use 24-second first harvest and 24-second replenishment timers, with 3–5 harvests per planting. Four fruit plots exist. For a five-harvest banana planting, the gross cycle margin is (5 × 7.20) − 18 = 18 NOVARA over 120 seconds. Repeating that theoretical cycle across four fruit plots gives 51,840 NOVARA/day before action delays. This is an intentionally mathematical upper bound, not a sustainable player forecast.
-
-These timers are far too short to support a 45-day economy model and must be reviewed as prototype values before the economy is opened.
+Fruit timing is configured at 4,680 seconds (78 minutes) for both first harvest and each regrowth, with 3–5 harvests per planting and four fruit plots. The six configuration rows are all inactive in Staging, so fruit planting is currently fail-closed and actual fruit production is zero. If later activated without a daily sale cap, a five-harvest banana planting would have a 18 NOVARA seed-to-sale margin over 5 × 4,680 = 23,400 seconds; across four plots, the purely mathematical continuous-cycle upper bound is about 265.85 NOVARA/day before action delays. This is not a forecast or safe earnings cap.
 
 ### 3. Delivery rewards do not currently produce positive task net earnings
 
@@ -52,7 +50,7 @@ Market trades debit the buyer and credit the seller. They redistribute NOVARA be
 
 ## Required blockers before a 45-day price can be certified
 
-1. Replace prototype crop/fruit timers with reviewed production timings; fruit timers especially must not remain 24 seconds if the intention is slow progression.
+1. The 30% longer field timers and 78-minute fruit timing baseline are now implemented; fruit config remains inactive. Validate actual player cadence and keep fruit disabled until the economy audit approves it.
 2. Add server-side daily sale/issuance caps or another enforceable throughput limit. Client-only cooldowns are insufficient.
 3. Recalculate crop margins after any timer/price changes and verify the shared pool reservation for all direct sales.
 4. Decide whether land recovery is based only on task rewards after required task inputs, or on all legitimate farming issuance including direct crop sales. Do not mix player-to-player transfers into system issuance.
@@ -66,6 +64,8 @@ Market trades debit the buyer and credit the seller. They redistribute NOVARA be
 - No active reward schedule.
 - Land upgrade RPC remains fail-closed with `land_economy_not_configured`.
 - Seed prices remain fixed per crop for every player; XP level only controls unlock.
+- The client catalogue now matches the server's Carrot harvest XP (2); all other field crops award 1 XP on harvest. Planting/watering each award 1 XP; fruit harvesting currently awards no XP.
+- Full 29-item season, price, unlock, growth-time and XP reference: `apps/farming/CROP_MASTER_CATALOGUE.md`.
 - No production database, production Worker, Mining, or wallet changes.
 
 ## References

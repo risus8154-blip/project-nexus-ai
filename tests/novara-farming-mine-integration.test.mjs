@@ -5,16 +5,23 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('NOVARA Mine launches Farming inside the same Worker Mini App origin', async () => {
-  const [mineHtml, farmVite, farmApp] = await Promise.all([
+  const [mineHtml, farmVite, farmApp, wranglerConfig, deployWorkflow] = await Promise.all([
     read('../index.html'),
     read('../apps/farming/vite.config.ts'),
-    read('../apps/farming/src/App.tsx')
+    read('../apps/farming/src/App.tsx'),
+    read('../wrangler.jsonc'),
+    read('../.github/workflows/novara-production-deploy.yml')
   ]);
 
   assert.match(mineHtml, /class="farm-launch" href="\/farming\/"/);
   assert.match(farmVite, /base:\s*"\/farming\/"/);
   assert.match(farmVite, /outDir:\s*"\.\.\/\.\.\/farming"/);
   assert.match(farmApp, /href="\/" aria-label="Back to NOVARA Mine"/);
+  assert.match(wranglerConfig, /"directory": "\."/);
+  assert.match(deployWorkflow, /working-directory: apps\/farming/);
+  const farmingBuild = deployWorkflow.indexOf('npm run build');
+  const workerDeploy = deployWorkflow.indexOf('wrangler@4.170.0 deploy');
+  assert.ok(farmingBuild >= 0 && workerDeploy > farmingBuild, 'Production must build Farming assets before deploying the Worker');
 });
 
 test('Mine and Farming authenticate the same verified Telegram player identity', async () => {

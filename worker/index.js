@@ -568,6 +568,17 @@ async function farmingStateForUser(env, userId) {
   if (!animals?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_animals_unavailable" } };
   return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals, barnLevel: animals.barnLevel, animalBuildings: animals.buildings } };
 }
+async function farmingActionResponse(env, userId, result, resultKey = "actionResult") {
+  // The mutation RPC has committed before this read begins. A refresh failure
+  // must not turn a successful spend/claim into an HTTP error that invites retry.
+  try {
+    const state = await farmingStateForUser(env, userId);
+    if (state?.ok) return json({ ...state.body, [resultKey]: result }, 200);
+  } catch {
+    // Preserve the committed mutation result; the client can refresh state later.
+  }
+  return json({ ok: true, [resultKey]: result, stateRefreshPending: true }, 200);
+}
 async function handleFarmingState(request, env) {
   const session = await sessionFromRequest(request, env);
   const state = await farmingStateForUser(env, session.userId);
@@ -583,8 +594,7 @@ async function handleFarmingDeliveryClaim(request, env) {
     p_telegram_user_id: session.userId, p_order_no: body.orderNo, p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, claim: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result, "claim");
 }
 async function handleFarmingChoreClaim(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -596,8 +606,7 @@ async function handleFarmingChoreClaim(request, env) {
     p_telegram_user_id: session.userId, p_chore_id: body.choreId, p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, claim: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result, "claim");
 }
 async function handleFarmingUpgrade(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -608,8 +617,7 @@ async function handleFarmingUpgrade(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingAction(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -629,8 +637,7 @@ async function handleFarmingAction(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingFruitAction(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -650,8 +657,7 @@ async function handleFarmingFruitAction(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingWorkshop(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -676,8 +682,7 @@ async function handleFarmingWorkshop(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingFishing(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -781,8 +786,7 @@ async function handleFarmingAnimals(request, env) {
     });
   }
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingMarket(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -806,8 +810,7 @@ async function handleFarmingMarket(request, env) {
     p_price_each: body.priceEach || null
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingSell(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -824,8 +827,7 @@ async function handleFarmingSell(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, sale: result } : state.body, state.ok ? 200 : state.status);
+  return await farmingActionResponse(env, session.userId, result, "sale");
 }
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);

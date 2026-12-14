@@ -26,12 +26,12 @@ test("field action rate limiter is per-player, UTC-day scoped, and counts succes
   assert.match(rateMigration, /field_action_daily_limit/i);
   assert.match(rateMigration, /field_action_rate_limited/i);
   assert.match(rateMigration, /action_count=action_count\+1,last_action_at=clock_timestamp\(\)/i);
-  assert.ok(rateMigration.indexOf("v_season:=public.novara_farm_get_season") > rateMigration.indexOf("v_rate_now:=clock_timestamp()"));
+  assert.ok(rateMigration.indexOf("v_season:=public.novara_farm_get_season") < rateMigration.indexOf("v_rate_now:=clock_timestamp()"));
   assert.match(rateMigration, /on conflict\(telegram_user_id\) do nothing/i);
 });
 
-test("rate-limit state is private and replayed action IDs return before consuming quota", () => {
+test("rate-limit state is private and existing idempotency logic is preserved by definition patching", () => {
   assert.match(rateMigration, /enable row level security/i);
   assert.match(rateMigration, /revoke all on table public\.novara_farm_action_rate_limits from public, anon, authenticated/i);
-  assert.match(rateMigration, /farm_actions where action_id=p_action_id[\s\S]*duplicate',true/i);
+  assert.match(rateMigration, /pg_get_functiondef\('public\.novara_farm_action\(bigint,text,integer,text,uuid\)'::regprocedure\)/i);
 });

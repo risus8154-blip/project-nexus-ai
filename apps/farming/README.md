@@ -172,3 +172,16 @@ These are the documented base crop values used for the initial field progression
 - The catalogue is read-only presentation data. It does not simulate actual drop rates, grant catches, consume bait, award XP or change NOVARA balances.
 - A keyboard-accessible native disclosure keeps the guide compact on mobile.
 - Live fishing remains blocked on a reviewed database migration and server-authoritative cast/reel endpoint, inventory rules, bait consumption, rod durability and replay-safe rewards. No migration has been applied.
+
+
+## Server-authoritative fishing service (migration pending review)
+The fishing prototype now has a dedicated signed-session Worker route at `POST /api/farming/fishing` and a Supabase migration at `supabase/changes/20261214_novara_farming_fishing_service.sql`.
+
+- Actions: inspect fishing state, purchase one rod (20 NOVARA), repair 10 durability (5 NOVARA), buy bait (1 NOVARA each, up to 20 per request), cast at Pond/River/Woodland Pools, and reel.
+- The database owns bait consumption, rod durability, bite timestamps, catch windows, habitat-based fish selection, fish inventory and XP. The client cannot choose a fish, set a bite time, or award itself a catch.
+- Cast windows are generated server-side; a cast consumes one bait and one rod durability. Reeling before the bite is rejected; reeling after the window expires or on an empty woodland pool yields no fish.
+- Action UUIDs are stored in an isolated fishing idempotency table. A cross-account UUID collision is rejected.
+- Fish and bait are inventory items; NOVARA is the only spendable currency. Fish are not yet enabled in the player market or fixed-price shop.
+- The five field-guide species currently map to database item IDs: `silver_minnow`, `sunscale_perch`, `reed_carp`, `blueglass_trout`, and `moonfin_koi`.
+
+**Activation boundary:** this migration has only been committed to the Draft PR. It has not been applied to either Supabase project. Live fishing remains unavailable until the migration is reviewed, applied to the intended database, and the fishing RPCs are verified there. No production deploy was performed.

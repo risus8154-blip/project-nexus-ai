@@ -17,11 +17,15 @@ schema-only snapshot of the NOVARA Staging `public` schema.
 4. It then applies `novara_runtime_seed.sql` and verifies the global economy
    singleton plus six inactive fruit timing configurations.
 
-The automated restore script is:
+The guarded **NOVARA Canonical Schema Baseline** workflow exports the current Staging schema, validates a clean PostgreSQL 17 restore with the runtime seed, and commits the schema-only SQL to this feature branch. It runs on relevant feature-branch changes; a manual dispatch also requires the explicit `YES` input.
+
+After the workflow has created the tracked snapshot, run the restore check with:
 
 ```bash
-bash scripts/test-novara-staging-schema-restore.sh novara-staging-schema.sql
+bash scripts/test-novara-staging-schema-restore.sh
 ```
+
+The tracked snapshot path is `supabase/bootstrap/novara_staging_schema.sql`. It is a schema-only export (no player, farm, or token-ledger rows). Refresh it only through the guarded workflow; do not hand-edit it or apply it directly to a live database.
 
 The workflow retains each schema-only artifact for up to 90 days. Generate a fresh artifact from Staging before using it as a current snapshot; retention does not guarantee that an older artifact still matches the live schema.
 

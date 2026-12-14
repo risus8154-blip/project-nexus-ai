@@ -20,3 +20,14 @@ test("Worker market allow-list accepts caught fish without accepting arbitrary i
   }
   assert.match(worker, /crops\.includes\(body\.itemId\)/);
 });
+
+const fishingService = readFileSync(
+  new URL("../supabase/changes/20261214_novara_farming_fishing_service.sql", import.meta.url),
+  "utf8",
+);
+
+test("fishing migration preserves the complete token-ledger event allow-list", () => {
+  for (const event of ["farm_fishing_purchase", "farm_shop_sale", "farm_daily_task_reward"]) {
+    assert.match(fishingService, new RegExp("'" + event + "'"));
+  }
+});

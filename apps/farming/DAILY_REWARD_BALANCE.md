@@ -76,3 +76,18 @@ Implemented on the Farming feature branch and applied to Staging:
 - Staging currently has zero active schedules and zero daily reward claims. Therefore no NOVARA reward has been issued by this feature; the UI remains in the inactive state until an explicitly reviewed schedule is activated.
 
 Still required before activation: synthetic player end-to-end tests for completion gating, all five level bands, same-action replay, different-action same-day replay, concurrent duplicate claims, pool exhaustion, and UTC midnight boundaries. Then run full CI and review schedule values/terms before activating a schedule. Production has not been changed.
+
+
+### Staging verification results (synthetic records; rolled back/cleaned)
+
+- All five reward bands returned the configured amount at boundary levels 1, 11, 26, 51 and 76.
+- Three-chores gate rejected a player with only two chore claims.
+- Delivery quota gate rejected a level-1 player with only one completed delivery.
+- Pool-exhaustion guard rejected a claim when only 0.01 NOVARA remained available.
+- Replaying the same action UUID returned duplicate success without a second ledger entry.
+- A second action UUID for the same player/day was rejected.
+- Two simultaneous claims with different action UUIDs produced exactly one successful 0.11 NOVARA reward and one `daily_reward_already_claimed` response.
+- The shared pool reservation matched the successful reward amount. All temporary players, bindings, farm rows, task rows, claim/ledger rows and temporary schedule were deleted; pool_used was restored to 0.
+- After cleanup, Staging showed 0 active schedules, 0 persistent daily claims, 0 synthetic players and 0 daily-task reward ledger rows.
+
+These are focused transaction/concurrency tests, not a large-scale load test. No live reward schedule has been activated.

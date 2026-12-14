@@ -275,7 +275,7 @@ export default function App() {
         <span className="championship-kicker">NOVARA FARMING WORLD · FIRST TO LEVEL 100</span>
         <h2 id="championship-title"><span>$100,000</span> USD PRIZE POOL</h2>
         <p>Be the first eligible farmer to reach Level 100.</p>
-        <small>Planned championship prize pool. Final award, eligibility and payment terms will be reviewed and published before any prize is awarded. Funding is not yet confirmed.</small>
+        <small>PLANNED CHAMPIONSHIP PRIZE POOL. Final award, eligibility and payment terms will be reviewed and published before any prize is awarded. Funding is not yet confirmed.</small>
       </div>
       <div className="championship-banner-status" aria-live="polite">
         <b>🏆 LEVEL 100 CHAMPIONSHIP</b>

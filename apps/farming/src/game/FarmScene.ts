@@ -2545,7 +2545,7 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x78b65a);g.fillEllipse(center-4,y+35,7,4);g.fillEllipse(center+4,y+35,7,4);
     } else if(stage>=2) {
       const tall=id==="corn"||id==="wheat"||id==="barley";
-      const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke";
+      const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke"||id==="cauliflower";
       const stemTop=tall?y+5:stage<=3?y+20:stage<=5?y+15:y+13;
       g.fillStyle(0x376f42);g.fillRoundedRect(center-2,stemTop,4,y+43-stemTop,2);
       // Alternating leaf pairs with highlights and darker undersides.
@@ -2592,8 +2592,8 @@ export class FarmScene extends Phaser.Scene {
         } else {
           g.fillStyle(0x426e3c,0.8);g.fillEllipse(center,y+28,24,15);
           g.fillStyle(crop.color);g.fillCircle(center-5,y+24,stage>=7?8:6);
-          g.fillCircle(center+5,y+22,stage===3?8:6);
-          g.fillCircle(center,y+17,stage===3?8:6);
+          g.fillCircle(center+5,y+22,stage>=7?8:6);
+          g.fillCircle(center,y+17,stage>=7?8:6);
           g.fillStyle(0xffedbd,0.85);g.fillCircle(center-7,y+21,2);g.fillCircle(center+2,y+15,2);
         }
       }
@@ -2618,6 +2618,28 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(0x6c9b4b);g.fillEllipse(center-5,y+18,7,19);g.fillEllipse(center+4,y+17,7,20);
         g.fillStyle(crop.color);g.fillEllipse(center,y+39,17,15);
         g.lineStyle(1,0xe5d5e5,0.75);g.lineBetween(center-5,y+33,center-3,y+45);g.lineBetween(center+4,y+33,center+3,y+45);
+      }
+      if(stage>=5&&id==="tomato"){
+        // Three round fruit clusters with star-shaped sepals distinguish tomatoes.
+        [[-8,34],[4,38],[12,29]].forEach(([dx,dy],index)=>{
+          g.fillStyle(index===1?0xc94b3e:0xe45b43);g.fillEllipse(center+dx,y+dy,9,8);
+          g.fillStyle(0x477d43);g.fillTriangle(center+dx-3,y+dy-4,center+dx+3,y+dy-4,center+dx,y+dy-8);
+          g.fillStyle(0xffb08a,0.75);g.fillRect(center+dx-2,y+dy-1,2,1);
+        });
+      }
+      if(stage>=5&&id==="strawberry"){
+        // Heart-like berries, seed pixels and leafy crowns.
+        [[-8,38],[5,35],[13,41]].forEach(([dx,dy],index)=>{
+          g.fillStyle(index===1?0xd8444b:0xef5b60);
+          g.fillCircle(center+dx-2,y+dy-2,4);g.fillCircle(center+dx+2,y+dy-2,4);
+          g.fillTriangle(center+dx-6,y+dy-1,center+dx+6,y+dy-1,center+dx,y+dy+7);
+          g.fillStyle(0xffdf9b);g.fillRect(center+dx-2,y+dy-2,1,1);g.fillRect(center+dx+2,y+dy+1,1,1);
+          g.fillStyle(0x5b9147);g.fillTriangle(center+dx-5,y+dy-5,center+dx+5,y+dy-5,center+dx,y+dy-10);
+        });
+      }
+      if(stage>=6&&id==="cauliflower"){
+        g.fillStyle(0xf2ead2);g.fillCircle(center,y+24,8);g.fillCircle(center-6,y+27,6);g.fillCircle(center+6,y+27,6);
+        g.fillStyle(0xd9d0b8);g.fillCircle(center-2,y+21,2);g.fillCircle(center+4,y+26,2);
       }
       if(stage>=5&&id==="soybean"){
         for(let pod=0;pod<3;pod++){const px=center-9+pod*9;g.fillStyle(0x79934c);g.fillEllipse(px,y+34+(pod%2)*4,8,5);g.fillStyle(0xb9c77c);g.fillCircle(px-2,y+34+(pod%2)*4,1.2);g.fillCircle(px+2,y+34+(pod%2)*4,1.2);}

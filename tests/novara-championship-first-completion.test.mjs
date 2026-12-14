@@ -12,7 +12,7 @@ test("first Level 100 completion is recorded from server XP updates, not client 
   assert.doesNotMatch(migration, /p_completed_at|body\.completedAt|client_timestamp/i);
 });
 
-test("only one eligible first-place winner can be recorded under concurrent completion", () => {
+test("eligible Level 100 completions are serialized into an auditable order", () => {
   assert.match(migration, /completion_order bigint generated always as identity primary key/i);
   assert.match(migration, /pg_advisory_xact_lock\(7429011001\)/i);
   assert.match(migration, /verification_status text not null default 'pending_manual_review'/i);

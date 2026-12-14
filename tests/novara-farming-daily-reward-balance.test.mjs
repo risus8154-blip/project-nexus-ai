@@ -44,3 +44,11 @@ test('proposal is explicitly inactive until atomic server caps and net recovery 
   assert.match(dailySql, /perform public\.novara_farm_award_xp\(p_telegram_user_id,v_task\.xp_reward\)/);
   assert.doesNotMatch(dailySql, /farm_daily_reward/);
 });
+
+const rewardClaimSql = readFileSync(new URL('../supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql', import.meta.url), 'utf8');
+
+test('daily reward progression response preserves the shared daily XP cap status', () => {
+  assert.match(rewardClaimSql, /'xpDailyCap',25/);
+  assert.match(rewardClaimSql, /'xpEarnedToday',coalesce\(v_today_xp,0\)/);
+  assert.match(rewardClaimSql, /'xpRemainingToday',greatest\(0,25-coalesce\(v_today_xp,0\)\)/);
+});

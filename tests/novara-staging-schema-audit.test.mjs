@@ -45,6 +45,23 @@ test("schema audit asserts the production Farming action and rate-limit invarian
   ]) assert.ok(workflow.includes(marker), "missing schema marker: " + marker);
 });
 
+test("live Staging audit checks Farming RLS, RPC hardening, grants and action cap", () => {
+  for (const marker of [
+    "Verify live Staging RLS and RPC privileges",
+    "pg_class c",
+    "c.relname LIKE 'novara_farm_%'",
+    "NOT c.relrowsecurity",
+    "SECURITY DEFINER",
+    "search_path=\"\"",
+    "has_function_privilege('anon'",
+    "has_function_privilege('authenticated'",
+    "has_function_privilege('service_role'",
+    "novara_farm_action_rate_limits_action_count_check",
+    "10000",
+  ]) assert.ok(workflow.includes(marker), "missing live schema audit assertion: " + marker);
+  assert.match(workflow, /psql "\$STAGING_DB_URL" -X -v ON_ERROR_STOP=1/);
+});
+
 test("schema-only artifact is short-lived and workflow has read-only repository permissions", () => {
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.match(workflow, /retention-days: 1/);

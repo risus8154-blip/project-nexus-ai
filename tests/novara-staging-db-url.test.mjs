@@ -19,22 +19,31 @@ test("accepts only the approved Staging direct database endpoint with SSL", () =
   assert.doesNotMatch(result.stdout + result.stderr, /do-not-print-this/);
 });
 
-test("rejects a different Supabase project host", () => {
-  assert.notEqual(run("postgresql://postgres:pw@db.otherproject.supabase.co:5432/postgres?sslmode=require").status, 0);
+test("rejects a different Supabase project host with a safe diagnostic", () => {
+  const result = run("postgresql://postgres:pw@db.otherproject.supabase.co:5432/postgres?sslmode=require");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Failed checks: host/);
+  assert.doesNotMatch(result.stdout + result.stderr, /postgres:pw|otherproject/);
 });
 
 test("rejects pooler ports and non-PostgreSQL protocols", () => {
-  assert.notEqual(run("postgresql://postgres:pw@db.hzritlnejleigokmrimy.supabase.co:6543/postgres?sslmode=require").status, 0);
+  const pooler = run("postgresql://postgres:pw@db.hzritlnejleigokmrimy.supabase.co:6543/postgres?sslmode=require");
+  assert.notEqual(pooler.status, 0);
+  assert.match(pooler.stderr, /Failed checks: port/);
   assert.notEqual(run("https://postgres:pw@db.hzritlnejleigokmrimy.supabase.co:5432/postgres?sslmode=require").status, 0);
 });
 
 test("rejects missing credentials and URL fragments", () => {
-  assert.notEqual(run("postgresql://db.hzritlnejleigokmrimy.supabase.co:5432/postgres?sslmode=require").status, 0);
+  const missingUser = run("postgresql://db.hzritlnejleigokmrimy.supabase.co:5432/postgres?sslmode=require");
+  assert.notEqual(missingUser.status, 0);
+  assert.match(missingUser.stderr, /username_present/);
   assert.notEqual(run(base + "?sslmode=require#unexpected").status, 0);
 });
 
 test("rejects a missing SSL requirement or a different database", () => {
-  assert.notEqual(run(base).status, 0);
+  const missingSsl = run(base);
+  assert.notEqual(missingSsl.status, 0);
+  assert.match(missingSsl.stderr, /sslmode/);
   assert.notEqual(run(base.replace(":5432/postgres", ":5432/template1") + "?sslmode=require").status, 0);
 });
 

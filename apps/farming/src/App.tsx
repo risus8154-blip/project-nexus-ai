@@ -21,10 +21,17 @@ type MarketFishId = "silver_minnow"|"sunscale_perch"|"reed_carp"|"blueglass_trou
 type MarketItemId = CropId|"wood"|"stone"|"fiber"|"plank"|"stone_brick"|"rope"|"sturdy_crate"|"egg"|"milk"|"wool"|"animal_feed"|MarketFishId;
 type AuthState = "checking" | "preview" | "profile-required" | "ready" | "error";
 const formatGrowTime=(seconds:number)=>{
-  if(seconds<60)return seconds+" sec";
-  if(seconds<3600)return Math.round(seconds/60)+" min";
-  if(seconds<86400)return Math.round(seconds/3600)+" hr";
-  return Math.round(seconds/86400)+" day"+(seconds>=172800?"s":"");
+  const total=Math.max(0,Math.ceil(seconds));
+  const days=Math.floor(total/86400);
+  const hours=Math.floor(total%86400/3600);
+  const minutes=Math.floor(total%3600/60);
+  const secs=total%60;
+  const parts:string[]=[];
+  if(days)parts.push(days+" day"+(days===1?"":"s"));
+  if(hours)parts.push(hours+" hr");
+  if(minutes)parts.push(minutes+" min");
+  if(secs||parts.length===0)parts.push(secs+" sec");
+  return parts.slice(0,2).join(" ");
 };
 const initial: Snapshot = { plots: Array.from({length:16},()=>({cropId:null,plantedAt:null,watered:false})), fruitPlots:[], selected:0, seeds:{sunflower:4,potato:3,rhubarb:1}, inventory:{}, tokens:30, xp:0, xpLevel:1, xpIntoLevel:0, xpToNextLevel:125, xpDailyCap:25, xpEarnedToday:0, xpRemainingToday:25, landLevel:1, nextLandLevel:2, landUpgradeEligible:false, landUpgradeConfigured:false, landUpgradeCost:null, dailyTokenRewardConfigured:false, selectedSeed:"sunflower", market:[], taskDay:"", deliveryOrderCount:2, season:null, deliveries:[], chores:[], gathering:null, animals:null };
 

@@ -427,3 +427,16 @@ test("Fishing cast and reel require valid habitats and cast IDs before Supabase"
   assert.equal(calls.length,0);
  }
 });
+
+
+test("Caught fish can be listed on the NOVARA player market",async()=>{
+ for(const itemId of ["silver_minnow","sunscale_perch","reed_carp","blueglass_trout","moonfin_koi"]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554466",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/market",token,{
+   action:"list",actionId:crypto.randomUUID(),itemId,quantity:1,priceEach:2
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
+  assert.equal(JSON.parse(calls[0].init.body).p_item_id,itemId);
+ }
+});

@@ -13,7 +13,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - `anon` and `authenticated` cannot execute it; `service_role` can.
 - Staging contains the expected rate-limit table with a 0..10,000 action-count constraint.
 - At the time of inspection, the Staging database had zero Farming profiles, zero rate-limit rows and zero Farming action rows. One existing core player was present; no user records were modified.
-- Live Staging schema/RLS/RPC privilege audit run 49334286961 passed.
+- Live Staging schema/RLS/RPC privilege audit run 49336219133 passed.
 - The schema-only export now retains PostgreSQL ACL statements (while excluding object ownership and all table data).
 - The exported Staging public schema and ACLs restored successfully into a fresh disposable PostgreSQL 17 database in run 49336219133.
 - The restore smoke test verified all restored public tables have RLS, the Farming action RPC remains SECURITY DEFINER with an empty search_path, service_role-only execution is preserved, the rate-limit table is not directly available to client roles, explicit service_role table ACLs survive, and no player/token rows were exported.
@@ -21,7 +21,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - The snapshot contained 41 public tables, 43 functions and 41 RLS-enabled tables at export time.
 - Actual live Staging RPC verification run 49333232144 passed: eight independent sessions raced the same action UUID and produced one fresh purchase plus seven duplicate responses; the 250ms guard, 10,000/day cap and replay-before-limit behavior also passed.
 - The synthetic Staging player, farm, fruit plots, action/rate-limit rows and both token-ledger entries were removed. A follow-up read-only query confirmed zero remaining rows for the reserved synthetic identity.
-- The isolated PostgreSQL concurrency harness remains a test-only imitation and is not evidence about the live RPC. A newer deterministic same-key version is under CI review.
+- The isolated PostgreSQL concurrency harness remains a test-only imitation and is not evidence about the live RPC. Its deterministic 20-session same-key variant passed run 49336236867.
 
 ## Why a blank-database migration-chain run is not safe yet
 
@@ -34,7 +34,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 
 - Build a canonical ordered migration baseline from the verified snapshot and runtime seeds, preserving the existing Mining and wallet contracts.
 - Separate base object creation from forward-only function patches; make patch preconditions explicit and fail closed.
-- Replay the historical `supabase/changes` chain only after dependencies and ordering are explicitly mapped. Do not blindly replay it on an empty database.
+- Continue the partial dependency inventory in `supabase/bootstrap/MIGRATION_DEPENDENCIES.md`, then replay the historical `supabase/changes` chain only after all dependencies and ordering are explicitly mapped. Do not blindly replay it on an empty database.
 - Review any additional static data/config seeds not covered by the current game-economy and fruit-timing seed file.
 - Expand live RPC verification to other Farming RPCs only with a dedicated synthetic account and guaranteed cleanup. Do not run a high-volume test against real player IDs or the live economy pool.
 

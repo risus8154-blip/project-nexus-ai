@@ -174,12 +174,12 @@ begin
   v_definition:=replace(v_definition,v_old,v_new);
 
   v_old:='update public.novara_farm_plots set crop_id=p_crop_id,planted_at=v_now,watered_at=null where telegram_user_id=p_telegram_user_id and plot_index=p_plot_index;';
-  v_new:=v_old||E'\n      update public.novara_farms set xp=xp+1,updated_at=v_now where telegram_user_id=p_telegram_user_id;';
+  v_new:=v_old||E'\n      perform public.novara_farm_award_xp(p_telegram_user_id,1);';
   if position(v_old in v_definition)=0 then raise exception 'Could not locate plant action; aborting safely.'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
 
   v_old:='update public.novara_farm_plots set watered_at=v_now where telegram_user_id=p_telegram_user_id and plot_index=p_plot_index;';
-  v_new:=v_old||E'\n      update public.novara_farms set xp=xp+1,updated_at=v_now where telegram_user_id=p_telegram_user_id;';
+  v_new:=v_old||E'\n      perform public.novara_farm_award_xp(p_telegram_user_id,1);';
   if position(v_old in v_definition)=0 then raise exception 'Could not locate water action; aborting safely.'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
 

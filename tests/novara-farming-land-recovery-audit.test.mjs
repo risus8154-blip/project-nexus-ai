@@ -18,7 +18,7 @@ function clientCatalog(source) {
 }
 
 function serverCaseMap(source, variable, endMarker) {
-  const start = source.indexOf(variable + ":=case p_crop_id");
+  const start = source.lastIndexOf(variable + ":=case p_crop_id");
   assert.notEqual(start, -1, `Missing server map: ${variable}`);
   const end = source.indexOf(endMarker, start);
   assert.notEqual(end, -1, `Missing server map end: ${variable}`);

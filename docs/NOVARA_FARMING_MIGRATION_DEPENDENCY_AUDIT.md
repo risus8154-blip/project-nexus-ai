@@ -19,6 +19,15 @@ The inventory identifies explicit table/function DDL, references, function-body 
 5. Many later files replace or patch existing function bodies. Some use `pg_get_functiondef` and dynamic SQL; their applicability depends on the exact function text and the version installed before the patch. Filename timestamps alone are not a safe replay order.
 6. Forward repairs such as `20261214_novara_farming_progression_xp_status_forward_fix.sql` and `20261214_novara_farming_restore_20_year_xp_curve.sql` assume the relevant progression functions already exist. They are not standalone bootstrap migrations.
 
+## Telegram Mini App and wallet integration
+
+- The Mine home page contains the `/farming/` launch link.
+- Farming's Vite base path is `/farming/` and its production output is the repository-root `farming/` directory.
+- Wrangler's static asset binding serves files from the repository root; unmatched non-API Worker requests fall through to the asset binding.
+- The Production deployment workflow builds `apps/farming` before deploying the Worker, so the Farming bundle is included in a normal approved Production build.
+- Farming automatically verifies Telegram `initData` through the same Worker `/api/session` endpoint and uses the same server-verified Telegram player ID. It does not create a second Telegram account or require a separate password/login.
+- Mining and Farming present one aggregate NOVARA balance. Mining's `/api/me` response adds `novara_farm_wallet_adjustment` to the core `novara_token_ledger` balance. Farming's state and spend checks use the same sum. Accounting remains separated by purpose: Mining entries are in `novara_token_ledger`; Farming adjustments are in `novara_farm_token_ledger`. This is one player-facing wallet balance, not one physical ledger table.
+
 ## Dependency clusters identified
 
 These are verified source-level prerequisites and sequencing constraints, **not** an approved executable migration order.

@@ -2287,6 +2287,16 @@ export class FarmScene extends Phaser.Scene {
       g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
       g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
       if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}
+      // A restrained leaf sway makes established crops feel alive without
+      // changing their server-authoritative growth stage or harvest timing.
+      if(p.cropId&&stage>=3){
+        const cropSway=this.add.container(x+32,y+22).setDepth(4.15);
+        const leaves=this.add.graphics();
+        leaves.fillStyle(0x3f7e45,0.78);leaves.fillEllipse(-6,1,10,4);leaves.fillEllipse(6,-2,10,4);
+        leaves.fillStyle(0xb4d887,0.62);leaves.fillEllipse(-6,0,5,1.2);leaves.fillEllipse(6,-3,5,1.2);
+        cropSway.add(leaves);this.board.add(cropSway);
+        if(!this.reducedMotion)this.tweens.add({targets:cropSway,angle:2.8,duration:1750+(i%4)*130,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:i*75});
+      }
       // Harvest-ready crops receive a tiny animated gold marker, adapted as
       // an original Phaser cue from the maturity indicators seen in the reviewed
       // farming references. It is visual-only; server harvest eligibility is unchanged.

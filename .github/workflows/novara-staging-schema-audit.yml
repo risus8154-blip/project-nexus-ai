@@ -10,6 +10,7 @@ on:
       - .github/workflows/novara-staging-schema-audit.yml
       - scripts/validate-novara-staging-db-url.mjs
       - tests/novara-staging-schema-audit.test.mjs
+      - scripts/test-novara-staging-schema-restore.sh
 
 permissions:
   contents: read
@@ -21,6 +22,20 @@ concurrency:
 jobs:
   export-and-audit:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     timeout-minutes: 15
     env:
       STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
@@ -144,6 +159,10 @@ jobs:
           $audit$;
           SQL
           echo "Live Staging RLS, SECURITY DEFINER, search_path, grants and daily cap verified."
+
+      - name: Restore schema-only snapshot into disposable PostgreSQL 17
+        shell: bash
+        run: bash scripts/test-novara-staging-schema-restore.sh novara-staging-schema.sql
 
       - name: Upload schema-only audit artifact
         uses: actions/upload-artifact@v4

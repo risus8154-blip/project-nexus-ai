@@ -5,6 +5,11 @@ on:
   pull_request:
     paths:
       - "apps/farming/**"
+      - "supabase/changes/**"
+      - "tests/**"
+      - "worker/**"
+      - "package.json"
+      - "scripts/**"
       - ".github/workflows/novara-farming-prototype.yml"
       - ".github/workflows/novara-production-deploy.yml"
       - ".github/workflows/novara-staging-telegram-bot-setup.yml"
@@ -16,6 +21,11 @@ on:
     branches: [main]
     paths:
       - "apps/farming/**"
+      - "supabase/changes/**"
+      - "tests/**"
+      - "worker/**"
+      - "package.json"
+      - "scripts/**"
       - ".github/workflows/novara-farming-prototype.yml"
 
 permissions:
@@ -37,6 +47,13 @@ jobs:
           node-version: 22
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm test
+      - name: Run repository security and farming regression checks
+        working-directory: .
+        run: |
+          npm run test:novara
+          npm run check:worker
+          npm run check:novara
+          npm run check:html
       - run: npm run build -- --mode browser-test
       - name: Install Playwright for browser smoke tests
         run: |

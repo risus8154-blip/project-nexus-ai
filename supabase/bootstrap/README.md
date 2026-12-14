@@ -44,8 +44,10 @@ closed if pre-existing values conflict with the expected bootstrap invariants.
 
 ## Important boundary
 
-This is a verified **schema snapshot + runtime seed bootstrap**, not a replay of
-the historical `supabase/changes` migration chain. The repository still needs
-a canonical ordered migration baseline before a blank database can be built
-solely by replaying those historical files. Do not run this flow against
-Production and do not merge/deploy it without explicit approval.
+This is a verified **schema snapshot + runtime seed bootstrap** for creating a
+clean database from the tracked Staging-derived baseline. It is deliberately
+not a replay of the historical `supabase/changes` migration chain; those
+historical files remain an audit/history set and are not yet a validated
+standalone ordered installer. Refresh the snapshot through the guarded
+workflow. Do not run this flow against Production and do not merge/deploy it
+without explicit approval.

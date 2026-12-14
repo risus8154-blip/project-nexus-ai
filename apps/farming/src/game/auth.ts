@@ -133,6 +133,13 @@ export type FarmApiState = {
   animalBuildings:Record<string,{level:number;updatedAt:string}>;
   season: { name:SeasonName; day:number; week:number; timezone:"UTC"; serverTime:string; startsAt:string; nextSeason:SeasonName; nextSeasonAt:string };
 };
+export type FarmingActionResponse = Partial<FarmApiState> & {
+  ok: true;
+  stateRefreshPending?: boolean;
+  actionResult?: Record<string, unknown>;
+  claim?: Record<string, unknown>;
+  sale?: Record<string, unknown>;
+};
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/state",{},sessionToken);
 }

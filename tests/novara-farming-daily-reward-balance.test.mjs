@@ -46,6 +46,7 @@ test('proposal is explicitly inactive until atomic server caps and net recovery 
 });
 
 const rewardClaimSql = readFileSync(new URL('../supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql', import.meta.url), 'utf8');
+const scheduleLinkSql = readFileSync(new URL('../supabase/changes/20261214_novara_farming_land_reward_schedule_link.sql', import.meta.url), 'utf8');
 
 test('daily reward progression response preserves the shared daily XP cap status', () => {
   assert.match(rewardClaimSql, /'xpDailyCap',25/);

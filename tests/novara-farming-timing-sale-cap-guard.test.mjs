@@ -27,7 +27,7 @@ test("direct shop sale cap is per-player, UTC-day, serialized and fail-closed", 
 });
 
 test("configuration controls do not alter fixed seed prices or player-to-player market settlement", () => {
-  assert.match(migration, /Player-market transfers are\s*intentionally excluded/i);
+  assert.match(migration, /Player-market transfers are\s*--\s*intentionally excluded/i);
   assert.doesNotMatch(migration, /update public\.novara_farm_seeds/i);
   assert.doesNotMatch(migration, /novara_farm_market_action/i);
 });

@@ -334,6 +334,15 @@ describe("NOVARA Farming visual assets", () => {
 
 
 
+  it("adds an original animated Cloud Sheep companion without changing animal gameplay", () => {
+    expect(sceneSource).toContain("private addSheepCompanion()");
+    expect(sceneSource).toContain("this.addSheepCompanion();");
+    expect(sceneSource).toContain("Cloud Sheep is an original ambient companion");
+    expect(sceneSource).toContain("this.tweens.add({targets:wool");
+    expect(sceneSource).toContain("this.tweens.add({targets:head");
+    expect(sceneSource).toContain("if(!this.scene.isActive()||this.reducedMotion)return;");
+  });
+
   it("keeps the top navigation compact on narrow 320px phones", () => {
     expect(cssSource).toContain("@media(max-width:360px)");
     expect(cssSource).toContain(".game-topbar{gap:6px}");

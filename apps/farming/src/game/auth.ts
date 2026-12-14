@@ -160,6 +160,10 @@ export async function submitFarmingChoreClaim(sessionToken:string,choreId:"plant
   return postJson<FarmApiState>("/api/farming/chore/claim",{choreId,actionId:crypto.randomUUID()},sessionToken);
 }
 
+export async function submitFarmingDailyTokenRewardClaim(sessionToken:string):Promise<FarmingActionResponse>{
+  return postJson<FarmApiState>("/api/farming/daily-reward/claim",{actionId:crypto.randomUUID()},sessionToken);
+}
+
 export async function submitFarmingShopSale(sessionToken:string,itemId:CropId,quantity:number):Promise<FarmingActionResponse>{
   return postJson<FarmApiState>("/api/farming/sell",{itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
 }

@@ -18,11 +18,12 @@ test("schema audit exports public schema only and excludes ownership and privile
   assert.doesNotMatch(workflow, /pg_dump[^\n]*--inserts/);
 });
 
-test("database target validation runs before installing or connecting PostgreSQL tools", () => {
+test("repository checkout and database target validation precede PostgreSQL installation or connection", () => {
+  const checkoutAt = workflow.indexOf("uses: actions/checkout@v4");
   const validateAt = workflow.indexOf("node scripts/validate-novara-staging-db-url.mjs");
   const installAt = workflow.indexOf("Install PostgreSQL client");
   const dumpAt = workflow.indexOf("pg_dump");
-  assert.ok(validateAt >= 0 && installAt > validateAt && dumpAt > installAt);
+  assert.ok(checkoutAt >= 0 && validateAt > checkoutAt && installAt > validateAt && dumpAt > installAt);
   assert.match(validator, /db\.hzritlnejleigokmrimy\.supabase\.co/);
   assert.match(validator, /url\.searchParams\.get\("sslmode"\)/);
 });

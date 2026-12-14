@@ -88,7 +88,7 @@ Average total seed input per board in that sample:
 | 51–75 | 1.1280 | 0.5540 | 1.6200 | 0.5000 | 3.75 |
 | 76–100 | 2.5400 | 0.6020 | 2.8000 | 4.0200 | 6.00 |
 
-The selector uses a deterministic player/day/order hash, so repeated reads do not reroll orders. If the board is re-read after this migration, unfinished orders with a quantity other than one are replaced; completed orders remain immutable. Daily order counts remain 2/3/4/5/6. This is an XP progression sink, not a NOVARA payout. Daily token rewards remain inactive.
+The selector uses a deterministic player/day/order hash, so repeated reads do not reroll orders. If the board is re-read after this migration, unfinished orders with a quantity other than one are replaced; completed orders remain immutable. The separate claim guard rejects any stale multi-item order with `delivery_board_refresh_required`, preventing direct claim RPC calls from bypassing the budget before refresh. Daily order counts remain 2/3/4/5/6. This is an XP progression sink, not a NOVARA payout. Daily token rewards remain inactive.
 
 For comparison, the proposed token reward plus best-case net shop proceeds under a 0.25 gross sale cap (0.125 net at a 50% gross margin) totals 0.235, 0.275, 0.315, 0.355 and 0.395 NOVARA across the five XP bands. The sampled average delivery input exceeds that combined amount in most upper-tier seasons, while some entry-tier seasons are below it. The proposed reward schedule is still inactive and these figures do not establish a positive or guaranteed daily net income.
 

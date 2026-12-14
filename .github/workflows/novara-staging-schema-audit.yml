@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$STAGING_DB_URL" ]]; then
-            echo "::error::Add NOVARA_STAGING_DB_URL as a GitHub Actions secret. Use the Staging project's direct PostgreSQL connection string only."
+            echo "::error::Add NOVARA_STAGING_DB_URL as a GitHub Actions secret. Use the NOVARA Staging Session Pooler URI only."
             exit 1
           fi
           node scripts/validate-novara-staging-db-url.mjs

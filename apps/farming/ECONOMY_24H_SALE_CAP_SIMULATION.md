@@ -129,16 +129,16 @@ Do not silently change seed prices, crop selling prices, delivery quantities, or
 
 The field-action RPC now enforces a 250 ms minimum interval between successful actions and a maximum of 10,000 successful field actions per player per UTC day. A standard repeatable crop cycle requires four field actions: buy one seed, plant, water, and harvest. This gives a hard action-budget ceiling of 2,500 complete crop cycles per day. Replayed action IDs and failed actions do not consume the quota.
 
-The following model applies the new action budget to 16 field plots and the current crop growth times, seed prices and sale prices. It assumes the player has the required XP unlock, all plots are available, crop cycles are scheduled without human downtime, and every harvested item can be sold immediately. It excludes daily delivery inputs, tools, animal/fishing/crafting systems, market trades, and all other opportunity costs.
+The following **single-crop benchmark** applies the new action budget to 16 field plots and the current crop growth times, seed prices and sale prices. It assumes the player has the required XP unlock, all plots are available, crop cycles are scheduled without human downtime, and every harvested item can be sold immediately. It excludes mixed-crop scheduling, daily delivery inputs, tools, animal/fishing/crafting systems, market trades, and all other opportunity costs. Because it does not optimize crop mixes or leftover time, this table is not a global maximum across every possible planting schedule.
 
-| Season | Highest modeled crop | Minimum XP unlock | Natural 24h cycles across 16 plots | Cycles after 10,000-action cap | Modeled gross margin |
+| Season | Single-crop benchmark | Minimum XP unlock | Natural 24h cycles across 16 plots | Cycles after 10,000-action cap | Modeled gross margin |
 |---|---|---:|---:|---:|---:|
 | Spring | Rhubarb | 1 | 1,760 | 1,760 | 158.40 NOVARA |
 | Summer | Zucchini | 2 | 576 | 576 | 115.20 NOVARA |
 | Autumn | Pumpkin | 2 | 576 | 576 | 115.20 NOVARA |
 | Winter | Potato | 1 | 3,536 | 2,500 | 100.00 NOVARA |
 
-The daily action cap is binding for the Winter Potato scenario and the fast-cycle crops such as Sunflower. For example, Sunflower is limited to 2,500 cycles and 25.00 NOVARA theoretical margin rather than its 177.12 zero-action-limit ceiling. The selected crops above do not prove achievable player earnings: the model is still an idealized production ceiling, not a measured player simulation.
+The daily action cap is binding for the Winter Potato scenario and fast-cycle crops such as Sunflower. For example, Sunflower is limited to 2,500 cycles and 25.00 NOVARA theoretical margin rather than its 177.12 zero-action-limit ceiling. Mixed-crop schedules may produce different totals and require a separate time-and-inventory optimizer. These figures do not prove achievable player earnings: this is an idealized single-crop benchmark, not a measured player simulation.
 
 ### Payout and inventory reality check
 

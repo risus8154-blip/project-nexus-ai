@@ -46,7 +46,7 @@ test('plot capacity is explicitly marked proposed and bounded to 214 at level 10
 });
 
 test('unapproved token rewards and unapplied migrations remain inactive', () => {
-  assert.match(spec, /remains inactive/);
+  assert.match(spec, /not an activated economy/);
   assert.match(spec, /Fishing migration has not been applied/);
   assert.match(spec, /Cooking.*Migration not applied/s);
   assert.match(spec, /No Supabase migration or production deployment is authorized/);

@@ -1,0 +1,65 @@
+name: NOVARA Staging Schema Export Audit
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-staging-schema-audit
+  cancel-in-progress: false
+
+jobs:
+  export-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
+    steps:
+      - name: Require staging-only database URL
+        shell: bash
+        run: |
+          if [[ -z "$STAGING_DB_URL" ]]; then
+            echo "::error::Add NOVARA_STAGING_DB_URL as a GitHub Actions secret. Use the Staging project's direct PostgreSQL connection string only."
+            exit 1
+          fi
+          if [[ "$STAGING_DB_URL" == *"supabase.co"* && "$STAGING_DB_URL" != *"hzritlnejleigokmrimy"* ]]; then
+            echo "::error::The configured database host does not identify the approved NOVARA Staging project."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Export schema only (never table data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_dump "$STAGING_DB_URL" --schema-only --no-owner --no-privileges \
+            --schema=public --file=novara-staging-schema.sql
+          test -s novara-staging-schema.sql
+          chmod 600 novara-staging-schema.sql
+
+      - name: Verify Farming RPC and schema guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'CREATE OR REPLACE FUNCTION public.novara_farm_action' novara-staging-schema.sql
+          grep -q 'novara_farm_action_rate_limits' novara-staging-schema.sql
+          grep -q 'novara_farm_actions' novara-staging-schema.sql
+          grep -q 'pg_advisory_xact_lock' novara-staging-schema.sql
+          grep -q 'field_action_rate_limited' novara-staging-schema.sql
+          grep -q 'field_action_daily_limit' novara-staging-schema.sql
+          echo "Schema export contains the expected Farming RPC and rate-limit guards."
+
+      - name: Upload schema-only audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: novara-staging-schema-audit
+          path: novara-staging-schema.sql
+          if-no-files-found: error
+          retention-days: 1

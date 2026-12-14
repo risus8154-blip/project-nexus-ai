@@ -633,6 +633,37 @@ async function handleFarmingWorkshop(request, env) {
   const state = await farmingStateForUser(env, session.userId);
   return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
 }
+async function handleFarmingFishing(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  const habitats = ["pond", "river", "woodland-water"];
+  if (body.action === "state") {
+    const state = await supabaseRpc(env, "novara_farm_get_fishing_state", {
+      p_telegram_user_id: session.userId
+    });
+    return json(state, state?.ok ? 200 : 403);
+  }
+  const actions = ["buy_rod", "repair_rod", "buy_bait", "cast", "reel"];
+  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
+      (body.action === "buy_bait" && (!Number.isSafeInteger(body.quantity) || body.quantity < 1 || body.quantity > 20)) ||
+      (body.action === "cast" && !habitats.includes(body.habitat)) ||
+      (body.action === "reel" && !isUuid(body.castId))) {
+    return json({ ok: false, code: "invalid_fishing_action" }, 400);
+  }
+  const result = await supabaseRpc(env, "novara_farm_fishing_action", {
+    p_telegram_user_id: session.userId,
+    p_action: body.action,
+    p_habitat: typeof body.habitat === "string" ? body.habitat : null,
+    p_quantity: Number.isSafeInteger(body.quantity) ? body.quantity : null,
+    p_cast_id: typeof body.castId === "string" ? body.castId : null,
+    p_action_id: body.actionId
+  });
+  if (!result?.ok) return json(result, 400);
+  const state = await supabaseRpc(env, "novara_farm_get_fishing_state", {
+    p_telegram_user_id: session.userId
+  });
+  return json(state?.ok ? { ...state, actionResult: result } : state, state?.ok ? 200 : 503);
+}
 async function handleFarmingCook(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -902,6 +933,7 @@ export default {
         if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
         if (url.pathname === "/api/farming/fruit-action" && request.method === "POST") return await handleFarmingFruitAction(request, env);
         if (url.pathname === "/api/farming/workshop" && request.method === "POST") return await handleFarmingWorkshop(request, env);
+        if (url.pathname === "/api/farming/fishing" && request.method === "POST") return await handleFarmingFishing(request, env);
         if (url.pathname === "/api/farming/cook" && request.method === "POST") return await handleFarmingCook(request, env);
         if (url.pathname === "/api/farming/animals" && request.method === "POST") return await handleFarmingAnimals(request, env);
         if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);

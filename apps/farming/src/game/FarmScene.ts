@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
-import { findCourierRoute } from "./navigation";
+import { findCourierRoute, findFarmerRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
@@ -623,19 +623,35 @@ export class FarmScene extends Phaser.Scene {
     const targetX=Phaser.Math.Clamp(x,28,516),targetY=Phaser.Math.Clamp(y,142,480);
     const distance=Phaser.Math.Distance.Between(this.farmerActor.x,this.farmerActor.y,targetX,targetY);
     if(distance<8)return;
-    const duration=Phaser.Math.Clamp(distance*7,320,1800);
-    const farmer=this.farmerSprite;
-    farmer.setFlipX(targetX<this.farmerActor.x);
+    const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");
+    const collision=authoredMap?extractLdtkLevelData(authoredMap,"Meadowbrook").collision:[];
+    const route=findFarmerRoute(this.farmerActor.x,this.farmerActor.y,targetX,targetY,collision);
+    if(route.length<2)return;
+    const farmer=this.farmerSprite,actor=this.farmerActor,shadow=this.farmerShadow;
     this.farmerIdleTween?.stop();farmer.y=0;
     farmer.play("novara-farmer-walk",true);
-    this.tweens.killTweensOf(this.farmerActor);
-    this.tweens.killTweensOf(this.farmerShadow);
-    this.tweens.add({targets:this.farmerActor,x:targetX,y:targetY,duration,ease:"Sine.InOut",onComplete:()=>{
-      if(!this.farmerActor||!this.scene.isActive())return;
-      farmer.stop();farmer.setFrame("0");farmer.y=0;
-      this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-    }});
-    this.tweens.add({targets:this.farmerShadow,x:targetX,y:targetY+2,duration,ease:"Sine.InOut"});
+    this.tweens.killTweensOf(actor);
+    this.tweens.killTweensOf(shadow);
+    let segment=1;
+    const walkNext=()=>{
+      if(!this.scene.isActive()||!this.farmerActor||!this.farmerShadow)return;
+      const point=route[segment];
+      if(!point){
+        farmer.stop();farmer.setFrame("0");farmer.y=0;
+        this.farmerIdleTween=this.tweens.add({targets:farmer,y:-2,duration:720,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+        return;
+      }
+      const previousX=actor.x;
+      const duration=Phaser.Math.Clamp(Phaser.Math.Distance.Between(actor.x,actor.y,point.x,point.y)*7,110,260);
+      this.tweens.add({targets:actor,x:point.x,y:point.y,duration,ease:"Sine.Linear",onUpdate:()=>{
+        farmer.setFlipX(actor.x<previousX);
+      },onComplete:()=>{
+        segment+=1;
+        walkNext();
+      }});
+      this.tweens.add({targets:shadow,x:point.x,y:point.y+2,duration,ease:"Sine.Linear"});
+    };
+    walkNext();
   }
   // Lightweight original ambient animation: drifting butterflies, a busy bee and soft clouds.
   // Kept outside the redrawable board so the farm can refresh crop stages without resetting motion.

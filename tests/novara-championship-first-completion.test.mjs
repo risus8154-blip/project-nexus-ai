@@ -16,6 +16,8 @@ test("eligible Level 100 completions are serialized into an auditable order", ()
   assert.match(migration, /completion_order bigint generated always as identity primary key/i);
   assert.match(migration, /pg_advisory_xact_lock\(7429011001\)/i);
   assert.match(migration, /verification_status text not null default 'pending_manual_review'/i);
+  assert.match(migration, /order by c\.completion_order asc/i);
+  assert.match(migration, /grant execute on function public\.novara_championship_get_first_verified_completion\(\) to service_role/i);
 });
 
 test("winner record requires active 18+ player, Telegram binding and prior IP eligibility", () => {

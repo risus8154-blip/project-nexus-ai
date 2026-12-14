@@ -629,7 +629,7 @@ export class FarmScene extends Phaser.Scene {
     const route=findFarmerRoute(this.farmerActor.x,this.farmerActor.y,targetX,targetY,collision);
     if(route.length<2)return;
     const farmer=this.farmerSprite,actor=this.farmerActor,shadow=this.farmerShadow;
-    farmer.setFlipX(targetX<actor.x);
+    farmer.setFlipX(targetX<this.farmerActor.x);
     this.farmerIdleTween?.stop();farmer.y=0;
     farmer.play("novara-farmer-walk",true);
     this.tweens.killTweensOf(actor);

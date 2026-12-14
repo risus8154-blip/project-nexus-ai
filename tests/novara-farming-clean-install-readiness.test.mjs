@@ -14,7 +14,7 @@ test("core preview is not misrepresented as a complete NOVARA/Farming bootstrap"
   assert.match(core, /create table if not exists public\.novara_telegram_account_bindings/);
   assert.doesNotMatch(core, /create table if not exists public\.novara_token_ledger/);
   assert.doesNotMatch(core, /create table if not exists public\.novara_farms/);
-  assert.match(readiness, /Canonical migration-chain replay: \\*\\*NOT VERIFIED\\*\\*/);
+  assert.match(readiness, /Canonical migration-chain replay: \*\*NOT VERIFIED\*\*/);
 });
 
 test("Farming token economy depends on existing core objects", () => {

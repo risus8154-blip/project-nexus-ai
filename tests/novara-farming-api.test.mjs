@@ -452,6 +452,29 @@ test("Caught fish stay in player trading and cannot enter the fixed-price crop s
  }
 });
 
+test("Cooking action success is preserved when the follow-up farm state refresh fails",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("223344",sessionSecret);
+  env.FETCH=async(url,init)=>{
+    calls.push({url:String(url),init});
+    if(String(url).endsWith("/rpc/novara_farm_cook")){
+      return Response.json({ok:true,action:"cooked",recipeId:"vegetable_stew",quantity:1});
+    }
+    if(String(url).endsWith("/rpc/novara_farm_get_state")){
+      return Response.json({message:"temporary state read failure"},{status:503});
+    }
+    return Response.json({ok:true});
+  };
+  const response=await worker.fetch(await request("/api/farming/cook",token,{
+    recipeId:"vegetable_stew",quantity:1,actionId:"223e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.ok,true);
+  assert.equal(body.cookingResult.action,"cooked");
+  assert.equal(body.stateRefreshPending,true);
+  assert.equal(calls.length,2);
+});
+
 test("Fishing action success is preserved when the follow-up state refresh fails",async()=>{
   const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
   env.FETCH=async(url,init)=>{

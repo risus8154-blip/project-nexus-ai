@@ -82,12 +82,12 @@ export function findFarmerRoute(
   const nearestWalkable = (column: number, row: number): [number, number] | null => {
     const originX = Math.max(0, Math.min(GRID_WIDTH - 1, column));
     const originY = Math.max(0, Math.min(GRID_HEIGHT - 1, row));
-    if (grid.isWalkableAt(originX, originY)) return [originX, originY];
+    if (grid.getNodeAt(originX, originY).walkable) return [originX, originY];
     for (let radius = 1; radius < Math.max(GRID_WIDTH, GRID_HEIGHT); radius += 1) {
       for (let y = originY - radius; y <= originY + radius; y += 1) {
         for (let x = originX - radius; x <= originX + radius; x += 1) {
           if (Math.abs(x - originX) !== radius && Math.abs(y - originY) !== radius) continue;
-          if (x >= 0 && x < GRID_WIDTH && y >= 0 && y < GRID_HEIGHT && grid.isWalkableAt(x, y)) return [x, y];
+          if (x >= 0 && x < GRID_WIDTH && y >= 0 && y < GRID_HEIGHT && grid.getNodeAt(x, y).walkable) return [x, y];
         }
       }
     }
@@ -97,7 +97,7 @@ export function findFarmerRoute(
   const targetColumn = Math.floor(targetX / CELL_SIZE);
   const targetRow = Math.floor(targetY / CELL_SIZE);
   const targetIsWalkable = targetColumn >= 0 && targetColumn < GRID_WIDTH &&
-    targetRow >= 0 && targetRow < GRID_HEIGHT && grid.isWalkableAt(targetColumn, targetRow);
+    targetRow >= 0 && targetRow < GRID_HEIGHT && grid.getNodeAt(targetColumn, targetRow).walkable;
   const start = nearestWalkable(Math.floor(startX / CELL_SIZE), Math.floor(startY / CELL_SIZE));
   const end = nearestWalkable(targetColumn, targetRow);
   if (!start || !end) return [];

@@ -61,3 +61,18 @@ A future daily-task reward migration must therefore:
 - Add replay, concurrent-claim, pool-exhaustion and daily-cap boundary tests before activating any schedule version.
 
 This is an implementation constraint discovered from the live Staging schema, not a change to the proposed reward amounts. No token reward has been activated by this audit.
+
+
+## Daily token reward claim RPC (Staging only; schedule remains inactive)
+
+Implemented on the Farming feature branch and applied to Staging:
+- Five versioned schedule amounts are represented as configuration columns: levels 1–10 = 0.11, 11–25 = 0.15, 26–50 = 0.19, 51–75 = 0.23, 76–100 = 0.27 NOVARA/day. These are proposed values, not a live promise.
+- One claim per player per UTC day is enforced by a primary key on (telegram_user_id, reward_day), plus a unique action UUID.
+- Claim requires all three daily chores and the level-band delivery quota: 2 / 3 / 4 / 5 / 6 completed deliveries for the corresponding level bands.
+- The claim RPC locks the player, then the shared game-pool row; checks the active schedule and available pool; reserves pool_used; and writes the Farming reward ledger entry in the same transaction.
+- New ledger event type is `farm_daily_task_reward`; the primary mining/referral token ledger was not modified.
+- RLS is enabled on the claim table and direct table privileges are revoked. RPC execute is service_role only; anon/authenticated execute is false.
+- Worker route and Farming client action were added. The chore board only presents the claim button when the server reports an active daily reward schedule.
+- Staging currently has zero active schedules and zero daily reward claims. Therefore no NOVARA reward has been issued by this feature; the UI remains in the inactive state until an explicitly reviewed schedule is activated.
+
+Still required before activation: synthetic player end-to-end tests for completion gating, all five level bands, same-action replay, different-action same-day replay, concurrent duplicate claims, pool exhaustion, and UTC midnight boundaries. Then run full CI and review schedule values/terms before activating a schedule. Production has not been changed.

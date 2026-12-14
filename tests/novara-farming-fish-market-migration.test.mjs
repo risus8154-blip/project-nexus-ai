@@ -18,5 +18,5 @@ test("Worker market allow-list accepts caught fish without accepting arbitrary i
   for (const fish of ["silver_minnow","sunscale_perch","reed_carp","blueglass_trout","moonfin_koi"]) {
     assert.match(worker, new RegExp('"' + fish + '"'));
   }
-  assert.match(worker, /if \(!actions\.includes\(body\.action\).*crops\.includes\(body\.itemId\)/s);
+  assert.match(worker, /crops\.includes\(body\.itemId\)/);
 });

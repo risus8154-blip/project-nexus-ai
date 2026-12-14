@@ -732,8 +732,15 @@ async function handleFarmingCook(request, env) {
     p_action_id: body.actionId
   });
   if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, cookingResult: result } : state.body, state.ok ? 200 : state.status);
+  let state = null;
+  try {
+    state = await farmingStateForUser(env, session.userId);
+  } catch {
+    // Cooking has already committed. A temporary state refresh failure must
+    // never make the client retry a successful ingredient-consuming action.
+  }
+  if (state?.ok) return json({ ...state.body, cookingResult: result }, 200);
+  return json({ ok: true, cookingResult: result, stateRefreshPending: true }, 200);
 }
 async function handleFarmingAnimals(request, env) {
   const session = await sessionFromRequest(request, env);

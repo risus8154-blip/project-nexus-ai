@@ -55,7 +55,7 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-water",16,16,["#79c8d8"],4);
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
@@ -489,6 +489,38 @@ export class FarmScene extends Phaser.Scene {
       if(!this.scene.isActive()||this.reducedMotion)return;
       this.tweens.add({targets:sheepHead,y:-7,duration:260,yoyo:true,hold:500,ease:"Sine.InOut"});
       this.tweens.add({targets:sheepHead,angle:-12,duration:180,yoyo:true,hold:180,ease:"Sine.InOut"});
+    }});
+  }
+  private addSheepCompanion(){
+    // Cloud Sheep is an original ambient companion; it never changes animal-yard ownership or rewards.
+    const sheep=this.add.container(493,356).setDepth(3.55);
+    const shadow=this.add.ellipse(0,13,39,9,0x405b3c,0.2);
+    const legs=this.add.graphics();
+    legs.fillStyle(0x665044,1);legs.fillRoundedRect(-13,4,5,13,2);legs.fillRoundedRect(-4,5,5,12,2);legs.fillRoundedRect(9,4,5,13,2);
+    const wool=this.add.graphics();
+    wool.fillStyle(0xe8e2d2,1);wool.fillEllipse(0,-3,38,27);
+    wool.fillStyle(0xf7f1e3,1);
+    [[-13,-8,7],[-7,-13,8],[2,-14,8],[11,-9,8],[15,-1,7],[7,5,8],[-4,6,8],[-14,1,7],[-1,-3,8],[8,-4,7]].forEach(([x,y,r])=>wool.fillCircle(x,y,r));
+    wool.fillStyle(0xd1c8b7,0.65);wool.fillEllipse(-2,-1,21,12);
+    const head=this.add.container(19,-8);
+    const ears=this.add.graphics();
+    ears.fillStyle(0xe8e0d1,1);ears.fillEllipse(-8,-4,13,7);ears.fillEllipse(8,-4,13,7);
+    ears.fillStyle(0xc98f87,1);ears.fillEllipse(-8,-4,7,3);ears.fillEllipse(8,-4,7,3);
+    const face=this.add.graphics();
+    face.fillStyle(0xf0dfca,1);face.fillEllipse(0,0,17,19);
+    face.fillStyle(0x4b3b34,1);face.fillCircle(-4,-2,1.2);face.fillCircle(4,-2,1.2);
+    face.fillStyle(0xffffff,0.9);face.fillCircle(-4.4,-2.5,0.45);face.fillCircle(3.6,-2.5,0.45);
+    face.fillStyle(0xc8877f,1);face.fillEllipse(0,5,5,3);
+    face.lineStyle(0.8,0x9d7067,0.9);face.lineBetween(-2,8,0,9);face.lineBetween(0,9,2,8);
+    const forelock=this.add.graphics();forelock.fillStyle(0xf7f1e3,1);forelock.fillCircle(-3,-9,5);forelock.fillCircle(3,-10,5);forelock.fillCircle(0,-12,5);
+    const blink=this.add.graphics();blink.lineStyle(1.5,0x4b3b34,1);blink.lineBetween(-6,-2,-2,-2);blink.lineBetween(2,-2,6,-2);blink.setAlpha(0);
+    head.add([ears,face,forelock,blink]);sheep.add([shadow,legs,wool,head]);this.staticLayer.add(sheep);
+    this.tweens.add({targets:wool,y:-2,duration:1550,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:head,angle:3,duration:2100,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:ears,angle:5,duration:1750,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.time.addEvent({delay:3200,loop:true,callback:()=>{
+      if(!this.scene.isActive()||this.reducedMotion)return;
+      this.tweens.add({targets:blink,alpha:1,duration:70,yoyo:true,hold:90,ease:"Sine.Out"});
     }});
   }
   private addCowCompanion(){

@@ -1,0 +1,57 @@
+# NOVARA Farming migration dependency audit
+
+**Status:** static source audit complete; executable migration order is not certified.
+
+**Scope:** 67 SQL files under `supabase/changes/` on `feature/novara-farming-quality-integrations`. The read-only inventory command is:
+
+```bash
+npm run audit:novara-migrations
+```
+
+The inventory identifies explicit table/function DDL, references, function-body patching through `pg_get_functiondef`, dynamic SQL, and selected security markers. It is a static scanner, not a PostgreSQL parser or dependency solver. A reference to a function does not prove that the referenced function is absent at that point in a migration.
+
+## Findings that block blind clean-install replay
+
+1. `novara_core_schema_preview.sql` is only a partial core schema: it creates the player, Telegram binding, points ledger, and challenge tables. It is not a complete NOVARA/Mine or Farming base schema.
+2. `novara_telegram_account_only.sql` overlaps core identity functions and is not, by itself, a complete replacement baseline.
+3. `20261212_novara_hourly_mining_referrals_supply.sql` expects the core player and Telegram binding model and establishes the token ledger/game-economy/referral structures used by later migrations.
+4. `20261213_novara_farming_token_economy.sql` is the Farming foundation. It expects the player/Telegram binding and NOVARA token-ledger foundation, then creates the farm, plots, seeds, inventory, farm token ledger, action log, and market tables plus base RPCs.
+5. Many later files replace or patch existing function bodies. Some use `pg_get_functiondef` and dynamic SQL; their applicability depends on the exact function text and the version installed before the patch. Filename timestamps alone are not a safe replay order.
+6. Forward repairs such as `20261214_novara_farming_progression_xp_status_forward_fix.sql` and `20261214_novara_farming_restore_20_year_xp_curve.sql` assume the relevant progression functions already exist. They are not standalone bootstrap migrations.
+
+## Dependency clusters identified
+
+These are verified source-level prerequisites and sequencing constraints, **not** an approved executable migration order.
+
+| Cluster | Source-level dependency |
+|---|---|
+| Core identity and token economy | Core player + Telegram binding schema precedes hourly mining/referral/token-economy setup. Adult profile/referral changes depend on the player and referral/token tables. |
+| Farming base | `20261213_novara_farming_token_economy.sql` precedes Farming extensions that use `novara_farms`, plots, inventory, seeds, `novara_farm_token_ledger`, `novara_farm_actions`, and base farm RPCs. |
+| XP and progression | XP/land progression depends on the Farming base. Daily XP cap creates the daily XP accounting and award function; delivery/chore claims use the XP award and level helpers. |
+| Crop catalogue and seasons | Expanded catalogue, crop timing, and seasonal-calendar patches target the existing field-action/state functions. Season-aware delivery and delivery seed-budget patches require the season helpers and daily-board functions. |
+| Fruit Patch | Fruit-plot schema/action is an extension of the Farming base. Fruit timing configuration and guard-order patches require the fruit action and timing configuration to exist. |
+| Market and shop sales | Market hardening/cancel, fish-market, fixed-sale, sale-ledger-classification, and sale-cap guards modify existing market/sale RPCs and therefore depend on the relevant earlier definitions. |
+| Animals | Animal tables/actions depend on Farming core. Breeding/barn structures depend on animal tables. Animal-care/building functions refer to barn/building structures. Chicken-feed and health patches modify the existing animal action/state functions. |
+| Gathering and crafting | Tool/daily-gathering tables and workshop RPC depend on Farming inventory, farm identity, XP helpers, and market/action infrastructure. Later XP-award fixes patch the workshop function. |
+| Fishing and cooking | Fishing tables/RPCs and cooking action tables depend on the Farming core, inventory, token ledger, and relevant progression helpers. Fish-market changes also patch the market function. |
+| Rate limiting | Field-action rate-limit table and patch require `novara_farms` and the existing `novara_farm_action` function. |
+| Land reward schedules | Reward-schedule linkage expects the land-economy configuration and progression functions. Schedule indexes and verification gates depend on the schedule/config tables. Daily reward claims require the claim schema before the claim RPC. |
+| Final repair/performance | Forward progression/Xp repairs and FK performance indexes depend on their target functions/tables being present. |
+
+## Security review points for the eventual baseline
+
+- The current Staging schema audit found all 41 public tables had RLS enabled; the schema-only snapshot preserved ACLs and restored into disposable PostgreSQL 17 with the runtime seed file.
+- Farming RPCs are designed around server-side `SECURITY DEFINER` functions, empty search paths, and explicit role grants/revokes. Those properties must be re-verified after any baseline generation.
+- Do not infer that a migration is secure merely because the static inventory detects an RLS or grant marker. Verify every table policy, function owner, `SECURITY DEFINER`, `search_path`, and EXECUTE privilege on the restored database.
+- The field-action limiter migration patches `novara_farm_action`; the actual Staging RPC test previously verified same-action UUID replay and sequential limit guards. The separate concurrency harness is a test-only imitation, not proof of full production concurrency or 500k-user capacity.
+
+## Restore evidence and limits
+
+- Staging-derived schema-only snapshot + runtime seeds restored successfully into disposable PostgreSQL 17 in the prior schema-audit run.
+- Runtime seeds keep the 10B supply / 3B game pool, six inactive fruit timing rows, and intentionally empty daily reward, sale-cap, and land-economy activation tables.
+- The successful snapshot restore is **not** a successful replay of all 67 historical SQL change files.
+- No historical migration file was reordered, rewritten, or replayed against Staging or Production as part of this audit.
+
+## Safe next step
+
+Build a canonical, versioned baseline from a reviewed Staging schema snapshot plus explicit runtime seeds, then validate it on a disposable PostgreSQL 17 database. Preserve the historical `supabase/changes/` files as history. Only after the baseline is reproducible should a separate, reviewed incremental migration chain be prepared. Do not apply a generated baseline to the live Staging or Production databases as a shortcut.

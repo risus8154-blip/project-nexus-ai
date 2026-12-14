@@ -60,6 +60,6 @@ test("daily token issuance remains explicitly separate from XP task counts and 4
 });
 
 test("plant and water XP use the shared UTC daily cap instead of direct increments", () => {
-  assert.equal((progression.match(/perform public\.novara_farm_award_xp\(p_telegram_user_id,1\)/g) || []).length, 2);
-  assert.doesNotMatch(progression, /update public\.novara_farms set xp=xp\+/i);
+  assert.equal(progression.split("perform public.novara_farm_award_xp(p_telegram_user_id,1)").length - 1, 2);
+  assert.equal(progression.includes("update public.novara_farms set xp=xp+"), false);
 });

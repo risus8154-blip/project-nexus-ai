@@ -154,3 +154,55 @@ A new regression test, `task-only land recovery remains negative after mandatory
 5. Until then, keep the reward schedule inactive, the economy verification gate false, and land upgrades fail-closed.
 
 No crop seed prices, sale prices, unlock levels, task rewards, land prices, active schedules, shared Staging data, Production data, Mining, or wallet code were changed by this audit update.
+
+
+## Superseding 45-day task-economy candidate — 2026-12-15 (inactive)
+
+The original 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA schedule remains inactive and is not sufficient to cover recurring delivery inputs. The following is a **simulation candidate only**; it does not modify the reward registry, land configuration, seed prices, or live balances.
+
+### Candidate construction
+
+- Preserve the existing delivery counts: 2 / 3 / 4 / 5 / 6 by XP band.
+- Preserve every fixed seed price and unlock level.
+- Use the server's existing eligible-crop selector: crop unlock level, current season, and the existing per-order seed-price budget all remain authoritative.
+- For each XP band, find the maximum possible board input across every level in that band and all four seasons.
+- Candidate aggregate daily reward = maximum eligible delivery input + 0.01 NOVARA. This leaves at least 0.01 NOVARA net after replacing even the most expensive eligible delivery inputs.
+- The current reward claim remains one aggregate claim after all required deliveries and all three chores; it is not a per-order payout.
+
+| XP band | Deliveries | Maximum eligible delivery input | Candidate daily reward | Minimum net after max delivery input | 45-day land-price ceiling |
+|---|---:|---:|---:|---:|---:|
+| 1–10 | 2 | 0.40 | 0.41 | 0.01 | 18.45 |
+| 11–25 | 3 | 0.60 | 0.61 | 0.01 | 27.45 |
+| 26–50 | 4 | 2.00 | 2.01 | 0.01 | 90.45 |
+| 51–75 | 5 | 2.50 | 2.51 | 0.01 | 112.95 |
+| 76–100 | 6 | 6.00 | 6.01 | 0.01 | 270.45 |
+
+### Why the land price uses the full daily reward
+
+The 45-day rule must use the **maximum possible legitimate net earning**, not an average or an assumed seed-replacement cost. A player may already own inventory or acquire it through a low-cost player-market transfer. Therefore, for the recovery ceiling, this model assumes zero marginal acquisition cost and treats the entire daily task payout as the maximum possible daily net. This is deliberately more conservative than subtracting the nominal seed bill.
+
+For each destination level 2–100:
+
+`land price = ceil(45 × maximum daily task net)`
+
+At cent precision, the candidate prices above equal exactly 45 times the candidate daily reward. Any actual positive input cost makes recovery slower, never faster. Player-to-player transfers are not counted as newly issued system rewards; the zero-cost assumption is used only to avoid underestimating a buyer's possible net task payout.
+
+### Coverage and assumptions
+
+The new regression model evaluates all 100 player levels × four seasons = 400 level-season boards against the same server-side eligible crop, unlock, season, quantity, and seed-budget rules. It asserts that every board's worst-case delivery input is covered and that the candidate retains at least 0.01 NOVARA after those inputs.
+
+The model assumes the three chores (plant, water, harvest) can be completed using a crop that is already part of the required delivery production, so they do not require an additional seed beyond the delivery inputs. This overlap must be confirmed in a disposable end-to-end gameplay test before activation. If the chores force an additional crop input, the candidate rewards must be recalculated upward.
+
+### Shared-pool exposure — not yet funded
+
+At 1,000,000 daily claimants all hypothetically in the highest tier, the candidate would reserve 6,010,000 NOVARA per day. A 3,000,000,000 NOVARA pool would cover about 499.17 days **if the entire pool were dedicated only to these task rewards**. The real game pool is shared with other Farming issuance, so this is not a funding or sustainability guarantee. A separate daily task-budget allocation and pool-exhaustion policy must be approved and tested before activation.
+
+### Activation blockers retained
+
+1. Confirm chore/delivery crop overlap in a disposable end-to-end test.
+2. Add a configurable daily task-issuance budget that reserves pool funds atomically and does not overrun the shared game pool.
+3. Test all 400 level-season boards, UTC-day boundaries, replay, concurrent claims, player-market acquisition edge cases, and pool exhaustion.
+4. Generate and independently review all 99 destination-level land rows from the verified maximum-net schedule.
+5. Keep `economy_verified=false`, all reward schedules inactive, and land upgrades fail-closed until review and explicit activation approval.
+
+No reward amount, land price, seed price, XP curve, shared Staging data, Production data, Mining, or wallet code was changed by this candidate model.

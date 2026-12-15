@@ -126,3 +126,22 @@ Current board season mismatches:
 **Conclusion:** the proposed token amounts are gross daily payouts, not positive net daily earnings. Under self-production, seed costs exceed the reward by a wide margin. No land price can be derived from these figures, and the 45-day guarantee is not satisfied by the current reward/task design.
 
 A new board version must select only level-unlocked, in-season items, and its token reward must cover the validated recurring input cost with a positive net amount. Only after that can a server-side per-level net-earnings schedule be audited and used to calculate `ceil(45 × daily_net)`. No reward amount, seed price, or land price was changed in this audit.
+
+
+## Superseding 45-day task-economy candidate (inactive simulation, 2026-12-15)
+
+The original 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA proposal above is retained as historical baseline only; it is not sufficient to cover the current delivery-input ceilings. A new candidate model proposes aggregate daily rewards of **0.41 / 0.61 / 2.01 / 2.51 / 6.01 NOVARA** for levels 1–10, 11–25, 26–50, 51–75, and 76–100 respectively.
+
+Each candidate amount is the maximum eligible delivery-board seed input across every level and all four seasons in its XP band, plus a 0.01 NOVARA positive-net floor. Seed prices, unlock levels, and the 2/3/4/5/6 delivery counts remain unchanged. The model evaluates 400 level-season combinations.
+
+For the 45-day rule, the land-price ceiling uses the full candidate daily reward as the maximum possible net task earning. This assumes zero marginal cost for inventory already held or acquired cheaply through the player market, so a player cannot recover sooner merely because their input cost is below the nominal seed price.
+
+| XP level | Candidate daily reward | Candidate 45-day land-price ceiling |
+|---|---:|---:|
+| 1–10 | 0.41 | 18.45 |
+| 11–25 | 0.61 | 27.45 |
+| 26–50 | 2.01 | 90.45 |
+| 51–75 | 2.51 | 112.95 |
+| 76–100 | 6.01 | 270.45 |
+
+These are simulation values only. Chore/delivery crop overlap still needs disposable end-to-end confirmation, and the 3B game pool needs an explicit daily task budget. At 1M DAU all in the highest tier, task rewards alone would reserve 6.01M NOVARA/day; the entire 3B pool would last about 499.17 days only if no other game feature used it. No schedule or land price has been activated.

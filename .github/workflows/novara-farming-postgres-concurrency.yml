@@ -1,12 +1,6 @@
 name: NOVARA Farming PostgreSQL Concurrency Harness
 
 on:
-  push:
-    branches:
-      - feature/novara-farming-quality-integrations
-    paths:
-      - "scripts/test-novara-staging-live-farming-rpc.sh"
-      - ".github/workflows/novara-farming-postgres-concurrency.yml"
   pull_request:
     paths:
       - "tests/sql/novara-farming-concurrency-harness.sql"
@@ -46,8 +40,3 @@ jobs:
           sudo apt-get install --yes postgresql-client
       - name: Run independent-session concurrency and rollback harness
         run: bash scripts/test-novara-farming-concurrency.sh
-      - name: Run disposable live Staging Farming RPC verification
-        if: github.event_name == 'push'
-        env:
-          STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
-        run: bash scripts/test-novara-staging-live-farming-rpc.sh

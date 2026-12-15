@@ -2,7 +2,7 @@
 
 **Status:** proposed design specification; not an activated economy or production configuration.  
 **Branch:** `feature/novara-farming-quality-integrations`  
-**Guardrails:** NOVARA is the only in-game currency; no secondary coin; preserve Mining, wallet, Ludo and Telegram auth; no fingerprinting; 18+ eligibility remains server-enforced. No Supabase migration or production deployment is authorized by this document.
+**Guardrails:** NOVARA is the only in-game currency; no secondary coin; preserve Mining, the shared NOVARA wallet and Telegram auth; the retired multiplayer game is excluded; no fingerprinting; 18+ eligibility remains server-enforced. No Supabase migration or production deployment is authorized by this document.
 
 ## 1. Progression rules that already exist in code
 

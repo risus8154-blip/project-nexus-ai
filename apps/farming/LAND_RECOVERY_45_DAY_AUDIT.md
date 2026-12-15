@@ -208,3 +208,12 @@ At 1,000,000 daily claimants all hypothetically in the highest tier, the candida
 5. Keep `economy_verified=false`, all reward schedules inactive, and land upgrades fail-closed until review and explicit activation approval.
 
 No reward amount, land price, seed price, XP curve, shared Staging data, Production data, Mining, or wallet code was changed by this candidate model.
+
+
+## Season-aware delivery selector parity correction — 2026-12-15
+
+The 45-day candidate audit exposed a source-order hazard: `20261214_novara_farming_season_aware_delivery_board.sql` redefined the daily delivery selector after the seed-budget migration, but its older definition did not carry the per-order seed-cost ceiling and restored multi-item order quantities. That could make the final board differ from the budgeted selector used by the economy model.
+
+The season-aware migration now carries the same XP-tier seed ceilings as the budget migration, emits quantity-one orders, and refreshes unfinished legacy orders whose quantity is not one. Regression tests require both migration definitions to retain the same seed-budget rules and final board invariants. The candidate model now reads the season-aware selector source directly.
+
+This is a feature-branch source/test correction only. No shared Staging or Production database was changed. The 400-board model and all 45-day prices remain inactive proposals pending CI, disposable chore/delivery overlap verification, and a daily game-pool budget.

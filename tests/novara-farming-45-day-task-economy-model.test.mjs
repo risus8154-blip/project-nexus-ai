@@ -83,7 +83,6 @@ function buildCandidateSchedule() {
       ...tier,
       maximumBoardInputCents,
       rewardCents: maximumBoardInputCents + DAILY_NET_FLOOR_CENTS,
-      landPriceCents: (maximumBoardInputCents + DAILY_NET_FLOOR_CENTS) * RECOVERY_DAYS,
     };
   });
 }
@@ -131,34 +130,28 @@ test("inactive candidate rewards cover the worst eligible delivery input plus a 
   }
 });
 
-test("45-day land prices use the maximum possible task net, not a discounted assumed input cost", () => {
-  const expected = [
-    { band: "1-10", reward: 41, landPrice: 1845 },
-    { band: "11-25", reward: 61, landPrice: 2745 },
-    { band: "26-50", reward: 201, landPrice: 9045 },
-    { band: "51-75", reward: 251, landPrice: 11295 },
-    { band: "76-100", reward: 601, landPrice: 27045 },
-  ];
-  assert.deepEqual(CANDIDATE_SCHEDULE.map((tier) => ({
-    band: `${tier.min}-${tier.max}`,
-    reward: tier.rewardCents,
-    landPrice: tier.landPriceCents,
-  })), expected);
-
-  // Existing stock, free transfers, or low-cost market inventory can make a
-  // player's marginal input cost approach zero. Gross reward is therefore the
-  // conservative upper bound on legitimate daily task net earnings.
-  for (const tier of CANDIDATE_SCHEDULE) {
-    assert.equal(tier.landPriceCents, RECOVERY_DAYS * tier.rewardCents);
-    assert.ok(tier.landPriceCents / tier.rewardCents >= RECOVERY_DAYS);
-  }
+test("all 99 land destinations protect against the highest XP tier allowed by the upgrade RPC", () => {
+  // The live source rule is XP level >= next land level, not exact equality.
+  // A level-100 player can therefore upgrade any lower land destination.
+  assert.match(scheduleSql, /if v_xp_level<v_next then/i);
+  const highestPossibleDailyNetCents = Math.max(...CANDIDATE_SCHEDULE.map((tier) => tier.rewardCents));
+  assert.equal(highestPossibleDailyNetCents, 601);
 
   const pricesByDestinationLevel = Array.from({ length: 99 }, (_, index) => index + 2);
   assert.equal(pricesByDestinationLevel.length, 99);
   for (const destinationLevel of pricesByDestinationLevel) {
-    const tier = tierForLevel(destinationLevel);
-    const candidate = CANDIDATE_SCHEDULE.find((entry) => entry.min === tier.min);
-    assert.equal(candidate.landPriceCents, candidate.rewardCents * 45);
+    const eligiblePlayerLevels = Array.from(
+      { length: 101 - destinationLevel },
+      (_, index) => destinationLevel + index,
+    );
+    const maximumEligibleReward = Math.max(...eligiblePlayerLevels.map((level) => {
+      const tier = tierForLevel(level);
+      return CANDIDATE_SCHEDULE.find((entry) => entry.min === tier.min).rewardCents;
+    }));
+    const landPriceCents = RECOVERY_DAYS * maximumEligibleReward;
+    assert.equal(maximumEligibleReward, 601, `destination ${destinationLevel} must account for a level-100 upgrader`);
+    assert.equal(landPriceCents, 27045, `destination ${destinationLevel} must cost at least 45 highest-tier task payouts`);
+    assert.ok(landPriceCents / maximumEligibleReward >= RECOVERY_DAYS);
   }
 });
 

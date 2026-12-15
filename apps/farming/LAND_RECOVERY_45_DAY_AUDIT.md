@@ -169,29 +169,31 @@ The original 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA schedule remains inactive a
 - Candidate aggregate daily reward = maximum eligible delivery input + 0.01 NOVARA. This leaves at least 0.01 NOVARA net after replacing even the most expensive eligible delivery inputs.
 - The current reward claim remains one aggregate claim after all required deliveries and all three chores; it is not a per-order payout.
 
-| XP band | Deliveries | Maximum eligible delivery input | Candidate daily reward | Minimum net after max delivery input | 45-day land-price ceiling |
-|---|---:|---:|---:|---:|---:|
-| 1–10 | 2 | 0.40 | 0.41 | 0.01 | 18.45 |
-| 11–25 | 3 | 0.60 | 0.61 | 0.01 | 27.45 |
-| 26–50 | 4 | 2.00 | 2.01 | 0.01 | 90.45 |
-| 51–75 | 5 | 2.50 | 2.51 | 0.01 | 112.95 |
-| 76–100 | 6 | 6.00 | 6.01 | 0.01 | 270.45 |
+| XP band | Deliveries | Maximum eligible delivery input | Candidate daily reward | Minimum net after max delivery input |
+|---|---:|---:|---:|---:|
+| 1–10 | 2 | 0.40 | 0.41 | 0.01 |
+| 11–25 | 3 | 0.60 | 0.61 | 0.01 |
+| 26–50 | 4 | 2.00 | 2.01 | 0.01 |
+| 51–75 | 5 | 2.50 | 2.51 | 0.01 |
+| 76–100 | 6 | 6.00 | 6.01 | 0.01 |
 
 ### Why the land price uses the full daily reward
 
 The 45-day rule must use the **maximum possible legitimate net earning**, not an average or an assumed seed-replacement cost. A player may already own inventory or acquire it through a low-cost player-market transfer. Therefore, for the recovery ceiling, this model assumes zero marginal acquisition cost and treats the entire daily task payout as the maximum possible daily net. This is deliberately more conservative than subtracting the nominal seed bill.
 
-For each destination level 2–100:
+The current upgrade RPC permits `XP level >= next land level`; it does not require exact level equality. A level-100 player can therefore upgrade any destination land level from 2 through 100. Tier-specific prices such as 18.45 for early levels would violate the rule because a level-100 player could recover that cheaper upgrade in fewer than 45 days.
 
-`land price = ceil(45 × maximum daily task net)`
+For every destination level 2–100, the maximum eligible daily task net is therefore the highest candidate reward available to any player who can make that upgrade: 6.01 NOVARA/day at XP level 76–100. The conservative candidate price is consequently **270.45 NOVARA for each of the 99 destination rows**:
 
-At cent precision, the candidate prices above equal exactly 45 times the candidate daily reward. Any actual positive input cost makes recovery slower, never faster. Player-to-player transfers are not counted as newly issued system rewards; the zero-cost assumption is used only to avoid underestimating a buyer's possible net task payout.
+`land price = ceil(45 × 6.01) = 270.45 NOVARA`
+
+Any actual positive input cost makes recovery slower, never faster. Player-to-player transfers are not counted as newly issued system rewards; the zero-cost assumption is used only to avoid underestimating a buyer's possible net task payout.
 
 ### Coverage and assumptions
 
 The new regression model evaluates all 100 player levels × four seasons = 400 level-season boards against the same server-side eligible crop, unlock, season, quantity, and seed-budget rules. It asserts that every board's worst-case delivery input is covered and that the candidate retains at least 0.01 NOVARA after those inputs.
 
-The model assumes the three chores (plant, water, harvest) can be completed using a crop that is already part of the required delivery production, so they do not require an additional seed beyond the delivery inputs. This overlap must be confirmed in a disposable end-to-end gameplay test before activation. If the chores force an additional crop input, the candidate rewards must be recalculated upward.
+The model assumes the three chores (plant, water, harvest) can be completed using a crop that is already part of the required delivery production, so they do not require an additional seed beyond the delivery inputs. This overlap must be confirmed in a disposable end-to-end gameplay test before activation. If the chores force an additional crop input, the candidate rewards must be recalculated upward. The automated land-price check also mirrors the current RPC's `v_xp_level >= next land level` eligibility: all 99 destination levels are priced against the level-100 reward ceiling, not the reward tier matching the destination.
 
 ### Shared-pool exposure — not yet funded
 
@@ -202,7 +204,7 @@ At 1,000,000 daily claimants all hypothetically in the highest tier, the candida
 1. Confirm chore/delivery crop overlap in a disposable end-to-end test.
 2. Add a configurable daily task-issuance budget that reserves pool funds atomically and does not overrun the shared game pool.
 3. Test all 400 level-season boards, UTC-day boundaries, replay, concurrent claims, player-market acquisition edge cases, and pool exhaustion.
-4. Generate and independently review all 99 destination-level land rows from the verified maximum-net schedule.
+4. Generate and independently review all 99 destination-level land rows at no less than 270.45 NOVARA under the current XP eligibility rule; do not use cheaper destination-tier prices unless the upgrade eligibility rule is deliberately redesigned and approved.
 5. Keep `economy_verified=false`, all reward schedules inactive, and land upgrades fail-closed until review and explicit activation approval.
 
 No reward amount, land price, seed price, XP curve, shared Staging data, Production data, Mining, or wallet code was changed by this candidate model.

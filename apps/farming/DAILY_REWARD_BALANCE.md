@@ -136,12 +136,12 @@ Each candidate amount is the maximum eligible delivery-board seed input across e
 
 For the 45-day rule, the land-price ceiling uses the full candidate daily reward as the maximum possible net task earning. This assumes zero marginal cost for inventory already held or acquired cheaply through the player market, so a player cannot recover sooner merely because their input cost is below the nominal seed price.
 
-| XP level | Candidate daily reward | Candidate 45-day land-price ceiling |
+| XP level | Candidate daily reward | Maximum delivery input |
 |---|---:|---:|
-| 1–10 | 0.41 | 18.45 |
-| 11–25 | 0.61 | 27.45 |
-| 26–50 | 2.01 | 90.45 |
-| 51–75 | 2.51 | 112.95 |
-| 76–100 | 6.01 | 270.45 |
+| 1–10 | 0.41 | 0.40 |
+| 11–25 | 0.61 | 0.60 |
+| 26–50 | 2.01 | 2.00 |
+| 51–75 | 2.51 | 2.50 |
+| 76–100 | 6.01 | 6.00 |
 
-These are simulation values only. Chore/delivery crop overlap still needs disposable end-to-end confirmation, and the 3B game pool needs an explicit daily task budget. At 1M DAU all in the highest tier, task rewards alone would reserve 6.01M NOVARA/day; the entire 3B pool would last about 499.17 days only if no other game feature used it. No schedule or land price has been activated.
+Because the upgrade RPC permits any XP level greater than or equal to the next land level, a level-100 player can upgrade any destination from 2–100. Therefore all 99 land destination rows must use the highest eligible daily net (6.01 NOVARA), producing a candidate land price of **270.45 NOVARA per upgrade**. Cheaper destination-tier prices would break the 45-day rule for high-XP players with lower land levels. These are simulation values only. Chore/delivery crop overlap still needs disposable end-to-end confirmation, and the 3B game pool needs an explicit daily task budget. At 1M DAU all in the highest tier, task rewards alone would reserve 6.01M NOVARA/day; the entire 3B pool would last about 499.17 days only if no other game feature used it. No schedule or land price has been activated.

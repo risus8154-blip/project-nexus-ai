@@ -254,7 +254,7 @@ jobs:
           sleep 5
           for attempt in 1 2 3 4 5; do
             echo "::group::NOVARA isolated Staging API security checks — pass ${attempt}/5"
-            config="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/config")"
+            config="$(curl --fail --silent --show-error --retry-all-errors --retry 5 --retry-delay 2 --max-time 15 "$base/api/config")"
             echo "$config" | node --input-type=module -e '
               let input = "";
               for await (const chunk of process.stdin) input += chunk;
@@ -262,7 +262,7 @@ jobs:
               if (value.ok !== true || typeof value.turnstileSiteKey !== "string" || value.turnstileSiteKey.length < 10) throw new Error("Staging public Turnstile configuration is unavailable.");
               console.log("Staging public Turnstile configuration PASS.");
             '
-            public_stats="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/api/public-stats")"
+            public_stats="$(curl --fail --silent --show-error --retry-all-errors --retry 5 --retry-delay 2 --max-time 15 "$base/api/public-stats")"
             echo "$public_stats" | node --input-type=module -e '
               let input = "";
               for await (const chunk of process.stdin) input += chunk;

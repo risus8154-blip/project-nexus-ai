@@ -16,6 +16,32 @@ It is deliberately **not** an executable migration-order manifest.
 | `20261214_novara_farming_field_action_rate_limit.sql` | Adds the per-player rate-limit table and patches the existing Farming action RPC. | Requires `novara_farms` and the base action RPC. |
 | `20261214_novara_farming_progression_xp_status_forward_fix.sql` | Replaces the deployed progression RPC to restore XP daily status fields. | Forward repair, not a base object migration. |
 
+
+## Staging migration-history reconciliation (read-only, 2026-12-15)
+
+A fresh read-only comparison of the tracked directory and the Primary-linked NOVARA Staging migration history found:
+
+- 67 tracked SQL files in `supabase/changes/`.
+- 71 applied migration-history rows, representing 69 distinct names.
+- Duplicate history names: `novara_telegram_audit_events` (2 rows) and `novara_farming_animals` (2 rows).
+- The following names differ between repository filenames and history, and must be treated as explicit aliases rather than inferred execution order:
+
+| Tracked SQL file | Staging history name | Reconciliation note |
+|---|---|---|
+| `novara_core_schema_preview.sql` | `novara_staging_core_schema` | Related core-schema preview; preview remains partial and is not a full baseline. |
+| `novara_audit_schema.sql` | `novara_staging_audit_schema` | Name differs; compare contents before treating as equivalent. |
+| `20261213_novara_farming_zz_fruit_patch.sql` | `novara_farming_fruit_patch` | Suffix differs; history row exists. |
+| `20261214_novara_championship_z_first_completion.sql` | `novara_championship_first_completion` | Suffix differs; history row exists. |
+| `20261214_novara_championship_zz_late_eligibility_completion.sql` | `novara_championship_late_eligibility_completion` | Suffix differs; history row exists. |
+
+History-only names with no exact tracked filename include `novara_hourly_mining_referrals_supply_safe`, `novara_ludo_turn_timeout_harden`, and `novara_farming_crop_unlock_levels`. Their source provenance or superseding file must be established before attempting historical replay.
+
+The tracked file `20261214_novara_farming_daily_token_reward_claim.sql` has no exact matching history name. However, a read-only catalog check confirmed that Staging currently contains `novara_farm_daily_token_claims`, `novara_farm_claim_daily_token_reward(bigint,uuid)`, and `novara_farm_get_progression(bigint)`. Therefore this is a **migration-history provenance gap**, not evidence that the objects are absent or that the file should be blindly applied. Compare the deployed function definitions and table constraints with the tracked SQL before deciding how to represent it in future migrations.
+
+A fresh read-only security catalog audit also found 41 public tables, all with RLS enabled, and 38 public `SECURITY DEFINER` functions; all 38 had an empty `search_path` and none were executable by `anon` or `authenticated`.
+
+The strengthened clean-restore test now enforces those SECURITY DEFINER invariants for every public function, in addition to the existing table-RLS, Farming RPC, ACL, clean-data and runtime-seed assertions. It passed against a fresh PostgreSQL 17 restore in workflow run [49425218550](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49425218550). The parallel Staging schema export audit also passed its restore and live catalog checks in run [49425218525](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49425218525).
+
 ## Rules for the next migration-baseline pass
 
 1. Keep the validated Staging-derived schema snapshot + ACL restore as the current reproducible baseline.

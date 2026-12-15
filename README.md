@@ -14,7 +14,7 @@
 - Referral commission payouts are currently disabled. If separately approved later, any payouts would be funded from the same proposed 3 billion game pool; referral credits would not generate further commissions.
 - Proposed 10B allocation: 3B game/mining (30%), 2B NOVARA Cloud ecosystem (20%), 1.5B treasury/development (15%), 1B team/developers (10%), 1B liquidity (10%), 1B partnerships/marketing (10%) and 500M security reserve (5%). Only the 3B game bucket is intended for mining/game distribution; other buckets are not mineable by players.
 - Cloudflare Turnstile challenge verification through Siteverify for periodic anti-abuse checks.
-- The former Ludo Arena is retired: no Ludo UI, matchmaking or gameplay API remains available. Historical match and wallet-ledger records are retained privately so prior balances remain accurate.
+- Only currently supported NOVARA modules are exposed; retired multiplayer gameplay and its dedicated UI/API are removed.
 - Server-authoritative ledgers and supply accounting. Browser state is never authoritative.
 
 ## Important supply and token status
@@ -51,7 +51,7 @@ AI agents are read-only security reviewers. They cannot access production secret
 
 - index.html: Mining, Referral and Supply tabs, plus a launch link to NOVARA Farming World.
 - scripts/novara-miniapp.js: Telegram sign-in, hourly claim timer, referral link and dashboard rendering.
-- worker/index.js: Telegram HMAC verification, signed sessions, Turnstile, mining, tokenomics and Farming APIs. Ludo gameplay endpoints have been retired.
+- worker/index.js: Telegram HMAC verification, signed sessions, Turnstile, mining, tokenomics and Farming APIs. Retired multiplayer endpoints are absent.
 - supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql: additive mining, referral, ledger and supply schema migration.
 - docs/NOVARA_TOKENOMICS.md: game supply and commission rules.
 - docs/NOVARA_ROADMAP.md: current implementation, security, community transparency, later advertising consideration and undecided future-token research phases.
@@ -59,7 +59,7 @@ AI agents are read-only security reviewers. They cannot access production secret
 - config/novara-public-roadmap.json: approved public feature/token roadmap statuses, used in Telegram community updates.
 - config/novara-security-team.json: read-only AI security roles.
 
-Historical points remain in novara_points_ledger; the new in-game mining/referral units use the separate novara_token_ledger. The retired Ludo wallet ledger is retained as read-only historical balance accounting so existing player balances are not changed. No old points are deleted or silently converted.
+Historical points remain in novara_points_ledger; mining/referral units use novara_token_ledger. Any signed balance delta from the retired multiplayer ledger is reconciled once into the neutral novara_wallet_balance_adjustments table before game-specific objects are dropped. No player balance is silently changed.
 
 ## Telegram referrals
 

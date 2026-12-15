@@ -62,6 +62,21 @@ The deployed body of `novara_farm_claim_daily_token_reward(bigint,uuid)` also ma
 
 The daily reward schedule table currently has **zero rows**, zero active schedules, and the land economy configuration has zero active rows. The claim table has RLS enabled and no direct table privileges for `PUBLIC`, `anon`, `authenticated` or `service_role`; the claim RPC is callable by `service_role` only. No reward schedule or land pricing was activated during this audit.
 
+
+## Remaining history-only migrations and source gaps
+
+The read-only history comparison also found three applied Staging names with no exact tracked SQL file:
+
+| Staging version/name | Tracked source status | What can be established |
+|---|---|---|
+| `20261212075525 / novara_hourly_mining_referrals_supply_safe` | No matching file | The tracked base `20261212_novara_hourly_mining_referrals_supply.sql` is not equivalent to current Staging definitions for `novara_bind_telegram_account(bigint,text)` and `novara_claim_mining(bigint,uuid)`. Current bind logic includes a global referral-graph advisory lock and ancestor-depth/cycle guard; current mining claim enforces the adult profile, locks the game-economy row before pool reservation, and rejects insufficient remaining pool. Preserve these deployed definitions; the missing safe-migration source must be recovered from version control/history or reconstructed as a reviewed forward-only document, not inferred by replaying the base file. |
+| `20261212174004 / novara_ludo_turn_timeout_harden` | No matching file | No public-schema function name or function body containing `timeout` was found in the current catalog query. This does not prove the migration had no effect (it may have changed other objects or been superseded); source recovery is required before any replay decision. |
+| `20261213061401 / novara_farming_crop_unlock_levels` | No matching file | The current `novara_farm_action` definition has the full crop catalogue and planting-time XP unlock recheck. Later tracked `complete_field_catalogue` and `plant_xp_unlock_guard` migrations explain the current behavior, but do not establish the exact original missing migration body. |
+
+A fourth provenance gap remains: `20261214_novara_farming_daily_token_reward_claim.sql` has an exact deployed RPC-body match but no applied-history row. This source must not be re-applied to the live Staging database merely to make the history look complete.
+
+These gaps mean a full historical migration replay still cannot be certified. The verified schema snapshot is the supported clean-install baseline. Historical SQL files and migration history are evidence to reconcile, not an ordered executable replay bundle.
+
 ## Rules for the next migration-baseline pass
 
 1. Keep the validated Staging-derived schema snapshot + ACL restore as the current reproducible baseline.

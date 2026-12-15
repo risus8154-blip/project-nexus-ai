@@ -100,6 +100,13 @@ DECLARE
   v_market_list_result jsonb;
   v_market_cancel_result jsonb;
   v_market_cancel_retry jsonb;
+  v_fishing_result jsonb;
+  v_fishing_retry jsonb;
+  v_fishing_conflict_blocked boolean := false;
+  v_fishing_cast uuid := '99000000-0000-4000-8000-000000000a01';
+  v_cook_result jsonb;
+  v_cook_retry jsonb;
+  v_cook_conflict_blocked boolean := false;
   v_cancel_listing uuid;
   v_mother uuid := '99000000-0000-4000-8000-000000000301';
   v_father uuid := '99000000-0000-4000-8000-000000000302';
@@ -411,7 +418,98 @@ BEGIN
       v_market_list_result,v_market_cancel_result,v_market_cancel_retry;
   END IF;
 
-  RAISE NOTICE 'PASS: wallet, chore, market buy/list/cancel, delivery, workshop craft/tool purchase and breeding transaction tests passed.';
+
+  -- Fishing reel: deterministic caught cast, exact retry, and global UUID
+  -- collision must roll back the cast status and fish inventory credit.
+  INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+  VALUES (990000000014,'Fishing Test',18,clock_timestamp()),
+         (990000000015,'Cooking Test',18,clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+  VALUES (990000000014),(990000000015);
+  INSERT INTO public.novara_farms(telegram_user_id)
+  VALUES (990000000014),(990000000015);
+  INSERT INTO public.novara_farm_fishing_gear(telegram_user_id,rod_durability)
+  VALUES (990000000014,30);
+  INSERT INTO public.novara_farm_fishing_casts
+    (id,telegram_user_id,habitat,fish_id,bite_at,expires_at,status)
+  VALUES (v_fishing_cast,990000000014,'pond','silver_minnow',
+          clock_timestamp()-interval '2 seconds',
+          clock_timestamp()+interval '1 minute','pending');
+  v_fishing_result:=public.novara_farm_fishing_action(
+    990000000014,'reel','pond',NULL,v_fishing_cast,
+    '99000000-0000-4000-8000-000000000a02');
+  v_fishing_retry:=public.novara_farm_fishing_action(
+    990000000014,'reel','pond',NULL,v_fishing_cast,
+    '99000000-0000-4000-8000-000000000a02');
+  IF v_fishing_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_fishing_result->>'fishId' IS DISTINCT FROM 'silver_minnow'
+     OR v_fishing_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT status FROM public.novara_farm_fishing_casts WHERE id=v_fishing_cast) IS DISTINCT FROM 'caught'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000014 AND item_id='silver_minnow') IS DISTINCT FROM 1
+     OR (SELECT count(*) FROM public.novara_farm_fishing_actions WHERE telegram_user_id=990000000014)<>1 THEN
+    RAISE EXCEPTION 'Fishing reel exact-once test failed: first %, retry %',v_fishing_result,v_fishing_retry;
+  END IF;
+
+  INSERT INTO public.novara_farm_fishing_casts
+    (id,telegram_user_id,habitat,fish_id,bite_at,expires_at,status)
+  VALUES ('99000000-0000-4000-8000-000000000a03',990000000014,'river','reed_carp',
+          clock_timestamp()-interval '2 seconds',
+          clock_timestamp()+interval '1 minute','pending');
+  INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+  VALUES ('99000000-0000-4000-8000-000000000a04',990000000014,'reserved_uuid','{}'::jsonb);
+  BEGIN
+    PERFORM public.novara_farm_fishing_action(
+      990000000014,'reel','river',NULL,'99000000-0000-4000-8000-000000000a03',
+      '99000000-0000-4000-8000-000000000a04');
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_fishing_conflict_blocked := SQLERRM='action_id_conflict';
+  END;
+  IF NOT v_fishing_conflict_blocked
+     OR (SELECT status FROM public.novara_farm_fishing_casts WHERE id='99000000-0000-4000-8000-000000000a03') IS DISTINCT FROM 'pending'
+     OR EXISTS (SELECT 1 FROM public.novara_farm_inventory WHERE telegram_user_id=990000000014 AND item_id='reed_carp') THEN
+    RAISE EXCEPTION 'Fishing cross-table UUID collision did not roll back all catch mutations';
+  END IF;
+
+  -- Cooking: ingredient debit and output credit are exact-once; a UUID
+  -- collision against the general action table must roll the whole cook back.
+  UPDATE public.novara_farms SET xp=100000 WHERE telegram_user_id=990000000015;
+  INSERT INTO public.novara_farm_inventory(telegram_user_id,item_id,quantity)
+  VALUES (990000000015,'potato',4),
+         (990000000015,'carrot',2),
+         (990000000015,'tomato',2);
+  v_cook_result:=public.novara_farm_cook(
+    990000000015,'vegetable_stew',2,'99000000-0000-4000-8000-000000000a05');
+  v_cook_retry:=public.novara_farm_cook(
+    990000000015,'vegetable_stew',2,'99000000-0000-4000-8000-000000000a05');
+  IF v_cook_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_cook_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000015 AND item_id='vegetable_stew') IS DISTINCT FROM 2
+     OR EXISTS (SELECT 1 FROM public.novara_farm_inventory WHERE telegram_user_id=990000000015 AND item_id IN ('potato','carrot','tomato') AND quantity>0)
+     OR (SELECT count(*) FROM public.novara_farm_cook_actions WHERE telegram_user_id=990000000015)<>1 THEN
+    RAISE EXCEPTION 'Cooking exact-once test failed: first %, retry %',v_cook_result,v_cook_retry;
+  END IF;
+
+  INSERT INTO public.novara_farm_inventory(telegram_user_id,item_id,quantity)
+  VALUES (990000000015,'potato',4),
+         (990000000015,'carrot',2),
+         (990000000015,'tomato',2);
+  INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+  VALUES ('99000000-0000-4000-8000-000000000a06',990000000015,'reserved_cook_uuid','{}'::jsonb);
+  BEGIN
+    PERFORM public.novara_farm_cook(
+      990000000015,'vegetable_stew',2,'99000000-0000-4000-8000-000000000a06');
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_cook_conflict_blocked := SQLERRM='action_id_conflict';
+  END;
+  IF NOT v_cook_conflict_blocked
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000015 AND item_id='potato') IS DISTINCT FROM 4
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000015 AND item_id='carrot') IS DISTINCT FROM 2
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000015 AND item_id='tomato') IS DISTINCT FROM 2
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000015 AND item_id='vegetable_stew') IS DISTINCT FROM 2 THEN
+    RAISE EXCEPTION 'Cooking cross-table UUID collision did not roll back ingredients/output';
+  END IF;
+
+  RAISE NOTICE 'PASS: wallet, chore, market, delivery, workshop, breeding, fishing and cooking transaction tests passed.';
 END
 $audit$;
 

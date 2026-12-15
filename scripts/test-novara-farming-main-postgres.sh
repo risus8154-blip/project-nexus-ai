@@ -159,10 +159,10 @@ BEGIN
   v_chore_result:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');
   v_chore_retry:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');
   v_chore_conflict:=public.novara_farm_claim_chore(990000000003,'plant','99000000-0000-4000-8000-000000000099');
-  IF v_chore_result->>'ok'<>'true' OR v_chore_result->>'xpReward'<>'1'
-     OR v_chore_retry->>'duplicate'<>'true'
-     OR v_chore_retry->>'xpReward'<>'1'
-     OR v_chore_conflict->>'code'<>'action_id_conflict' THEN
+  IF v_chore_result->>'ok' IS DISTINCT FROM 'true' OR v_chore_result->>'xpReward' IS DISTINCT FROM '1'
+     OR v_chore_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR v_chore_retry->>'xpReward' IS DISTINCT FROM '1'
+     OR v_chore_conflict->>'code' IS DISTINCT FROM 'action_id_conflict' THEN
     RAISE EXCEPTION 'Chore claim idempotency runtime test failed: first %, retry %, cross-account %',
       v_chore_result,v_chore_retry,v_chore_conflict;
   END IF;

@@ -19,6 +19,9 @@ BEGIN
   ) OR EXISTS (
     SELECT 1 FROM public.novara_farm_fishing_actions
     WHERE action_id = NEW.action_id
+  ) OR EXISTS (
+    SELECT 1 FROM public.novara_farm_cook_actions
+    WHERE action_id = NEW.action_id
   ) THEN
     RAISE EXCEPTION USING
       ERRCODE = 'P0001',
@@ -42,3 +45,8 @@ FOR EACH ROW EXECUTE FUNCTION public.novara_farm_guard_action_uuid();
 REVOKE ALL ON FUNCTION public.novara_farm_guard_action_uuid() FROM PUBLIC, anon, authenticated;
 
 COMMIT;
+
+DROP TRIGGER IF EXISTS novara_farm_cook_actions_uuid_guard ON public.novara_farm_cook_actions;
+CREATE TRIGGER novara_farm_cook_actions_uuid_guard
+BEFORE INSERT ON public.novara_farm_cook_actions
+FOR EACH ROW EXECUTE FUNCTION public.novara_farm_guard_action_uuid();

@@ -52,6 +52,7 @@ DECLARE
   v_config text[];
   v_definer_count integer;
   v_unsafe_definer_functions text;
+  v_ludo_objects text;
 BEGIN
   SELECT count(*)::integer
     INTO v_table_count
@@ -123,6 +124,25 @@ BEGIN
   IF NOT has_table_privilege('service_role', 'public.novara_ai_findings', 'SELECT')
      OR NOT has_table_privilege('service_role', 'public.novara_security_events', 'INSERT') THEN
     RAISE EXCEPTION 'Restored explicit service_role table ACLs are missing';
+  END IF;
+
+  SELECT string_agg(object_name, ', ' ORDER BY object_name)
+    INTO v_ludo_objects
+    FROM (
+      SELECT c.relname AS object_name
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public'
+         AND c.relname LIKE 'novara_ludo_%'
+      UNION ALL
+      SELECT p.proname AS object_name
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public'
+         AND p.proname LIKE 'novara_ludo_%'
+    ) retired_ludo;
+  IF v_ludo_objects IS NOT NULL THEN
+    RAISE EXCEPTION 'Retired Ludo objects unexpectedly present in clean bootstrap: %', v_ludo_objects;
   END IF;
 
   IF (SELECT count(*) FROM public.novara_players) <> 0

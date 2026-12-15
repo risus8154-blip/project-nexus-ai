@@ -81,6 +81,62 @@ test("Farming RPC business-rule failures map to meaningful HTTP statuses", async
   }
 });
 
+
+test("non-Farming RPC business failures map to client-safe HTTP statuses", async () => {
+  const token = await createSessionToken("123456789", sessionSecret);
+  const runRpcCase = async (path, body, code, expectedStatus, turnstile = false) => {
+    const env = envBase();
+    let calls = 0;
+    env.FETCH = async () => {
+      calls += 1;
+      if (turnstile && calls === 1) {
+        return Response.json({ success: true, action: "novara_game", hostname: "novara.example" });
+      }
+      return Response.json({ ok: false, code });
+    };
+    const response = await worker.fetch(new Request("https://novara.example" + path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + token
+      },
+      body: JSON.stringify(body)
+    }), env);
+    assert.equal(response.status, expectedStatus, path + " / " + code);
+    assert.equal((await response.json()).code, code);
+  };
+
+  for (const code of ["account_review", "account_binding_required", "age_restriction"]) {
+    await runRpcCase("/api/profile", {
+      playerName: "Farmer", ageYears: 25, adultAttested: true
+    }, code, 403);
+  }
+  await runRpcCase("/api/profile", {
+    playerName: "Farmer", ageYears: 25, adultAttested: true
+  }, "invalid_player_name", 400);
+
+  for (const code of ["account_review", "profile_required", "account_binding_required"]) {
+    await runRpcCase("/api/referral/apply", { referralCode: "0123456789abcdef" }, code, 403);
+  }
+  await runRpcCase("/api/referral/apply", { referralCode: "0123456789abcdef" }, "unknown_or_inactive_code", 404);
+  await runRpcCase("/api/referral/apply", { referralCode: "0123456789abcdef" }, "referral_depth_exceeded", 409);
+  await runRpcCase("/api/referral/apply", { referralCode: "bad" }, "invalid_referral_code", 400);
+
+  await runRpcCase("/api/mine", { claimId: "00000000-0000-4000-8000-000000000001" }, "invalid_mining_claim", 400);
+  await runRpcCase("/api/mine", { claimId: "00000000-0000-4000-8000-000000000001" }, "profile_required", 403);
+  await runRpcCase("/api/mine", { claimId: "00000000-0000-4000-8000-000000000001" }, "cooldown", 200);
+
+  await runRpcCase("/api/challenge/solve", {
+    challengeId: "00000000-0000-4000-8000-000000000001", token: "T".repeat(30)
+  }, "invalid_challenge", 400, true);
+  await runRpcCase("/api/challenge/solve", {
+    challengeId: "00000000-0000-4000-8000-000000000001", token: "T".repeat(30)
+  }, "challenge_expired", 200, true);
+  await runRpcCase("/api/challenge/solve", {
+    challengeId: "00000000-0000-4000-8000-000000000001", token: "T".repeat(30)
+  }, "device_binding_required", 403, true);
+});
+
 test("Farming state maps database network failures to a safe 503 without leaking upstream details", async () => {
   const token = await createSessionToken("123456789", sessionSecret);
   const env = envBase();

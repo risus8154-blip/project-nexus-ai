@@ -55,6 +55,10 @@ These are verified source-level prerequisites and sequencing constraints, **not*
 | Land reward schedules | Reward-schedule linkage expects the land-economy configuration and progression functions. Schedule indexes and verification gates depend on the schedule/config tables. Daily reward claims require the claim schema before the claim RPC. |
 | Final repair/performance | Forward progression/Xp repairs and FK performance indexes depend on their target functions/tables being present. |
 
+## Fishing and Cooking idempotency hardening (2026-12-15)
+
+A source review found that per-player advisory locks alone do not serialize the same globally unique action UUID when two different players submit it concurrently. Both Fishing and Cooking now take a second transaction-scoped advisory lock derived from the action UUID before checking/inserting the action record. This makes cross-player reuse deterministic: the second transaction sees the first action row and returns `action_id_conflict` rather than racing into a primary-key violation. Static regression assertions cover both locks. This is source-level hardening; actual concurrent PostgreSQL execution and rollback behavior still require disposable-database E2E tests.
+
 ## Security review points for the eventual baseline
 
 - The current Staging schema audit found all 39 public tables had RLS enabled; the schema-only snapshot preserved ACLs and restored into disposable PostgreSQL 17 with the runtime seed file.

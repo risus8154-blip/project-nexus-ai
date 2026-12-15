@@ -107,6 +107,21 @@ DECLARE
   v_cook_result jsonb;
   v_cook_retry jsonb;
   v_cook_conflict_blocked boolean := false;
+  v_fruit_crop text;
+  v_fruit_season text;
+  v_fruit_plant jsonb;
+  v_fruit_plant_retry jsonb;
+  v_fruit_water jsonb;
+  v_fruit_harvest jsonb;
+  v_fruit_harvest_retry jsonb;
+  v_fruit_conflict_blocked boolean := false;
+  v_animal_id uuid := '99000000-0000-4000-8000-000000000b01';
+  v_animal_feed jsonb;
+  v_animal_feed_retry jsonb;
+  v_animal_collect jsonb;
+  v_animal_collect_retry jsonb;
+  v_animal_treat jsonb;
+  v_animal_treat_retry jsonb;
   v_cancel_listing uuid;
   v_mother uuid := '99000000-0000-4000-8000-000000000301';
   v_father uuid := '99000000-0000-4000-8000-000000000302';
@@ -509,7 +524,136 @@ BEGIN
     RAISE EXCEPTION 'Cooking cross-table UUID collision did not roll back ingredients/output';
   END IF;
 
-  RAISE NOTICE 'PASS: wallet, chore, market, delivery, workshop, breeding, fishing and cooking transaction tests passed.';
+
+  -- Fruit progression: use a fruit currently in season, consume one seed to
+  -- plant, water once, then harvest exactly once. Force the ready timestamp in
+  -- the disposable fixture so the test does not wait for real growth time.
+  INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+  VALUES (990000000016,'Fruit Test',18,clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+  VALUES (990000000016);
+  INSERT INTO public.novara_farms(telegram_user_id)
+  VALUES (990000000016);
+  UPDATE public.novara_farms SET xp=100000 WHERE telegram_user_id=990000000016;
+  SELECT public.novara_farm_get_season(clock_timestamp())->>'name'
+    INTO v_fruit_season;
+  SELECT crop_id INTO v_fruit_crop
+    FROM unnest(ARRAY['tomato','lemon','blueberry','orange','apple','banana']) AS crops(crop_id)
+   WHERE v_fruit_season=ANY(public.novara_farm_crop_seasons(crop_id))
+   ORDER BY crop_id LIMIT 1;
+  IF v_fruit_crop IS NULL THEN
+    RAISE EXCEPTION 'No in-season fruit crop available for transaction test (season %)',v_fruit_season;
+  END IF;
+  INSERT INTO public.novara_farm_fruit_timing_config
+    (crop_id,first_harvest_seconds,regrowth_seconds,active)
+  VALUES (v_fruit_crop,3600,3600,true);
+  INSERT INTO public.novara_farm_seeds(telegram_user_id,item_id,quantity)
+  VALUES (990000000016,v_fruit_crop,2);
+  v_fruit_plant:=public.novara_farm_fruit_action(
+    990000000016,'plant',0,v_fruit_crop,'99000000-0000-4000-8000-000000000b02');
+  v_fruit_plant_retry:=public.novara_farm_fruit_action(
+    990000000016,'plant',0,v_fruit_crop,'99000000-0000-4000-8000-000000000b02');
+  IF v_fruit_plant->>'ok' IS DISTINCT FROM 'true'
+     OR v_fruit_plant_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_seeds WHERE telegram_user_id=990000000016 AND item_id=v_fruit_crop) IS DISTINCT FROM 1
+     OR (SELECT crop_id FROM public.novara_farm_fruit_plots WHERE telegram_user_id=990000000016 AND plot_index=0) IS DISTINCT FROM v_fruit_crop THEN
+    RAISE EXCEPTION 'Fruit planting exact-once test failed: first %, retry %',v_fruit_plant,v_fruit_plant_retry;
+  END IF;
+  v_fruit_water:=public.novara_farm_fruit_action(
+    990000000016,'water',0,NULL,'99000000-0000-4000-8000-000000000b03');
+  UPDATE public.novara_farm_fruit_plots
+     SET next_harvest_at=clock_timestamp()-interval '1 second'
+   WHERE telegram_user_id=990000000016 AND plot_index=0;
+  v_fruit_harvest:=public.novara_farm_fruit_action(
+    990000000016,'harvest',0,NULL,'99000000-0000-4000-8000-000000000b04');
+  v_fruit_harvest_retry:=public.novara_farm_fruit_action(
+    990000000016,'harvest',0,NULL,'99000000-0000-4000-8000-000000000b04');
+  IF v_fruit_water->>'ok' IS DISTINCT FROM 'true'
+     OR v_fruit_harvest->>'ok' IS DISTINCT FROM 'true'
+     OR v_fruit_harvest_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000016 AND item_id=v_fruit_crop) IS DISTINCT FROM 1
+     OR (SELECT crop_id FROM public.novara_farm_fruit_plots WHERE telegram_user_id=990000000016 AND plot_index=0) IS NOT NULL THEN
+    RAISE EXCEPTION 'Fruit watering/harvest exact-once test failed: water %, harvest %, retry %',
+      v_fruit_water,v_fruit_harvest,v_fruit_harvest_retry;
+  END IF;
+  INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+  VALUES ('99000000-0000-4000-8000-000000000b05',990000000016,'reserved_fruit_uuid','{}'::jsonb);
+  BEGIN
+    PERFORM public.novara_farm_fruit_action(
+      990000000016,'plant',1,v_fruit_crop,'99000000-0000-4000-8000-000000000b05');
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_fruit_conflict_blocked := SQLERRM='action_id_conflict';
+  END;
+  IF NOT v_fruit_conflict_blocked
+     OR (SELECT quantity FROM public.novara_farm_seeds WHERE telegram_user_id=990000000016 AND item_id=v_fruit_crop) IS DISTINCT FROM 1
+     OR (SELECT crop_id FROM public.novara_farm_fruit_plots WHERE telegram_user_id=990000000016 AND plot_index=1) IS NOT NULL THEN
+    RAISE EXCEPTION 'Fruit cross-table UUID collision did not roll back seed debit/planting';
+  END IF;
+
+  -- Animal lifecycle: feed consumes feed once, collect credits one product,
+  -- and treatment consumes one vet supply plus NOVARA once.
+  INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+  VALUES (990000000017,'Animal Lifecycle Test',18,clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+  VALUES (990000000017);
+  INSERT INTO public.novara_farms(telegram_user_id)
+  VALUES (990000000017);
+  INSERT INTO public.novara_farm_barns(telegram_user_id,level)
+  VALUES (990000000017,1);
+  INSERT INTO public.novara_farm_animals
+    (id,telegram_user_id,animal_type,sex,mature_at,last_health_check_on)
+  VALUES (v_animal_id,990000000017,'chicken','female',
+          clock_timestamp()-interval '2 days',
+          (clock_timestamp() at time zone 'UTC')::date);
+  INSERT INTO public.novara_farm_inventory(telegram_user_id,item_id,quantity)
+  VALUES (990000000017,'animal_feed',1),
+         (990000000017,'fiber',1);
+  INSERT INTO public.novara_farm_token_ledger(telegram_user_id,delta,event_type,idempotency_key)
+  VALUES (990000000017,100,'farm_market_sale','99000000-0000-4000-8000-000000000b06');
+  v_animal_feed:=public.novara_farm_animal_action(
+    990000000017,'feed','chicken',v_animal_id,'99000000-0000-4000-8000-000000000b07');
+  v_animal_feed_retry:=public.novara_farm_animal_action(
+    990000000017,'feed','chicken',v_animal_id,'99000000-0000-4000-8000-000000000b07');
+  IF v_animal_feed->>'ok' IS DISTINCT FROM 'true'
+     OR v_animal_feed_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000017 AND item_id='animal_feed') IS DISTINCT FROM 0
+     OR (SELECT last_fed_at FROM public.novara_farm_animals WHERE id=v_animal_id) IS NULL THEN
+    RAISE EXCEPTION 'Animal feed exact-once test failed: first %, retry %',v_animal_feed,v_animal_feed_retry;
+  END IF;
+  UPDATE public.novara_farm_animals
+     SET last_fed_at=clock_timestamp()-interval '2 days',
+         product_ready_at=clock_timestamp()-interval '1 day',
+         disease_code=NULL,
+         last_health_check_on=(clock_timestamp() at time zone 'UTC')::date
+   WHERE id=v_animal_id;
+  v_animal_collect:=public.novara_farm_animal_action(
+    990000000017,'collect','chicken',v_animal_id,'99000000-0000-4000-8000-000000000b08');
+  v_animal_collect_retry:=public.novara_farm_animal_action(
+    990000000017,'collect','chicken',v_animal_id,'99000000-0000-4000-8000-000000000b08');
+  IF v_animal_collect->>'ok' IS DISTINCT FROM 'true'
+     OR v_animal_collect_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000017 AND item_id='egg') IS DISTINCT FROM 1
+     OR (SELECT product_ready_at FROM public.novara_farm_animals WHERE id=v_animal_id) IS NOT NULL THEN
+    RAISE EXCEPTION 'Animal collection exact-once test failed: first %, retry %',v_animal_collect,v_animal_collect_retry;
+  END IF;
+  UPDATE public.novara_farm_animals
+     SET disease_code='seasonal_fever',
+         disease_started_at=clock_timestamp(),
+         last_health_check_on=(clock_timestamp() at time zone 'UTC')::date
+   WHERE id=v_animal_id;
+  v_animal_treat:=public.novara_farm_animal_action(
+    990000000017,'treat','chicken',v_animal_id,'99000000-0000-4000-8000-000000000b09');
+  v_animal_treat_retry:=public.novara_farm_animal_action(
+    990000000017,'treat','chicken',v_animal_id,'99000000-0000-4000-8000-000000000b09');
+  IF v_animal_treat->>'ok' IS DISTINCT FROM 'true'
+     OR v_animal_treat_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT disease_code FROM public.novara_farm_animals WHERE id=v_animal_id) IS NOT NULL
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000017 AND item_id='fiber') IS DISTINCT FROM 0
+     OR (SELECT coalesce(sum(delta),0) FROM public.novara_farm_token_ledger WHERE telegram_user_id=990000000017 AND event_type='farm_vet_treatment') IS DISTINCT FROM -50::numeric THEN
+    RAISE EXCEPTION 'Animal treatment exact-once test failed: first %, retry %',v_animal_treat,v_animal_treat_retry;
+  END IF;
+
+  RAISE NOTICE 'PASS: wallet, chore, market, delivery, workshop, breeding, fishing, cooking, fruit and animal lifecycle transaction tests passed.';
 END
 $audit$;
 

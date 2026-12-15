@@ -119,3 +119,22 @@ The above was a read-only live Staging inspection. No SQL writes, migration appl
 The browser-smoke artifact from Farming Prototype CI run [49427820148](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820148) was downloaded and visually inspected: desktop capture **1440 × 7,268** and Pixel 7 mobile capture **1,082 × 30,356**. The same long-form page was captured at both sizes. The farm map/pixel-art scene is prominent; crop selection, animal yard, gathering/workshop, fruit patch, fishing, skill tree, kitchen, seed stall, land expansion, delivery/chore boards, market, and harvest basket appear in a coherent responsive layout. The mobile capture stacks the modules vertically and the inspected sections show no obvious horizontal overflow or clipped primary controls.
 
 This is a screenshot-based visual review, not a 99% quality certification or a full interaction/accessibility audit. The preview capture also shows expected not-yet-configured states (secure-server-time wait/syncing, no village requests, and inactive daily NOVARA rewards). These must not be presented as live gameplay/reward availability. The $100,000 banner is explicitly marked as a planned prize pool and says funding is not yet confirmed; it must not be advertised as a guaranteed funded payout until funding, eligibility, and payment terms are actually confirmed.
+
+## Follow-up: Mining migration provenance and daily task XP (read-only, 2026-12-15)
+
+### Migration-history provenance
+
+A fresh Staging query of `supabase_migrations.schema_migrations` confirms both applied history entries:
+
+- `20261212072826 / novara_hourly_mining_referrals_supply`
+- `20261212075525 / novara_hourly_mining_referrals_supply_safe`
+
+The tracked base SQL file `supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql` is present on the Farming integration branch. The separate `safe` history variant is not present at the expected timestamped or untimestamped `supabase/changes/` path in the checked historical/referral branches, and GitHub's path-specific commit history for the timestamped path is empty. This narrows the provenance gap but does not prove that no copy exists in every inaccessible fork or local backup. The deployed referral graph serialization migration is separately tracked as `20261212_novara_referral_graph_serialization.sql`; do not infer it is a byte-for-byte replacement for the missing `safe` migration. Keep deployed Mining/referral RPC definitions intact; do not replay the base SQL or fabricate a migration file to repair history.
+
+### Daily task XP baseline
+
+The deployed daily board/claim RPCs show three distinct daily chores (plant, water, harvest), each awarding 1 XP when claimed. Delivery XP is 1 for orders 1, 2, 4, 5 and 2 for orders 3 and 6. Therefore the daily chore + delivery XP baseline is level-dependent: levels 1–10 = 5 XP/day; 11–25 = 7; 26–50 = 8; 51–75 = 9; 76–100 = 11. This is a task-board baseline, not the total possible daily XP: other gameplay XP may also be awarded, subject to the shared hard cap of 25 XP/day. Daily token rewards require all three chores and the full level-based delivery count, plus an active versioned reward schedule; Staging currently has no active schedule, so completing tasks does not currently unlock a token claim.
+
+### RPC verification boundary
+
+The live Staging checks in this audit are catalog/configuration reads only. A write-based RPC test requires a dedicated disposable eligible test player and explicit approval to create/use/delete test state in Staging. No such write test was run, and no live player rows, inventories, XP, ledger entries, token pools, or migration history were modified.

@@ -544,9 +544,12 @@ BEGIN
   IF v_fruit_crop IS NULL THEN
     RAISE EXCEPTION 'No in-season fruit crop available for transaction test (season %)',v_fruit_season;
   END IF;
-  INSERT INTO public.novara_farm_fruit_timing_config
-    (crop_id,first_harvest_seconds,regrowth_seconds,active)
-  VALUES (v_fruit_crop,3600,3600,true);
+  UPDATE public.novara_farm_fruit_timing_config
+     SET first_harvest_seconds=3600,regrowth_seconds=3600,active=true
+   WHERE crop_id=v_fruit_crop;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Fruit timing config missing for selected in-season crop %',v_fruit_crop;
+  END IF;
   INSERT INTO public.novara_farm_seeds(telegram_user_id,item_id,quantity)
   VALUES (990000000016,v_fruit_crop,2);
   v_fruit_plant:=public.novara_farm_fruit_action(

@@ -1104,6 +1104,9 @@ begin
   then return jsonb_build_object('ok',false,'code','invalid_chore_claim'); end if;
 
   perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+  -- Serialize action IDs across players so concurrent cross-account reuse
+  -- returns a controlled conflict instead of a unique-constraint exception.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text, 0));
 
   -- Return the original committed result for an exact retry. Check both
   -- idempotency tables before attempting inserts with their unique action_id.

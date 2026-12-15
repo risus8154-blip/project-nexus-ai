@@ -997,7 +997,7 @@ export default {
         }
         const status = /expired|signature|telegram session|session token.*invalid/i.test(message) ? 401
           : /database|not configured|could not be reached/i.test(message) ? 503 : 400;
-        const safeMessage = status === 503 ? "NOVARA service is temporarily unavailable. Please retry." : message;
+        const safeMessage = status === 503 ? "NOVARA database request failed. Please retry." : message;
         return json({ ok: false, error: safeMessage }, status);
       }
     }

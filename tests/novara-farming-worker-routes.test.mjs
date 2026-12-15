@@ -56,6 +56,29 @@ test("Farming state fails closed with 503 when its required database RPC is abse
   assert.match(payload.error, /database request failed/i);
 });
 
+test("Farming state maps database network failures to a safe 503 without leaking upstream details", async () => {
+  const token = await createSessionToken("123456789", sessionSecret);
+  const env = envBase();
+  env.FETCH = async () => {
+    throw new Error("sensitive upstream hostname and connection metadata");
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/farming/state", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + token
+    },
+    body: "{}"
+  }), env);
+  assert.equal(response.status, 503);
+  const payload = await response.json();
+  assert.deepEqual(payload, {
+    ok: false,
+    error: "NOVARA database request failed. Please retry."
+  });
+  assert.doesNotMatch(JSON.stringify(payload), /sensitive upstream|hostname|connection metadata/i);
+});
+
 
 const farmingMutationRoutes = [
   ["/api/farming/upgrade", "invalid_upgrade_request"],

@@ -27,7 +27,7 @@ The server selector's per-order seed-price ceilings and the actual eligible crop
 | 51–75 | 5 | 0.75 | 2.50 | 2.51 | 0.01 |
 | 76–100 | 6 | 1.00 | 6.00 | 6.01 | 0.01 |
 
-The 400-case bound check covers all 100 XP levels × four seasons. The regression test derives eligible crops from the checked-in client catalogue and server SQL selector/season map, confirms there are no empty level/season boards, and verifies the maximum input bound for each band. It also checks client/server seed-price and unlock parity for all 23 field crops.
+The 400-case bound check covers all 100 XP levels × four seasons. The regression test derives eligible crops from the checked-in client catalogue and server SQL selector/season map, confirms there are no empty level/season boards, and verifies the maximum input bound for each band. It checks client/server seed-price and unlock parity for all 23 field crops, including the actual server seed-purchase cost and unlock cases; it also checks that eligible delivery crops mature within 9,360 seconds (2 hours 36 minutes) under the current timer catalogue.
 
 **Land price candidate:** the upgrade RPC permits a player whose XP level is greater than or equal to the next land level to purchase that sequential next upgrade. Therefore a level-100 player can eventually be eligible for every destination from level 2 through 100. To prevent a high-XP player from recovering a low-destination upgrade faster than 45 days, all 99 destination levels use the highest eligible daily reward ceiling, 6.01 NOVARA:
 
@@ -41,7 +41,7 @@ The 6.01 figure is the **maximum possible daily net ceiling** under a zero-margi
 
 For a player who must replace every delivery item by purchasing seeds, the candidate reward leaves only 0.01 NOVARA after the maximum board input. That means many players can take substantially longer than 45 days to recover an upgrade. The 45-day formula is a minimum recovery-time protection against the highest legitimate daily net, not a promise that every player will recover the cost in exactly 45 days.
 
-This candidate still needs independent review of the inventory-acquisition assumptions and disposable end-to-end proof that the three chore actions can overlap the delivery production without requiring extra seed inputs. It has not been activated.
+Source-level chore-overlap audit (2026-12-15): the daily board defines exactly one plant, one water and one harvest chore. The server field-action RPC performs those three actions against a single plot lifecycle; harvesting creates one inventory unit; each delivery consumes one unit; and every XP band has at least two one-unit delivery slots. Therefore one of the required delivery crops can be used to satisfy all three chore actions, with its harvested unit then submitted for that delivery, without a separate chore-only seed. The delivery selector also filters by XP unlock and current season, and the crop timer bound above is within a daily cycle. New regression assertions cover this server-source contract and compare delivery selector prices/unlocks with actual seed-purchase rules. This is source-level evidence only: isolated Staging transaction tests across real task-day state and season boundaries are still required. The candidate has not been activated.
 
 ## Shared 3B pool exposure
 
@@ -64,7 +64,7 @@ The older sale-cap simulations are idealized best-case planning models, not meas
 
 ## Activation blockers
 
-1. **Do not activate the candidate reward schedule or the 99 prices yet.** The candidate matrix is documented and regression-checked, but its inventory and chore-overlap assumptions need disposable end-to-end confirmation.
+1. **Do not activate the candidate reward schedule or the 99 prices yet.** The candidate matrix and source-level chore-overlap contract are regression-checked; isolated Staging end-to-end task-day transactions are still required.
 2. **Pool budget is not approved.** At 1M highest-tier daily claimants the candidate alone would use 6.01M NOVARA/day, about 499 days of a dedicated 3B pool. Other game issuance shortens this runway.
 3. **No true multi-session stress test has been run for 500k peak concurrency.** Existing sequential and transaction-level guards do not prove production-scale throughput.
 4. **Sale-cap economics remain separate and blocked.** No active per-player sale cap exists; do not use shop-sale margins as task reward net.

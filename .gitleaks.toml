@@ -17,3 +17,9 @@ regexes = [
   '''^test-turnstile-secret-with-at-least-32-characters$''',
   '''^T{40}$'''
 ]
+
+[[allowlists]]
+description = "Verified synthetic Turnstile test fixture falsely detected as a generic API key; exact historical finding only."
+fingerprints = [
+  "91e9d5bc992708785667298536a1b6e6a2f54bd0:tests/novara-worker-local-integration.test.mjs:generic-api-key:57"
+]

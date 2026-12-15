@@ -981,3 +981,47 @@ test("Turnstile challenge solve uses the signed session identity and fixed serve
   });
 });
 
+
+
+test("Farming action UUID collision returns a safe 409 conflict without leaking database details", async () => {
+  const sessionSecret = "test-session-secret-that-is-at-least-32-characters";
+  const sessionToken = await createSessionToken("123456789", sessionSecret);
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_SESSION_SECRET: sessionSecret,
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    FETCH: async (url) => {
+      assert.match(String(url), /rpc\/novara_farm_action$/);
+      return Response.json({
+        code: "P0001",
+        message: "action_id_conflict",
+        details: "sensitive database detail",
+        hint: "internal schema information"
+      }, { status: 400 });
+    }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/farming/action", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer " + sessionToken
+    },
+    body: JSON.stringify({
+      action: "plant",
+      actionId: "a9a9a9a9-1111-4111-8111-a9a9a9a9a9a9",
+      plotIndex: 0,
+      cropId: "sunflower"
+    })
+  }), env);
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    code: "action_id_conflict",
+    error: "This action ID was already used. Refresh the game and try again."
+  });
+});

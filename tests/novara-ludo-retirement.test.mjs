@@ -17,7 +17,8 @@ test("NOVARA Worker no longer exposes Ludo gameplay endpoints or handlers", () =
   assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
 });
 
-test("legacy Ludo wallet ledger remains included only to preserve historical balances", () => {
-  assert.match(worker, /novara_ludo_wallet_adjustment/);
-  assert.match(worker, /addLegacyWalletAdjustments/);
+test("Worker preserves the shared Farming wallet without Ludo dependencies", () => {
+  assert.match(worker, /novara_farm_wallet_adjustment/);
+  assert.match(worker, /addFarmWalletAdjustment/);
+  assert.doesNotMatch(worker, /ludo/i);
 });

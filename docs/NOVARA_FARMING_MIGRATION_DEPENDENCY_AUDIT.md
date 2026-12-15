@@ -12,7 +12,7 @@ The inventory identifies explicit table/function DDL, references, function-body 
 
 ## Live Staging migration-history cross-check
 
-A read-only Staging migration-history query on 2026-12-14 reported **71 applied migration records**, including **45 Farming-named records**. The latest recorded version was `20261214101833` (`novara_farming_progression_xp_status_forward_fix`). This is not a one-to-one mirror of the **67 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened Ludo timeout entry). That divergence is another reason not to infer a replay order from the repository filenames alone.
+A read-only Staging migration-history query on 2026-12-14 reported **71 applied migration records**, including **45 Farming-named records**. The latest recorded version was `20261214101833` (`novara_farming_progression_xp_status_forward_fix`). This is not a one-to-one mirror of the **67 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened Ludo timeout entry (now retired)). That divergence is another reason not to infer a replay order from the repository filenames alone.
 
 The latest Staging schema export/restore audit passed on run [49342643490](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49342643490). Its schema-only artifact is retained until **2027-03-14** (artifact ID `16785626137`).
 
@@ -25,7 +25,7 @@ The latest Staging schema export/restore audit passed on run [49342643490](https
 5. Many later files replace or patch existing function bodies. Some use `pg_get_functiondef` and dynamic SQL; their applicability depends on the exact function text and the version installed before the patch. Filename timestamps alone are not a safe replay order.
 6. Forward repairs such as `20261214_novara_farming_progression_xp_status_forward_fix.sql` and `20261214_novara_farming_restore_20_year_xp_curve.sql` assume the relevant progression functions already exist. They are not standalone bootstrap migrations.
 
-## Telegram Mini App and wallet integration
+## Ludo retirement\n\nThe former Ludo gameplay RPCs were removed in the earlier retirement migration. The final forward migration `20261215_novara_ludo_permanent_removal.sql` drops the empty historical match and wallet-ledger tables plus the unreferenced Ludo wallet-adjustment function. Staging was verified to contain no `public.novara_ludo_%` relation or function after applying it. The clean-install schema snapshot was regenerated without Ludo objects. Earlier Ludo migration files and history rows are retained solely as historical provenance; Mining and Farming wallet accounting remain unchanged.\n\n## Telegram Mini App and wallet integration
 
 - The Mine home page contains the `/farming/` launch link.
 - Farming's Vite base path is `/farming/` and its production output is the repository-root `farming/` directory.

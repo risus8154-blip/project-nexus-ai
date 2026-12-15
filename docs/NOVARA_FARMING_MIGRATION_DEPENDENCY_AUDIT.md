@@ -174,3 +174,48 @@ For illustration only, applying the existing 45-day formula to the unverified rh
 ### Live Staging RPC test gate
 
 The repository already contains `scripts/test-novara-staging-live-farming-rpc.sh`, which uses a reserved synthetic Telegram ID, creates a disposable player/binding/ledger fixture, exercises idempotency and quota races, then deletes the fixture in a cleanup trap. It can still leave cleanup work if interrupted or cleanup fails. No script was run against Staging in this audit. Before running it, confirm a dedicated disposable test identity and explicit approval for temporary Staging writes and cleanup; the test must be monitored through completion and cleanup verified afterward.
+
+## Capacity architecture assessment: 1M DAU / 500k peak concurrent (2026-12-15)
+
+**Status: planning model only. No load test at this scale has been run; this is not a capacity guarantee.**
+
+### Current code-path observations
+
+- The Worker routes gameplay requests to Supabase REST RPC calls using a single primary Supabase project URL. The Farming action, fruit, workshop, fishing, cooking, animal, market, sale, delivery, chore and reward handlers each call a primary RPC. Most successful action handlers then call `farmingActionResponse`; the exact number of additional database requests depends on that helper and the specific handler.
+- The Worker verifies signed session tokens in the request path; it does not currently use a Durable Object for per-player serialization. Serialization and idempotency are implemented in Postgres RPCs/advisory locks.
+- The Worker health endpoint issues a primary database RPC and an audit-database read in parallel on every health request. Health polling should therefore be sparse and monitored; it must not be used as a high-frequency synthetic heartbeat.
+- Static assets are served through the Workers Assets binding. `/api/public-stats` is explicitly cacheable for 60 seconds with stale-while-revalidate; authenticated gameplay responses are private/no-store. The repository's current Worker configuration does not define Durable Object bindings or a multi-region database write topology.
+- Current concurrency CI uses PostgreSQL 16 and a purpose-built SQL test function in a disposable schema. It proves that the test function's advisory-lock/idempotency/rate-limit pattern works under 20 independent psql sessions. It does **not** load-test the deployed NOVARA RPC implementation, Cloudflare Worker, Supabase REST API, or 500k concurrent clients. The live-Staging script is a separate push-only workflow step, not part of PR concurrency CI; it creates a synthetic fixture and cleanup can fail.
+
+### Traffic scenarios (illustrative assumptions)
+
+| Scenario | API calls per DAU/day | Total API calls/day | 24h average RPS | 10× burst planning RPS |
+|---|---:|---:|---:|---:|
+| Light | 30 | 30 million | 347 | 3,472 |
+| Medium | 100 | 100 million | 1,157 | 11,574 |
+| Heavy | 300 | 300 million | 3,472 | 34,722 |
+
+Separately, if all 500,000 peak concurrent users make one API request every 60 seconds, that is about 8,333 requests/second; every 10 seconds is 50,000 requests/second. If each gameplay request results in one or more primary Postgres RPCs, the database tier must sustain that same or higher RPC rate. Actual traffic shape, action mix, response size, read/write ratio, transaction duration, retry behavior and geographic latency are currently unmeasured.
+
+### Platform limits and cost implications
+
+- Cloudflare Workers Free is documented at 100,000 requests/day. Even the light 30M/day scenario is 300× that allowance. Paid Workers removes the daily request cap but does not remove per-invocation CPU/memory/subrequest limits; the account's current plan and measured billable usage must be checked before launch.
+- Supabase Free includes 50,000 MAU, 5 GB egress, 500 MB database per project and 200 Realtime peak connections. Free is not a viable production capacity commitment for 1M DAU / 500k peak concurrent.
+- Supabase Pro currently includes 100,000 MAU, 250 GB egress, 2 million Edge Function invocations, 5 million Realtime messages and 500 Realtime peak connections. Above-quota published prices include $0.00325 per additional MAU, $0.09/GB egress, $2 per million Edge Function invocations, $2.50 per million Realtime messages and $10 per 1,000 Realtime peak connections. If 1M DAU also means 1M MAU, the MAU overage alone is approximately $2,925/month (900,000 × $0.00325), before compute, egress, storage, Realtime, backups, replicas and support. If 500k users actually hold Realtime WebSocket connections, the overage over 500 included connections would be approximately $4,995/month (499,500 / 1,000 × $10), before other costs. NOVARA currently does not appear to need Supabase Realtime for its present gameplay request/response path; do not add it just to support presence without a separate design.
+- Supabase's published compute table ranges from Micro at about $10/month to 16XL at about $3,730/month per project; 16XL is 64 dedicated cores / 256 GB RAM. These are per-project compute costs, not a promise that one 16XL database can handle the target workload. Free Nano has shared CPU and 500 MB RAM. Pooler client capacity and actual Postgres connection limits vary by compute size; Micro shows 200 pooler clients and 60 database connections. Connection pooling reduces connection pressure but does not multiply database transaction throughput.
+- Splitting users across multiple Supabase projects is not automatic horizontal scaling: it introduces account routing, shard ownership, cross-shard referrals/market/leaderboards, pool accounting, migrations, backups and operational complexity. Separate primary and audit projects are for workload/security isolation, not a ready-made shard cluster.
+
+### Required architecture and test gates before claiming target capacity
+
+1. Establish a measured workload profile from real request logs (endpoint mix, per-player requests/day, p50/p95/p99 payload sizes, DB time, transaction time, errors, retry rates and region distribution); avoid logging secrets or raw Telegram initData.
+2. Add a versioned load-test harness for the **actual** Worker and deployed RPC path, starting with synthetic disposable accounts in isolated Staging. Ramp 100 → 1k → 10k → 50k → 100k virtual users, then controlled higher stages only after the previous stage meets latency/error/DB saturation gates. Include reconnect storms, duplicate action IDs, hot-player contention, pool exhaustion, failover and rate-limit tests. Do not point a load generator at production without a separate approval and traffic-safety plan.
+3. Keep authoritative token balances, inventory, market trades, land upgrades, rewards and game-pool accounting transactional. Never use eventually consistent caches or client state for spendable balances. Cache only public/static/read-mostly data with explicit freshness and invalidation rules.
+4. Introduce per-player write partitioning/queueing only if measurements show lock contention; any Durable Object/queue design must preserve idempotency and atomic ledger invariants and must be proven under retries and worker restarts. It is not yet implemented.
+5. Evaluate read replicas for read-only projections; keep authoritative writes on a controlled primary. Consider sharding only after single-project query/transaction profiling and with explicit cross-shard ownership design. Do not create extra Supabase projects as a substitute for a shard plan.
+6. Define an SLO and operational budget: p95/p99 latency, availability, max error rate, database CPU/IO/locks, pool wait, queue lag, egress, spend alerts, rollback and incident response. Obtain vendor capacity review/enterprise terms where the target exceeds published plan guarantees.
+
+### Concurrency harness limitations and safe next step
+
+The current CI SQL harness is intentionally a small deterministic correctness test; it uses a disposable schema and drops it on exit. Its test function duplicates the expected algorithm rather than importing the production function definition, so drift between test and production remains possible. CI service is PostgreSQL 16, while the canonical schema restore uses PostgreSQL 17. The live-Staging script exercises real RPCs but writes a synthetic player, binding, seed ledger and rate-limit rows, then deletes them in an EXIT trap; it can leave residue if the process is forcibly terminated or cleanup fails. No Staging writes or load tests were performed for this capacity assessment.
+
+**Conclusion:** NOVARA's current Free-tier footprint and present single-primary-RPC architecture have not been demonstrated to support 1M DAU / 500k peak concurrent. The target requires paid infrastructure, measured load tests, database/query optimization and likely a staged scale-out design. Do not advertise this target as supported until those gates pass.

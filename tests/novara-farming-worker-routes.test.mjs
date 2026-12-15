@@ -134,7 +134,10 @@ test("non-Farming RPC business failures map to client-safe HTTP statuses", async
   }, "challenge_expired", 200, true);
   await runRpcCase("/api/challenge/solve", {
     challengeId: "00000000-0000-4000-8000-000000000001", token: "T".repeat(30)
-  }, "device_binding_required", 403, true);
+  }, "account_binding_required", 403, true);
+  await runRpcCase("/api/challenge/solve", {
+    challengeId: "00000000-0000-4000-8000-000000000001", token: "T".repeat(30)
+  }, "profile_required", 403, true);
 });
 
 test("Farming state maps database network failures to a safe 503 without leaking upstream details", async () => {

@@ -235,6 +235,31 @@ BEGIN
   IF NOT v_guard_blocked THEN
     RAISE EXCEPTION 'Reverse cross-table Farming action UUID reuse was not rejected';
   END IF;
+  v_guard_blocked := false;
+  INSERT INTO public.novara_farm_cook_actions(action_id,telegram_user_id,response)
+  VALUES ('99000000-0000-4000-8000-000000000104',990000000003,'{}'::jsonb);
+  BEGIN
+    INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+    VALUES ('99000000-0000-4000-8000-000000000104',990000000002,'cook_uuid_reuse','{}'::jsonb);
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_guard_blocked := SQLERRM = 'action_id_conflict';
+  END;
+  IF NOT v_guard_blocked THEN
+    RAISE EXCEPTION 'Cooking-to-general Farming action UUID reuse was not rejected';
+  END IF;
+
+  v_guard_blocked := false;
+  INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+  VALUES ('99000000-0000-4000-8000-000000000105',990000000002,'general_to_cook','{}'::jsonb);
+  BEGIN
+    INSERT INTO public.novara_farm_cook_actions(action_id,telegram_user_id,response)
+    VALUES ('99000000-0000-4000-8000-000000000105',990000000003,'{}'::jsonb);
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_guard_blocked := SQLERRM = 'action_id_conflict';
+  END;
+  IF NOT v_guard_blocked THEN
+    RAISE EXCEPTION 'General-to-cooking Farming action UUID reuse was not rejected';
+  END IF;
 
   v_chore_result:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');
   v_chore_retry:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');

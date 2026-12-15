@@ -1,14 +1,6 @@
 name: NOVARA Canonical Schema Baseline
 
 on:
-  push:
-    branches:
-      - feature/novara-farming-quality-integrations
-    paths:
-      - .github/workflows/novara-canonical-schema-baseline.yml
-      - scripts/test-novara-staging-schema-restore.sh
-      - scripts/validate-novara-staging-db-url.mjs
-      - supabase/bootstrap/novara_runtime_seed.sql
   workflow_dispatch:
     inputs:
       confirm_baseline_commit:
@@ -29,7 +21,7 @@ concurrency:
 
 jobs:
   export-verify-commit:
-    if: ${{ github.event_name == 'push' || inputs.confirm_baseline_commit == 'YES' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_baseline_commit == 'YES' }}
     runs-on: ubuntu-latest
     services:
       postgres:

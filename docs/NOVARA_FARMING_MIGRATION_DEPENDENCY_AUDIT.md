@@ -256,3 +256,13 @@ The current CI SQL harness is intentionally a small deterministic correctness te
 - Both Cooking and Fishing races passed: the first request committed successfully; the second waited on the action-key advisory lock and then returned `action_id_conflict`, with no unique-key race.
 - Confirmed by explicit workflow log output in GitHub Actions run [49534744013](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49534744013). All PostgreSQL 17 restore, migration replay, RPC behavior and two-session concurrency checks passed.
 - This remains a disposable PostgreSQL test based on the current schema-only snapshot. It is not a complete historical migration replay or a substitute for a separately approved shared-Staging verification.
+
+
+## Latest economy regression and CI verification (2026-12-15)
+
+- Added a fail-closed regression test to `tests/novara-farming-mixed-economy-simulator.test.mjs` covering all 24 representative delivery-board fixtures (six XP bands × four seasons) and all six candidate daily sale caps (0.25, 0.5, 1, 2, 5 and 10 NOVARA).
+- The test requires every candidate cap to retain at least one negative-net board in the sampled matrix and locks the level-88 Winter / 10 NOVARA case at **−0.92 NOVARA**. This is a guard against accidentally treating any tested cap as proof of a sustainable economy; it does not prove every possible player strategy or future balance configuration is loss-making.
+- GitHub Actions run [49547934438](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49547934438) passed both jobs: `farming-prototype` (npm install, tests, security/regression checks, browser build, Playwright desktop/mobile screenshot rendering and artifact upload) and `farming-postgres-migrations` (PostgreSQL 17 schema restore, selected Cooking/Fishing/Fish Market migrations, ACL/RLS checks, transactional RPC smoke tests and two-session action-ID race tests).
+- Browser smoke artifact `novara-farming-browser-smoke` was retained for this run (8,823,198 bytes; not expired at verification time). Passing screenshot rendering is not equivalent to a full visual, accessibility, or gameplay-interaction audit.
+- PR #165 remains Draft, open and unmerged. The branch is not mergeable against its current base; no rebase, retarget, merge, Staging write, Production write, or deployment was performed.
+- The 45-day land-cost recovery target remains **unproven**. Daily shop sales remain fail-closed without an active cap configuration; no sale cap, reward schedule, land price, or economy activation was changed. The 1M DAU / 500k peak-concurrency target also remains untested.

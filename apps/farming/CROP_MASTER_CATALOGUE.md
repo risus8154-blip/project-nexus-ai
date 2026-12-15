@@ -8,6 +8,7 @@
 
 - XP level controls whether a crop/fruit is unlocked; it does **not** change its seed price.
 - Seed prices and shop sell prices are fixed per item, regardless of player level.
+- The early Farming base migration's starter price map is superseded by `20261213_novara_farming_complete_field_catalogue.sql`, which installs the complete fixed 23-crop server price/unlock maps. `tests/novara-farming-seed-catalogue-parity.test.mjs` checks every field crop and all six fruits against the client catalogue and rejects XP-level price multipliers.
 - Field crops yield one inventory item per harvest. Harvesting itself does not directly mint NOVARA; players receive NOVARA only when a permitted sale settles.
 - Field crop harvest requires watering and the full growth timer.
 - Planting and watering award 1 XP each. Field harvest awards 2 XP for Carrot and 1 XP for every other field crop.

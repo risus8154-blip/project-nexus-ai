@@ -30,7 +30,9 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
-          version: 3.0.0
+          # CLI 3.6.0 selects the PostgreSQL 17.12 local image, matching production.
+          # Older local images reject pg_attver metadata emitted by current production pg_dump.
+          version: 3.6.0
 
       - name: Download encrypted schema artifact from selected run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -70,7 +72,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Start two separate disposable Supabase PostgreSQL 17 databases
+      - name: Start two separate disposable Supabase PostgreSQL 17.12 databases
         shell: bash
         run: |
           set -euo pipefail
@@ -91,6 +93,12 @@ jobs:
           EOF
           (cd /tmp/novara-restore-primary && supabase db start)
           (cd /tmp/novara-restore-audit && supabase db start)
+          primary_version="$(psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -Atqc "SHOW server_version")"
+          audit_version="$(psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -Atqc "SHOW server_version")"
+          echo "Disposable primary PostgreSQL version: $primary_version"
+          echo "Disposable audit PostgreSQL version: $audit_version"
+          [[ "$primary_version" == 17.12* ]]
+          [[ "$audit_version" == 17.12* ]]
 
       - name: Restore and validate both public schemas
         shell: bash

@@ -1,3 +1,5 @@
+> **Clean-main extraction status (2026-12-15):** This branch currently contains only the Farming frontend and its assets. The main-branch NOVARA Worker does not yet implement the `/api/farming/*` endpoints, and the Farming SQL migration chain is not included. Therefore, the UI is a non-production preview and cannot yet authenticate or perform live Farming actions on this branch. Do not add a Mine launch link or deploy until the backend extraction and database migration gates are complete. Feature descriptions below document the reviewed prototype/source branch, not live functionality on this clean integration branch.
+
 # NOVARA Farming prototype
 
 Original NOVARA pixel-art farming module built with React, TypeScript, Vite and Phaser 3. It uses broad cozy-farming conventions without copying another game's code, art, maps, characters, branding or exact UI.

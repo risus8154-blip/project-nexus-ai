@@ -69,6 +69,9 @@ DECLARE
   v_chore_result jsonb;
   v_chore_retry jsonb;
   v_chore_conflict jsonb;
+  v_market_oid regprocedure := 'public.novara_farm_market_action(bigint,text,uuid,uuid,text,integer,numeric)'::regprocedure;
+  v_market_def text;
+  v_market_config text[];
   v_market_result jsonb;
   v_market_retry jsonb;
   v_market_conflict jsonb;
@@ -95,6 +98,8 @@ BEGIN
     INTO v_chore_def,v_chore_config FROM pg_proc WHERE oid=v_chore_oid;
   SELECT pg_get_functiondef(v_daily_oid),proconfig
     INTO v_daily_def,v_daily_config FROM pg_proc WHERE oid=v_daily_oid;
+  SELECT pg_get_functiondef(v_market_oid),proconfig
+    INTO v_market_def,v_market_config FROM pg_proc WHERE oid=v_market_oid;
   SELECT proconfig INTO v_neutral_config FROM pg_proc WHERE oid=v_neutral_oid;
   IF NOT ('search_path=""'=ANY(COALESCE(v_farm_config,ARRAY[]::text[])))
      OR NOT ('search_path=""'=ANY(COALESCE(v_neutral_config,ARRAY[]::text[]))) THEN
@@ -111,6 +116,14 @@ BEGIN
      OR position('action_id_conflict' in v_daily_def)=0
      OR position('on conflict(action_id) do nothing' in lower(v_daily_def))=0 THEN
     RAISE EXCEPTION 'Daily reward claim must return exact retry result and reject cross-account action ID reuse';
+  END IF;
+  IF NOT ('search_path=""'=ANY(COALESCE(v_market_config,ARRAY[]::text[])))
+     OR position('hashtextextended(p_action_id::text, 0)' in v_market_def)=0
+     OR position('action_id_conflict' in v_market_def)=0
+     OR position('select seller_user_id into v_seller_user_id' in lower(v_market_def))=0
+     OR position('pg_catalog.pg_advisory_xact_lock(' in lower(v_market_def)) >=
+        position('where id=p_listing_id and status=''active'' and expires_at>now() for update' in lower(v_market_def)) THEN
+    RAISE EXCEPTION 'Marketplace RPC must pin search_path, serialize action IDs and lock buyer/seller pair before listing row';
   END IF;
   IF has_function_privilege('anon',v_daily_oid,'EXECUTE')
      OR has_function_privilege('authenticated',v_daily_oid,'EXECUTE')

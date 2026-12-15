@@ -7,7 +7,8 @@ wallet_migration="supabase/changes/20261215_remove_retired_multiplayer_objects.s
 chore_migration="supabase/changes/20261215_novara_farm_chore_claim_idempotency.sql"
 daily_reward_migration="supabase/changes/20261215_novara_farm_daily_reward_idempotency.sql"
 market_migration="supabase/changes/20261215_novara_farm_market_concurrency.sql"
-for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration" "$market_migration"; do
+delivery_migration="supabase/changes/20261215_novara_farm_delivery_action_idempotency.sql"
+for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration" "$market_migration" "$delivery_migration"; do
   test -s "$file"
 done
 
@@ -38,6 +39,7 @@ docker cp "$wallet_migration" "$container_id:/tmp/novara-wallet-reconcile.sql"
 docker cp "$chore_migration" "$container_id:/tmp/novara-chore-idempotency.sql"
 docker cp "$daily_reward_migration" "$container_id:/tmp/novara-daily-reward-idempotency.sql"
 docker cp "$market_migration" "$container_id:/tmp/novara-market-concurrency.sql"
+docker cp "$delivery_migration" "$container_id:/tmp/novara-delivery-idempotency.sql"
 docker cp "$seed_file" "$container_id:/tmp/novara-seed.sql"
 
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-roles.sql
@@ -46,6 +48,7 @@ docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-chore-idempotency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-daily-reward-idempotency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-market-concurrency.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-delivery-idempotency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-seed.sql
 
 cat > "$tmp_dir/wallet-assertions.sql" <<'SQL'
@@ -81,6 +84,10 @@ DECLARE
   v_delivery_result jsonb;
   v_delivery_retry jsonb;
   v_delivery_second jsonb;
+  v_delivery_conflict jsonb;
+  v_delivery_oid regprocedure := 'public.novara_farm_claim_delivery(bigint,integer,uuid)'::regprocedure;
+  v_delivery_def text;
+  v_delivery_config text[];
   v_workshop_result jsonb;
   v_workshop_retry jsonb;
   v_breed_result jsonb;
@@ -116,6 +123,8 @@ BEGIN
     INTO v_daily_def,v_daily_config FROM pg_proc WHERE oid=v_daily_oid;
   SELECT pg_get_functiondef(v_market_oid),proconfig
     INTO v_market_def,v_market_config FROM pg_proc WHERE oid=v_market_oid;
+  SELECT pg_get_functiondef(v_delivery_oid),proconfig
+    INTO v_delivery_def,v_delivery_config FROM pg_proc WHERE oid=v_delivery_oid;
   SELECT proconfig INTO v_neutral_config FROM pg_proc WHERE oid=v_neutral_oid;
   IF NOT ('search_path=""'=ANY(COALESCE(v_farm_config,ARRAY[]::text[])))
      OR NOT ('search_path=""'=ANY(COALESCE(v_neutral_config,ARRAY[]::text[]))) THEN
@@ -142,6 +151,11 @@ BEGIN
      OR position('least(p_telegram_user_id,v_seller_user_id)' in lower(v_market_def)) >=
         position('where id=p_listing_id and status=''active'' and expires_at>now() for update' in lower(v_market_def)) THEN
     RAISE EXCEPTION 'Marketplace RPC must pin search_path, serialize action IDs and lock buyer/seller pair before listing row';
+  END IF;
+  IF NOT ('search_path=""'=ANY(COALESCE(v_delivery_config,ARRAY[]::text[])))
+     OR position('hashtextextended(p_action_id::text, 0)' in v_delivery_def)=0
+     OR position('action_id_conflict' in v_delivery_def)=0 THEN
+    RAISE EXCEPTION 'Delivery claim must pin search_path and serialize cross-account action UUID reuse';
   END IF;
   IF has_function_privilege('anon',v_daily_oid,'EXECUTE')
      OR has_function_privilege('authenticated',v_daily_oid,'EXECUTE')
@@ -272,9 +286,12 @@ BEGIN
     990000000007,1,'99000000-0000-4000-8000-000000000401');
   v_delivery_second:=public.novara_farm_claim_delivery(
     990000000007,1,'99000000-0000-4000-8000-000000000402');
+  v_delivery_conflict:=public.novara_farm_claim_delivery(
+    990000000008,1,'99000000-0000-4000-8000-000000000401');
   IF v_delivery_result->>'ok' IS DISTINCT FROM 'true'
      OR v_delivery_retry->>'duplicate' IS DISTINCT FROM 'true'
      OR v_delivery_second->>'code' IS DISTINCT FROM 'delivery_already_claimed'
+     OR v_delivery_conflict->>'code' IS DISTINCT FROM 'action_id_conflict'
      OR EXISTS (SELECT 1 FROM public.novara_farm_inventory WHERE telegram_user_id=990000000007 AND item_id='sunflower' AND quantity>0)
      OR (SELECT xp_awarded FROM public.novara_farm_xp_daily WHERE telegram_user_id=990000000007 AND xp_day=v_test_day) IS DISTINCT FROM 1 THEN
     RAISE EXCEPTION 'Delivery exact-once claim failed: first %, retry %, second action %',

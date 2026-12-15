@@ -451,12 +451,20 @@ async function supabaseRpc(env, functionName, payload) {
   const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) throw new Error("NOVARA database is not configured.");
   const request = env.FETCH || fetch;
-  const response = await request(base + "/rest/v1/rpc/" + functionName, {
-    method: "POST",
-    headers: buildSupabaseHeaders(key, { "content-type": "application/json", "cache-control": "no-store" }),
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(10000)
-  });
+  let response;
+  try {
+    response = await request(base + "/rest/v1/rpc/" + functionName, {
+      method: "POST",
+      headers: buildSupabaseHeaders(key, { "content-type": "application/json", "cache-control": "no-store" }),
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch {
+    // Network/timeout exceptions may contain infrastructure details. Log only
+    // the RPC name and return the same safe database failure used for HTTP errors.
+    console.error("NOVARA database RPC request failed:", functionName);
+    throw new Error("NOVARA database request failed.");
+  }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     // PostgREST exposes PostgreSQL exception metadata in its error envelope.

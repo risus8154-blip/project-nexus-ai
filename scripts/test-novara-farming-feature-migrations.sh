@@ -32,6 +32,7 @@ DECLARE
   v_config text[];
   v_is_definer boolean;
   v_function text;
+  v_ledger_constraint text;
 BEGIN
   FOREACH v_function IN ARRAY ARRAY[
     'public.novara_farm_cook(bigint,text,integer,uuid)',
@@ -74,13 +75,15 @@ BEGIN
     RAISE EXCEPTION 'Fish are missing from the player-market allow-list';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-     WHERE conrelid='public.novara_farm_token_ledger'::regclass
-       AND conname='novara_farm_token_ledger_event_type_check'
-       AND pg_get_constraintdef(oid) LIKE '%farm_fishing_purchase%'
-  ) THEN
-    RAISE EXCEPTION 'Fishing NOVARA ledger event type is missing';
+  SELECT pg_get_constraintdef(oid)
+    INTO v_ledger_constraint
+    FROM pg_constraint
+   WHERE conrelid='public.novara_farm_token_ledger'::regclass
+     AND conname='novara_farm_token_ledger_event_type_check';
+  IF v_ledger_constraint IS NULL
+     OR position('farm_fishing_purchase' in v_ledger_constraint)=0 THEN
+    RAISE EXCEPTION 'Fishing NOVARA ledger event type is missing; actual constraint: %',
+      COALESCE(v_ledger_constraint,'<constraint not found>');
   END IF;
 
   IF NOT EXISTS (

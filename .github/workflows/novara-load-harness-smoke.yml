@@ -1,0 +1,50 @@
+name: NOVARA Guarded Load Harness Smoke
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/novara-worker-load.k6.js'
+      - 'tests/novara-worker-load-harness.test.mjs'
+      - 'docs/NOVARA_WORKER_LOAD_HARNESS.md'
+      - '.github/workflows/novara-load-harness-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-load-harness-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-k6-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Start disposable local HTTP mock
+        run: |
+          node --input-type=module -e 'import http from "node:http"; const s=http.createServer((req,res)=>{res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,source:"local-smoke-mock"}));});s.listen(8787,"127.0.0.1");' &
+          echo $! > /tmp/novara-mock.pid
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/api/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "Local mock did not start" >&2
+          exit 1
+      - name: Run guarded k6 smoke test against localhost only
+        run: |
+          docker run --rm --network host -v "${{ github.workspace }}:/work" -w /work grafana/k6:0.55.0 run scripts/novara-worker-load.k6.js
+        env:
+          NOVARA_LOAD_TARGET: http://127.0.0.1:8787
+          NOVARA_LOAD_PATH: /api/health
+          NOVARA_LOAD_METHOD: GET
+          NOVARA_LOAD_VUS: '5'
+          NOVARA_LOAD_DURATION: 5s
+      - name: Stop disposable mock
+        if: always()
+        run: |
+          if [ -f /tmp/novara-mock.pid ]; then kill "$(cat /tmp/novara-mock.pid)" 2>/dev/null || true; fi

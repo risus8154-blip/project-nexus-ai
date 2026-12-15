@@ -28,7 +28,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 
 - Ludo gameplay had already been retired; the final Staging cleanup removed `novara_ludo_matches`, `novara_ludo_wallet_ledger`, and `novara_ludo_wallet_adjustment(bigint)`. Both historical tables contained zero rows before removal.
 - A post-migration catalog query returned zero `public.novara_ludo_%` relations/functions. Staging migration history records `20261215001056 / novara_ludo_permanent_removal`.
-- The clean-install schema snapshot was regenerated without Ludo tables, indexes, constraints, ACLs, sequence, or wallet-adjustment function. Historical Ludo migrations remain in `supabase/changes/` only to preserve provenance; the forward removal migration ensures a replayed history ends without Ludo.
+- The clean-install schema snapshot was regenerated without Ludo tables, indexes, constraints, ACLs, sequence, or wallet-adjustment function. The old Ludo migration files have been removed from this feature branch's active `supabase/changes/` directory; their historical provenance remains in Git history. The forward cleanup migration ensures the resulting schema has no retired multiplayer objects.
 - Mining and Farming wallet contracts were not changed. The legacy Ludo adjustment function had no callers outside itself.
 - The disposable PostgreSQL 17 restore script now explicitly fails if any `novara_ludo_%` table, relation, or function appears in a clean bootstrap.
 

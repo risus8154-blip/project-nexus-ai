@@ -70,47 +70,56 @@ NOVARA uses a deliberately slow, long-term progression system. XP rewards per ac
 
 ### XP sources and intentionally small awards
 
-Initial Staging balance proposal (all awards are server-calculated):
-- Plant one eligible crop: 1 XP, once per plot/crop cycle.
-- Water one eligible growing crop: 1 XP, once per crop growth cycle.
-- Harvest one eligible crop: 1–2 XP depending on verified grow duration; repeated fast crops cannot dominate.
-- Complete a delivery: 3–8 XP based on order difficulty and item requirements.
-- Complete a daily chore: 1–3 XP based on difficulty.
-- Complete a weekly milestone: 5–10 XP, with a strict weekly claim limit.
-- Gathering, crafting and animal-care XP will be similarly small and effort-weighted when those systems are introduced.
+Current Staging implementation (server-calculated):
+- Plant one eligible crop: 1 XP, once per valid plant action.
+- Water one eligible growing crop: 1 XP, once per valid water action.
+- Harvest one eligible crop: 1–2 XP based on the server-verified crop.
+- Complete a delivery: 1–2 XP from the server-generated order.
+- Complete a daily chore: 1 XP after the matching plant, water or harvest action is verified.
+- Gathering, crafting, animal-care and weekly milestone XP must remain disabled until their server-side award rules and tests are implemented.
 
 These values are starting caps for Staging playtests. All XP sources share one server-enforced maximum of **25 XP per player per UTC day**; unused daily XP does not roll over. Planting, watering, harvests, and future delivery/chore/weekly rewards must all call the same award function. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
 
+### Field-action anti-abuse limits (Staging)
+
+- The server field-action RPC accepts at most one successful field action per player every **250 milliseconds**.
+- The same RPC enforces a maximum of **10,000 successful field actions per player per UTC day**. This includes seed purchases, planting, watering and harvesting.
+- Replayed action IDs return the stored result and do not consume another rate-limit slot. Failed actions do not increment the successful-action counter.
+- The rate-limit state is server-only; anonymous and authenticated clients cannot read or modify it directly. These controls are abuse protections, not a target gameplay speed or an earnings guarantee.
+
+
 ### Escalating level requirement
 
-For the first Staging balancing pass, the XP required to move from current XP level L to L+1 is:
+The active server migration defines the XP required to move from current XP level L to L+1 as:
 
-`XP_to_next_level = ceil(100 + 25 × L^1.5)`
+`XP_to_next_level = ceil(1192.5 + 13 × L)`
 
-The requirements increase at every level. Reaching XP level 10 requires **3,679 total XP cumulatively** from a fresh level-1 account; after reaching level 10, the next level requires 891 additional XP. Example requirements:
+The shared server-enforced cap is **25 XP per player per UTC day**. The total required to reach level 100 is **182,457 XP**, or **7,299 full-cap days (20.00 years)** from a fresh level-1 account. This is a theoretical minimum; missed tasks and days without the full 25 XP make progression slower.
+
+Example requirements:
 | Current XP level | XP needed for next level |
 |---:|---:|
-| 1 | 125 |
-| 5 | 380 |
-| 10 | 891 |
-| 25 | 3,225 |
-| 50 | 8,939 |
-| 75 | 16,338 |
-| 99 | 24,726 |
+| 1 | 1,206 |
+| 5 | 1,258 |
+| 10 | 1,323 |
+| 25 | 1,518 |
+| 50 | 1,843 |
+| 75 | 2,168 |
+| 99 | 2,480 |
 
 Cumulative XP needed to reach selected levels from a fresh level-1 account:
-| Target XP level | Total XP required |
-|---:|---:|
-| 2 | 125 |
-| 5 | 826 |
-| 10 | 3,679 |
-| 11 | 4,570 |
-| 25 | 32,113 |
-| 50 | 177,301 |
-| 75 | 486,480 |
-| 100 | 997,475 |
+| Target XP level | Total XP required | Minimum full-cap days |
+|---:|---:|---:|
+| 2 | 1,206 | 49 |
+| 5 | 4,902 | 197 |
+| 10 | 11,322 | 453 |
+| 11 | 12,645 | 506 |
+| 25 | 32,532 | 1,302 |
+| 50 | 74,382 | 2,976 |
+| 75 | 124,357 | 4,975 |
+| 100 | 182,457 | 7,299 |
 
-With 3,679 cumulative XP to reach level 10 and a hard cap of 25 XP per UTC day, a new player needs at least **148 days** even if they earn the full daily cap every day. Actual progression will take longer for players who earn less than the cap. Levels beyond 10 become progressively harder. Validate the feel with Staging playtests; tune only server-owned configuration, never client values.
+These values are calculated from the same server-owned formula in `20261213_novara_farming_xp_land_progression.sql`. Do not use the older 100 + 25 × L^1.5 proposal or its obsolete level totals. Any future curve change must update the SQL, UI, documentation and regression tests together.
 
 ### XP level gates land upgrades
 
@@ -214,3 +223,32 @@ The server must maintain a versioned economy configuration with per-level task c
 ## Current implementation status
 
 The existing Farming prototype/backend has a 4x4 crop loop, basic seed purchase/plant/water/harvest, a NOVARA Token ledger and a player market for harvested crops. The server-side XP progression foundation includes 1 XP for planting/watering, 1–2 XP for harvest, an escalating level curve, and a shared 25 XP per UTC day cap across all XP sources. Land level is stored separately, and the server upgrade RPC requires the matching XP level plus NOVARA Token payment. The upgrade RPC intentionally remains unavailable until a versioned, server-enforced daily net farming reward cap is configured; no land prices are active yet. The UI/Worker integration is in the draft PR and still requires CI/build and end-to-end Staging testing. The full NPC delivery board, daily chores, login/weekly rewards, resource gathering, crafting, animals and buildings are not yet implemented. Do not represent these planned systems as live.
+
+## Current token-reward activation boundary
+
+The committed Staging daily-delivery and chore RPCs currently award XP only. They do not issue NOVARA Tokens. No daily farming-token reward schedule, per-source token cap, or weekly token budget is activated. The configured farming-task token issuance ceiling is therefore **0 NOVARA/day** until a separately reviewed, versioned server economy schedule is approved and implemented. This is intentional: never infer token amounts from the 2/3/4/5/6 delivery counts or from XP rewards.
+
+The existing 45-day land-upgrade RPC remains fail-closed while destination-level maximum daily net token earnings are absent. A positive upgrade price cannot be calculated from an earning ceiling of zero. Do not activate land prices until every recurring farming token source has a hard server-side cap, unavoidable task costs are accounted for, and automated tests prove the 45-day minimum at every destination level 2–100. The unrelated NOVARA tap-mining allowance is not a Farming task reward and is excluded from this calculation.
+
+
+## Season- and XP-aware crop delivery generation (2026-12-14)
+
+The Staging delivery generator now selects only field crops whose server-defined unlock level is at or below the player's current XP level and whose crop-season list contains the current server season. The crop selection is deterministic per player, UTC task day and order number, so repeated board reads do not reroll tasks. Daily order counts remain 2/3/4/5/6 across the agreed XP bands. Existing unfinished orders that become invalid for the player's current level/season are replaced; completed orders are retained. If a valid crop pool is unexpectedly empty, the generator fails closed by not inventing an unavailable item.
+
+The migration was applied to NOVARA-STAGING. A database matrix checked all 100 XP levels × 4 seasons × 6 order slots (2,400 cases): zero missing crop selections, zero locked crops, zero out-of-season crops and zero nondeterministic selections. The helper and board RPC are not executable by anon/authenticated; service_role can execute the board RPC. This is a crop-only order-generation improvement; gathered goods, animals, crafting and mixed multi-item orders remain future work.
+
+## XP-tier delivery seed-input budgets — 2026-12-14
+
+The Staging delivery selector now applies a maximum seed cost per order while retaining the player's XP unlock gate, the current server season, deterministic player/day/order selection, and the existing 2/3/4/5/6 daily order counts.
+
+| XP level | Orders/day | Max seed cost/order | Max total seed input/day |
+|---|---:|---:|---:|
+| 1–10 | 2 | 0.20 NOVARA | 0.40 NOVARA |
+| 11–25 | 3 | 0.30 NOVARA | 0.90 NOVARA |
+| 26–50 | 4 | 0.50 NOVARA | 2.00 NOVARA |
+| 51–75 | 5 | 0.75 NOVARA | 3.75 NOVARA |
+| 76–100 | 6 | 1.00 NOVARA | 6.00 NOVARA |
+
+Each new order requests exactly one harvested crop. An unfinished older order with a quantity other than one is replaced when the board is refreshed; completed orders remain immutable. The delivery-claim RPC independently rejects any stale multi-item order with `delivery_board_refresh_required`, so a direct claim cannot bypass the new budget while waiting for refresh. The selector only chooses a crop if it is unlocked, in-season and at or below that XP tier's seed-price ceiling. This can mean that an expensive newly unlocked crop does not appear in the delivery board; the crop remains available for normal farming and trading. **Seed prices and sale prices do not change with XP level.**
+
+Staging simulation sampled five synthetic player IDs over all 100 levels and four seasons (2,000 boards / 8,800 orders). All orders were generated, and no sampled board exceeded its tier budget. This is a hard input-cost bound, not a NOVARA reward or earning promise. Deliveries continue to award XP only. Daily token reward schedules and land upgrade prices remain disabled pending the separate net-earnings and issuance-cap audit.

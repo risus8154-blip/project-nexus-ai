@@ -1,0 +1,173 @@
+name: NOVARA Staging Schema Export Audit
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches:
+      - feature/novara-farming-quality-integrations
+    paths:
+      - .github/workflows/novara-staging-schema-audit.yml
+      - scripts/validate-novara-staging-db-url.mjs
+      - tests/novara-staging-schema-audit.test.mjs
+      - scripts/test-novara-staging-schema-restore.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-staging-schema-audit
+  cancel-in-progress: false
+
+jobs:
+  export-and-audit:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    timeout-minutes: 15
+    env:
+      STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Require staging-only database URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$STAGING_DB_URL" ]]; then
+            echo "::error::Add NOVARA_STAGING_DB_URL as a GitHub Actions secret. Use the NOVARA Staging Session Pooler URI only."
+            exit 1
+          fi
+          node scripts/validate-novara-staging-db-url.mjs
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Export schema and ACLs only (never table data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_dump "$STAGING_DB_URL" --schema-only --no-owner \
+            --schema=public --file=novara-staging-schema.sql
+          test -s novara-staging-schema.sql
+          chmod 600 novara-staging-schema.sql
+
+      - name: Verify Farming RPC and schema guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Eq 'CREATE( OR REPLACE)? FUNCTION public.novara_farm_action' novara-staging-schema.sql
+          grep -q 'novara_farm_action_rate_limits' novara-staging-schema.sql
+          grep -q 'novara_farm_actions' novara-staging-schema.sql
+          grep -q 'pg_advisory_xact_lock' novara-staging-schema.sql
+          grep -q 'field_action_rate_limited' novara-staging-schema.sql
+          grep -q 'field_action_daily_limit' novara-staging-schema.sql
+          echo "Schema export contains the expected Farming RPC and rate-limit guards."
+
+      - name: Verify live Staging RLS and RPC privileges
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $audit$
+          DECLARE
+            v_unprotected text;
+            v_farming_table_count integer;
+            v_action_oid regprocedure := 'public.novara_farm_action(bigint,text,integer,text,uuid)'::regprocedure;
+            v_security_definer boolean;
+            v_config text[];
+            v_constraint text;
+          BEGIN
+            SELECT count(*)::integer
+              INTO v_farming_table_count
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public'
+               AND c.relkind = 'r'
+               AND c.relname LIKE 'novara_farm_%';
+            IF v_farming_table_count < 1 THEN
+              RAISE EXCEPTION 'No Farming tables found in Staging schema';
+            END IF;
+
+            SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+              INTO v_unprotected
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public'
+               AND c.relkind = 'r'
+               AND c.relname LIKE 'novara_farm_%'
+               AND NOT c.relrowsecurity;
+            IF v_unprotected IS NOT NULL THEN
+              RAISE EXCEPTION 'Farming tables without RLS: %', v_unprotected;
+            END IF;
+
+            SELECT p.prosecdef, p.proconfig
+              INTO v_security_definer, v_config
+              FROM pg_proc p
+             WHERE p.oid = v_action_oid;
+            IF NOT v_security_definer THEN
+              RAISE EXCEPTION 'novara_farm_action must remain SECURITY DEFINER';
+            END IF;
+            IF NOT ('search_path=""' = ANY(COALESCE(v_config, ARRAY[]::text[]))) THEN
+              RAISE EXCEPTION 'novara_farm_action must pin an empty search_path';
+            END IF;
+            IF has_function_privilege('anon', v_action_oid, 'EXECUTE')
+               OR has_function_privilege('authenticated', v_action_oid, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Farming action RPC must not be executable by anon or authenticated';
+            END IF;
+            IF NOT has_function_privilege('service_role', v_action_oid, 'EXECUTE') THEN
+              RAISE EXCEPTION 'service_role must retain Farming action RPC execution';
+            END IF;
+            IF has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'SELECT')
+               OR has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'INSERT')
+               OR has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'UPDATE')
+               OR has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'DELETE')
+               OR has_table_privilege('authenticated', 'public.novara_farm_action_rate_limits', 'SELECT')
+               OR has_table_privilege('authenticated', 'public.novara_farm_action_rate_limits', 'INSERT')
+               OR has_table_privilege('authenticated', 'public.novara_farm_action_rate_limits', 'UPDATE')
+               OR has_table_privilege('authenticated', 'public.novara_farm_action_rate_limits', 'DELETE') THEN
+              RAISE EXCEPTION 'Rate-limit table must not be directly accessible to client roles';
+            END IF;
+
+            SELECT pg_get_constraintdef(con.oid)
+              INTO v_constraint
+              FROM pg_constraint con
+              JOIN pg_class c ON c.oid = con.conrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public'
+               AND c.relname = 'novara_farm_action_rate_limits'
+               AND con.conname = 'novara_farm_action_rate_limits_action_count_check';
+            IF v_constraint IS NULL OR v_constraint NOT LIKE '%10000%' THEN
+              RAISE EXCEPTION 'Rate-limit daily action cap constraint is missing';
+            END IF;
+          END
+          $audit$;
+          SQL
+          echo "Live Staging RLS, SECURITY DEFINER, search_path, grants and daily cap verified."
+
+      - name: Restore schema-only snapshot into disposable PostgreSQL 17
+        shell: bash
+        run: bash scripts/test-novara-staging-schema-restore.sh novara-staging-schema.sql
+
+      - name: Upload schema-only audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: novara-staging-schema-audit
+          path: novara-staging-schema.sql
+          if-no-files-found: error
+          retention-days: 90

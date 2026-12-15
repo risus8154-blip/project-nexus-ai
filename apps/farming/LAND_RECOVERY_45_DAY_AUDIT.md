@@ -1,0 +1,127 @@
+# NOVARA Farming — 45-Day Land Recovery Audit
+
+**Audit date:** 2026-12-14  
+**Branch:** `feature/novara-farming-quality-integrations`  
+**Environment checked:** NOVARA-STAGING (`hzritlnejleigokmrimy`)  
+**Status:** BLOCKED — no economy schedule or land prices activated.
+
+## Decision
+
+Do not calculate or activate land prices yet. The existing formula `ceil(45 × destination-level maximum daily net earnings)` is present in the server RPC, but the necessary maximum daily net-earnings value is not yet safe to calculate. The reward schedule registry and land economy config both contain zero rows in Staging. No daily Farming token rewards have been issued.
+
+## Confirmed Staging state
+
+- Shared game pool: 3,000,000,000 NOVARA; pool_used: 0.
+- Daily reward schedule rows: 0.
+- Land economy config rows: 0.
+- Daily reward claim ledger is separate from Mining/Referral and remains gated by an active, audited schedule.
+- Delivery board selects XP-unlocked and in-season field crops; counts remain 2/3/4/5/6 by XP bands.
+- Delivery claims consume inventory and award XP, not NOVARA.
+- Chore claims award XP, not NOVARA.
+- The proposed daily reward schedule is 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA by XP band, but it is inactive and is not net income.
+
+## Critical production-economy findings
+
+### 1. Field crops have positive direct-sale margin and very short server growth timers
+
+The current canonical field catalogue and server RPC use matching fixed seed prices and sell prices. Every field crop's direct-sale price is above its seed cost. Examples:
+
+| Crop | Seed cost | Direct sale | Net per harvested unit | Grow time |
+|---|---:|---:|---:|---:|
+| Sunflower | 0.01 | 0.02 | 0.01 | 78 sec |
+| Potato | 0.10 | 0.14 | 0.04 | 390 sec |
+| Rhubarb | 0.15 | 0.24 | 0.09 | 780 sec |
+| Carrot | 0.50 | 0.80 | 0.30 | 4,680 sec |
+| Artichoke | 7.00 | 12.00 | 5.00 | 168,480 sec |
+
+The field system currently has 16 plots. If all 16 plots were continuously replanted and harvested with no player-action delay, a purely mathematical upper bound for the fastest profitable eligible field crop would already be hundreds of NOVARA/day (e.g. sunflower: 16 × (86,400 ÷ 78) harvest cycles × 0.01 = 177.23 NOVARA/day in Spring/Summer). This is not a realistic forecast; it demonstrates that the current growth timers and unrestricted action cadence cannot be used as a safe daily earning cap.
+
+### 2. Fruit patch timings create a much larger potential arbitrage
+
+Fruit timing is configured at 4,680 seconds (78 minutes) for both first harvest and each regrowth, with 3–5 harvests per planting and four fruit plots. The six configuration rows are all inactive in Staging, so fruit planting is currently fail-closed and actual fruit production is zero. If later activated without a daily sale cap, a five-harvest banana planting would have a 18 NOVARA seed-to-sale margin over 5 × 4,680 = 23,400 seconds; across four plots, the purely mathematical continuous-cycle upper bound is about 265.85 NOVARA/day before action delays. This is not a forecast or safe earnings cap.
+
+### 3. Delivery rewards do not currently produce positive task net earnings
+
+The proposed reward values remain inactive. Even if enabled at the documented amounts, delivery and chore completion have no individual token payouts; one aggregate daily claim is paid only after all three chores and the level-specific delivery quota. Required delivery inventory is consumed. The earlier unbounded season-aware selector produced excessive seed input and has since been replaced by an XP-tier budgeted selector. Its new hard board-input ceilings are 0.40, 0.90, 2.00, 3.75 and 6.00 NOVARA across the five XP bands. A 2,000-board Staging sample stayed within those budgets, but this does not establish positive net token earnings: the reward schedule remains inactive and there is still no active shop-sale cap.
+
+### 4. Player-to-player market transfers are not system earnings
+
+Market trades debit the buyer and credit the seller. They redistribute NOVARA between players and must not be counted as new system-wide farming earnings for the 45-day calculation. Direct crop-shop sales, by contrast, pay from the shared game pool and increase `pool_used`; they are a system issuance and require pool-aware controls.
+
+## Required blockers before a 45-day price can be certified
+
+1. The 30% longer field timers and 78-minute fruit timing baseline are now implemented; fruit config remains inactive. Validate actual player cadence and keep fruit disabled until the economy audit approves it.
+2. Add server-side daily sale/issuance caps or another enforceable throughput limit. Client-only cooldowns are insufficient.
+3. Recalculate crop margins after any timer/price changes and verify the shared pool reservation for all direct sales.
+4. Decide whether land recovery is based only on task rewards after required task inputs, or on all legitimate farming issuance including direct crop sales. Do not mix player-to-player transfers into system issuance.
+5. Run a complete 24-hour Staging simulation over every XP band and all four seasons, including task inputs, crop/fruit output, sell caps, market exclusion, pool exhaustion and replay/concurrency behavior.
+6. Only then create a signed/versioned net-earnings audit and populate the 99 destination-level land config rows (levels 2–100). Enforce `upgrade_cost = ceil(45 × max_daily_net_earnings)` and verify every row.
+7. Keep the economy verification gate false until independent review passes.
+
+## Current safeguards retained
+
+- No land prices or reward schedules inserted.
+- No active reward schedule.
+- Land upgrade RPC remains fail-closed with `land_economy_not_configured`.
+- Seed prices remain fixed per crop for every player; XP level only controls unlock.
+- The client catalogue now matches the server's Carrot harvest XP (2); all other field crops award 1 XP on harvest. Planting/watering each award 1 XP; fruit harvesting currently awards no XP.
+- Full 29-item season, price, unlock, growth-time and XP reference: `apps/farming/CROP_MASTER_CATALOGUE.md`.
+- No production database, production Worker, Mining, or wallet changes.
+
+## References
+
+- `apps/farming/src/game/crops.ts`
+- `supabase/changes/20261213_novara_farming_complete_field_catalogue.sql`
+- `supabase/changes/20261213_novara_farming_zz_fruit_patch.sql`
+- `supabase/changes/20261214_novara_farming_land_reward_schedule_link.sql`
+- `supabase/changes/20261214_novara_farming_economy_verification_gate.sql`
+
+## 30% growth-time increase — 2026-12-14
+
+The Farming growth timers were increased by exactly 30% in the feature branch and NOVARA-STAGING.
+
+- All 23 field-crop server timers now use `ceil(previous_seconds × 1.30)`; the configured values are exact integer seconds (for the current catalogue, all values multiply cleanly).
+- The client catalogue mirrors the server values; seed prices, sale prices, XP unlock levels, XP awards, crop yields, and seasonal rules are unchanged.
+- Fruit Patch timing configuration now contains six rows (Tomato, Lemon, Blueberry, Orange, Apple, Banana), each set to 4,680 seconds (1 hour 18 minutes) for first harvest and regrowth. This applies the requested 30% increase to the existing 3,600-second minimum baseline.
+- All six fruit timing rows remain `active=false`. Fruit planting/harvesting remains fail-closed until the wider economy audit approves activation. The legacy 24-second timer is not re-enabled.
+- The direct-sale cap remains unconfigured and inactive. Land prices and daily rewards remain inactive.
+- The longer growth cycle changes daily production capacity, so the prior 45-day recovery analysis must be recalculated against the new timings and a verified daily sale cap before land economy activation.
+
+Staging verification confirmed the 23-crop server map contains the updated values, all six fruit rows are set to 4,680 seconds, and zero fruit rows are active.
+
+## Fruit action safety follow-up — 2026-12-14
+
+A server RPC ordering issue was found during the catalogue audit: when fruit timing was inactive, the old planting flow could decrement a seed before returning `fruit_timing_not_configured`; a repeat harvest could similarly credit inventory before validating the active regrowth config. The new migration `20261214_novara_farming_fruit_timing_guard_order.sql` reorders both checks so timing validation happens before seed debit or inventory credit. It is applied to NOVARA-STAGING. A read-only verification confirmed both ordering invariants and confirmed all six fruit timing rows remain configured at 4,680 seconds and inactive.
+
+## Updated theoretical throughput after +30% timers
+
+These are deliberately optimistic upper bounds, **not** measured player earnings or approved land prices. They assume continuous replant/harvest with zero player-action delay, all plots available, all harvests sold, no stock constraints, and no daily sale cap:
+
+- Field-only: 16 sunflower plots, 78-second cycles, 0.01 NOVARA seed-to-sale margin each: (16 × 86,400 ÷ 78 × 0.01 = 177.23) NOVARA/day. A purely illustrative 45-day multiple would be 7,976 NOVARA.
+- Fruit Patch if later activated: four banana plots, five harvests per planting, 78 minutes per harvest, 18 NOVARA net margin per five-harvest planting: (4 × 86,400 ÷ (5 × 4,680) × 18 = 265.85) NOVARA/day. A purely illustrative 45-day multiple would be 11,964 NOVARA.
+
+The fruit figure is currently hypothetical because all fruit timing rows are inactive. The field figure also ignores mandatory water/plant/harvest action time and any daily cap. These figures must **not** be inserted as `max_daily_net_earnings` or used as land prices. Staging currently has zero daily sale-cap rows, zero land-economy rows, and zero daily reward schedules. No enforceable measured maximum daily net earning exists yet, so the 45-day price calculation remains blocked.
+
+## Follow-up: 24-hour simulation and delivery economics (2026-12-14)
+
+See [ECONOMY_24H_SALE_CAP_SIMULATION.md](./ECONOMY_24H_SALE_CAP_SIMULATION.md) for the updated production upper bounds, candidate cap scenarios, and Staging delivery cost sampling.
+
+Key blocker: daily delivery seed replacement costs exceed the best-case net shop margin plus the proposed daily token reward in every sampled XP band/season. The 45-day recovery formula must use net earnings after these delivery inputs. Until delivery economics are redesigned, land prices, sale cap and token reward schedule remain inactive.
+
+## XP-tier delivery seed budget follow-up — 2026-12-14
+
+The new Staging migrations `20261214_novara_farming_delivery_seed_budget.sql` and `20261214_novara_farming_delivery_seed_budget_claim_guard.sql` apply a seed-price ceiling to each daily delivery order, set every new order quantity to one, replace unfinished legacy orders with quantity other than one on board refresh, and make the claim RPC reject stale multi-item orders until refresh. Completed orders remain immutable. The selector still enforces crop unlock level and current server season and remains deterministic by player, UTC date and order number.
+
+| XP band | Orders | Max seed cost/order | Max board input |
+|---|---:|---:|---:|
+| 1–10 | 2 | 0.20 | 0.40 |
+| 11–25 | 3 | 0.30 | 0.90 |
+| 26–50 | 4 | 0.50 | 2.00 |
+| 51–75 | 5 | 0.75 | 3.75 |
+| 76–100 | 6 | 1.00 | 6.00 |
+
+The Staging sample covered 5 synthetic IDs × 100 levels × 4 seasons = 2,000 boards and 8,800 order lines. It produced zero missing orders and zero budget overruns. Sampled average board input ranged from 0.20–0.3044 in levels 1–10, 0.30–0.40 in 11–25, 0.40–1.40 in 26–50, 0.50–1.62 in 51–75, and 0.602–4.02 in 76–100 depending on season. The hard cap is guaranteed by one item per order and the per-order seed-price ceiling; the sample is a distribution check, not the proof of the bound.
+
+This change does not alter crop seed prices, sale prices, unlock levels, XP awards, or the 2/3/4/5/6 order progression. It also does not activate any NOVARA rewards, sale caps, fruit timing, or land prices. The delivery board remains an XP progression sink; token rewards are zero until a separately reviewed schedule is activated.
+
+See [ECONOMY_24H_SALE_CAP_SIMULATION.md](./ECONOMY_24H_SALE_CAP_SIMULATION.md) for the updated seasonal sample, candidate cap scenarios and remaining blockers.

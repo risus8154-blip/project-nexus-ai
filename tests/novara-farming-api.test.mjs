@@ -362,3 +362,169 @@ test("Animal feed production rejects invalid batches and unknown building IDs",a
   {action:"upgrade_building",buildingId:"admin",actionId:"923e4567-e89b-42d3-a456-426614174000"}
  ]){const calls=[],env=makeEnv(calls);const response=await worker.fetch(await request("/api/farming/animals",token,body),env);assert.equal(response.status,400);assert.equal(calls.length,0);}
 });
+
+
+test("Cooking rejects malformed recipes and quantities before Supabase",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+ for(const body of [
+  {recipeId:"unknown",quantity:1,actionId:"123e4567-e89b-42d3-a456-426614174000"},
+  {recipeId:"vegetable_stew",quantity:6,actionId:"123e4567-e89b-42d3-a456-426614174000"},
+  {recipeId:"fruit_salad",quantity:1,actionId:"bad"}
+ ]){
+  const response=await worker.fetch(await request("/api/farming/cook",token,body),env);
+  assert.equal(response.status,400);
+ }
+ assert.equal(calls.length,0);
+});
+test("Cooking sends only the signed Telegram identity and server recipe fields",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("778899",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/cook",token,{
+  recipeId:"vegetable_stew",quantity:2,actionId:"123e4567-e89b-42d3-a456-426614174000",telegramUserId:"111111"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_cook"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  p_telegram_user_id:"778899",p_recipe_id:"vegetable_stew",p_quantity:2,p_action_id:"123e4567-e89b-42d3-a456-426614174000"
+ });
+});
+
+
+test("Fishing state uses signed Telegram identity and the dedicated server RPC",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("881122",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/fishing",token,{action:"state"}),env);
+ assert.equal(response.status,200);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_get_fishing_state"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{p_telegram_user_id:"881122"});
+});
+
+test("Fishing actions use signed Telegram identity and server-side RPC allowlists",async()=>{
+ const calls=[],env=makeEnv(calls),token=await createSessionToken("772233",sessionSecret);
+ const response=await worker.fetch(await request("/api/farming/fishing",token,{
+  action:"buy_bait",quantity:4,actionId:"a23e4567-e89b-42d3-a456-426614174000",telegramUserId:"999999"
+ }),env);
+ assert.equal(response.status,200);
+ assert.equal(calls.length,2);
+ assert.equal(calls[0].url.endsWith("/rpc/novara_farm_fishing_action"),true);
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  p_telegram_user_id:"772233",p_action:"buy_bait",p_habitat:null,p_quantity:4,
+  p_cast_id:null,p_action_id:"a23e4567-e89b-42d3-a456-426614174000"
+ });
+ assert.equal(calls[1].url.endsWith("/rpc/novara_farm_get_fishing_state"),true);
+});
+
+test("Fishing cast and reel require valid habitats and cast IDs before Supabase",async()=>{
+ const cases=[
+  {action:"cast",habitat:"ocean",actionId:"b23e4567-e89b-42d3-a456-426614174000"},
+  {action:"reel",castId:"not-a-uuid",actionId:"c23e4567-e89b-42d3-a456-426614174000"},
+  {action:"buy_bait",quantity:21,actionId:"d23e4567-e89b-42d3-a456-426614174000"},
+  {action:"hack",actionId:"e23e4567-e89b-42d3-a456-426614174000"}
+ ];
+ for(const body of cases){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("661144",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/fishing",token,body),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+ }
+});
+
+
+test("Caught fish can be listed on the NOVARA player market",async()=>{
+ for(const itemId of ["silver_minnow","sunscale_perch","reed_carp","blueglass_trout","moonfin_koi"]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554466",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/market",token,{
+   action:"list",actionId:crypto.randomUUID(),itemId,quantity:1,priceEach:2
+  }),env);
+  assert.equal(response.status,200);
+  assert.equal(calls[0].url.endsWith("/rpc/novara_farm_market_action"),true);
+  assert.equal(JSON.parse(calls[0].init.body).p_item_id,itemId);
+ }
+});
+
+test("Caught fish stay in player trading and cannot enter the fixed-price crop shop",async()=>{
+ for(const itemId of ["silver_minnow","sunscale_perch","reed_carp","blueglass_trout","moonfin_koi"]){
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("554466",sessionSecret);
+  const response=await worker.fetch(await request("/api/farming/sell",token,{
+   itemId,quantity:1,actionId:crypto.randomUUID()
+  }),env);
+  assert.equal(response.status,400);
+  assert.equal(calls.length,0);
+ }
+});
+
+test("Committed Farming mutations remain successful when the shared farm-state refresh fails",async()=>{
+ const token=await createSessionToken("332211",sessionSecret);
+ const cases=[
+  {path:"/api/farming/action",body:{action:"harvest",plotIndex:0,actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_action"},
+  {path:"/api/farming/fruit-action",body:{action:"harvest",plotIndex:0,actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_fruit_action"},
+  {path:"/api/farming/workshop",body:{action:"gather",itemId:"wood",quantity:1,actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_workshop_action"},
+  {path:"/api/farming/animals",body:{action:"buy",animalType:"chicken",actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_animal_action"},
+  {path:"/api/farming/market",body:{action:"cancel",listingId:crypto.randomUUID(),actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_market_action"},
+  {path:"/api/farming/upgrade",body:{actionId:crypto.randomUUID()},key:"actionResult",rpc:"novara_farm_upgrade_land"},
+  {path:"/api/farming/delivery/claim",body:{orderNo:1,actionId:crypto.randomUUID()},key:"claim",rpc:"novara_farm_claim_delivery"},
+  {path:"/api/farming/chore/claim",body:{choreId:"plant",actionId:crypto.randomUUID()},key:"claim",rpc:"novara_farm_claim_chore"},
+  {path:"/api/farming/sell",body:{itemId:"sunflower",quantity:1,actionId:crypto.randomUUID()},key:"sale",rpc:"novara_farm_sell_crop"}
+ ];
+ for(const item of cases){
+  const calls=[],env=makeEnv(calls);
+  env.FETCH=async(url,init)=>{
+   calls.push({url:String(url),init});
+   if(String(url).endsWith("/rpc/novara_farm_get_state")) return Response.json({message:"temporary state outage"},{status:503});
+   return Response.json({ok:true,action:item.rpc});
+  };
+  const response=await worker.fetch(await request(item.path,token,item.body),env);
+  const body=await response.json();
+  assert.equal(response.status,200,item.path);
+  assert.equal(body.ok,true,item.path);
+  assert.equal(body.stateRefreshPending,true,item.path);
+  assert.equal(body[item.key].action,item.rpc,item.path);
+  assert.equal(calls.length,2,item.path);
+  assert.equal(calls[0].url.endsWith("/rpc/"+item.rpc),true,item.path);
+ }
+});
+
+test("Cooking action success is preserved when the follow-up farm state refresh fails",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("223344",sessionSecret);
+  env.FETCH=async(url,init)=>{
+    calls.push({url:String(url),init});
+    if(String(url).endsWith("/rpc/novara_farm_cook")){
+      return Response.json({ok:true,action:"cooked",recipeId:"vegetable_stew",quantity:1});
+    }
+    if(String(url).endsWith("/rpc/novara_farm_get_state")){
+      return Response.json({message:"temporary state read failure"},{status:503});
+    }
+    return Response.json({ok:true});
+  };
+  const response=await worker.fetch(await request("/api/farming/cook",token,{
+    recipeId:"vegetable_stew",quantity:1,actionId:"223e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.ok,true);
+  assert.equal(body.cookingResult.action,"cooked");
+  assert.equal(body.stateRefreshPending,true);
+  assert.equal(calls.length,2);
+});
+
+test("Fishing action success is preserved when the follow-up state refresh fails",async()=>{
+  const calls=[],env=makeEnv(calls),token=await createSessionToken("123456",sessionSecret);
+  env.FETCH=async(url,init)=>{
+    calls.push({url:String(url),init});
+    if(String(url).endsWith("/rpc/novara_farm_fishing_action")){
+      return Response.json({ok:true,action:"buy_bait",cost:5});
+    }
+    if(String(url).endsWith("/rpc/novara_farm_get_fishing_state")){
+      return Response.json({message:"temporary state read failure"},{status:503});
+    }
+    return Response.json({ok:true});
+  };
+  const response=await worker.fetch(await request("/api/farming/fishing",token,{
+    action:"buy_bait",quantity:5,actionId:"123e4567-e89b-42d3-a456-426614174000"
+  }),env);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.ok,true);
+  assert.equal(body.actionResult.action,"buy_bait");
+  assert.equal(body.stateRefreshPending,true);
+  assert.equal(calls.length,2);
+});

@@ -2,6 +2,18 @@
 
 Original NOVARA pixel-art farming module built with React, TypeScript, Vite and Phaser 3. It uses broad cozy-farming conventions without copying another game's code, art, maps, characters, branding or exact UI.
 
+## External farming-game graphics/code review
+The following public projects were reviewed as technical references. NOVARA does not import their source files, sprite sheets, maps, branding or proprietary presentation.
+
+| Reference | Useful techniques reviewed | Reuse decision |
+|---|---|---|
+| [Seasons Gone](https://github.com/elliotfontaine/untitled-farming-sim) | Crop atlas frame selection, maturity/condition cues, animal idle/wander animation, resource-driven crop data | MIT code license is present. No third-party art was copied; asset provenance is separate. Concepts are independently implemented in Phaser. |
+| [Godot Farming](https://github.com/dongyu-games/godot-farming) | Seven-frame crop growth, tile autotiling, harvest feedback and resource-driven crop definitions | Project code is GPL-3.0 and PNG art is CC BY-SA 4.0. No code or art imported; only broad techniques reviewed. |
+| [Farmland](https://github.com/Adrigarsu/farmland) | Directional character/tool animation, layered world tiles, nature props and interiors | No project LICENSE file was found; the referenced Sprout Lands pack has separate distribution terms. No code or art imported. |
+| [Fazenda Asclepio](https://github.com/marlon-agents/Fazenda-asclepio-) | Seasonal terrain/prop palettes, weather particles, ambient light, day/night mood, mobile touch UI | No repository LICENSE file was found during review. No code or assets imported; seasonal presentation was treated as a design reference only. |
+
+The latest independently authored Phaser improvement adds a pulsing gold marker to visually mature crops. This cue never changes server-side harvest eligibility. Existing NOVARA seasonal tree palettes, drifting weather particles, ground dressing and night ambience are also original project implementations.
+
 ## Field crop catalogue (Staging)
 
 All costs and fixed shop values are NOVARA Tokens. Harvested crops go to storage; harvesting does not mint tokens. Players can sell to the fixed-price farm shop or list produce on the player-to-player NOVARA market.
@@ -91,6 +103,87 @@ These are the documented base crop values used for the initial field progression
 - Animal sale, remaining buildings, more land/plots, expanded NPC delivery variety, and remaining full daily/weekly systems.
 - These must not be represented as live until implemented and tested.
 
+## Quality upgrade integrations (preview branch)
+
+- Phaser 3 Rex UI is registered as a scene plugin and provides the in-canvas Meadowbrook label.
+- A Kenney CC0 Tiny Farm tile is used as a low-opacity ground texture so the original NOVARA art remains visible.
+- PathFinding.js computes an A* walking route for the roaming courier NPC; this is client-only visual behaviour.
+- Howler.js plays original local plant, water and harvest sound effects after successful actions.
+- LDtk authoring conventions and a defensive JSON entity reader are included; the existing Phaser scene stays active until a reviewed map export is available.
+- Sunflower Land is a broad gameplay reference only because its repository has no reuse licence. Colyseus is documented as a future option but is not installed because it requires a separately hosted Node.js room server.
+
+- Full repository and licensing decisions: `TOOLING_AND_ASSETS.md` and `THIRD_PARTY_NOTICES.md`.
+
 ## Verify
 - `npm test`
 - `npm run build`
+
+## Crop visual growth and crop-specific silhouettes
+- Field plots render nine presentation stages from a visible seed through a harvest-ready mature plant. The gameplay harvest clock remains separate and server-compatible; this visual progression never grants early harvest access.
+- Mature field crops have distinct hand-drawn Phaser silhouettes for rhubarb stalks, beetroot bulbs, cauliflower heads, carrot/parsnip taproots, radish bulbs, potato clusters, yam tubers, turnips, vines, leafy crops, tall grains and sunflower heads.
+- Visual details are original NOVARA artwork drawn with Phaser Graphics; no Sunflower Land sprite files are copied.
+- These are in-scene graphics, not a standalone exported sprite atlas. Dedicated authored sprite sheets and directional character animation remain future art tasks.
+- The Fruit Patch now renders six original orchard-tree vignettes with fruit-specific palettes for tomato, lemon, blueberry, orange, apple and banana. Their gentle canopy sway respects the reduced-motion preference; tree art remains presentation-only.
+
+## Fishing (practice + server-authoritative integration)
+- Meadowbrook includes a reward-free local timing practice loop and a separate signed-session live fishing interface.
+- The live Worker route and database migration implement NOVARA-only rod/bait purchases, durability, server-generated bite windows, habitat fish selection, inventory and XP.
+- Fish can be listed on the NOVARA Player Market; the UI includes fish selection, readable listing names and Harvest Basket counts.
+- Live fishing and fish trading remain inactive until the reviewed SQL migrations are applied to the intended Supabase project and verified. Practice catches never grant inventory, XP or NOVARA Tokens.
+
+
+## XP milestone skill tree (preview)
+- A four-branch Farmer Skill Tree now visualizes the existing server XP gates for cultivation, livestock, gathering/crafting and exploration.
+- Live milestones reflect systems already present in the prototype; roadmap milestones are explicitly marked and cannot be unlocked by XP.
+- This is not a spendable skill-point system and does not grant items, XP or NOVARA Tokens. Skill points, active skill effects and further region/fishing unlocks remain future server-authoritative work.
+
+
+## Farm Kitchen — cooking prototype
+- Three server-authoritative recipes: Vegetable Stew (level 3), Orchard Fruit Salad (level 5), and Farmhouse Omelette (level 7).
+- Ingredients are validated and deducted atomically in a Supabase RPC; cooked meals are added to farm inventory.
+- Cooking grants no XP or NOVARA Tokens. The new SQL migration must be reviewed and applied to the intended Supabase project before the feature can work in production.
+
+
+## Village NPC delivery board
+- Daily server-generated orders are now presented as requests from six named village neighbours, with character identity, short dialogue, required goods and XP reward.
+- The existing secure delivery-claim endpoint remains the only path that consumes inventory and awards XP. NPC presentation does not create extra orders or alter server rewards.
+
+- Cooked meal inventory quantities are visible in the Harvest Basket; recipes are not yet player-market tradable.
+
+
+## Meadowbrook village wayfinder
+- Added a handcrafted wooden village signpost with Pond and Orchard directions, painted plaque details and a gently moving ribbon.
+- The wayfinder is a cosmetic landmark only; it does not claim region travel, unlock locations or grant items, XP or NOVARA Tokens.
+
+
+## Seasonal Meadowbrook landmark dressing
+- Spring adds a colorful flower planter, Summer a produce basket, Autumn a pumpkin harvest crate, and Winter a small snowman.
+- Props refresh when the server season changes and use the existing redraw cleanup lifecycle.
+- These are visual details only: they do not add event quests, inventory, XP, NOVARA Tokens or crop-speed bonuses.
+
+
+## Cloud Sheep Meadowbrook companion
+- Meadowbrook now includes an original, hand-drawn Cloud Sheep with layered wool curls, a soft face, ear detail, gentle idle motion and periodic blinking.
+- This is ambient scenery only; it does not create livestock ownership, consume feed, produce Wool, grant XP or mint NOVARA Tokens. The server-authoritative Animal Yard remains unchanged.
+
+
+## NOVARA fishing field guide (preview)
+
+- Added an original five-species catalogue covering Meadowbrook Pond, Riverside and Woodland Pools, with descriptive rarity and habitat notes.
+- The catalogue is read-only presentation data for names, habitats and rarity notes; actual catch selection and rewards remain server-authoritative.
+- A keyboard-accessible native disclosure keeps the guide compact on mobile.
+- The catalogue is connected to the live fishing interface; catch selection and rewards remain server-authoritative.
+
+
+## Server-authoritative fishing service (migration committed; database activation pending)
+The fishing prototype now has a dedicated signed-session Worker route at `POST /api/farming/fishing` and a Supabase migration at `supabase/changes/20261214_novara_farming_fishing_service.sql`.
+
+- Actions: inspect fishing state, purchase one rod (20 NOVARA), repair 10 durability (5 NOVARA), buy bait (1 NOVARA each, up to 20 per request), cast at Pond/River/Woodland Pools, and reel.
+- The database owns bait consumption, rod durability, bite timestamps, catch windows, habitat-based fish selection, fish inventory and XP. The client cannot choose a fish, set a bite time, or award itself a catch.
+- Cast windows are generated server-side; a cast consumes one bait and one rod durability. Reeling before the bite is rejected; reeling after the window expires or on an empty woodland pool yields no fish.
+- Action UUIDs are stored in an isolated fishing idempotency table. A cross-account UUID collision is rejected.
+- Fish and bait are inventory items; NOVARA is the only spendable currency. Fish can be listed and traded through the existing NOVARA Player Market; they are not enabled in the fixed-price shop.
+- The market UI exposes all five fish species, shows readable fish names in listings, and displays each caught-fish inventory count in the Harvest Basket. The Worker and SQL market allow-lists accept the matching IDs.
+- The five field-guide species map to database item IDs: `silver_minnow`, `sunscale_perch`, `reed_carp`, `blueglass_trout`, and `moonfin_koi`.
+
+**Activation boundary:** this migration has only been committed to the Draft PR. It has not been applied to either Supabase project. Live fishing remains unavailable until the migration is reviewed, applied to the intended database, and the fishing RPCs are verified there. No production deploy was performed.

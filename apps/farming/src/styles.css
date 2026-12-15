@@ -1,5 +1,67 @@
+
+/* Named village NPC delivery requests */
+.npc-delivery-board{display:grid;gap:10px}
+.npc-order{padding:12px;border:1px solid #eee5d0;border-radius:13px;background:#fffdf7}
+.npc-order--done{background:#f1f7e9;border-color:#d9e8cc}
+.npc-order-person{display:flex;align-items:center;gap:9px}
+.npc-avatar{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:#f0ead8;font-size:22px}
+.npc-order-person>div{display:grid;gap:3px;flex:1}
+.npc-order-person b{font-size:12px;color:#536b43}
+.npc-order-person small,.npc-order-goods small{font-size:9px;color:#91856e}
+.npc-order-line{margin:9px 0;color:#80745e;font-size:11px;line-height:1.45}
+.npc-order-goods{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.npc-order-goods span{padding:5px 7px;border-radius:8px;background:#f4f1e7;color:#6f684f;font-size:10px;font-weight:800}
+.npc-order-goods small{margin-left:auto}
+.npc-order button{width:100%;padding:9px;border:0;border-radius:9px;background:#719451;color:#fff;font-size:11px;font-weight:900}
+.npc-order button:disabled{background:#d7d2c4;color:#89816f}
+.npc-order-complete{display:block;color:#527b45;font-size:10px;font-weight:800}
+
+/* NOVARA field-to-table kitchen */
+.cooking-kitchen{margin-top:14px}
+.recipe-card{display:grid;gap:10px;padding:13px 0;border-top:1px solid #eee5d0}
+.recipe-title{display:flex;align-items:center;gap:10px}
+.recipe-title>span{font-size:27px}
+.recipe-title>div{display:grid;gap:3px}
+.recipe-title b{font-size:13px;color:#52683e}
+.recipe-title small{font-size:10px;color:#8b816c}
+.recipe-ingredients{display:flex;flex-wrap:wrap;gap:6px}
+.recipe-ingredients span{padding:5px 7px;border-radius:8px;font-size:10px;background:#f4f1e7;color:#8c6848}
+.recipe-ingredients .ingredient-ready{background:#edf5e5;color:#4e7a43}
+.recipe-ingredients .ingredient-missing{background:#fbefdf;color:#a36b37}
+.recipe-ingredients small{opacity:.7}
+.recipe-card button{justify-self:start;padding:8px 12px;border:0;border-radius:9px;background:#6d914f;color:#fff;font-weight:800;font-size:11px}
+.recipe-card button:disabled{background:#d7d2c4;color:#89816f}
+.kitchen-note{margin:8px 0 0;color:#8b816c;font-size:10px;line-height:1.5}
+
+
+/* NOVARA XP milestone skill tree */
+.skill-tree-panel{max-width:1180px;margin:24px auto;padding:24px;border:1px solid #e5ddc8;border-radius:22px;background:#fffdf5;color:#4b4537;box-shadow:0 8px 24px #4b3b1710}
+.skill-tree-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.skill-tree-heading h2{margin:4px 0;color:#2f6938;font-size:clamp(23px,3vw,30px)}
+.skill-tree-heading p,.skill-branch-title p{margin:4px 0 0;color:#81775f;font-size:12px;line-height:1.5}
+.skill-tree-emblem{font-size:42px}
+.skill-tree-level{display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:12px 14px;border-radius:12px;background:#edf4e3;color:#55734b;font-size:12px}
+.skill-tree-level b{font-size:15px;color:#356d3b}
+.skill-tree-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.skill-branch{padding:15px;border:1px solid #eee5d0;border-radius:15px;background:#fff}
+.skill-branch-title{display:flex;align-items:center;gap:10px}
+.skill-branch-title>span{font-size:28px}
+.skill-branch-title h3{margin:0;color:#45663e;font-size:16px}
+.skill-node-list{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.skill-node{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #eee8d9;border-radius:11px;background:#fbfaf4}
+.skill-node-marker{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:#ece9dc;color:#7d795e;font-size:13px}
+.skill-node>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.skill-node>div b{font-size:12px;color:#5c6549}
+.skill-node>div small{font-size:10px;line-height:1.4;color:#8b816c}
+.skill-node-state{flex:none;font-size:8px;font-weight:900;letter-spacing:.04em;color:#8c886f}
+.skill-node--unlocked{border-color:#d9e8cc;background:#f1f7e9}
+.skill-node--unlocked .skill-node-marker{background:#dceecb;color:#39733e}
+.skill-node--unlocked .skill-node-state{color:#4d8446}
+.skill-node--roadmap{opacity:.68;background:#f4f1e8}
+.skill-tree-note{margin:14px 0 0;color:#8b816c;font-size:10px;line-height:1.5}
+@media(max-width:700px){.skill-tree-panel{margin:16px 10px;padding:16px}.skill-tree-grid{grid-template-columns:1fr}.skill-node{gap:7px}.skill-node-state{font-size:7px}}
 @import "tailwindcss";
-:root{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:#354b34;background:#f4f2df;font-synthesis:none;text-rendering:optimizeLegibility;font-optical-sizing:auto}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#fff8d9 0,#f4f2df 58%,#e9efdc 100%)}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #e6a93e;outline-offset:3px}.farm-shell{width:min(1180px,100%);margin:auto;padding:0 24px 24px}.game-topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dce3cf;gap:18px}.brand-mark{display:flex;align-items:center;gap:9px;color:#37683c;text-decoration:none;font-size:17px;font-weight:1000;letter-spacing:.08em}.brand-mark>span:last-child{display:flex;flex-direction:column}.brand-mark small{font-size:8px;letter-spacing:.19em;color:#a77a3f;margin-top:2px}.brand-sun{display:grid;place-items:center;width:39px;height:39px;border-radius:14px;background:#f9d878;color:#a56b28;font-size:26px}.top-nav{display:flex;gap:8px}.top-nav a{text-decoration:none;color:#71816b;padding:10px 16px;border-radius:12px;font-size:12px;font-weight:800}.top-nav .nav-active{background:#e5efd9;color:#3d7042}.player-chip{display:flex;align-items:center;gap:9px;background:#fffdf2;border:1px solid #e5e2cc;border-radius:14px;padding:7px 12px}.avatar{font-size:22px}.player-chip b,.player-chip small{display:block}.player-chip b{font-size:11px}.player-chip small{font-size:9px;color:#89917d;margin-top:2px}.welcome-strip{display:flex;align-items:center;justify-content:space-between;padding:27px 2px 20px}.season-tag,.eyebrow,.mini-heading{font-size:9px;font-weight:900;letter-spacing:.15em;color:#a27a42}.welcome-strip h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.04em;margin:6px 0 4px;color:#365b38}.welcome-strip p{font-size:12px;color:#829078;margin:0}.weather-card{display:flex;align-items:center;gap:10px;padding:10px 15px;background:#fffdf2;border:1px solid #e9e2c9;border-radius:16px}.weather-card>span{font-size:26px}.weather-card b,.weather-card small{display:block}.weather-card b{font-size:11px}.weather-card small{font-size:9px;color:#87917d;margin-top:3px}.resource-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.resource-card{min-height:66px;display:flex;align-items:center;gap:11px;position:relative;padding:10px 14px;background:#fffdf2;border:1px solid #e7e4d1;border-radius:15px;box-shadow:0 3px 0 #e6e2cf}.resource-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#f7edcf;font-size:21px}.resource-card>div:nth-child(2){display:flex;flex-direction:column;gap:3px}.resource-card small{font-size:8px;letter-spacing:.13em;font-weight:900;color:#92957d}.resource-card b{font-size:17px;color:#435c3e}.resource-card i{font-size:9px;font-style:normal;color:#939985;font-weight:600}.resource-plus{margin-left:auto;color:#b88a39;font-size:19px}.xp-track{position:absolute;left:64px;right:14px;bottom:8px;height:4px;border-radius:9px;background:#e8eadb;overflow:hidden}.xp-track span{display:block;height:100%;background:#e5b84e;border-radius:9px}.main-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.85fr);gap:18px;align-items:start}.section-title,.side-heading,.tool-heading{display:flex;align-items:center;justify-content:space-between}.section-title{margin:0 2px 10px}.section-title h2,.side-heading h3,.tool-heading h3{margin:3px 0 0;color:#3c613e;letter-spacing:-.025em}.section-title h2{font-size:20px}.plot-count{font-size:10px;font-weight:900;color:#71815f;background:#e8efd9;border-radius:20px;padding:7px 11px}.world-frame{padding:9px;background:#fffdf2;border:1px solid #e4e1ce;border-radius:19px;box-shadow:0 4px 0 #e2dfcd}.world-frame #farm-game{width:100%;max-width:560px;aspect-ratio:560/520;margin:auto;overflow:hidden;border:3px solid #6e8752;border-radius:12px;background:#9bd8e8;touch-action:pan-y}.world-frame canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}.world-caption{display:flex;justify-content:space-between;padding:8px 5px 1px;font-size:9px;color:#89927a}.notice-bar{display:flex;align-items:center;gap:9px;min-height:40px;margin:11px 0;padding:9px 12px;border-radius:12px;background:#e8f0dd;color:#54704a;font-size:11px;font-weight:700}.notice-bar span{font-size:16px}.tool-card,.side-card{background:#fffdf2;border:1px solid #e5e2ce;border-radius:17px;padding:15px;box-shadow:0 3px 0 #e5e2d0}.tool-heading h3{font-size:17px}.plot-status{vertical-align:middle;margin-left:5px;padding:4px 7px;border-radius:20px;background:#f2edda;color:#9b814d;font-size:8px;letter-spacing:.08em}.tool-emoji,.side-heading>span{font-size:25px}.selected-crop{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px;background:#f5f1df;border-radius:12px}.crop-preview{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#e9efdb;font-size:24px}.selected-crop b,.selected-crop small{display:block}.selected-crop b{font-size:12px}.selected-crop small{font-size:10px;color:#8b927d;margin-top:3px}.action-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.action-row button{border:1px solid #d8dfc9;border-radius:10px;padding:10px 4px;background:#f1f4e9;color:#55724b;font-size:10px;font-weight:900;box-shadow:0 2px 0 #dce2d1}.action-row .action-primary{background:#6e9e55;border-color:#5f8d48;color:white;box-shadow:0 2px 0 #4c783a}.action-row .action-harvest{background:#f2d37a;border-color:#e2bc5e;color:#795b25;box-shadow:0 2px 0 #d7b253}.action-row button:disabled{opacity:.38;cursor:not-allowed;box-shadow:none}.seed-picker{margin-top:15px}.mini-heading{display:flex;justify-content:space-between}.mini-heading span{font-size:9px;letter-spacing:0;color:#a0a18d;font-weight:600}.seed-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}.seed-tile{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid #e5e1cd;background:#faf8eb;border-radius:10px;padding:7px 2px;color:#59664d}.seed-tile>span{font-size:19px}.seed-tile b{font-size:9px}.seed-tile small{font-size:9px;color:#9b9d89}.seed-tile.selected{border:2px solid #83a66b;background:#edf4e3;padding:6px 1px}.side-column{display:grid;gap:12px}.side-card{padding:15px}.side-heading h3{font-size:17px}.side-intro{margin:8px 0 10px;color:#92927b;font-size:10px}.market-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid #efeddf}.market-crop{display:grid;place-items:center;width:34px;height:34px;background:#f4f0dc;border-radius:10px;font-size:20px}.market-name{display:flex;flex:1;flex-direction:column;gap:2px}.market-name b{font-size:10px}.market-name small{font-size:9px;color:#9a9c87}.market-row button{border:0;border-radius:9px;padding:7px 9px;background:#f2d987;color:#785d28;font-size:9px;font-weight:900}.storage-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #efeddf;font-size:10px;color:#67745d}.storage-row b{color:#8d8e74}.basket-note{padding:10px 9px 0;color:#a1a087;font-size:9px;font-style:italic}.daily-card{display:flex;align-items:center;gap:10px;padding:13px;border-radius:15px;background:#e5efd9;border:1px solid #d5e2c7;color:#56754c}.daily-card>span:first-child{font-size:22px}.daily-card b,.daily-card small{display:block}.daily-card b{font-size:11px}.daily-card small{font-size:9px;color:#819176;margin-top:3px}.daily-card>div{flex:1}.journal-arrow{font-size:15px}.farm-footer{text-align:center;padding:20px 8px 0;color:#929984;font-size:9px}@media(max-width:760px){.farm-shell{padding:0 12px 20px}.game-topbar{height:65px}.top-nav{gap:0}.top-nav a{padding:8px 9px;font-size:10px}.player-chip{padding:6px 8px}.player-chip small{display:none}.main-layout{grid-template-columns:1fr}.side-column{grid-template-columns:1fr 1fr}.daily-card{grid-column:1/-1}.welcome-strip{padding-top:20px}.resource-row{gap:7px}.resource-card{padding:8px;gap:7px}.resource-icon{width:31px;height:31px;font-size:17px}.resource-card small{font-size:7px}.resource-card b{font-size:14px}.xp-track{left:47px;right:8px}}@media(max-width:440px){.farm-shell{padding-left:8px;padding-right:8px}.brand-mark{font-size:13px;gap:5px}.brand-sun{width:32px;height:32px;font-size:21px}.top-nav a{padding:7px 6px;font-size:9px}.player-chip{gap:4px;padding:5px}.player-chip b{font-size:9px}.avatar{font-size:17px}.welcome-strip h1{font-size:22px}.welcome-strip p{font-size:10px}.weather-card{padding:8px;gap:5px}.weather-card>span{font-size:21px}.weather-card b{font-size:9px}.weather-card small{font-size:8px}.resource-row{grid-template-columns:repeat(3,1fr);gap:5px}.resource-card{min-height:58px;padding:6px;gap:5px}.resource-card b{font-size:12px}.resource-card i{font-size:8px}.resource-icon{width:26px;height:26px;font-size:14px}.xp-track{left:37px;right:6px}.world-frame{padding:5px}.world-caption{font-size:8px}.side-column{grid-template-columns:1fr}.daily-card{grid-column:auto}.seed-grid{gap:4px}.seed-tile b{font-size:8px}.action-row button{font-size:9px;padding:10px 2px}}
+:root{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:#354b34;background:#f4f2df;font-synthesis:none;text-rendering:optimizeLegibility;font-optical-sizing:auto}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#fff8d9 0,#f4f2df 58%,#e9efdc 100%)}button{font:inherit;cursor:pointer;touch-action:manipulation;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid #e6a93e;outline-offset:3px}.farm-shell{width:min(1180px,100%);margin:auto;padding:0 24px 24px}.game-topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dce3cf;gap:18px}.brand-mark{display:flex;align-items:center;gap:9px;color:#37683c;text-decoration:none;font-size:17px;font-weight:1000;letter-spacing:.08em}.brand-mark>span:last-child{display:flex;flex-direction:column}.brand-mark small{font-size:8px;letter-spacing:.19em;color:#a77a3f;margin-top:2px}.brand-sun{display:grid;place-items:center;width:39px;height:39px;border-radius:14px;background:#f9d878;color:#a56b28;font-size:26px}.top-nav{display:flex;gap:8px}.top-nav a{text-decoration:none;color:#71816b;padding:10px 16px;border-radius:12px;font-size:12px;font-weight:800}.top-nav .nav-active{background:#e5efd9;color:#3d7042}.player-chip{display:flex;align-items:center;gap:9px;background:#fffdf2;border:1px solid #e5e2cc;border-radius:14px;padding:7px 12px}.avatar{font-size:22px}.player-chip b,.player-chip small{display:block}.player-chip b{font-size:11px}.player-chip small{font-size:9px;color:#89917d;margin-top:2px}.welcome-strip{display:flex;align-items:center;justify-content:space-between;padding:27px 2px 20px}.season-tag,.eyebrow,.mini-heading{font-size:9px;font-weight:900;letter-spacing:.15em;color:#a27a42}.welcome-strip h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.04em;margin:6px 0 4px;color:#365b38}.welcome-strip p{font-size:12px;color:#829078;margin:0}.weather-card{display:flex;align-items:center;gap:10px;padding:10px 15px;background:#fffdf2;border:1px solid #e9e2c9;border-radius:16px}.weather-card>span{font-size:26px}.weather-card b,.weather-card small{display:block}.weather-card b{font-size:11px}.weather-card small{font-size:9px;color:#87917d;margin-top:3px}.resource-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.resource-card{min-height:66px;display:flex;align-items:center;gap:11px;position:relative;padding:10px 14px;background:#fffdf2;border:1px solid #e7e4d1;border-radius:15px;box-shadow:0 3px 0 #e6e2cf}.resource-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#f7edcf;font-size:21px}.resource-card>div:nth-child(2){display:flex;flex-direction:column;gap:3px}.resource-card small{font-size:8px;letter-spacing:.13em;font-weight:900;color:#92957d}.resource-card b{font-size:17px;color:#435c3e}.resource-card i{font-size:9px;font-style:normal;color:#939985;font-weight:600}.resource-plus{margin-left:auto;color:#b88a39;font-size:19px}.xp-track{position:absolute;left:64px;right:14px;bottom:8px;height:4px;border-radius:9px;background:#e8eadb;overflow:hidden}.xp-track span{display:block;height:100%;background:#e5b84e;border-radius:9px}.main-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.85fr);gap:18px;align-items:start}.section-title,.side-heading,.tool-heading{display:flex;align-items:center;justify-content:space-between}.section-title{margin:0 2px 10px}.section-title h2,.side-heading h3,.tool-heading h3{margin:3px 0 0;color:#3c613e;letter-spacing:-.025em}.section-title h2{font-size:20px}.plot-count{font-size:10px;font-weight:900;color:#71815f;background:#e8efd9;border-radius:20px;padding:7px 11px}.world-frame{padding:9px;background:#fffdf2;border:1px solid #e4e1ce;border-radius:19px;box-shadow:0 4px 0 #e2dfcd}.world-frame #farm-game{width:100%;max-width:560px;aspect-ratio:560/520;margin:auto;overflow:hidden;border:3px solid #6e8752;border-radius:12px;background:#9bd8e8;touch-action:pan-y;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.world-frame canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}.world-caption{display:flex;justify-content:space-between;padding:8px 5px 1px;font-size:9px;color:#89927a}.notice-bar{display:flex;align-items:center;gap:9px;min-height:40px;margin:11px 0;padding:9px 12px;border-radius:12px;background:#e8f0dd;color:#54704a;font-size:11px;font-weight:700}.notice-bar span{font-size:16px}.tool-card,.side-card{background:#fffdf2;border:1px solid #e5e2ce;border-radius:17px;padding:15px;box-shadow:0 3px 0 #e5e2d0}.tool-heading h3{font-size:17px}.plot-status{vertical-align:middle;margin-left:5px;padding:4px 7px;border-radius:20px;background:#f2edda;color:#9b814d;font-size:8px;letter-spacing:.08em}.tool-emoji,.side-heading>span{font-size:25px}.selected-crop{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px;background:#f5f1df;border-radius:12px}.crop-preview{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#e9efdb;font-size:24px}.selected-crop b,.selected-crop small{display:block}.selected-crop b{font-size:12px}.selected-crop small{font-size:10px;color:#8b927d;margin-top:3px}.action-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.action-row button{border:1px solid #d8dfc9;border-radius:10px;padding:10px 4px;background:#f1f4e9;color:#55724b;font-size:10px;font-weight:900;box-shadow:0 2px 0 #dce2d1}.action-row .action-primary{background:#6e9e55;border-color:#5f8d48;color:white;box-shadow:0 2px 0 #4c783a}.action-row .action-harvest{background:#f2d37a;border-color:#e2bc5e;color:#795b25;box-shadow:0 2px 0 #d7b253}.action-row button:disabled{opacity:.38;cursor:not-allowed;box-shadow:none}.seed-picker{margin-top:15px}.mini-heading{display:flex;justify-content:space-between}.mini-heading span{font-size:9px;letter-spacing:0;color:#a0a18d;font-weight:600}.seed-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}.seed-tile{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid #e5e1cd;background:#faf8eb;border-radius:10px;padding:7px 2px;color:#59664d}.seed-tile>span{font-size:19px}.seed-tile b{font-size:9px}.seed-tile small{font-size:9px;color:#9b9d89}.seed-tile.selected{border:2px solid #83a66b;background:#edf4e3;padding:6px 1px}.side-column{display:grid;gap:12px}.side-card{padding:15px}.side-heading h3{font-size:17px}.side-intro{margin:8px 0 10px;color:#92927b;font-size:10px}.market-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid #efeddf}.market-crop{display:grid;place-items:center;width:34px;height:34px;background:#f4f0dc;border-radius:10px;font-size:20px}.market-name{display:flex;flex:1;flex-direction:column;gap:2px}.market-name b{font-size:10px}.market-name small{font-size:9px;color:#9a9c87}.market-row button{border:0;border-radius:9px;padding:7px 9px;background:#f2d987;color:#785d28;font-size:9px;font-weight:900}.storage-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #efeddf;font-size:10px;color:#67745d}.storage-row b{color:#8d8e74}.basket-note{padding:10px 9px 0;color:#a1a087;font-size:9px;font-style:italic}.daily-card{display:flex;align-items:center;gap:10px;padding:13px;border-radius:15px;background:#e5efd9;border:1px solid #d5e2c7;color:#56754c}.daily-card>span:first-child{font-size:22px}.daily-card b,.daily-card small{display:block}.daily-card b{font-size:11px}.daily-card small{font-size:9px;color:#819176;margin-top:3px}.daily-card>div{flex:1}.journal-arrow{font-size:15px}.farm-footer{text-align:center;padding:20px 8px 0;color:#929984;font-size:9px}@media(max-width:760px){.farm-shell{padding:0 12px 20px}.game-topbar{height:65px}.top-nav{gap:0}.top-nav a{padding:8px 9px;font-size:10px}.player-chip{padding:6px 8px}.player-chip small{display:none}.main-layout{grid-template-columns:1fr}.side-column{grid-template-columns:1fr 1fr}.daily-card{grid-column:1/-1}.welcome-strip{padding-top:20px}.resource-row{gap:7px}.resource-card{padding:8px;gap:7px}.resource-icon{width:31px;height:31px;font-size:17px}.resource-card small{font-size:7px}.resource-card b{font-size:14px}.xp-track{left:47px;right:8px}}@media(max-width:440px){.farm-shell{padding-left:8px;padding-right:8px}.brand-mark{font-size:13px;gap:5px}.brand-sun{width:32px;height:32px;font-size:21px}.top-nav a{padding:7px 6px;font-size:9px}.player-chip{gap:4px;padding:5px}.player-chip b{font-size:9px}.avatar{font-size:17px}.welcome-strip h1{font-size:22px}.welcome-strip p{font-size:10px}.weather-card{padding:8px;gap:5px}.weather-card>span{font-size:21px}.weather-card b{font-size:9px}.weather-card small{font-size:8px}.resource-row{grid-template-columns:repeat(3,1fr);gap:5px}.resource-card{min-height:58px;padding:6px;gap:5px}.resource-card b{font-size:12px}.resource-card i{font-size:8px}.resource-icon{width:26px;height:26px;font-size:14px}.xp-track{left:37px;right:6px}.world-frame{padding:5px}.world-caption{font-size:8px}.side-column{grid-template-columns:1fr}.daily-card{grid-column:auto}.seed-grid{gap:4px}.seed-tile b{font-size:8px}.action-row button{font-size:9px;padding:10px 2px}}
 
 .auth-shell{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0,#fff8d9 0,#f1f1df 65%,#e6eedc 100%)}
 .auth-card{width:min(440px,100%);padding:28px;border:1px solid #e5e2ce;border-radius:22px;background:#fffdf2;box-shadow:0 8px 0 #e5e2d0;text-align:center}
@@ -143,3 +205,576 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .animal-building-card small{font-size:10px;color:#81775f;line-height:1.4}
 .animal-sick{color:#9a3d2c!important;background:#fbe9e3!important}
 @media(max-width:700px){.animal-care-panel{align-items:flex-start;flex-direction:column}.animal-care-panel button{width:100%}.animal-building-grid{grid-template-columns:1fr}.animal-building-card{align-items:flex-start;flex-wrap:wrap}.animal-building-card button{width:100%}}
+
+/* Accessible text stays available to assistive technology without changing the farm layout. */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#farm-game:focus-visible{outline:3px solid #e6a93e;outline-offset:4px;border-radius:8px}
+
+/* Comfortable touch targets for the core farm controls (WCAG 2.2 target sizing). */
+.action-row button,.seed-tile,.market-row button{min-height:44px}
+
+/* Respect OS-level reduced-motion preferences in the surrounding React UI. */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* Fit Telegram's dynamic mobile viewport and respect display cutouts / gesture areas. */
+.farm-shell{min-height:100vh;min-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.auth-shell{min-height:100vh;min-height:100dvh;padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(22px,env(safe-area-inset-bottom))}
+
+
+/* NOVARA visual polish: keep the seed stall usable without letting its inventory
+   dominate the whole farm page, and add subtle tactile feedback to every card. */
+.side-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.side-card:hover{border-color:#d9d4b9;box-shadow:0 6px 16px #4b3b1712}
+.tool-card,.daily-card,.workshop-panel,.animal-yard,.fruit-patch{scroll-margin-top:14px}
+.market-row{transition:background-color .16s ease,border-color .16s ease}
+.market-row:hover{background:#fbf8e9}
+.market-row button,.action-primary,.seed-tile{transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+.market-row button:hover:not(:disabled),.action-primary:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 3px 0 #536d4330}
+.market-row button:active:not(:disabled),.action-primary:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+#shop{max-height:540px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9d5b4 #f6f2df}
+#shop .side-heading{position:sticky;top:-15px;z-index:2;margin:-15px -15px 0;padding:15px 15px 8px;background:#fffdf2;border-bottom:1px solid #efeddf}
+#shop .side-intro{margin-top:9px}
+#shop::-webkit-scrollbar{width:7px}
+#shop::-webkit-scrollbar-track{background:#f6f2df;border-radius:8px}
+#shop::-webkit-scrollbar-thumb{background:#c9d5b4;border-radius:8px}
+.world-frame{background:linear-gradient(145deg,#fffef7,#f5f0dc);border-color:#ddd8bd}
+.world-caption{font-weight:700;letter-spacing:.015em}
+.section-title h2{ text-shadow:0 1px 0 #fff }
+.resource-card{transition:transform .18s ease,box-shadow .18s ease}
+.resource-card:hover{transform:translateY(-2px);box-shadow:0 5px 0 #e6e2cf}
+@media(max-width:760px){
+  #shop{max-height:420px}
+  #shop .side-heading{top:-15px}
+  .side-card:hover,.resource-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .side-card,.market-row,.market-row button,.action-primary,.seed-tile,.resource-card{transition:none!important}
+}
+
+
+/* Keep long management lists contained so the farm remains the visual focus. */
+#delivery-board{
+  max-height:560px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#c9d5b4 #f6f2df;
+}
+#delivery-board .side-heading{
+  position:sticky;
+  top:-15px;
+  z-index:2;
+  padding:10px 0 8px;
+  background:#fffef5;
+}
+#delivery-board::-webkit-scrollbar{width:7px}
+#delivery-board::-webkit-scrollbar-track{background:#f6f2df;border-radius:8px}
+#delivery-board::-webkit-scrollbar-thumb{background:#c9d5b4;border-radius:8px}
+@media(max-width:760px){
+  #delivery-board{max-height:420px}
+}
+
+
+/* Keep the inventory list compact; the full contents remain available by scrolling. */
+#bag{
+  max-height:560px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#c9d5b4 #f6f2df;
+}
+#bag .side-heading{
+  position:sticky;
+  top:-15px;
+  z-index:2;
+  padding:10px 0 8px;
+  background:#fffef5;
+}
+#bag::-webkit-scrollbar{width:7px}
+#bag::-webkit-scrollbar-track{background:#f6f2df;border-radius:8px}
+#bag::-webkit-scrollbar-thumb{background:#c9d5b4;border-radius:8px}
+@media(max-width:760px){
+  #bag{max-height:420px}
+}
+
+
+#shop:focus-visible,#delivery-board:focus-visible,#bag:focus-visible{
+  outline:3px solid #e6a93e;
+  outline-offset:3px;
+}
+
+
+/* Keep the header controls comfortably tappable on narrow 320px phones. */
+@media(max-width:360px){
+  .game-topbar{gap:6px}
+  .brand-mark{font-size:11px;gap:4px;letter-spacing:.04em}
+  .brand-sun{width:28px;height:28px;font-size:18px}
+  .top-nav{gap:0;flex:none}
+  .top-nav a{padding:6px 4px;font-size:8px}
+  .player-chip{gap:3px;padding:4px}
+  .player-chip b{font-size:8px}
+  .player-chip .avatar{font-size:15px}
+}
+
+
+/* NOVARA pixel-world interface pass: square-cut frames, layered timber edges,
+   stitched section labels and tactile pixel controls. Keep text readable and
+   preserve existing responsive layouts and focus states. */
+:root{
+  --novara-ink:#40563a;
+  --novara-wood:#9b6b43;
+  --novara-wood-dark:#67482f;
+  --novara-paper:#fff9e6;
+  --novara-leaf:#6f9851;
+}
+.world-frame{
+  border:3px solid #6f8c50;
+  border-radius:8px;
+  padding:7px;
+  background:
+    linear-gradient(90deg,#f5e8bd 0 5px,transparent 5px calc(100% - 5px),#f5e8bd calc(100% - 5px)),
+    linear-gradient(180deg,#fff8df,#ead8ad);
+  box-shadow:inset 0 0 0 2px #fffdf2,0 4px 0 #8b704a,0 7px 14px #3d52251c;
+}
+.world-frame #farm-game{
+  border:3px solid #4e7544;
+  border-radius:3px;
+  box-shadow:inset 0 0 0 2px #c5df94,0 2px 0 #385b37;
+}
+.world-caption{
+  padding:9px 6px 3px;
+  color:#66784d;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:9px;
+  letter-spacing:.025em;
+}
+.tool-card,.side-card{
+  border:2px solid #c6b58a;
+  border-radius:9px;
+  background:
+    linear-gradient(180deg,#fffdf2 0%,#fff8e5 100%);
+  box-shadow:0 3px 0 #b6a47b,0 5px 12px #51432612;
+}
+.tool-heading,.side-heading{
+  padding-bottom:8px;
+  border-bottom:2px solid #eee2c5;
+}
+.tool-heading h3,.side-heading h3{
+  color:var(--novara-ink);
+  text-shadow:1px 1px 0 #f2e8c8;
+}
+.eyebrow,.mini-heading{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  letter-spacing:.11em;
+}
+.action-row button,.market-row button,.seed-tile,
+.animal-card button,.animal-shop-card button,.workshop-row button,
+.fruit-bed button,.fruit-bed-actions button,.barn-upgrade-panel button,
+.animal-care-panel button,.animal-building-card button{
+  border-radius:5px;
+  border:2px solid #557d46;
+  box-shadow:0 3px 0 #3e6539;
+  image-rendering:pixelated;
+  font-weight:900;
+}
+.action-row button:active:not(:disabled),.market-row button:active:not(:disabled),
+.seed-tile:active,.animal-card button:active:not(:disabled),
+.workshop-row button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #3e6539;
+}
+.action-row button:disabled,.market-row button:disabled,
+.animal-card button:disabled,.workshop-row button:disabled{
+  box-shadow:none;
+  border-color:#c9c5b3;
+}
+.resource-card{
+  border:2px solid #e1d5b4;
+  border-radius:9px;
+  box-shadow:0 3px 0 #cbbd9c;
+}
+.resource-icon{
+  border:1px solid #e4d4a7;
+  border-radius:6px;
+  box-shadow:inset 0 -2px 0 #dfd0a8;
+}
+.notice-bar{
+  border:1px solid #c7d7ae;
+  border-radius:6px;
+  box-shadow:0 2px 0 #c5d3ad;
+}
+.plot-count,.plot-status{
+  border-radius:4px;
+  border:1px solid #d8d8b5;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.seed-tile{
+  border-color:#d5c8a5;
+  box-shadow:0 2px 0 #b6a47b;
+}
+.seed-tile.selected{
+  border:2px solid #65934d;
+  box-shadow:0 2px 0 #47763c,inset 0 0 0 1px #fff8df;
+}
+#shop .side-heading,#delivery-board .side-heading,#bag .side-heading{
+  background:#fff9e8;
+}
+@media(max-width:760px){
+  .world-frame{padding:5px}
+  .tool-card,.side-card{border-radius:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .action-row button,.market-row button,.seed-tile{transition:none!important}
+}
+
+
+/* Extend the same handcrafted timber-and-parchment language to every
+   specialist station so the farm no longer mixes unrelated card systems. */
+.workshop-panel,.animal-yard,.fruit-patch{
+  border:3px solid #b99a68;
+  border-radius:9px;
+  background:
+    linear-gradient(90deg,#f1dfb8 0 4px,transparent 4px calc(100% - 4px),#f1dfb8 calc(100% - 4px)),
+    linear-gradient(180deg,#fffdf0,#f7edcf);
+  box-shadow:inset 0 0 0 2px #fffaf0,0 4px 0 #9b8056,0 7px 16px #4b3b1712;
+}
+.workshop-card,.animal-card,.animal-shop-card,.fruit-bed{
+  border:2px solid #d6c49b;
+  border-radius:6px;
+  background:#fffdf2;
+  box-shadow:0 2px 0 #e1d2ae;
+}
+.workshop-heading,.animal-yard-heading{
+  padding-bottom:12px;
+  border-bottom:2px dashed #ddcda7;
+}
+.workshop-heading h2,.animal-yard-heading h2{
+  color:#3c663c;
+  text-shadow:1px 1px 0 #f4e9c9;
+}
+.workshop-row,.animal-card,.fruit-bed{
+  transition:transform .15s ease,border-color .15s ease;
+}
+.workshop-row button,.animal-card button,.animal-shop-card button,
+.fruit-bed button,.fruit-bed-actions button,.animal-building-card button,
+.animal-care-panel button,.barn-upgrade-panel button{
+  border:2px solid #567b45;
+  border-radius:5px;
+  box-shadow:0 3px 0 #3d6338;
+}
+.animal-status{
+  border:1px solid #d3dcb9;
+  border-radius:4px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.animal-yard-summary span,.workshop-items span{
+  border:1px solid #e1d2ae;
+  border-radius:5px;
+  background:#fff8e4;
+}
+.barn-upgrade-panel,.animal-care-panel{
+  border:2px solid #d5c49d;
+  border-radius:6px;
+  background:#f6f4e6;
+  box-shadow:inset 0 0 0 1px #fffdf2;
+}
+@media(max-width:700px){
+  .workshop-panel,.animal-yard,.fruit-patch{
+    border-width:2px;
+    border-radius:7px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .workshop-row,.animal-card,.fruit-bed{transition:none!important}
+}
+
+
+/* Final interface cohesion pass: village-sign navigation, field-journal labels,
+   and consistent focus/pressed states across all farming stations. */
+.game-topbar{
+  border-bottom:2px solid #d8c79f;
+  box-shadow:0 2px 0 #fff9e9;
+}
+.brand-mark{
+  color:#3e663e;
+  text-shadow:1px 1px 0 #f5e9c8;
+}
+.brand-mark small{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  letter-spacing:.12em;
+}
+.top-nav a{
+  border:1px solid transparent;
+  border-radius:5px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.035em;
+}
+.top-nav a:hover,.top-nav a:focus-visible{
+  border-color:#c8d5ad;
+  background:#f5f2d9;
+}
+.top-nav .nav-active{
+  border-color:#c4d2a8;
+  box-shadow:inset 0 -2px 0 #6d984e;
+}
+.player-chip{
+  border:1px solid #d9c99e;
+  border-radius:7px;
+  background:linear-gradient(180deg,#fffdf1,#f5ebcf);
+  box-shadow:0 2px 0 #d8c79f;
+}
+.welcome-strip h1,.section-title h2{
+  color:#3e673e;
+  text-shadow:1px 1px 0 #fff8e5;
+}
+.season-tag,.eyebrow,.mini-heading{
+  color:#8b774e;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-weight:800;
+  letter-spacing:.09em;
+}
+.weather-card,.season-clock{
+  border:1px solid #e2d4ad;
+  border-radius:6px;
+  background:#fff9e9;
+  box-shadow:0 2px 0 #e4d5b0;
+}
+.action-primary,.action-harvest,.market-sell-form button{
+  border:2px solid #527b43;
+  border-radius:5px;
+  box-shadow:0 3px 0 #3f6338;
+  font-weight:900;
+}
+.action-primary:active:not(:disabled),.action-harvest:active:not(:disabled),
+.market-sell-form button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #3f6338;
+}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
+  outline:3px solid #d59d3d;
+  outline-offset:3px;
+}
+.side-heading h3,.tool-heading h3{
+  letter-spacing:.01em;
+}
+.farm-footer{
+  color:#8a8069;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:10px;
+}
+@media(max-width:440px){
+  .game-topbar{gap:7px}
+  .top-nav a{padding:6px 7px}
+  .player-chip{padding:5px 7px}
+  .welcome-strip h1{font-size:clamp(22px,7vw,28px)}
+}
+
+
+/* Give the playable meadow more breathing room on wide screens and finish
+   the remaining utility surfaces with the same parchment/wood visual language. */
+@media(min-width:1100px){
+  .farm-shell{width:min(1240px,100%)}
+  .main-layout{grid-template-columns:minmax(0,1.85fr) minmax(285px,.82fr);gap:20px}
+}
+.farm-column{min-width:0;display:flex;flex-direction:column}
+.field-help{margin:-5px 0 2px;color:#8c805f;font-size:10px;line-height:1.45}
+.storage-card{
+  border:2px solid #d4c39a;
+  border-radius:7px;
+  background:linear-gradient(180deg,#fffdf1,#f8efd7);
+  box-shadow:0 3px 0 #c6b58e;
+}
+.storage-card h3,.storage-card h4{color:#486442}
+.storage-card button{
+  border:2px solid #557d46;
+  border-radius:5px;
+  box-shadow:0 3px 0 #3e6539;
+}
+@media(max-width:760px){
+  .farm-column{width:100%}
+  .main-layout{gap:14px}
+}
+
+
+/* Pixel UI finishing pass: readable ledger typography, crisp borders and
+   consistent raised controls across the whole farming interface. */
+.tool-card,.side-card{
+  border:2px solid #cbb88a;
+  border-radius:7px;
+  background:
+    linear-gradient(90deg,#f3e6c5 0 3px,transparent 3px calc(100% - 3px),#f3e6c5 calc(100% - 3px)),
+    linear-gradient(180deg,#fffdf2,#fbf3df);
+  box-shadow:inset 0 0 0 1px #fffdf5,0 3px 0 #b8a47a,0 5px 10px #5a452011;
+}
+.section-title h2,.side-heading h3,.tool-heading h3,
+.welcome-strip h1,.storage-card h3,.storage-card h4{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-weight:900;
+  letter-spacing:-.035em;
+}
+.market-row{
+  border-top:1px dashed #e0d1ae;
+}
+.market-crop,.crop-preview{
+  border:1px solid #e3d2a9;
+  border-radius:5px;
+  background:linear-gradient(180deg,#fff9e8,#f2e8c9);
+  box-shadow:inset 0 -2px 0 #e3d2a9;
+}
+.market-row button,.action-row button,.market-sell-form button,
+.action-primary,.action-harvest{
+  border-radius:4px;
+  border-width:2px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:9px;
+  letter-spacing:.01em;
+  image-rendering:pixelated;
+}
+.resource-card{
+  border:2px solid #d8c69b;
+  border-radius:7px;
+  background:linear-gradient(180deg,#fffdf1,#f7efd9);
+  box-shadow:0 3px 0 #c6b58e;
+}
+.weather-card,.season-clock,.daily-card{
+  border:2px solid #d8c99f;
+  border-radius:7px;
+  box-shadow:0 3px 0 #c8b88e;
+}
+.notice-bar{
+  border:2px solid #c8d5ac;
+  border-radius:6px;
+  background:linear-gradient(180deg,#f1f5e4,#e4edda);
+}
+.side-intro,.market-name small,.storage-row,.basket-note{
+  line-height:1.5;
+}
+@media(max-width:760px){
+  .tool-card,.side-card{padding:12px}
+  .section-title h2,.side-heading h3,.tool-heading h3{letter-spacing:-.045em}
+}
+
+
+/* Specialist farming stations: keep orchard, livestock and workshop controls
+   visually related instead of reverting to generic rounded web cards. */
+.fruit-seed,.fruit-bed,.workshop-card,.animal-card,.animal-shop-card,
+.animal-building-card{
+  border:2px solid #d6c49b;
+  border-radius:6px;
+  background:linear-gradient(180deg,#fffdf2,#faf1dc);
+  box-shadow:0 2px 0 #e1d0a8;
+}
+.fruit-seed{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.fruit-seed.selected{
+  border:2px solid #67934f;
+  background:linear-gradient(180deg,#f2f7e5,#e6efd7);
+  box-shadow:0 2px 0 #8cac70,inset 0 0 0 1px #fffdf1;
+}
+.fruit-bed-title,.animal-card-top,.animal-yard-subhead,
+.workshop-card h3,.animal-building-card b{
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+.fruit-bed button,.fruit-bed-actions button,.animal-care-panel button,
+.animal-building-card button,.animal-breed-button,.animal-shop-card button,
+.workshop-row button{
+  border:2px solid #557b45;
+  border-radius:4px;
+  box-shadow:0 3px 0 #3f6338;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+  font-size:9px;
+}
+.fruit-bed button:active:not(:disabled),.fruit-bed-actions button:active:not(:disabled),
+.animal-care-panel button:active:not(:disabled),
+.animal-building-card button:active:not(:disabled),
+.workshop-row button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #3f6338;
+}
+.workshop-row{border-top:1px dashed #e1d2ae}
+.animal-yard-summary span,.workshop-items span{
+  border:1px solid #ddcda6;
+  border-radius:4px;
+  background:#fff8e5;
+}
+.animal-status{
+  border:1px solid #d4dcb9;
+  border-radius:4px;
+  font-family:ui-monospace,"Cascadia Mono",monospace;
+}
+@media(max-width:700px){
+  .animal-building-card{border-radius:6px}
+}
+
+.fishing-practice{overflow:hidden}.fishing-water{height:86px;margin:12px 0 8px;position:relative;display:grid;place-items:center;overflow:hidden;border:2px solid #79b9c0;border-radius:13px;background:repeating-linear-gradient(0deg,#8ed9e7 0 9px,#a7e5e8 10px 13px)}.fishing-bobber{font-size:25px;filter:drop-shadow(0 2px 1px #397d8c);transition:transform .15s}.fishing-water--bite .fishing-bobber{transform:translateY(13px) rotate(18deg);animation:fishing-dip .28s ease-in-out infinite alternate}.fishing-ripple{position:absolute;bottom:12px;font-size:28px;color:#fff;opacity:.65}.fishing-water--bite .fishing-ripple{animation:fishing-ripple .35s ease-in-out infinite alternate}.fishing-message{min-height:34px;margin:8px 0;color:#526f53;font-size:11px;font-weight:800}.fishing-stats{display:flex;justify-content:space-between;margin:8px 0 12px;color:#849078;font-size:10px}.fishing-stats b{color:#476642;margin-left:4px}.fishing-practice .action-row{grid-template-columns:1fr 1fr}.fishing-reset{width:100%;margin-top:9px;border:1px solid #d8dfc9;border-radius:10px;background:#f1f4e9;color:#55724b;font-weight:800}.fishing-disclaimer{display:block;margin-top:10px;color:#969780;font-size:9px;line-height:1.5}@keyframes fishing-dip{to{transform:translateY(12px) rotate(18deg) scale(.9)}}@keyframes fishing-ripple{to{transform:scale(1.2);opacity:.25}}@media(prefers-reduced-motion:reduce){.fishing-bobber,.fishing-ripple{animation:none!important;transition:none}}
+
+
+/* Original orchard tree vignette: each fruit cultivar has its own canopy and fruit palette. */
+.fruit-tree{--canopy:#5f9651;--fruit:#e65a4d;position:relative;width:100%;height:76px;margin:5px auto 8px;max-width:190px;overflow:hidden;border:1px solid #d7d3a8;border-radius:7px;background:linear-gradient(180deg,#e5f3dc 0 68%,#c6d9a1 68% 100%);image-rendering:pixelated}
+.fruit-tree-trunk{position:absolute;left:calc(50% - 4px);bottom:7px;width:8px;height:31px;background:linear-gradient(90deg,#765039 0 35%,#a8754e 36% 70%,#68452f 71%);border-radius:2px}
+.fruit-tree-canopy{position:absolute;left:calc(50% - 28px);top:7px;width:56px;height:48px;background:var(--canopy);border:3px solid #416e43;border-radius:45% 48% 38% 42%;box-shadow:-13px 11px 0 -5px var(--canopy),13px 10px 0 -5px var(--canopy),inset 5px 5px 0 #ffffff25}
+.fruit-tree-fruit{position:absolute;z-index:2;width:8px;height:8px;left:calc(50% - 12px);top:23px;background:var(--fruit);border:1px solid #ffffff75;border-radius:50%;box-shadow:1px 1px 0 #3b503044}
+.fruit-tree-fruit--two{left:calc(50% + 7px);top:34px}
+.fruit-tree-fruit--three{left:calc(50% - 3px);top:13px}
+.fruit-tree--tomato{--canopy:#578d48;--fruit:#e64c43}
+.fruit-tree--lemon{--canopy:#6c9d4d;--fruit:#f5d44f}
+.fruit-tree--blueberry{--canopy:#527f55;--fruit:#5266a5}
+.fruit-tree--orange{--canopy:#548b48;--fruit:#ef963c}
+.fruit-tree--apple{--canopy:#5d914c;--fruit:#cf4c45}
+.fruit-tree--banana{--canopy:#719b4a;--fruit:#f1d15b}
+@media(prefers-reduced-motion:no-preference){.fruit-tree-canopy{animation:orchard-breeze 4.8s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes orchard-breeze{to{transform:rotate(1.5deg) translateY(1px)}}}
+@media(prefers-reduced-motion:reduce){.fruit-tree-canopy{animation:none!important}}
+
+
+/* NOVARA fishing field guide — compact, keyboard-native disclosure. */
+.fishing-field-guide{margin-top:12px;border:1px solid #e7dfc2;border-radius:12px;background:#fff9e8;overflow:hidden}
+.fishing-field-guide>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;color:#4f7044;font-size:11px;font-weight:900;cursor:pointer;list-style:none}
+.fishing-field-guide>summary::-webkit-details-marker{display:none}
+.fishing-field-guide>summary::after{content:"＋";font-size:14px;color:#a17b37}
+.fishing-field-guide[open]>summary::after{content:"−"}
+.fishing-field-guide>summary span{margin-left:auto;color:#a18a5a;font-size:9px;font-weight:700}
+.fishing-field-guide ul{display:grid;gap:7px;margin:0;padding:0 10px 10px;list-style:none}
+.fishing-field-guide li{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #eee5d0;border-radius:10px;background:#fffef8}
+.fishing-guide-art{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#eaf1df;font-size:21px}
+.fishing-guide-copy{display:grid;gap:3px;min-width:0}
+.fishing-guide-copy b{color:#526c43;font-size:11px}
+.fishing-guide-copy small{color:#89836d;font-size:9px;line-height:1.35}
+.fishing-field-guide>p{margin:0;padding:0 12px 11px;color:#8b816c;font-size:9px;line-height:1.45}
+.fishing-disclaimer{display:block;margin-top:9px;color:#8b816c;font-size:9px;line-height:1.45}
+
+
+/* Secure fishing controls share the farm's compact NOVARA action language. */
+.fishing-live-controls{margin:12px 0;padding:11px;border:1px solid #d9e6ce;border-radius:12px;background:#f7faef}
+.fishing-live-stats{display:flex;justify-content:space-between;gap:8px;color:#7c896c;font-size:10px}
+.fishing-live-stats b{color:#476642;margin-left:4px}
+.fishing-live-controls .action-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}
+.fishing-live-controls button,.fishing-habitat-list button{min-height:36px;padding:8px 10px;border:1px solid #d9dfc8;border-radius:9px;background:#fff;color:#526b43;font-size:10px;font-weight:800}
+.fishing-live-controls button:disabled{opacity:.48;cursor:not-allowed}
+.fishing-habitat-list{display:grid;grid-template-columns:1fr;gap:7px;margin-top:9px}
+.fishing-server-cast{display:grid;gap:6px;margin-top:9px;padding:10px;border:1px solid #e7dfc2;border-radius:10px;background:#fffdf5}
+.fishing-server-cast b{color:#526b43;font-size:11px}
+.fishing-server-cast small{color:#89836d;font-size:10px}
+.fishing-practice-disclosure{margin-top:10px;border:1px solid #e7dfc2;border-radius:11px;background:#fffdf7;overflow:hidden}
+.fishing-practice-disclosure>summary{padding:10px 12px;color:#71805a;font-size:10px;font-weight:800;cursor:pointer}
+.fishing-practice-disclosure[open]{padding:0 10px 10px}
+@media(max-width:420px){.fishing-live-controls .action-row{grid-template-columns:1fr}.fishing-live-stats{font-size:9px}}
+
+/* Prominent Level 100 championship marketing banner. Prize is announced as planned, not funded or guaranteed. */
+.championship-banner{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.62fr);align-items:center;gap:18px;overflow:hidden;margin:0 0 20px;padding:22px 24px;border:1px solid #d7a943;border-radius:20px;background:radial-gradient(ellipse at 15% 0,#fff1a9 0,#f8d978 38%,#e7b84f 100%);box-shadow:0 5px 0 #d4aa4c;color:#4d3a18}
+.championship-banner-copy{position:relative;z-index:1}
+.championship-kicker{font-size:9px;font-weight:1000;letter-spacing:.16em;color:#8a5d20}
+.championship-banner h2{margin:7px 0 3px;font-size:clamp(23px,4.5vw,39px);line-height:1.05;letter-spacing:-.045em;color:#654218}
+.championship-banner h2 span{display:block;font-size:clamp(34px,6vw,58px);color:#6e3e12;text-shadow:0 2px 0 #ffe9a0}
+.championship-banner-copy p{margin:8px 0;color:#684c21;font-size:14px;font-weight:900}
+.championship-banner-copy small{display:block;max-width:650px;color:#775d31;font-size:9px;line-height:1.5}
+.championship-banner-status{position:relative;z-index:1;display:grid;gap:7px;padding:14px;border:1px solid #c79539;border-radius:14px;background:#fff8dfd9;color:#6e5124}
+.championship-banner-status b{font-size:10px;letter-spacing:.06em}
+.championship-banner-status span{font-size:12px;font-weight:900}
+.championship-banner-status small{font-size:9px;line-height:1.45;color:#88704b}
+.championship-banner-art{position:absolute;z-index:-1;right:30%;bottom:-30px;display:flex;gap:20px;opacity:.18;font-size:65px;transform:rotate(-12deg);pointer-events:none}
+@media(max-width:700px){.championship-banner{grid-template-columns:1fr;gap:12px;margin-bottom:16px;padding:18px}.championship-banner-status{padding:11px}.championship-banner-art{right:3%;font-size:48px}}

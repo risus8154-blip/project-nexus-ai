@@ -1,0 +1,60 @@
+name: NOVARA Farming PostgreSQL Concurrency Harness
+
+on:
+  pull_request:
+    paths:
+      - "tests/sql/novara-farming-concurrency-harness.sql"
+      - "tests/sql/retired-multiplayer-cleanup.sql"
+      - "scripts/test-novara-farming-concurrency.sh"
+      - "scripts/test-retired-multiplayer-cleanup.sh"
+      - ".github/workflows/novara-farming-postgres-concurrency.yml"
+      - "supabase/changes/*farming*"
+      - "supabase/changes/20261215_remove_retired_multiplayer_objects.sql"
+  workflow_dispatch:
+    inputs:
+      confirm_staging_rpc:
+        description: "Type YES only when you explicitly approve disposable writes to shared Staging"
+        required: true
+        type: choice
+        options:
+          - "NO"
+          - "YES"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-concurrency:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Run retired multiplayer cleanup and wallet preservation test
+        run: bash scripts/test-retired-multiplayer-cleanup.sh
+      - name: Run independent-session concurrency and rollback harness
+        run: bash scripts/test-novara-farming-concurrency.sh
+      - name: Run disposable live Staging Farming RPC verification
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_staging_rpc == 'YES'
+        env:
+          STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
+        run: bash scripts/test-novara-staging-live-farming-rpc.sh

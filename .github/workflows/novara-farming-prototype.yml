@@ -1,9 +1,15 @@
 name: NOVARA Farming Prototype CI
 
 on:
+  # Re-run the full browser smoke suite for every farming PR head update.
   pull_request:
     paths:
       - "apps/farming/**"
+      - "supabase/changes/**"
+      - "tests/**"
+      - "worker/**"
+      - "package.json"
+      - "scripts/**"
       - ".github/workflows/novara-farming-prototype.yml"
       - ".github/workflows/novara-production-deploy.yml"
       - ".github/workflows/novara-staging-telegram-bot-setup.yml"
@@ -15,6 +21,11 @@ on:
     branches: [main]
     paths:
       - "apps/farming/**"
+      - "supabase/changes/**"
+      - "tests/**"
+      - "worker/**"
+      - "package.json"
+      - "scripts/**"
       - ".github/workflows/novara-farming-prototype.yml"
 
 permissions:
@@ -23,7 +34,7 @@ permissions:
 jobs:
   farming-prototype:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/farming
@@ -36,4 +47,39 @@ jobs:
           node-version: 22
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm test
-      - run: npm run build
+      - name: Run repository security and farming regression checks
+        working-directory: .
+        run: |
+          npm run test:novara
+          npm run check:worker
+          npm run check:novara
+          npm run check:html
+      - run: npm run build -- --mode browser-test
+      - name: Install Playwright for browser smoke tests
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Start local Farming preview
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/novara-farming-vite.log 2>&1 &
+          echo $! > /tmp/novara-farming-vite.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5174/farming/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/novara-farming-vite.log
+          exit 1
+      - name: Render desktop and mobile browser screenshots
+        run: |
+          node scripts/browser-smoke.mjs
+          test -s /tmp/novara-farming-browser/desktop.png
+          test -s /tmp/novara-farming-browser/mobile-pixel7.png
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: novara-farming-browser-smoke
+          path: /tmp/novara-farming-browser/
+          if-no-files-found: warn

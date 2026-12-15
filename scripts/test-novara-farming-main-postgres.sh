@@ -258,7 +258,7 @@ BEGIN
   INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
   VALUES (990000000007),(990000000008),(990000000009),(990000000010);
   INSERT INTO public.novara_farms(telegram_user_id)
-  VALUES (990000000007),(990000000008),(990000000009);
+  VALUES (990000000007),(990000000008),(990000000009),(990000000010);
   INSERT INTO public.novara_farm_inventory(telegram_user_id,item_id,quantity)
   VALUES (990000000007,'sunflower',1),
          (990000000008,'wood',3),

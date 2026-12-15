@@ -75,7 +75,7 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
 
   await t.test("calculates candidate rewards with a 0.01 NOVARA net buffer and checks all 99 land destinations", () => {
     const candidateRewards = tiers.map((tier) => tier.expectedMaxInput + 0.01);
-    assert.deepEqual(candidateRewards, [0.41, 0.61, 2.01, 2.51, 6.01]);
+    assert.deepEqual(candidateRewards.map((value) => Number(value.toFixed(2))), [0.41, 0.61, 2.01, 2.51, 6.01]);
     const highestEligibleDailyNet = Math.max(...candidateRewards);
     const candidateLandPrice = Math.ceil(45 * highestEligibleDailyNet);
     assert.equal(highestEligibleDailyNet, 6.01);

@@ -7,7 +7,7 @@ const sql = readFileSync(new URL("../supabase/bootstrap/novara_staging_schema.sq
 function functionBody(name) {
   const start = sql.indexOf(`CREATE FUNCTION public.${name}(`);
   assert.ok(start >= 0, `SQL function ${name} exists`);
-  const end = sql.indexOf("\\nCREATE FUNCTION public.", start + 30);
+  const end = sql.indexOf("\nCREATE FUNCTION public.", start + 30);
   return sql.slice(start, end < 0 ? undefined : end);
 }
 
@@ -16,7 +16,7 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     assert.ok(sql.includes("CONSTRAINT novara_farm_reward_schedule_economy_verified"));
     assert.ok(sql.includes("NOT active OR ((economy_verified = true)"));
     assert.ok(sql.includes("economy_audit_version IS NOT NULL"));
-    assert.doesNotMatch(sql, /INSERT\\s+INTO\\s+public\\.novara_farm_daily_reward_schedules/i);
+    assert.doesNotMatch(sql, /INSERT\s+INTO\s+public\.novara_farm_daily_reward_schedules/i);
   });
 
   await t.test("keeps land upgrade pricing disabled unless a matching active audited schedule exists", () => {
@@ -24,7 +24,7 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     for (const fragment of ["c.active=true", "s.active=true", "s.valid_from<=clock_timestamp()", "s.valid_until is null or s.valid_until>clock_timestamp()", "v_cost:=ceil(45*v_daily)", "'land_economy_not_configured'"]) {
       assert.ok(upgrade.includes(fragment), `missing SQL contract: ${fragment}`);
     }
-    assert.doesNotMatch(sql, /INSERT\\s+INTO\\s+public\\.novara_farm_land_economy_config/i);
+    assert.doesNotMatch(sql, /INSERT\s+INTO\s+public\.novara_farm_land_economy_config/i);
   });
 
   await t.test("requires the player's XP level before charging the 45-day land upgrade cost", () => {

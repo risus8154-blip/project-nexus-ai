@@ -39,7 +39,7 @@ test("database preview contains server-only points and human challenge invariant
   assert.doesNotMatch(sql, /novara_device_bindings|biometric_token_hash|device_id_hash/);
   const accountOnly = fs.readFileSync("supabase/changes/novara_telegram_account_only.sql", "utf8").toLowerCase();
   assert.match(accountOnly, /create table if not exists public\.novara_telegram_account_bindings/);
-  assert.ok(migration.includes("drop table if exists"));
+  assert.match(accountOnly, /drop table if exists public\\.novara_device_bindings/);
   assert.match(accountOnly, /drop column if exists device_id_hash/);
   const previewWorkflow = fs.readFileSync(".github/workflows/novara-preview-e2e.yml", "utf8");
   assert.doesNotMatch(previewWorkflow, /p_device_id_hash|p_biometric_token_hash/);

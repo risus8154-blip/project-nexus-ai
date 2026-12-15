@@ -2172,7 +2172,7 @@ CREATE FUNCTION public.novara_farm_market_action(p_telegram_user_id bigint, p_ac
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare v_listing public.novara_farm_market_listings%rowtype; v_balance numeric; v_total numeric; v_response jsonb;
+declare v_listing public.novara_farm_market_listings%rowtype; v_seller_user_id bigint; v_balance numeric; v_total numeric; v_response jsonb;
 begin
   if p_telegram_user_id is null or p_telegram_user_id<=0 or p_action_id is null
     or p_action not in ('list','buy','cancel') then return jsonb_build_object('ok',false,'code','invalid_market_action'); end if;
@@ -2210,16 +2210,16 @@ begin
     -- Read immutable seller identity first, then acquire both player locks in
     -- deterministic order before locking the listing row. This avoids the
     -- buyer(listing -> seller-lock) / seller(cancel-lock -> listing) deadlock.
-    select seller_user_id into v_listing.seller_user_id
+    select seller_user_id into v_seller_user_id
       from public.novara_farm_market_listings
      where id=p_listing_id and status='active' and expires_at>now();
-    if not found or v_listing.seller_user_id=p_telegram_user_id then
+    if not found or v_seller_user_id=p_telegram_user_id then
       return jsonb_build_object('ok',false,'code','listing_not_available');
     end if;
     perform pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtextextended(
-        least(p_telegram_user_id,v_listing.seller_user_id)::text||':'||
-        greatest(p_telegram_user_id,v_listing.seller_user_id)::text,0
+        least(p_telegram_user_id,v_seller_user_id)::text||':'||
+        greatest(p_telegram_user_id,v_seller_user_id)::text,0
       )
     );
     select * into v_listing from public.novara_farm_market_listings

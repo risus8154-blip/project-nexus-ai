@@ -53,8 +53,10 @@ test('unapproved token rewards and unapplied migrations remain inactive', () => 
 });
 
 test('existing core products are explicitly protected', () => {
-  for (const product of ['Mining', 'wallet', 'Ludo', 'Telegram auth']) {
+  for (const product of ['Mining', 'wallet', 'Telegram auth']) {
     assert.ok(spec.includes(product), `Missing protection for ${product}`);
   }
+  // Ludo was explicitly retired; it must not be presented as an active product.
+  assert.doesNotMatch(spec, /Ludo/i);
   assert.match(spec, /no fingerprinting/i);
 });

@@ -1,0 +1,121 @@
+name: NOVARA Isolated Schema Restore Verification
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/novara-schema-restore-verification.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/novara-schema-restore-verification.yml"
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: "GitHub Actions run ID that produced the encrypted NOVARA schema artifact"
+        required: true
+        default: "49441908797"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore-verification:
+    name: Restore primary and audit schemas in disposable Supabase databases
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.0.0
+
+      - name: Download encrypted schema artifact from selected run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: novara-encrypted-public-schema-${{ github.event.inputs.artifact_run_id || '49441908797' }}
+          run-id: ${{ github.event.inputs.artifact_run_id || '49441908797' }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: encrypted-artifact
+
+      - name: Verify checksums and decrypt encrypted artifact
+        shell: bash
+        env:
+          NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NOVARA_BACKUP_PASSPHRASE}" ]]; then
+            echo "::error::NOVARA_BACKUP_PASSPHRASE repository secret is not configured for this run."
+            exit 1
+          fi
+          cd encrypted-artifact
+          sha256sum --check novara-schema-encrypted.sha256
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt novara-primary-public-schema.sql.gpg > novara-primary-public-schema.sql
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt novara-audit-public-schema.sql.gpg > novara-audit-public-schema.sql
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt novara-schema-manifest.txt.gpg > novara-schema-manifest.txt
+          grep -Fq 'Primary target: NOVARA-PRODUCTION (elsgnfjsvrbrkbakojno)' novara-schema-manifest.txt
+          grep -Fq 'Audit target: NOVARA-AUDIT-PRODUCTION (pnhdychwvhbbdcrfxvny)' novara-schema-manifest.txt
+          grep -Fq 'Schema selection: public only' novara-schema-manifest.txt
+          grep -Fq 'Dump type: schema-only; no table rows or custom roles' novara-schema-manifest.txt
+          test -s novara-primary-public-schema.sql
+          test -s novara-audit-public-schema.sql
+
+      - name: Install PostgreSQL client
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Start two separate disposable Supabase PostgreSQL 17 databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/novara-restore-primary/supabase /tmp/novara-restore-audit/supabase
+          cat > /tmp/novara-restore-primary/supabase/config.toml <<'EOF'
+          project_id = "novara-restore-primary"
+          [db]
+          port = 54322
+          shadow_port = 54320
+          major_version = 17
+          EOF
+          cat > /tmp/novara-restore-audit/supabase/config.toml <<'EOF'
+          project_id = "novara-restore-audit"
+          [db]
+          port = 55322
+          shadow_port = 55320
+          major_version = 17
+          EOF
+          (cd /tmp/novara-restore-primary && supabase db start)
+          (cd /tmp/novara-restore-audit && supabase db start)
+
+      - name: Restore and validate both public schemas
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f encrypted-artifact/novara-primary-public-schema.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -v ON_ERROR_STOP=1 -f encrypted-artifact/novara-audit-public-schema.sql
+
+          primary_tables="$(psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")"
+          audit_tables="$(psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")"
+          primary_routines="$(psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -Atqc "SELECT count(*) FROM information_schema.routines WHERE routine_schema='public'")"
+          audit_routines="$(psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -Atqc "SELECT count(*) FROM information_schema.routines WHERE routine_schema='public'")"
+
+          echo "Primary restored public tables: $primary_tables"
+          echo "Primary restored public routines: $primary_routines"
+          echo "Audit restored public tables: $audit_tables"
+          echo "Audit restored public routines: $audit_routines"
+          test "$primary_tables" -gt 0
+          test "$audit_tables" -gt 0
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -Atqc "SELECT to_regclass('public.novara_players') IS NOT NULL" | grep -qx t
+          psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -v ON_ERROR_STOP=1 -Atqc "SELECT to_regclass('public.novara_security_events') IS NOT NULL" | grep -qx t
+
+      - name: Stop disposable Supabase databases
+        if: always()
+        shell: bash
+        run: |
+          (cd /tmp/novara-restore-primary && supabase stop) || true
+          (cd /tmp/novara-restore-audit && supabase stop) || true

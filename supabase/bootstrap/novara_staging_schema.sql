@@ -1093,6 +1093,7 @@ declare
   v_day date := (clock_timestamp() at time zone 'UTC')::date;
   v_count integer;
   v_xp integer := 1;
+  v_awarded integer := 0;
   v_response jsonb;
   v_existing_chore text;
   v_existing_xp smallint;
@@ -1134,15 +1135,16 @@ begin
     where telegram_user_id=p_telegram_user_id and action_type=p_chore_id
       and created_at >= (v_day::timestamp at time zone 'UTC') and created_at < ((v_day+1)::timestamp at time zone 'UTC');
   if v_count<1 then return jsonb_build_object('ok',false,'code','chore_not_complete'); end if;
-  if coalesce((select xp_awarded from public.novara_farm_xp_daily where telegram_user_id=p_telegram_user_id and xp_day=v_day),0)>=25 then return jsonb_build_object('ok',false,'code','xp_daily_cap_reached'); end if;
-
   insert into public.novara_farm_daily_chore_claims(telegram_user_id,task_day,chore_id,action_id,xp_awarded)
-    values(p_telegram_user_id,v_day,p_chore_id,p_action_id,v_xp)
+    values(p_telegram_user_id,v_day,p_chore_id,p_action_id,0)
     on conflict(telegram_user_id,task_day,chore_id) do nothing;
   if not found then return jsonb_build_object('ok',false,'code','chore_already_claimed'); end if;
 
-  perform public.novara_farm_award_xp(p_telegram_user_id,v_xp);
-  v_response:=jsonb_build_object('ok',true,'action','chore_claimed','choreId',p_chore_id,'xpReward',v_xp);
+  v_awarded:=public.novara_farm_award_xp(p_telegram_user_id,v_xp);
+  update public.novara_farm_daily_chore_claims set xp_awarded=v_awarded
+    where telegram_user_id=p_telegram_user_id and task_day=v_day and chore_id=p_chore_id;
+  v_response:=jsonb_build_object('ok',true,'action','chore_claimed','choreId',p_chore_id,
+    'xpReward',v_awarded,'xpRequested',v_xp);
   insert into public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
     values(p_action_id,p_telegram_user_id,'chore_claim',v_response);
   return v_response;
@@ -1254,6 +1256,7 @@ CREATE FUNCTION public.novara_farm_claim_delivery(p_telegram_user_id bigint, p_o
     AS $$
 declare v_day date := (clock_timestamp() at time zone 'UTC')::date; v_task public.novara_farm_daily_deliveries%rowtype;
   v_response jsonb;
+  v_awarded integer := 0;
 begin
   if p_telegram_user_id is null or p_telegram_user_id<=0 or p_order_no not between 1 and 6 or p_action_id is null
     or not exists(select 1 from public.novara_players p join public.novara_telegram_account_bindings b using(telegram_user_id)
@@ -1275,16 +1278,15 @@ begin
   if not found then return jsonb_build_object('ok',false,'code','delivery_not_found'); end if;
   if v_task.quantity<>1 then return jsonb_build_object('ok',false,'code','delivery_board_refresh_required'); end if;
   if v_task.completed_at is not null then return jsonb_build_object('ok',false,'code','delivery_already_claimed'); end if;
-  if coalesce((select xp_awarded from public.novara_farm_xp_daily where telegram_user_id=p_telegram_user_id and xp_day=v_day),0)>=25 then return jsonb_build_object('ok',false,'code','xp_daily_cap_reached'); end if;
   update public.novara_farm_inventory set quantity=quantity-v_task.quantity
     where telegram_user_id=p_telegram_user_id and item_id=v_task.item_id and quantity>=v_task.quantity;
   if not found then return jsonb_build_object('ok',false,'code','delivery_items_missing','requiredItem',v_task.item_id,'requiredQuantity',v_task.quantity); end if;
   delete from public.novara_farm_inventory where telegram_user_id=p_telegram_user_id and item_id=v_task.item_id and quantity=0;
   update public.novara_farm_daily_deliveries set completed_at=clock_timestamp()
     where telegram_user_id=p_telegram_user_id and task_day=v_day and order_no=p_order_no;
-  perform public.novara_farm_award_xp(p_telegram_user_id,v_task.xp_reward);
+  v_awarded:=public.novara_farm_award_xp(p_telegram_user_id,v_task.xp_reward);
   v_response:=jsonb_build_object('ok',true,'action','delivery_claimed','orderNo',p_order_no,
-    'itemId',v_task.item_id,'quantity',v_task.quantity,'xpReward',v_task.xp_reward);
+    'itemId',v_task.item_id,'quantity',v_task.quantity,'xpReward',v_awarded,'xpRequested',v_task.xp_reward);
   insert into public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
     values(p_action_id,p_telegram_user_id,'delivery_claim',v_response);
   return v_response;
@@ -3148,7 +3150,7 @@ CREATE TABLE public.novara_farm_daily_chore_claims (
     xp_awarded smallint NOT NULL,
     claimed_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT novara_farm_daily_chore_claims_chore_id_check CHECK ((chore_id = ANY (ARRAY['plant'::text, 'water'::text, 'harvest'::text]))),
-    CONSTRAINT novara_farm_daily_chore_claims_xp_awarded_check CHECK (((xp_awarded >= 1) AND (xp_awarded <= 2)))
+    CONSTRAINT novara_farm_daily_chore_claims_xp_awarded_check CHECK (((xp_awarded >= 0) AND (xp_awarded <= 2)))
 );
 
 

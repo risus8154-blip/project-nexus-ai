@@ -37,11 +37,20 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
     assert.equal(serverCatalogue.length, 23);
     const serverById = new Map(serverCatalogue.map((crop) => [crop.id, crop]));
     assert.equal(serverById.size, 23);
+    const fieldSql = sqlFunction("novara_farm_action");
+    const costCase = fieldSql.slice(fieldSql.indexOf("v_cost:=case p_crop_id"), fieldSql.indexOf(";\n    select coalesce(sum(amount)", fieldSql.indexOf("v_cost:=case p_crop_id")));
+    const unlockCase = fieldSql.slice(fieldSql.indexOf("v_required_level:=case p_crop_id"), fieldSql.indexOf(";\n      select xp into", fieldSql.indexOf("v_required_level:=case p_crop_id")));
+    const actualSeedCosts = new Map([...costCase.matchAll(/when '([^']+)' then ([0-9.]+)/g)].map(([, id, value]) => [id, Number(value)]));
+    const actualUnlocks = new Map([...unlockCase.matchAll(/when '([^']+)' then (\d+)/g)].map(([, id, value]) => [id, Number(value)]));
+    assert.equal(actualSeedCosts.size, 23);
+    assert.equal(actualUnlocks.size, 23);
     for (const crop of cropCatalogue) {
       const server = serverById.get(crop.id);
       assert.ok(server, `server selector includes ${crop.id}`);
-      assert.equal(server.seedCost, crop.seedCost, `${crop.id} fixed seed price`);
-      assert.equal(server.unlockLevel, crop.unlockLevel, `${crop.id} XP unlock`);
+      assert.equal(server.seedCost, crop.seedCost, `${crop.id} delivery selector seed price`);
+      assert.equal(server.unlockLevel, crop.unlockLevel, `${crop.id} delivery selector XP unlock`);
+      assert.equal(actualSeedCosts.get(crop.id), crop.seedCost, `${crop.id} actual purchase seed price`);
+      assert.equal(actualUnlocks.get(crop.id), crop.unlockLevel, `${crop.id} actual purchase XP unlock`);
       assert.ok(seasonMap.get(crop.id)?.length, `${crop.id} has at least one server season`);
     }
   });

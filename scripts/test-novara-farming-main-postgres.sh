@@ -52,7 +52,9 @@ DECLARE
   v_farm_def text;
   v_farm_config text[];
   v_neutral_config text[];
-  v_rls boolean;
+  v_chore_oid regprocedure := 'public.novara_farm_claim_chore(bigint,text,uuid)'::regprocedure;
+  v_chore_def text;
+  v_chore_config text[];
   v_combined numeric;
   v_neutral numeric;
 BEGIN
@@ -71,10 +73,22 @@ BEGIN
 
   SELECT pg_get_functiondef(v_farm_oid),proconfig
     INTO v_farm_def,v_farm_config FROM pg_proc WHERE oid=v_farm_oid;
+  SELECT pg_get_functiondef(v_chore_oid),proconfig
+    INTO v_chore_def,v_chore_config FROM pg_proc WHERE oid=v_chore_oid;
   SELECT proconfig INTO v_neutral_config FROM pg_proc WHERE oid=v_neutral_oid;
   IF NOT ('search_path=""'=ANY(COALESCE(v_farm_config,ARRAY[]::text[])))
      OR NOT ('search_path=""'=ANY(COALESCE(v_neutral_config,ARRAY[]::text[]))) THEN
     RAISE EXCEPTION 'Wallet SECURITY DEFINER RPCs must pin empty search_path';
+  END IF;
+  IF NOT ('search_path=""'=ANY(COALESCE(v_chore_config,ARRAY[]::text[])))
+     OR position('duplicate' in v_chore_def)=0
+     OR position('action_id_conflict' in v_chore_def)=0 THEN
+    RAISE EXCEPTION 'Farming chore claim must use empty search_path and return idempotent duplicate/conflict outcomes';
+  END IF;
+  IF has_function_privilege('anon',v_chore_oid,'EXECUTE')
+     OR has_function_privilege('authenticated',v_chore_oid,'EXECUTE')
+     OR NOT has_function_privilege('service_role',v_chore_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Farming chore claim execution grants must be service-role only';
   END IF;
   IF has_function_privilege('anon',v_farm_oid,'EXECUTE')
      OR has_function_privilege('authenticated',v_farm_oid,'EXECUTE')

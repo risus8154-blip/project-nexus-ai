@@ -1,7 +1,7 @@
 -- Make delivery claim action UUIDs globally conflict-safe.
 BEGIN;
 
-CREATE FUNCTION public.novara_farm_claim_delivery(p_telegram_user_id bigint, p_order_no integer, p_action_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.novara_farm_claim_delivery(p_telegram_user_id bigint, p_order_no integer, p_action_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$

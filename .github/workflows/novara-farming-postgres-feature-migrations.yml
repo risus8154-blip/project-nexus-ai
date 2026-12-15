@@ -1,0 +1,54 @@
+name: NOVARA Farming PostgreSQL Feature Migration Test
+
+on:
+  push:
+    branches:
+      - feature/novara-farming-quality-integrations
+    paths:
+      - "supabase/changes/20261214_novara_farming_cooking.sql"
+      - "supabase/changes/20261214_novara_farming_fishing_service.sql"
+      - "supabase/changes/20261214_novara_farming_fish_market.sql"
+      - "supabase/bootstrap/novara_staging_schema.sql"
+      - "supabase/bootstrap/novara_runtime_seed.sql"
+      - "scripts/test-novara-staging-schema-restore.sh"
+      - "scripts/test-novara-farming-feature-migrations.sh"
+      - ".github/workflows/novara-farming-postgres-feature-migrations.yml"
+  pull_request:
+    paths:
+      - "supabase/changes/20261214_novara_farming_cooking.sql"
+      - "supabase/changes/20261214_novara_farming_fishing_service.sql"
+      - "supabase/changes/20261214_novara_farming_fish_market.sql"
+      - "supabase/bootstrap/novara_staging_schema.sql"
+      - "supabase/bootstrap/novara_runtime_seed.sql"
+      - "scripts/test-novara-staging-schema-restore.sh"
+      - "scripts/test-novara-farming-feature-migrations.sh"
+      - ".github/workflows/novara-farming-postgres-feature-migrations.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Restore schema snapshot and replay Farming feature migrations
+        run: bash scripts/test-novara-farming-feature-migrations.sh

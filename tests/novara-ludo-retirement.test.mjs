@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, client, worker, migration, schema] = await Promise.all([
+const [html, client, worker, migration, schema, ludoBase] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../scripts/novara-miniapp.js", import.meta.url), "utf8"),
   readFile(new URL("../worker/index.js", import.meta.url), "utf8"),
   readFile(new URL("../supabase/changes/20261215_novara_ludo_permanent_removal.sql", import.meta.url), "utf8"),
-  readFile(new URL("../supabase/bootstrap/novara_staging_schema.sql", import.meta.url), "utf8")
+  readFile(new URL("../supabase/bootstrap/novara_staging_schema.sql", import.meta.url), "utf8"),
+  readFile(new URL("../supabase/changes/20261212_novara_ludo_1v1.sql", import.meta.url), "utf8")
 ]);
 
 test("NOVARA Mini App no longer exposes Ludo UI or client gameplay", () => {
@@ -25,9 +26,13 @@ test("Worker preserves the shared Farming wallet without Ludo dependencies", () 
   assert.doesNotMatch(worker, /ludo/i);
 });
 
-test("clean-install schema and final migration permanently remove Ludo database objects", () => {
-  assert.doesNotMatch(schema, /novara_ludo/i);
-  assert.match(migration, /drop function if exists public\.novara_ludo_wallet_adjustment/i);
-  assert.match(migration, /drop table if exists public\.novara_ludo_wallet_ledger/i);
-  assert.match(migration, /drop table if exists public\.novara_ludo_matches/i);
+test("planned 1v1 Ludo schema is retained without enabling Worker gameplay", () => {
+  assert.match(ludoBase, /create table if not exists public\\.novara_ludo_matches/i);
+  assert.match(ludoBase, /create table if not exists public\\.novara_ludo_wallet_ledger/i);
+  assert.match(ludoBase, /stake_amount in \\(1, 3, 5\\)/i);
+  assert.doesNotMatch(schema, /novara_ludo/i); // Current Staging snapshot predates Ludo activation.
+  assert.doesNotMatch(migration, /drop\\s+(table|function)/i);
+  assert.match(migration, /schema preservation guard/i);
+  assert.match(migration, /comment on table public\\.novara_ludo_matches/i);
+  assert.match(migration, /comment on table public\\.novara_ludo_wallet_ledger/i);
 });

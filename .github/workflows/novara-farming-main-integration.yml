@@ -74,7 +74,20 @@ jobs:
 
   repository-regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: novara-test
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -90,3 +103,5 @@ jobs:
           npm run check:worker
           npm run check:novara
           npm run check:html
+          bash -n scripts/test-novara-farming-main-postgres.sh
+          bash scripts/test-novara-farming-main-postgres.sh

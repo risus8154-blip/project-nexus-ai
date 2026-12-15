@@ -6,6 +6,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const mini = readFileSync(new URL("../scripts/novara-miniapp.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
 const cleanup = readFileSync(new URL("../supabase/changes/20261215_remove_retired_multiplayer_objects.sql", import.meta.url), "utf8").toLowerCase();
+const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
 const schema = readFileSync(new URL("../supabase/bootstrap/novara_staging_schema.sql", import.meta.url), "utf8").toLowerCase();
 const roadmap = JSON.parse(readFileSync(new URL("../config/novara-public-roadmap.json", import.meta.url), "utf8"));
 
@@ -24,6 +25,9 @@ test("forward cleanup removes only the retired game namespace", () => {
   assert.match(cleanup, /p\.proname like 'novara_ludo_%'/);
   assert.match(cleanup, /tablename like 'novara_ludo_%'/);
   assert.match(cleanup, /sequence_name like 'novara_ludo_%'/);
+  assert.match(cleanup, /insert into public\\.novara_wallet_balance_adjustments/);
+  assert.match(cleanup, /sum\\(delta\\)/);
+  assert.match(cleanup, /novara_wallet_balance_adjustment/);
   assert.match(cleanup, /drop function if exists/);
   assert.match(cleanup, /drop table if exists/);
   assert.match(cleanup, /drop sequence if exists/);

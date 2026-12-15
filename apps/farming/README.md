@@ -82,7 +82,7 @@ These are the documented base crop values used for the initial field progression
 - XP uses the slow server-authoritative curve and shared 25 XP UTC daily cap.
 - Land upgrades require the matching XP level and NOVARA Token payment; purchases remain disabled until the 45-day recovery economy is fully configured.
 - Player market trades transfer existing NOVARA Tokens; fixed shop sales pay from the capped NOVARA game pool.
-- Farming remains an isolated draft feature branch/PR. Existing Mining, Ludo and Production remain unchanged.
+- Farming remains an isolated draft feature branch/PR. Existing Mining and Production remain unchanged.
 
 ## Still not implemented
 - Seed-shop stock caps and UTC restocking, fruit boosts and greenhouse systems.

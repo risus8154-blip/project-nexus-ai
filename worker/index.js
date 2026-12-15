@@ -520,7 +520,7 @@ function farmingRpcErrorStatus(result) {
   if (/^invalid_/.test(code)) return 400;
   if (["player_not_eligible", "account_review", "account_binding_required", "account_binding_revoked", "age_restriction", "profile_required"].includes(code)) return 403;
   if (/(^|_)(not_found|expired)$/.test(code) || ["farm_not_found", "fruit_patch_not_found", "fishing_cast_not_found", "listing_not_found", "animal_not_found", "delivery_not_found"].includes(code)) return 404;
-  if (["cooldown", "daily_limit", "daily_gather_limit", "field_action_daily_limit", "field_action_rate_limited", "daily_sale_limit_reached"].includes(code)) return 429;
+  if (["cooldown", "breeding_cooldown", "daily_limit", "daily_gather_limit", "field_action_daily_limit", "field_action_rate_limited", "daily_sale_limit_reached", "xp_daily_cap_reached"].includes(code)) return 429;
   if (["daily_reward_not_configured", "daily_sale_cap_not_configured", "land_economy_not_configured", "fruit_timing_not_configured", "shop_token_pool_unavailable"].includes(code)) return 503;
   // Remaining well-formed RPC rejections represent a current game-state or
   // resource conflict (e.g. insufficient tokens, locked crop, sold listing).

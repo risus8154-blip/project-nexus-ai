@@ -1,6 +1,6 @@
 # NOVARA Farming — Daily Reward Balance (Staging proposal)
 
-Status: **implemented in Staging, not activated**. The aggregate daily reward claim RPC, Farming reward ledger event, per-player UTC-day idempotency, shared-pool reservation, and activation gate exist. Delivery and chore claims continue to award XP; the aggregate NOVARA reward is claimed separately after all required tasks. Do not treat these figures as live wallet rewards.
+Status: **implemented in Staging, not activated**. The aggregate daily reward claim RPC, Farming reward ledger event, per-player UTC-day idempotency, shared-pool reservation, and activation gate exist. Delivery and chore claims request XP, subject to the shared 25 XP/day cap; reaching that cap no longer blocks task completion. The aggregate NOVARA reward is claimed separately after all required tasks. Do not treat these figures as live wallet rewards.
 
 ## Reward schedule
 
@@ -92,6 +92,12 @@ Still required before activation: synthetic player end-to-end tests for completi
 
 These are focused transaction/concurrency tests, not a large-scale load test. No live reward schedule has been activated.
 
+
+## XP-cap task completion correction (2026-12-15)
+
+A Staging rollback-only probe showed that the earlier claim RPCs rejected valid chore and delivery claims once daily XP reached 25. This could block a level-76–100 player from finishing the six-delivery board and all three chores. The feature branch now treats the cap as an XP-award limit only: claims still complete, while novara_farm_award_xp returns the actual award (possibly zero). Chore claim rows allow xp_awarded = 0 and responses distinguish actual xpReward from nominal xpRequested.
+
+A rollback-only level-76 Staging transaction using the updated functions completed all six deliveries, all three chores and the temporary 6.01 NOVARA reward while daily XP remained capped at 25. It increased the pool by exactly 6.01 inside the transaction; the transaction was rolled back and a follow-up read confirmed no test player, temporary schedule or claim rows remained and pool_used was still zero. This is a focused current-season, top-tier simulation—not a persistent migration or full all-season test. Keep the real schedule inactive until the migration and remaining validations are reviewed.
 
 ## Input-cost audit: current task board is not yet a viable earning source
 

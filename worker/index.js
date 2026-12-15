@@ -529,17 +529,26 @@ function farmingRpcErrorStatus(result) {
 function farmingRpcErrorResponse(result) {
   return json(result, farmingRpcErrorStatus(result));
 }
+function farmingStateSubRpcFailure(result, fallbackCode) {
+  const code = String(result?.code || "");
+  // These state RPCs can legitimately reject a player or report a missing farm.
+  // Preserve those client-actionable statuses; hide all other RPC failures behind 503.
+  if (["player_not_eligible", "farm_not_found"].includes(code)) {
+    return { ok: false, status: farmingRpcErrorStatus(result), body: result };
+  }
+  return { ok: false, status: 503, body: { ok: false, code: fallbackCode } };
+}
 async function farmingStateForUser(env, userId) {
   const result = await supabaseRpc(env, "novara_farm_get_state", { p_telegram_user_id: userId });
   if (!result?.ok) return { ok: false, status: farmingRpcErrorStatus(result), body: result };
   const progression = await supabaseRpc(env, "novara_farm_get_progression", { p_telegram_user_id: userId });
-  if (!progression?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_progression_unavailable" } };
+  if (!progression?.ok) return farmingStateSubRpcFailure(progression, "farming_progression_unavailable");
   const dailyBoard = await supabaseRpc(env, "novara_farm_get_daily_board", { p_telegram_user_id: userId });
-  if (!dailyBoard?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_daily_board_unavailable" } };
+  if (!dailyBoard?.ok) return farmingStateSubRpcFailure(dailyBoard, "farming_daily_board_unavailable");
   const workshop = await supabaseRpc(env, "novara_farm_get_workshop_state", { p_telegram_user_id: userId });
-  if (!workshop?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_workshop_unavailable" } };
+  if (!workshop?.ok) return farmingStateSubRpcFailure(workshop, "farming_workshop_unavailable");
   const animals = await supabaseRpc(env, "novara_farm_get_animal_state", { p_telegram_user_id: userId });
-  if (!animals?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_animals_unavailable" } };
+  if (!animals?.ok) return farmingStateSubRpcFailure(animals, "farming_animals_unavailable");
   return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals, barnLevel: animals.barnLevel, animalBuildings: animals.buildings } };
 }
 async function farmingActionResponse(env, userId, result, resultKey = "actionResult") {

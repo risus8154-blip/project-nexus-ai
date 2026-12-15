@@ -14,9 +14,11 @@ const token = __ENV.NOVARA_LOAD_BEARER_TOKEN || "";
 const body = __ENV.NOVARA_LOAD_BODY || "";
 
 function assertSafeTarget() {
-  let url;
-  try { url = new URL(target); } catch { throw new Error("NOVARA_LOAD_TARGET must be an absolute URL"); }
-  const host = url.hostname.toLowerCase();
+  // k6 does not provide the browser/Node URL constructor in every runtime build.
+  // Parse only the authority needed for the allowlist and reject relative/malformed URLs.
+  const match = target.match(/^https?:\/\/(\[[^\]]+\]|[^/:?#]+)(?::\d+)?(?:[/?#]|$)/i);
+  if (!match) throw new Error("NOVARA_LOAD_TARGET must be an absolute HTTP(S) URL");
+  const host = match[1].replace(/^\[|\]$/g, "").toLowerCase();
   const local = ["localhost", "127.0.0.1", "::1"].includes(host);
   const staging = host.includes("staging") || host.includes("preview");
   const production = host === "novara-telegram-mini-game.risus8154.workers.dev" || host.startsWith("novara-telegram-mini-game.");

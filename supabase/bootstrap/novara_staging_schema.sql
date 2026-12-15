@@ -2765,20 +2765,6 @@ $$;
 
 
 --
--- Name: novara_ludo_wallet_adjustment(bigint); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.novara_ludo_wallet_adjustment(p_telegram_user_id bigint) RETURNS numeric
-    LANGUAGE sql SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select coalesce(sum(delta), 0)::numeric(24,8)
-  from public.novara_ludo_wallet_ledger
-  where telegram_user_id = p_telegram_user_id;
-$$;
-
-
---
 -- Name: novara_save_player_profile(bigint, text, smallint, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3473,67 +3459,6 @@ CREATE TABLE public.novara_game_economy (
 
 
 --
--- Name: novara_ludo_matches; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.novara_ludo_matches (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    stake_amount numeric(24,8) NOT NULL,
-    player_one_id bigint NOT NULL,
-    player_two_id bigint,
-    status text DEFAULT 'waiting'::text NOT NULL,
-    board_state jsonb DEFAULT '{}'::jsonb NOT NULL,
-    current_turn_user_id bigint,
-    winner_user_id bigint,
-    prize_amount numeric(24,8) DEFAULT 0 NOT NULL,
-    pool_cut numeric(24,8) DEFAULT 0 NOT NULL,
-    cancel_reason text,
-    last_action_id uuid,
-    expires_at timestamp with time zone DEFAULT (now() + '00:05:00'::interval),
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    started_at timestamp with time zone,
-    completed_at timestamp with time zone,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT novara_ludo_matches_pool_cut_check CHECK ((pool_cut >= (0)::numeric)),
-    CONSTRAINT novara_ludo_matches_prize_amount_check CHECK ((prize_amount >= (0)::numeric)),
-    CONSTRAINT novara_ludo_matches_stake_amount_check CHECK ((stake_amount = ANY (ARRAY[(1)::numeric, (3)::numeric, (5)::numeric]))),
-    CONSTRAINT novara_ludo_matches_status_check CHECK ((status = ANY (ARRAY['waiting'::text, 'active'::text, 'completed'::text, 'cancelled'::text]))),
-    CONSTRAINT novara_ludo_two_different_players CHECK (((player_two_id IS NULL) OR (player_two_id <> player_one_id))),
-    CONSTRAINT novara_ludo_winner_is_player CHECK (((winner_user_id IS NULL) OR ((winner_user_id = player_one_id) OR (winner_user_id = player_two_id))))
-);
-
-
---
--- Name: novara_ludo_wallet_ledger; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.novara_ludo_wallet_ledger (
-    id bigint NOT NULL,
-    match_id uuid NOT NULL,
-    telegram_user_id bigint NOT NULL,
-    event_type text NOT NULL,
-    delta numeric(24,8) NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT novara_ludo_wallet_ledger_delta_check CHECK ((delta <> (0)::numeric)),
-    CONSTRAINT novara_ludo_wallet_ledger_event_type_check CHECK ((event_type = ANY (ARRAY['entry_fee'::text, 'winner_prize'::text, 'refund'::text])))
-);
-
-
---
--- Name: novara_ludo_wallet_ledger_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-ALTER TABLE public.novara_ludo_wallet_ledger ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME public.novara_ludo_wallet_ledger_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
-
---
 -- Name: novara_players; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3975,30 +3900,6 @@ ALTER TABLE ONLY public.novara_game_economy
 
 
 --
--- Name: novara_ludo_matches novara_ludo_matches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_matches
-    ADD CONSTRAINT novara_ludo_matches_pkey PRIMARY KEY (id);
-
-
---
--- Name: novara_ludo_wallet_ledger novara_ludo_wallet_event_unique; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_wallet_ledger
-    ADD CONSTRAINT novara_ludo_wallet_event_unique UNIQUE (match_id, telegram_user_id, event_type);
-
-
---
--- Name: novara_ludo_wallet_ledger novara_ludo_wallet_ledger_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_wallet_ledger
-    ADD CONSTRAINT novara_ludo_wallet_ledger_pkey PRIMARY KEY (id);
-
-
---
 -- Name: novara_players novara_players_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4230,48 +4131,6 @@ CREATE INDEX novara_farm_trades_seller_idx ON public.novara_farm_market_trades U
 --
 
 CREATE INDEX novara_farm_xp_daily_day_idx ON public.novara_farm_xp_daily USING btree (xp_day);
-
-
---
--- Name: novara_ludo_current_turn_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX novara_ludo_current_turn_idx ON public.novara_ludo_matches USING btree (current_turn_user_id);
-
-
---
--- Name: novara_ludo_player_history_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX novara_ludo_player_history_idx ON public.novara_ludo_matches USING btree (player_one_id, player_two_id, created_at DESC);
-
-
---
--- Name: novara_ludo_player_two_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX novara_ludo_player_two_idx ON public.novara_ludo_matches USING btree (player_two_id);
-
-
---
--- Name: novara_ludo_waiting_queue_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX novara_ludo_waiting_queue_idx ON public.novara_ludo_matches USING btree (stake_amount, created_at) WHERE ((status = 'waiting'::text) AND (player_two_id IS NULL));
-
-
---
--- Name: novara_ludo_wallet_player_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX novara_ludo_wallet_player_idx ON public.novara_ludo_wallet_ledger USING btree (telegram_user_id, created_at DESC);
-
-
---
--- Name: novara_ludo_winner_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX novara_ludo_winner_idx ON public.novara_ludo_matches USING btree (winner_user_id);
 
 
 --
@@ -4608,54 +4467,6 @@ ALTER TABLE ONLY public.novara_game_challenges
 
 
 --
--- Name: novara_ludo_matches novara_ludo_matches_current_turn_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_matches
-    ADD CONSTRAINT novara_ludo_matches_current_turn_user_id_fkey FOREIGN KEY (current_turn_user_id) REFERENCES public.novara_players(telegram_user_id) ON DELETE RESTRICT;
-
-
---
--- Name: novara_ludo_matches novara_ludo_matches_player_one_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_matches
-    ADD CONSTRAINT novara_ludo_matches_player_one_id_fkey FOREIGN KEY (player_one_id) REFERENCES public.novara_players(telegram_user_id) ON DELETE RESTRICT;
-
-
---
--- Name: novara_ludo_matches novara_ludo_matches_player_two_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_matches
-    ADD CONSTRAINT novara_ludo_matches_player_two_id_fkey FOREIGN KEY (player_two_id) REFERENCES public.novara_players(telegram_user_id) ON DELETE RESTRICT;
-
-
---
--- Name: novara_ludo_matches novara_ludo_matches_winner_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_matches
-    ADD CONSTRAINT novara_ludo_matches_winner_user_id_fkey FOREIGN KEY (winner_user_id) REFERENCES public.novara_players(telegram_user_id) ON DELETE RESTRICT;
-
-
---
--- Name: novara_ludo_wallet_ledger novara_ludo_wallet_ledger_match_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_wallet_ledger
-    ADD CONSTRAINT novara_ludo_wallet_ledger_match_id_fkey FOREIGN KEY (match_id) REFERENCES public.novara_ludo_matches(id) ON DELETE RESTRICT;
-
-
---
--- Name: novara_ludo_wallet_ledger novara_ludo_wallet_ledger_telegram_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.novara_ludo_wallet_ledger
-    ADD CONSTRAINT novara_ludo_wallet_ledger_telegram_user_id_fkey FOREIGN KEY (telegram_user_id) REFERENCES public.novara_players(telegram_user_id) ON DELETE RESTRICT;
-
-
---
 -- Name: novara_points_ledger novara_points_ledger_telegram_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4902,18 +4713,6 @@ ALTER TABLE public.novara_game_challenges ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.novara_game_economy ENABLE ROW LEVEL SECURITY;
-
---
--- Name: novara_ludo_matches; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.novara_ludo_matches ENABLE ROW LEVEL SECURITY;
-
---
--- Name: novara_ludo_wallet_ledger; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.novara_ludo_wallet_ledger ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: novara_players; Type: ROW SECURITY; Schema: public; Owner: -
@@ -5283,14 +5082,6 @@ GRANT ALL ON FUNCTION public.novara_get_public_tokenomics() TO service_role;
 
 
 --
--- Name: FUNCTION novara_ludo_wallet_adjustment(p_telegram_user_id bigint); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.novara_ludo_wallet_adjustment(p_telegram_user_id bigint) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.novara_ludo_wallet_adjustment(p_telegram_user_id bigint) TO service_role;
-
-
---
 -- Name: FUNCTION novara_save_player_profile(p_telegram_user_id bigint, p_player_name text, p_age_years smallint, p_adult_attested boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -5311,27 +5102,6 @@ GRANT ALL ON FUNCTION public.novara_solve_challenge(p_telegram_user_id bigint, p
 --
 
 GRANT SELECT,INSERT ON TABLE public.novara_ai_findings TO service_role;
-
-
---
--- Name: TABLE novara_ludo_matches; Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON TABLE public.novara_ludo_matches TO service_role;
-
-
---
--- Name: TABLE novara_ludo_wallet_ledger; Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON TABLE public.novara_ludo_wallet_ledger TO service_role;
-
-
---
--- Name: SEQUENCE novara_ludo_wallet_ledger_id_seq; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,USAGE ON SEQUENCE public.novara_ludo_wallet_ledger_id_seq TO service_role;
 
 
 --

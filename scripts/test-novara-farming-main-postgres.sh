@@ -8,7 +8,8 @@ chore_migration="supabase/changes/20261215_novara_farm_chore_claim_idempotency.s
 daily_reward_migration="supabase/changes/20261215_novara_farm_daily_reward_idempotency.sql"
 market_migration="supabase/changes/20261215_novara_farm_market_concurrency.sql"
 delivery_migration="supabase/changes/20261215_novara_farm_delivery_action_idempotency.sql"
-for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration" "$market_migration" "$delivery_migration"; do
+action_guard_migration="supabase/changes/20261215_novara_farm_action_uuid_guard.sql"
+for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration" "$market_migration" "$delivery_migration" "$action_guard_migration"; do
   test -s "$file"
 done
 
@@ -40,6 +41,7 @@ docker cp "$chore_migration" "$container_id:/tmp/novara-chore-idempotency.sql"
 docker cp "$daily_reward_migration" "$container_id:/tmp/novara-daily-reward-idempotency.sql"
 docker cp "$market_migration" "$container_id:/tmp/novara-market-concurrency.sql"
 docker cp "$delivery_migration" "$container_id:/tmp/novara-delivery-idempotency.sql"
+docker cp "$action_guard_migration" "$container_id:/tmp/novara-action-uuid-guard.sql"
 docker cp "$seed_file" "$container_id:/tmp/novara-seed.sql"
 
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-roles.sql
@@ -49,6 +51,7 @@ docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-daily-reward-idempotency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-market-concurrency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-delivery-idempotency.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-action-uuid-guard.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-seed.sql
 
 cat > "$tmp_dir/wallet-assertions.sql" <<'SQL'
@@ -101,6 +104,7 @@ DECLARE
   v_mother uuid := '99000000-0000-4000-8000-000000000301';
   v_father uuid := '99000000-0000-4000-8000-000000000302';
   v_test_day date := (clock_timestamp() at time zone 'UTC')::date;
+  v_guard_blocked boolean := false;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_class
@@ -209,6 +213,16 @@ BEGIN
   INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
   VALUES ('99000000-0000-4000-8000-000000000101',990000000002,'plant','{}'::jsonb),
          ('99000000-0000-4000-8000-000000000102',990000000003,'plant','{}'::jsonb);
+  -- One global UUID namespace spans the general and fishing action tables.
+  BEGIN
+    INSERT INTO public.novara_farm_fishing_actions(action_id,telegram_user_id,response)
+    VALUES ('99000000-0000-4000-8000-000000000101',990000000003,'{}'::jsonb);
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    v_guard_blocked := SQLERRM = 'action_id_conflict';
+  END;
+  IF NOT v_guard_blocked THEN
+    RAISE EXCEPTION 'Cross-table Farming action UUID reuse was not rejected by the global guard';
+  END IF;
 
   v_chore_result:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');
   v_chore_retry:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');

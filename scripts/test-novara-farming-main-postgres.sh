@@ -78,6 +78,16 @@ DECLARE
   v_market_balance_before numeric;
   v_market_balance_after numeric;
   v_market_listing uuid := '99000000-0000-4000-8000-000000000201';
+  v_delivery_result jsonb;
+  v_delivery_retry jsonb;
+  v_delivery_second jsonb;
+  v_workshop_result jsonb;
+  v_workshop_retry jsonb;
+  v_breed_result jsonb;
+  v_breed_retry jsonb;
+  v_mother uuid := '99000000-0000-4000-8000-000000000301';
+  v_father uuid := '99000000-0000-4000-8000-000000000302';
+  v_test_day date := (clock_timestamp() at time zone 'UTC')::date;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_class
@@ -230,7 +240,68 @@ BEGIN
       v_market_result,v_market_retry,v_market_conflict,v_market_balance_before,v_market_balance_after;
   END IF;
 
-  RAISE NOTICE 'PASS: wallet, chore idempotency, marketplace purchase/debit/credit and cross-account replay checks passed.';
+  -- Delivery claim: consume exactly one item, award XP once, and reject a new
+  -- action ID after the same delivery has already been completed.
+  INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+  VALUES (990000000007,'Delivery Test',18,clock_timestamp()),
+         (990000000008,'Workshop Test',18,clock_timestamp()),
+         (990000000009,'Breeding Test',18,clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+  VALUES (990000000007),(990000000008),(990000000009);
+  INSERT INTO public.novara_farms(telegram_user_id)
+  VALUES (990000000007),(990000000008),(990000000009);
+  INSERT INTO public.novara_farm_inventory(telegram_user_id,item_id,quantity)
+  VALUES (990000000007,'sunflower',1),
+         (990000000008,'wood',3);
+  INSERT INTO public.novara_farm_daily_deliveries
+    (telegram_user_id,task_day,order_no,item_id,quantity,xp_reward)
+  VALUES (990000000007,v_test_day,1,'sunflower',1,1);
+  v_delivery_result:=public.novara_farm_claim_delivery(
+    990000000007,1,'99000000-0000-4000-8000-000000000401');
+  v_delivery_retry:=public.novara_farm_claim_delivery(
+    990000000007,1,'99000000-0000-4000-8000-000000000401');
+  v_delivery_second:=public.novara_farm_claim_delivery(
+    990000000007,1,'99000000-0000-4000-8000-000000000402');
+  IF v_delivery_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_delivery_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR v_delivery_second->>'code' IS DISTINCT FROM 'delivery_already_claimed'
+     OR EXISTS (SELECT 1 FROM public.novara_farm_inventory WHERE telegram_user_id=990000000007 AND item_id='sunflower' AND quantity>0)
+     OR (SELECT xp_awarded FROM public.novara_farm_xp_daily WHERE telegram_user_id=990000000007 AND xp_day=v_test_day) IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'Delivery exact-once claim failed: first %, retry %, second action %',
+      v_delivery_result,v_delivery_retry,v_delivery_second;
+  END IF;
+
+  -- Workshop craft: ingredient debit/output credit and duplicate retry are atomic.
+  v_workshop_result:=public.novara_farm_workshop_action(
+    990000000008,'craft','plank',1,'99000000-0000-4000-8000-000000000501');
+  v_workshop_retry:=public.novara_farm_workshop_action(
+    990000000008,'craft','plank',1,'99000000-0000-4000-8000-000000000501');
+  IF v_workshop_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_workshop_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000008 AND item_id='wood') IS DISTINCT FROM 0
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000008 AND item_id='plank') IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'Workshop craft exact-once test failed: first %, retry %',v_workshop_result,v_workshop_retry;
+  END IF;
+
+  -- Breeding: two mature compatible animals create one offspring and debit 50 once.
+  INSERT INTO public.novara_farm_barns(telegram_user_id,level) VALUES (990000000009,1);
+  INSERT INTO public.novara_farm_animals(id,telegram_user_id,animal_type,sex,mature_at)
+  VALUES (v_mother,990000000009,'chicken','female',clock_timestamp()-interval '1 day'),
+         (v_father,990000000009,'chicken','male',clock_timestamp()-interval '1 day');
+  INSERT INTO public.novara_farm_token_ledger(telegram_user_id,delta,event_type,idempotency_key)
+  VALUES (990000000009,100,'farm_market_sale','99000000-0000-4000-8000-000000000601');
+  v_breed_result:=public.novara_farm_breed_animals(
+    990000000009,v_mother,v_father,'99000000-0000-4000-8000-000000000602');
+  v_breed_retry:=public.novara_farm_breed_animals(
+    990000000009,v_mother,v_father,'99000000-0000-4000-8000-000000000602');
+  IF v_breed_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_breed_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT count(*) FROM public.novara_farm_animals WHERE telegram_user_id=990000000009)<>3
+     OR (SELECT coalesce(sum(delta),0) FROM public.novara_farm_token_ledger WHERE telegram_user_id=990000000009 AND event_type='farm_animal_breeding') IS DISTINCT FROM -50::numeric THEN
+    RAISE EXCEPTION 'Animal breeding exact-once test failed: first %, retry %',v_breed_result,v_breed_retry;
+  END IF;
+
+  RAISE NOTICE 'PASS: wallet, chore, market, delivery, workshop and animal breeding transaction/idempotency tests passed.';
 END
 $audit$;
 

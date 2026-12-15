@@ -98,3 +98,18 @@ The unresolved history item is specifically the separately recorded Staging migr
 The daily reward claim SQL source is also present at `supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql` (blob `cd146ab276ae3ae8490091974e83624e4aa3104c`). The remaining issue is migration-history provenance only: the deployed claim RPC body matches the tracked source after normalization, but Staging history has no matching row for that filename. Do not reapply the SQL merely to create a history record.
 
 This source-recovery pass used repository branch trees and file contents; it did not execute SQL or write to Staging/Production.
+
+## Fresh live Staging Farming economy check (read-only, 2026-12-15)
+
+The connected NOVARA-STAGING project was confirmed `ACTIVE_HEALTHY` on PostgreSQL 17. A read-only catalog/configuration check returned:
+
+- Daily reward schedule rows: **0**; currently active schedules: **0**.
+- Land-economy configuration rows: **0**; active land configurations: **0**.
+- Daily sale-cap configuration rows: **0**; active sale caps: **0**.
+- XP daily accounting rows: **0** at audit time (this is a table-row count, not evidence about future player XP activity).
+
+The live `novara_farm_action` definition uses the shared `novara_farm_award_xp` function and references the action-rate-limit mechanism. Its deployed seed-price CASE map contains 23 fixed crop prices; the level-unlock guard is separate from that price map. This confirms that the current server-side design unlocks crops by progression without applying a level multiplier to their listed seed prices. The complete current map was inspected read-only; no price or unlock settings were changed.
+
+The live `novara_farm_sell_crop` definition checks for an active row in `novara_farm_daily_sale_cap_config` and returns `daily_sale_cap_not_configured` when none exists. Because the configuration table is empty, shop sales remain fail-closed; this audit did not activate a cap or issue tokens. The daily token reward claim function is likewise gated by an active versioned schedule, and no schedule is active.
+
+The above was a read-only live Staging inspection. No SQL writes, migration applications, reward activation, or Production operations occurred. These observations do not certify historical migration-chain replay or large-scale load capacity.

@@ -40,8 +40,9 @@ test('NOVARA migration inventory does not claim a dependency order', () => {
 
 test('NOVARA migration inventory scans the complete tracked SQL change set', async () => {
   const inventory = await collectMigrationInventory();
-  assert.equal(inventory.length, 67);
+  assert.equal(inventory.length, 68);
   assert.ok(inventory.some(item => item.file === '20261213_novara_farming_token_economy.sql'));
   assert.ok(inventory.some(item => item.file === '20261214_novara_farming_field_action_rate_limit.sql' && item.patchesExistingFunctionText));
   assert.ok(inventory.some(item => item.file === '20261214_novara_farming_progression_xp_status_forward_fix.sql'));
+  assert.ok(inventory.some(item => item.file === '20261215_novara_ludo_permanent_removal.sql'));
 });

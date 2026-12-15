@@ -223,6 +223,8 @@ The current CI SQL harness is intentionally a small deterministic correctness te
 **Conclusion:** NOVARA's current Free-tier footprint and present single-primary-RPC architecture have not been demonstrated to support 1M DAU / 500k peak concurrent. The target requires paid infrastructure, measured load tests, database/query optimization and likely a staged scale-out design. Do not advertise this target as supported until those gates pass.
 
 ## Latest source and CI audit update (2026-12-15, 15:51 IST)
+- Added `tests/novara-farming-cooking-migration.test.mjs` to statically assert the Cooking RPC's supported recipe/quantity allow-list, active adult Telegram binding, per-player serialization, action-id replay guard, lock-before-consume ingredient validation, inventory-only output, and service-role-only execution. This is a source-contract test, not a substitute for PostgreSQL execution; the new commit's CI run has not yet been returned by GitHub.
+
 
 - Feature-branch commit `d7d86d8c03f12895fc79a6404e44243359a694fd` passed the latest Farming Prototype CI run [49474200226](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49474200226), including tests, security/regression checks, browser build, desktop/mobile Playwright smoke and screenshot artifact upload.
 - A fresh GitHub compare reports PR #165's feature branch as 860 commits ahead / 22 behind its current feature base. Compared with `main`, the branch is 1,113 commits ahead / 15 behind and the compare reports divergence. These histories are not safe to merge, retarget or rebase wholesale; keep PR #165 Draft and use the dependency-sized extraction sequence above.

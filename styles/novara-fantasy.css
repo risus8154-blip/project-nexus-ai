@@ -34,7 +34,7 @@ header { margin:4px 2px 14px; }
 .hero { margin:10px 0 16px; text-shadow:0 2px 3px #315a37; }
 .hero h1 { color:#fff2a7; font-size:clamp(24px,6vw,31px); text-shadow:0 3px 0 #854313,0 5px 7px #264c39; }
 .hero p { color:#fff; font-weight:700; text-shadow:0 1px 3px #315a37; }
-.panel,.balance-card,.stat,.ludo-board,.ludo-side,.ludo-player-card,.ludo-piece,.ludo-turn,.ludo-payout {
+.panel,.balance-card,.stat {
   color:#fff8df;
   background:linear-gradient(180deg,#b9793d 0%,#925021 55%,#673619 100%);
   border:3px solid #f4c36c; border-radius:18px;
@@ -57,18 +57,17 @@ header { margin:4px 2px 14px; }
 }
 .primary:active { transform:translateY(3px); box-shadow:inset 0 2px 0 #e4ffc3,0 1px 0 #286515; }
 .primary:disabled { opacity:.55; }
-.secondary,.tab,.ludo-stake,.ludo-token-choice {
+.secondary,.tab {
   color:#fff7d9; font-weight:900; border:2px solid #eec16b;
   background:linear-gradient(180deg,#6c9bc4,#345a83);
   box-shadow:inset 0 2px 0 #c8eaff,0 3px 0 #1d3b59;
   text-shadow:0 1px 2px #17314c;
 }
-.secondary:active,.tab:active,.ludo-stake:active { transform:translateY(2px); }
+.secondary:active,.tab:active { transform:translateY(2px); }
 .tabs { gap:7px; margin:14px 0; }
 .tab { min-height:62px; border-radius:13px; padding:8px 4px; font-size:11px; }
 .tab::before { display:block; font-size:21px; line-height:1.2; margin-bottom:3px; }
 .tab[data-tab="mining"]::before { content:"⛏️"; }
-.tab[data-tab="ludo"]::before { content:"🎲"; }
 .tab[data-tab="referral"]::before { content:"🛡️"; }
 .tab[data-tab="supply"]::before { content:"🏆"; }
 .tab[aria-selected="true"] {
@@ -107,34 +106,6 @@ header { margin:4px 2px 14px; }
 .table th { color:#ffe69b; }
 .progress { background:#4c2a19; border:2px solid #f1c36a; height:14px; }
 .progress > span { background:linear-gradient(90deg,#a5f34a,#ffe05a,#ff9a28); }
-.ludo-stake { border-radius:12px; }
-.ludo-stake.selected { border-color:#fff4a5; background:linear-gradient(180deg,#ffd85c,#dc8c1c 60%,#a95b18); color:#fff; }
-.ludo-payout { background:linear-gradient(180deg,#6f9fc5,#3d668e); border-color:#b9dcf2; }
-.ludo-payout strong { color:#fff2a1; text-shadow:0 2px 0 #31516c; }
-.ludo-match-head { gap:7px; }
-.ludo-player-card { background:linear-gradient(180deg,#6f9fc5,#3d668e); border-color:#c2e5f7; }
-.ludo-color.red { color:#fff; background:#c94339; border:1px solid #ffb5a7; }
-.ludo-color.blue { color:#fff; background:#286bc0; border:1px solid #b3d9ff; }
-.ludo-board { background:linear-gradient(180deg,#6e4827,#432817); }
-.ludo-board-title { color:#ffe8a9; }
-.ludo-board-grid { background:#49301e; border:3px solid #f0c16a; }
-.ludo-cell { background:#9b6b3d; }
-.ludo-cell.track { background:#fff2c9; color:#76512e; }
-.ludo-cell.safe { background:#f5cf66; }
-.ludo-cell.red-home { background:#bd554b; }
-.ludo-cell.blue-home { background:#3979bd; }
-.ludo-cell.red-lane { background:#f4a39a; }
-.ludo-cell.blue-lane { background:#9ec8f2; }
-.ludo-cell.centre { background:linear-gradient(135deg,#d9534f 0 50%,#4385c8 50%); }
-.ludo-pawn-mark { border:2px solid #fff5ce; box-shadow:0 2px 3px #42250f; }
-.ludo-pawn-mark.blue { background:#2779d1; }
-.ludo-pawn-mark:not(.blue) { background:#dc5147; }
-.ludo-side { background:linear-gradient(180deg,#6f9fc5,#3d668e); border-color:#c2e5f7; }
-.ludo-piece { background:#345b7e; border-color:#9dc9e7; white-space:pre-line; }
-.ludo-piece.legal { border-color:#baff77; box-shadow:inset 0 0 0 2px #8be04d; }
-.ludo-turn { background:linear-gradient(180deg,#ffd85c,#c77a20); color:#fff; text-shadow:0 1px 0 #814016; border-color:#fff0a0; }
-.ludo-die { background:linear-gradient(180deg,#fff9e6,#f4d58b); color:#5b371e; border:3px solid #d49a43; box-shadow:0 3px 0 #70421c; }
-.ludo-token-choice { border-radius:10px; }
 .foot { color:#fff5d5; text-shadow:0 1px 3px #315a37; }
 a { color:#fff0a1; }
 @media (max-width:360px) {
@@ -143,6 +114,6 @@ a { color:#fff0a1; }
   .panel { padding:13px; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .primary,.secondary,.tab,.ludo-stake { transition:transform .12s ease,filter .12s ease; }
-  .primary:hover,.secondary:hover,.tab:hover,.ludo-stake:hover { filter:brightness(1.08); }
+  .primary,.secondary,.tab { transition:transform .12s ease,filter .12s ease; }
+  .primary:hover,.secondary:hover,.tab:hover { filter:brightness(1.08); }
 }

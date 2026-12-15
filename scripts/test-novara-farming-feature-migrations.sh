@@ -108,3 +108,36 @@ docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -
 # with ROLLBACK so no fixture data persists even inside the disposable service.
 docker cp tests/sql/novara-farming-feature-rpc-smoke.sql "$container_id:/tmp/novara-farming-feature-rpc-smoke.sql"
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-farming-feature-rpc-smoke.sql
+
+# Two independent psql sessions deliberately overlap on the same globally unique
+# action UUID but different players. The first holds its transaction open after
+# the RPC returns; the second must wait on the action-key advisory lock and then
+# receive action_id_conflict rather than racing into a unique-key violation.
+docker cp tests/sql/novara-farming-concurrency-fixtures.sql "$container_id:/tmp/novara-farming-concurrency-fixtures.sql"
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-farming-concurrency-fixtures.sql
+
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -At \
+  -c "BEGIN; SELECT public.novara_farm_cook(990011,'vegetable_stew',1,'99000000-0000-4000-8000-000000000011'::uuid); SELECT pg_sleep(1); COMMIT;" \
+  > /tmp/novara-cook-race-first.log &
+cook_first_pid=$!
+sleep 0.2
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -At \
+  -c "SELECT public.novara_farm_cook(990012,'vegetable_stew',1,'99000000-0000-4000-8000-000000000011'::uuid);" \
+  > /tmp/novara-cook-race-second.log
+wait "$cook_first_pid"
+grep -q '"ok": true' /tmp/novara-cook-race-first.log
+grep -q 'action_id_conflict' /tmp/novara-cook-race-second.log
+
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -At \
+  -c "BEGIN; SELECT public.novara_farm_fishing_action(990011,'cast','pond',NULL,NULL,'99000000-0000-4000-8000-000000000012'::uuid); SELECT pg_sleep(1); COMMIT;" \
+  > /tmp/novara-fishing-race-first.log &
+fishing_first_pid=$!
+sleep 0.2
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -At \
+  -c "SELECT public.novara_farm_fishing_action(990012,'cast','pond',NULL,NULL,'99000000-0000-4000-8000-000000000012'::uuid);" \
+  > /tmp/novara-fishing-race-second.log
+wait "$fishing_first_pid"
+grep -q '"ok": true' /tmp/novara-fishing-race-first.log
+grep -q 'action_id_conflict' /tmp/novara-fishing-race-second.log
+
+echo "PASS: concurrent two-session Cooking and Fishing action-ID races serialize and reject cross-player reuse."

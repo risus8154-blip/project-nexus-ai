@@ -24,7 +24,21 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - The isolated PostgreSQL concurrency harness remains a test-only imitation and is not evidence about the live RPC. Its deterministic 20-session same-key variant passed run 49336236867.
 - Extended live Staging RPC verification run 49344610412 passed: eight independent sessions using the same action UUID produced one purchase and seven idempotent replays; eight distinct action UUIDs racing at the 9,999-action boundary produced one purchase and seven guarded rejections. The run also rechecked the 250ms guard, 10,000/day cap and replay-before-limit. The script's transactional purchase/ROLLBACK assertion passed, and the workflow completed successfully.
 
-## Ludo retirement (2026-12-15)\n\n- Ludo gameplay had already been retired; the final Staging cleanup removed `novara_ludo_matches`, `novara_ludo_wallet_ledger`, and `novara_ludo_wallet_adjustment(bigint)`. Both historical tables contained zero rows before removal.\n- A post-migration catalog query returned zero `public.novara_ludo_%` relations/functions. Staging migration history records `20261215001056 / novara_ludo_permanent_removal`.\n- The clean-install schema snapshot was regenerated without Ludo tables, indexes, constraints, ACLs, sequence, or wallet-adjustment function. Historical Ludo migrations remain in `supabase/changes/` only to preserve provenance; the forward removal migration ensures a replayed history ends without Ludo.\n- Mining and Farming wallet contracts were not changed. The legacy Ludo adjustment function had no callers outside itself.\n\n## Why a blank-database migration-chain run is not safe yet
+## Ludo retirement (2026-12-15)
+
+- Ludo gameplay had already been retired; the final Staging cleanup removed `novara_ludo_matches`, `novara_ludo_wallet_ledger`, and `novara_ludo_wallet_adjustment(bigint)`. Both historical tables contained zero rows before removal.
+- A post-migration catalog query returned zero `public.novara_ludo_%` relations/functions. Staging migration history records `20261215001056 / novara_ludo_permanent_removal`.
+- The clean-install schema snapshot was regenerated without Ludo tables, indexes, constraints, ACLs, sequence, or wallet-adjustment function. Historical Ludo migrations remain in `supabase/changes/` only to preserve provenance; the forward removal migration ensures a replayed history ends without Ludo.
+- Mining and Farming wallet contracts were not changed. The legacy Ludo adjustment function had no callers outside itself.
+- The disposable PostgreSQL 17 restore script now explicitly fails if any `novara_ludo_%` table, relation, or function appears in a clean bootstrap.
+
+## Latest clean-bootstrap verification boundary (2026-12-15)
+
+- The tracked Staging-derived schema snapshot and guarded runtime seed have previously restored successfully into disposable PostgreSQL 17 (workflow run [49425218550](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49425218550)).
+- The restore test enforces RLS on every public table, hardened SECURITY DEFINER functions, service-role-only Farming RPC execution, client-role access restrictions, empty player/token tables, expected 10B/3B economy values, six inactive fruit timing rows, and intentionally empty daily reward/sale-cap/land-economy configuration.
+- This turn adds an explicit retired-Ludo-object absence assertion to that restore test. The updated assertion has not yet run in CI.
+- Historical `supabase/changes/` replay remains **NOT VERIFIED**. The supported reproducible clean-install path is schema snapshot + runtime seed, not blind alphabetical replay.
+\n## Why a blank-database migration-chain run is not safe yet
 
 1. `supabase/changes/novara_core_schema_preview.sql` is a partial core preview. It creates core player, Telegram binding, points-ledger and challenge objects; it is not a full NOVARA core bootstrap and does not create the complete Mining/token-ledger foundation.
 2. `20261213_novara_farming_token_economy.sql` depends on pre-existing core NOVARA objects and player eligibility columns. It cannot be treated as the first migration on an empty database.

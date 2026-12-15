@@ -14,7 +14,7 @@ function functionBody(name) {
 test("NOVARA Farming reward and land economy safety contract", async (t) => {
   await t.test("keeps reward schedules inactive until an economy audit is recorded", () => {
     assert.ok(sql.includes("CONSTRAINT novara_farm_reward_schedule_economy_verified"));
-    assert.ok(sql.includes("NOT active OR ((economy_verified = true)"));
+    assert.match(sql, /NOT active\\) OR \\(\\(economy_verified = true\\)/);
     assert.ok(sql.includes("economy_audit_version IS NOT NULL"));
     assert.doesNotMatch(sql, /INSERT\s+INTO\s+public\.novara_farm_daily_reward_schedules/i);
   });

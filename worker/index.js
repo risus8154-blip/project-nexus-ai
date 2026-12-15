@@ -787,10 +787,21 @@ async function handleFarmingSell(request, env) {
 
 async function addWalletBalanceAdjustments(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
-  const adjustment = await supabaseRpc(env, "novara_wallet_balance_adjustment", {
+  // The Farming RPC returns the Farming ledger delta PLUS the neutral wallet
+  // adjustment. Never add the neutral RPC separately in Farming-enabled mode.
+  const farmingWalletEnabled = env.NOVARA_FARMING_WALLET_ENABLED === "true";
+  const rpcName = farmingWalletEnabled
+    ? "novara_farm_wallet_adjustment"
+    : "novara_wallet_balance_adjustment";
+  const adjustment = await supabaseRpc(env, rpcName, {
     p_telegram_user_id: userId
   });
-  const balance = Number(stats.tokenBalance || 0) + Number(adjustment || 0);
+  const delta = Number(adjustment ?? 0);
+  const baseBalance = Number(stats.tokenBalance);
+  if (!Number.isFinite(delta) || !Number.isFinite(baseBalance)) {
+    throw new Error("NOVARA wallet balance is invalid.");
+  }
+  const balance = baseBalance + delta;
   stats.tokenBalance = balance;
   stats.points = balance;
   return stats;

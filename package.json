@@ -13,7 +13,8 @@
     "check:worker": "node --check worker/index.js && node --check scripts/novara-miniapp.js && node --check scripts/novara-community-update.mjs",
     "configure:telegram": "node scripts/configure-telegram-bot.mjs",
     "update:community": "node scripts/novara-community-update.mjs",
-    "audit:novara-migrations": "node scripts/audit-novara-migration-dependencies.mjs"
+    "audit:novara-migrations": "node scripts/audit-novara-migration-dependencies.mjs",
+    "load:novara:worker": "k6 run scripts/novara-worker-load.k6.js"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

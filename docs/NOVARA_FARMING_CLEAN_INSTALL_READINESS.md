@@ -36,8 +36,8 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 
 - The tracked Staging-derived schema snapshot and guarded runtime seed have previously restored successfully into disposable PostgreSQL 17 (workflow run [49425218550](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49425218550)).
 - The restore test enforces RLS on every public table, hardened SECURITY DEFINER functions, service-role-only Farming RPC execution, client-role access restrictions, empty player/token tables, expected 10B/3B economy values, six inactive fruit timing rows, and intentionally empty daily reward/sale-cap/land-economy configuration.
-- This turn adds an explicit retired-Ludo-object absence assertion to that restore test. The updated assertion has not yet run in CI.
-- Historical `supabase/changes/` replay remains **NOT VERIFIED**. The supported reproducible clean-install path is schema snapshot + runtime seed, not blind alphabetical replay.
+- The updated restore test now explicitly fails if any retired `public.novara_ludo_%` relation or function appears. The assertion passed in Canonical Schema Baseline run [49427792593](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792593), including schema-only export, PostgreSQL 17 restore, runtime-seed validation, and baseline artifact upload/commit.
+- Historical `supabase/changes/` replay remains **NOT VERIFIED**. The supported reproducible clean-install path is the Staging-derived schema snapshot + runtime seed, not blind alphabetical replay.
 \n## Why a blank-database migration-chain run is not safe yet
 
 1. `supabase/changes/novara_core_schema_preview.sql` is a partial core preview. It creates core player, Telegram binding, points-ledger and challenge objects; it is not a full NOVARA core bootstrap and does not create the complete Mining/token-ledger foundation.
@@ -62,3 +62,10 @@ Canonical migration-chain replay: **NOT VERIFIED**. The snapshot restore is a sc
 Live Staging RPC idempotency/concurrency check: **PASS** for the tested eight-session same-key race, distinct-key quota-boundary race, transaction rollback assertion and specified rate-limit guards (workflow run 49344610412). This is not a 500,000-concurrent-player load test and does not prove every Farming RPC is concurrency-safe.
 
 No production deployment or PR merge is authorized by this audit.
+
+
+## Latest CI confirmation (2026-12-15)
+
+- Canonical Schema Baseline run [49427792593](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792593) completed successfully. The exact branch version containing the retired-Ludo-object absence assertion was exported from Staging, validated as schema/ACL-only, restored into disposable PostgreSQL 17, checked against the Farming/security invariants, seeded, and committed to the feature branch.
+- Farming Prototype CI run [49427820148](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820148) completed successfully, including desktop and mobile Playwright screenshot rendering and artifact upload.
+- This does not certify replay of the historical `supabase/changes/` chain. No Production migration or deployment was performed.

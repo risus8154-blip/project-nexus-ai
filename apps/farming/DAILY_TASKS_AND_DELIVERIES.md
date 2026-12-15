@@ -183,7 +183,7 @@ Maximum daily net farming earnings must include the maximum legitimate NOVARA To
 
 Subtract unavoidable NOVARA Token costs required to earn those rewards. Do not subtract optional spending. Use the maximum attainable combination, not an average player's earnings.
 
-Exclude market transfers, item-sale proceeds, gifts, referrals, manual/promotional grants, Ludo/other games, and wallet transfers from the farming-task earning calculation. Market trades move existing NOVARA Tokens between players and never mint tokens.
+Exclude market transfers, item-sale proceeds, gifts, referrals, manual/promotional grants, retired multiplayer modes and other non-farming games, and wallet transfers from the farming-task earning calculation. Market trades move existing NOVARA Tokens between players and never mint tokens.
 
 The server must maintain a versioned economy configuration with per-level task counts, reward amounts, caps, required costs and reset rules. The upgrade endpoint must calculate and verify the price from that configuration; never accept a price or daily-earnings value from the client. Round the cost upward.
 

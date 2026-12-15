@@ -58,6 +58,9 @@ DECLARE
   v_chore_oid regprocedure := 'public.novara_farm_claim_chore(bigint,text,uuid)'::regprocedure;
   v_chore_def text;
   v_chore_config text[];
+  v_daily_oid regprocedure := 'public.novara_farm_claim_daily_token_reward(bigint,uuid)'::regprocedure;
+  v_daily_def text;
+  v_daily_config text[];
   v_combined numeric;
   v_neutral numeric;
 BEGIN
@@ -78,6 +81,8 @@ BEGIN
     INTO v_farm_def,v_farm_config FROM pg_proc WHERE oid=v_farm_oid;
   SELECT pg_get_functiondef(v_chore_oid),proconfig
     INTO v_chore_def,v_chore_config FROM pg_proc WHERE oid=v_chore_oid;
+  SELECT pg_get_functiondef(v_daily_oid),proconfig
+    INTO v_daily_def,v_daily_config FROM pg_proc WHERE oid=v_daily_oid;
   SELECT proconfig INTO v_neutral_config FROM pg_proc WHERE oid=v_neutral_oid;
   IF NOT ('search_path=""'=ANY(COALESCE(v_farm_config,ARRAY[]::text[])))
      OR NOT ('search_path=""'=ANY(COALESCE(v_neutral_config,ARRAY[]::text[]))) THEN
@@ -87,6 +92,17 @@ BEGIN
      OR position('duplicate' in v_chore_def)=0
      OR position('action_id_conflict' in v_chore_def)=0 THEN
     RAISE EXCEPTION 'Farming chore claim must use empty search_path and return idempotent duplicate/conflict outcomes';
+  END IF;
+  IF NOT ('search_path=""'=ANY(COALESCE(v_daily_config,ARRAY[]::text[])))
+     OR position('duplicate' in v_daily_def)=0
+     OR position('action_id_conflict' in v_daily_def)=0
+     OR position('ON CONFLICT (action_id) DO NOTHING' in v_daily_def)=0 THEN
+    RAISE EXCEPTION 'Daily reward claim must return exact retry result and reject cross-account action ID reuse';
+  END IF;
+  IF has_function_privilege('anon',v_daily_oid,'EXECUTE')
+     OR has_function_privilege('authenticated',v_daily_oid,'EXECUTE')
+     OR NOT has_function_privilege('service_role',v_daily_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Daily reward claim execution grants must be service-role only';
   END IF;
   IF has_function_privilege('anon',v_chore_oid,'EXECUTE')
      OR has_function_privilege('authenticated',v_chore_oid,'EXECUTE')

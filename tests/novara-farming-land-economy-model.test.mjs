@@ -73,6 +73,31 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
     }
   });
 
+  await t.test("daily chores can overlap a single delivery crop without requiring a second seed", () => {
+    const boardSql = sqlFunction("novara_farm_get_daily_board");
+    const fieldActionSql = sqlFunction("novara_farm_action");
+    const deliveryClaimSql = sqlFunction("novara_farm_claim_delivery");
+    const choreClaimSql = sqlFunction("novara_farm_claim_chore");
+    const dailyRewardSql = sqlFunction("novara_farm_claim_daily_token_reward");
+
+    assert.match(boardSql, /'plant'::text chore_id/);
+    assert.match(boardSql, /select 'water'/);
+    assert.match(boardSql, /select 'harvest'/);
+    assert.match(boardSql, /'target',1/);
+    assert.match(boardSql, /\n    1,\n    case when n in \(3,6\) then 2 else 1 end/);
+
+    for (const action of ["plant", "water", "harvest"]) {
+      assert.ok(fieldActionSql.includes(`p_action='${action}'`), `field action supports ${action}`);
+      assert.ok(choreClaimSql.includes(`p_chore_id not in ('plant','water','harvest')`));
+    }
+    assert.match(fieldActionSql, /where telegram_user_id=p_telegram_user_id and plot_index=p_plot_index/);
+    assert.match(fieldActionSql, /insert into public\.novara_farm_inventory\(telegram_user_id,item_id,quantity\)/);
+    assert.match(choreClaimSql, /action_type=p_chore_id/);
+    assert.match(deliveryClaimSql, /item_id=v_task\.item_id and quantity>=v_task\.quantity/);
+    assert.match(dailyRewardSql, /count\(\*\).*daily_chore_claims[\s\S]*<3/);
+    assert.match(dailyRewardSql, /count\(\*\).*daily_deliveries[\s\S]*completed_at is not null/);
+  });
+
   await t.test("calculates candidate rewards with a 0.01 NOVARA net buffer and checks all 99 land destinations", () => {
     const candidateRewards = tiers.map((tier) => tier.expectedMaxInput + 0.01);
     assert.deepEqual(candidateRewards.map((value) => Number(value.toFixed(2))), [0.41, 0.61, 2.01, 2.51, 6.01]);

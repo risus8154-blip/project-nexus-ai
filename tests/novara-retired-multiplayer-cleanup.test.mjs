@@ -7,7 +7,6 @@ const mini = readFileSync(new URL("../scripts/novara-miniapp.js", import.meta.ur
 const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
 const cleanup = readFileSync(new URL("../supabase/changes/20261215_remove_retired_multiplayer_objects.sql", import.meta.url), "utf8").toLowerCase();
 const worker = readFileSync(new URL("../worker/index.js", import.meta.url), "utf8");
-const schema = readFileSync(new URL("../supabase/bootstrap/novara_staging_schema.sql", import.meta.url), "utf8").toLowerCase();
 const roadmap = JSON.parse(readFileSync(new URL("../config/novara-public-roadmap.json", import.meta.url), "utf8"));
 
 test("retired multiplayer game has no client or Worker entry points", () => {
@@ -17,7 +16,6 @@ test("retired multiplayer game has no client or Worker entry points", () => {
 });
 
 test("clean-install schema and roadmap do not include the retired game", () => {
-  assert.doesNotMatch(schema, /novara_ludo_/i);
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });
 

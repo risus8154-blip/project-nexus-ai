@@ -45,7 +45,7 @@ Before enabling this schedule, a separate migration must:
 5. Calculate destination-level net earnings after required seed/production costs and prove the 45-day formula for levels 2–100.
 6. Pass CI and Staging end-to-end tests before anyone applies migrations or enables land upgrades.
 
-No Supabase migration is applied by this proposal.
+No reward-schedule activation migration is applied by this proposal. The separate XP-cap claim-completion migration is applied to NOVARA-STAGING only; it does not activate any NOVARA reward schedule.
 
 
 ## Ledger integration finding (Staging schema audit)
@@ -97,7 +97,7 @@ These are focused transaction/concurrency tests, not a large-scale load test. No
 
 A Staging rollback-only probe showed that the earlier claim RPCs rejected valid chore and delivery claims once daily XP reached 25. This could block a level-76–100 player from finishing the six-delivery board and all three chores. The feature branch now treats the cap as an XP-award limit only: claims still complete, while novara_farm_award_xp returns the actual award (possibly zero). Chore claim rows allow xp_awarded = 0 and responses distinguish actual xpReward from nominal xpRequested.
 
-A rollback-only Staging transaction using the updated functions tested all five boundary levels (1, 11, 26, 51 and 76) in the current Summer season. Each player completed the full 2/3/4/5/6 delivery quota and all three chores, and claimed the matching 0.41/0.61/2.01/2.51/6.01 NOVARA reward. Daily XP awards were 11/16/20/24/25; the level-76 player reached the 25 XP cap and still completed every task. Pool deltas matched the rewards exactly. The transaction was rolled back; a follow-up read confirmed no synthetic players, bindings, farms, schedules or reward claims remained and pool_used was still zero. This is a five-band current-season rollback simulation—not a persistent migration or all-season test. Keep the real schedule inactive until the migration and remaining validations are reviewed.
+Migration `20261215171558_novara_farming_xp_cap_claim_completion` is now applied persistently to NOVARA-STAGING. A rollback-only transaction using the migrated functions tested all five boundary levels (1, 11, 26, 51 and 76) in the current Summer season. Each player completed the full 2/3/4/5/6 delivery quota and all three chores, and claimed the matching 0.41/0.61/2.01/2.51/6.01 NOVARA test reward. Daily XP awards were 11/16/20/24/25; the level-76 player reached the 25 XP cap and still completed every task. Pool deltas matched the rewards exactly. The transaction was rolled back; a follow-up read confirmed no synthetic players, bindings, farms, schedules or reward claims remained and pool_used was still zero. A separate cap-at-25 transaction confirmed chores and deliveries complete with zero additional XP, same-action retries are idempotent, a second chore claim is rejected, and the daily XP total remains 25. These are current-Summer rollback tests—not an all-season or large-scale load test. Keep the real reward schedule inactive until remaining validations and explicit economy approval.
 
 ## Input-cost audit: current task board is not yet a viable earning source
 

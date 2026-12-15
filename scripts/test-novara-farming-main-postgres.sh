@@ -63,6 +63,9 @@ DECLARE
   v_daily_config text[];
   v_combined numeric;
   v_neutral numeric;
+  v_chore_result jsonb;
+  v_chore_retry jsonb;
+  v_chore_conflict jsonb;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_class
@@ -140,7 +143,35 @@ BEGIN
     RAISE EXCEPTION 'Wallet aggregation mismatch: neutral %, Farming aggregate %',v_neutral,v_combined;
   END IF;
 
-  RAISE NOTICE 'PASS: neutral adjustment 7 + Farming ledger -3 = single aggregate adjustment 4; ACL and empty search_path verified.';
+  -- Runtime exercise: first chore claim awards XP once, exact retry returns
+  -- the committed result, and another account reusing the UUID gets a conflict.
+  INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+  VALUES (990000000002,'Chore Test One',18,clock_timestamp()),
+         (990000000003,'Chore Test Two',18,clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+  VALUES (990000000002),(990000000003);
+  INSERT INTO public.novara_farms(telegram_user_id)
+  VALUES (990000000002),(990000000003);
+  INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+  VALUES ('99000000-0000-4000-8000-000000000101',990000000002,'plant','{}'::jsonb),
+         ('99000000-0000-4000-8000-000000000102',990000000003,'plant','{}'::jsonb);
+
+  v_chore_result:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');
+  v_chore_retry:=public.novara_farm_claim_chore(990000000002,'plant','99000000-0000-4000-8000-000000000099');
+  v_chore_conflict:=public.novara_farm_claim_chore(990000000003,'plant','99000000-0000-4000-8000-000000000099');
+  IF v_chore_result->>'ok'<>'true' OR v_chore_result->>'xpReward'<>'1'
+     OR v_chore_retry->>'duplicate'<>'true'
+     OR v_chore_retry->>'xpReward'<>'1'
+     OR v_chore_conflict->>'code'<>'action_id_conflict' THEN
+    RAISE EXCEPTION 'Chore claim idempotency runtime test failed: first %, retry %, cross-account %',
+      v_chore_result,v_chore_retry,v_chore_conflict;
+  END IF;
+  IF (SELECT xp_awarded FROM public.novara_farm_xp_daily WHERE telegram_user_id=990000000002 AND xp_day=(clock_timestamp() at time zone 'UTC')::date)<>1
+     OR EXISTS (SELECT 1 FROM public.novara_farm_xp_daily WHERE telegram_user_id=990000000003 AND xp_awarded>0) THEN
+    RAISE EXCEPTION 'Chore retry/cross-account test awarded XP more than once';
+  END IF;
+
+  RAISE NOTICE 'PASS: wallet aggregate/ACL checks and chore claim first/retry/cross-account runtime checks passed.';
 END
 $audit$;
 

@@ -76,7 +76,9 @@ Current Staging implementation (server-calculated):
 - Harvest one eligible crop: 1–2 XP based on the server-verified crop.
 - Complete a delivery: 1–2 XP from the server-generated order.
 - Complete a daily chore: 1 XP after the matching plant, water or harvest action is verified.
-- Gathering, crafting, animal-care and weekly milestone XP must remain disabled until their server-side award rules and tests are implemented.
+- Successful gathering trip: 1 XP; successful crafting: 1 XP for ordinary recipes or 2 XP for a Sturdy Crate. Both use the same server-side daily XP award function, and the response reports only the amount actually accepted under the cap.
+- Animal-care and weekly milestone XP remain disabled until their server-side award rules and tests are implemented.
+- Mining claims credit the shared NOVARA Token balance; they are not a Farming XP source in the current Farming progression rules.
 
 These values are starting caps for Staging playtests. All XP sources share one server-enforced maximum of **25 XP per player per UTC day**; unused daily XP does not roll over. Planting, watering, harvests, and future delivery/chore/weekly rewards must all call the same award function. No XP for market trades, purchases, gifts, referrals, wallet transfers or merely opening/tapping the app. A single activity must not grant XP repeatedly through replay or duplicate claims.
 

@@ -62,7 +62,7 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     const price = Math.ceil(45 * dailyNet);
     assert.equal(price, 271);
     assert.ok(price / dailyNet >= 45);
-    assert.equal(price - 45 * dailyNet, 0.55);
+    assert.ok(Math.abs((price - 45 * dailyNet) - 0.55) < 1e-9);
   });
 
   await t.test("keeps the economy audit inputs as explicit per-land-level configuration, not inferred guesses", () => {

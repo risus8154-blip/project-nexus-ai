@@ -118,4 +118,63 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     ]) assert.ok(action.includes(fragment), `missing crop lifecycle rule: ${fragment}`);
   });
 
+
+  await t.test("enforces an active per-player UTC sale cap and reserves shop pool atomically", () => {
+    const sale = functionBody("novara_farm_sell_crop");
+    for (const fragment of [
+      "perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id)",
+      "from public.novara_farm_daily_sale_cap_config where id=1 and active=true",
+      "'daily_sale_cap_not_configured'",
+      "event_type='farm_shop_sale'",
+      "v_daily_paid+v_total>v_daily_cap",
+      "from public.novara_game_economy where id=1 for update",
+      "v_total>greatest(0,v_pool-v_used)",
+      "set pool_used=pool_used+v_total",
+      "'farm_shop_sale'"
+    ]) assert.ok(sale.includes(fragment), `missing shop sale safeguard: ${fragment}`);
+    assert.ok(sale.indexOf("v_daily_paid+v_total>v_daily_cap") < sale.indexOf("update public.novara_farm_inventory"));
+    assert.ok(sale.indexOf("v_total>greatest(0,v_pool-v_used)") < sale.indexOf("update public.novara_farm_inventory"));
+  });
+
+  await t.test("serializes player market actions and prevents duplicate or cross-account action IDs", () => {
+    const market = functionBody("novara_farm_market_action");
+    for (const fragment of [
+      "pg_advisory_xact_lock(p_telegram_user_id)",
+      "pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text, 0))",
+      "if exists(select 1 from public.novara_farm_actions where action_id=p_action_id)",
+      "for update",
+      "set status='sold'",
+      "'farm_market_buy'",
+      "'farm_market_sale'",
+      "insert into public.novara_farm_market_trades"
+    ]) assert.ok(market.includes(fragment), `missing market transaction safeguard: ${fragment}`);
+    assert.ok(market.indexOf("v_balance<v_total") < market.indexOf("set status='sold'"));
+  });
+
+  await t.test("serializes daily rewards, allows only one claim per UTC day and reserves the shared pool", () => {
+    const claim = functionBody("novara_farm_claim_daily_token_reward");
+    for (const fragment of [
+      "pg_advisory_xact_lock(p_telegram_user_id)",
+      "where telegram_user_id=p_telegram_user_id and reward_day=v_day",
+      "for update",
+      "game_pool,pool_used",
+      "from public.novara_game_economy where id=1 for update",
+      "on conflict(action_id) do nothing",
+      "set pool_used=pool_used+v_reward",
+      "'farm_daily_task_reward'"
+    ]) assert.ok(claim.includes(fragment), `missing daily reward safeguard: ${fragment}`);
+  });
+
+  await t.test("makes delivery and chore claims idempotent and prevents cross-account action ID reuse", () => {
+    const delivery = functionBody("novara_farm_claim_delivery");
+    const chore = functionBody("novara_farm_claim_chore");
+    for (const [name, body] of [["delivery",delivery],["chore",chore]]) {
+      assert.ok(body.includes("pg_advisory_xact_lock(p_telegram_user_id)"), name + " player lock");
+      assert.ok(body.includes("hashtextextended(p_action_id::text, 0)"), name + " global action ID lock");
+      assert.ok(body.includes("'action_id_conflict'"), name + " cross-account action ID conflict");
+    }
+    assert.ok(delivery.includes("where telegram_user_id=p_telegram_user_id and task_day=v_day and order_no=p_order_no for update"));
+    assert.ok(chore.includes("on conflict(telegram_user_id,task_day,chore_id) do nothing"));
+  });
+
 });

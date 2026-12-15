@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../supabase/changes/20261215_remove_retired_multiplayer_objects.sql", import.meta.url), "utf8").toLowerCase();
+
+test("forward migration removes only the retired multiplayer object namespace", () => {
+  assert.match(migration, /p\.proname like 'novara_ludo_%'/);
+  assert.match(migration, /tablename like 'novara_ludo_%'/);
+  assert.match(migration, /sequence_name like 'novara_ludo_%'/);
+  assert.match(migration, /drop function if exists/);
+  assert.match(migration, /drop table if exists/);
+  assert.match(migration, /drop sequence if exists/);
+  assert.match(migration, /begin;/);
+  assert.match(migration, /commit;/);
+  assert.doesNotMatch(migration, /drop table if exists public\.novara_token_ledger/);
+  assert.doesNotMatch(migration, /drop table if exists public\.novara_players/);
+});

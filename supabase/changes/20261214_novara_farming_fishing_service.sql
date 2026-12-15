@@ -130,6 +130,8 @@ begin
  end if;
 
  perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+ -- Serialize a globally unique action key even when two different players reuse it.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text,0));
  v_now:=clock_timestamp();
  if exists(select 1 from public.novara_farm_fishing_actions where action_id=p_action_id) then
   if exists(select 1 from public.novara_farm_fishing_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then

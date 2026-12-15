@@ -101,7 +101,7 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
     for (const action of ["plant", "water"]) {
       assert.ok(fieldActionSql.includes(`p_action='${action}'`), `field action supports ${action}`);
     }
-    assert.match(fieldActionSql, /elsif p_action='water' then[\\s\\S]*?\\n    else\\n      v_grow:=/);
+    assert.match(fieldActionSql, /elsif p_action='water' then[\s\S]*?\n    else\n      v_grow:=/);
     assert.ok(choreClaimSql.includes(`p_chore_id not in ('plant','water','harvest')`));
     assert.match(fieldActionSql, /where telegram_user_id=p_telegram_user_id and plot_index=p_plot_index/);
     assert.match(fieldActionSql, /insert into public\.novara_farm_inventory\(telegram_user_id,item_id,quantity\)/);

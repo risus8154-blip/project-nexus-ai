@@ -2,7 +2,7 @@
 
 **Status:** static source audit complete; executable migration order is not certified.
 
-**Scope:** 67 SQL files under `supabase/changes/` on `feature/novara-farming-quality-integrations`. The read-only inventory command is:
+**Scope:** 68 SQL files under `supabase/changes/` on `feature/novara-farming-quality-integrations`. The read-only inventory command is:
 
 ```bash
 npm run audit:novara-migrations
@@ -12,7 +12,7 @@ The inventory identifies explicit table/function DDL, references, function-body 
 
 ## Live Staging migration-history cross-check
 
-A read-only Staging migration-history query on 2026-12-14 reported **71 applied migration records**, including **45 Farming-named records**. The latest recorded version was `20261214101833` (`novara_farming_progression_xp_status_forward_fix`). This is not a one-to-one mirror of the **67 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened Ludo timeout entry (now retired)). That divergence is another reason not to infer a replay order from the repository filenames alone.
+A fresh read-only Staging migration-history query on 2026-12-15 reported **72 applied migration-history rows representing 70 distinct names**. The latest recorded version is `20261215001056` (`novara_ludo_permanent_removal`). Duplicate names remain `novara_telegram_audit_events` (2 rows) and `novara_farming_animals` (2 rows). This is not a one-to-one mirror of the **68 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened Ludo timeout entry (now retired)). That divergence is another reason not to infer a replay order from the repository filenames alone.
 
 The latest Staging schema export/restore audit passed on run [49342643490](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49342643490). Its schema-only artifact is retained until **2027-03-14** (artifact ID `16785626137`).
 
@@ -70,3 +70,11 @@ These are verified source-level prerequisites and sequencing constraints, **not*
 ## Safe next step
 
 Build a canonical, versioned baseline from a reviewed Staging schema snapshot plus explicit runtime seeds, then validate it on a disposable PostgreSQL 17 database. Preserve the historical `supabase/changes/` files as history. Only after the baseline is reproducible should a separate, reviewed incremental migration chain be prepared. Do not apply a generated baseline to the live Staging or Production databases as a shortcut.
+
+
+## Latest verification snapshot (read-only, 2026-12-15)
+
+- Latest branch commit `7cd64adaa0760f3203a0c478ba8d2a639a7880cc`: Farming Prototype CI passed all steps, including unit tests, repository security/farming regression checks, browser build and desktop/mobile Playwright smoke tests (run [49427044130](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427044130)).
+- The independent-session PostgreSQL concurrency harness passed (run [49427044031](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427044031)). Its disposable live-Staging step was skipped because this run was a pull-request event; prior dedicated live-Staging RPC runs remain the evidence for the tested same-key and quota-boundary races.
+- Fresh Staging catalog inspection after Ludo retirement: 39 public tables, all 39 with RLS enabled; 37 public SECURITY DEFINER functions, all 37 with an empty search_path; none executable by anon or authenticated; zero remaining Ludo relations/functions.
+- No Production migration or deployment was performed. PR #165 remains Draft and unmerged.

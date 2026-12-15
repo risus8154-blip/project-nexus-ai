@@ -18,7 +18,7 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 - The exported Staging public schema and ACLs restored successfully into a fresh disposable PostgreSQL 17 database in run 49336219133.
 - The restore smoke test verified all restored public tables have RLS, the Farming action RPC remains SECURITY DEFINER with an empty search_path, service_role-only execution is preserved, the rate-limit table is not directly available to client roles, explicit service_role table ACLs survive, and no player/token rows were exported.
 - The bootstrap then applied `supabase/bootstrap/novara_runtime_seed.sql`: 10B total supply, 3B game pool, referral payouts disabled, six 4,680-second inactive fruit timing rows, and empty daily reward/sale-cap/land-economy configuration tables.
-- The snapshot contained 41 public tables, 43 functions and 41 RLS-enabled tables at export time.
+- The refreshed snapshot contains 39 public tables, 42 functions and 39 RLS-enabled tables after permanent Ludo removal.
 - Actual live Staging RPC verification run 49333232144 passed: eight independent sessions raced the same action UUID and produced one fresh purchase plus seven duplicate responses; the 250ms guard, 10,000/day cap and replay-before-limit behavior also passed.
 - The synthetic Staging player, farm, fruit plots, action/rate-limit rows and both token-ledger entries were removed. A follow-up read-only query confirmed zero remaining rows for the reserved synthetic identity.
 - The isolated PostgreSQL concurrency harness remains a test-only imitation and is not evidence about the live RPC. Its deterministic 20-session same-key variant passed run 49336236867.

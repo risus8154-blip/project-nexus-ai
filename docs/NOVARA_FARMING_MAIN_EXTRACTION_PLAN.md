@@ -30,3 +30,8 @@ This branch is intentionally not release-ready. It is a clean source extraction 
 ## Frontend CI finding and correction
 
 The first clean-branch CI run exposed two backend-coupled test files that read Worker/SQL sources not present on `main`. The frontend extraction now keeps those exact backend contract tests under `apps/farming/tests/pending-backend/`, outside the frontend-only Vitest run, and retains the UI-level XP display assertions as active tests. This is an explicit test boundary, not a claim that backend contracts passed. They must be re-enabled after the Worker and SQL dependencies are integrated.
+
+
+## CI follow-up
+
+The first CI run correctly failed because two source-branch tests attempted to read Worker/SQL files absent from `main`. Those backend contract tests are now preserved in `apps/farming/tests/pending-backend/`; frontend-only tests remain active. The clean-branch workflow now runs the app's Vitest suite, TypeScript/Vite production build, desktop/mobile Playwright render, and the repository's root NOVARA tests/security/policy checks. Backend tests remain a hard release gate and are not reported as passed.

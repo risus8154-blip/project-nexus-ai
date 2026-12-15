@@ -339,3 +339,47 @@ test("no candidate sale cap certifies positive net earnings across every sampled
   assert.equal(highLevelWinter.netCents, -92,
     "the level-88 Winter delivery board must retain its documented -0.92 NOVARA net at a 10 NOVARA gross cap");
 });
+
+
+test("task-only land recovery remains negative after mandatory delivery seed replacement costs", () => {
+  const dailyRewardByLevel = (level) => level <= 10 ? 11
+    : level <= 25 ? 15
+      : level <= 50 ? 19
+        : level <= 75 ? 23 : 27; // integer cents; matches the inactive reward schedule
+  let boardCount = 0;
+  const negativeByBand = new Map();
+
+  for (const [key, deliveries] of Object.entries(DELIVERY_FIXTURE)) {
+    const [levelText, season] = key.split("|");
+    const level = Number(levelText);
+    const mandatorySeedCents = deliveries.reduce((sum, order) => {
+      const crop = CROP_BY_ID.get(order.crop);
+      assert.ok(crop, `unknown mandatory delivery crop ${order.crop}`);
+      return sum + crop.seedCents;
+    }, 0);
+    const taskRewardCents = dailyRewardByLevel(level);
+    const taskOnlyNetCents = taskRewardCents - mandatorySeedCents;
+    const band = level <= 10 ? "1-10"
+      : level <= 25 ? "11-25"
+        : level <= 50 ? "26-50"
+          : level <= 75 ? "51-75" : "76-100";
+
+    boardCount += 1;
+    negativeByBand.set(band, (negativeByBand.get(band) ?? 0) + (taskOnlyNetCents < 0 ? 1 : 0));
+    assert.ok(
+      taskOnlyNetCents < 0,
+      `level ${level} ${season}: task reward ${taskRewardCents} cents must cover mandatory delivery seed replacement ${mandatorySeedCents} cents before a land-recovery schedule can be certified`
+    );
+  }
+
+  assert.equal(boardCount, 28, "fixture coverage includes six representative levels, with four additional level-5 checks");
+  assert.deepEqual([...negativeByBand.entries()], [
+    ["1-10", 12],
+    ["11-25", 4],
+    ["26-50", 4],
+    ["51-75", 4],
+    ["76-100", 4],
+  ]);
+  // Deliberately excludes shop-sale proceeds and player-to-player market transfers:
+  // the land-recovery contract defines this as task-only net earnings.
+});

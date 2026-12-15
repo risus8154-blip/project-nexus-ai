@@ -26,3 +26,12 @@ regexTarget = "secret"
 commits = ["91e9d5bc992708785667298536a1b6e6a2f54bd0"]
 paths = ["^tests/novara-worker-local-integration\\.test\\.mjs$"]
 regexes = ['''^dummy-turnstile-secret-at-least-32-characters$''']
+
+[[allowlists]]
+description = "Exact synthetic wallet reconciliation key in the disposable cleanup SQL fixture from commit cdedb78; scoped to that commit and file."
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+commits = ["cdedb78c2282ab2f2de1657281f263933cb09f80"]
+paths = ["^tests/sql/retired-multiplayer-cleanup\\.sql$"]
+regexes = ['''^historical_wallet_reconciliation_v1$''']

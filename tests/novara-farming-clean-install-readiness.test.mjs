@@ -58,7 +58,9 @@ test("live Staging RPC test uses a reserved synthetic identity and guaranteed cl
     "field_action_rate_limited",
     "field_action_daily_limit",
   ]) assert.ok(liveRpc.includes(marker), "live RPC safety check missing: " + marker);
-  assert.match(concurrencyWorkflow, /if: github\.event_name == 'push'/);
+  assert.match(concurrencyWorkflow, /workflow_dispatch:/);
+  assert.match(concurrencyWorkflow, /confirm_staging_rpc:/);
+  assert.match(concurrencyWorkflow, /github\.event_name == 'workflow_dispatch'[\s\S]*confirm_staging_rpc == 'YES'/);
   assert.match(concurrencyWorkflow, /STAGING_DB_URL: \$\{\{ secrets\.NOVARA_STAGING_DB_URL \}\}/);
 });
 

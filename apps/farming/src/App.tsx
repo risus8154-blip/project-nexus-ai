@@ -221,10 +221,10 @@ export default function App() {
     <section className="championship-banner" id="level-100-championship" aria-labelledby="championship-title">
       <div className="championship-banner-art" aria-hidden="true"><span>🌻</span><span>🌾</span><span>🌻</span></div>
       <div className="championship-banner-copy">
-        <span className="championship-kicker">NOVARA FARMING WORLD · FIRST TO LEVEL 100</span>
+        <span className="championship-kicker">NOVARA FARMING WORLD · PLANNED LEVEL 100 CHAMPIONSHIP</span>
         <h2 id="championship-title"><span>$100,000</span> USD PRIZE POOL</h2>
-        <p>Complete Level 100 first and receive the $100,000 USD championship prize.</p>
-        <small>Awarded to the first eligible farmer whose Level 100 completion is verified under the published championship rules.</small>
+        <p>Be the first eligible farmer to reach Level 100 and qualify for the championship award.</p>
+        <small>Planned prize pool. Funding, eligibility, verification and payment terms must be confirmed in the published rules before the championship is activated.</small>
       </div>
       <div className="championship-banner-status">
         <b>🏆 LEVEL 100 CHAMPIONSHIP</b>

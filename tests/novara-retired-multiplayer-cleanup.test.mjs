@@ -22,12 +22,12 @@ test("clean-install schema and roadmap do not include the retired game", () => {
 });
 
 test("forward cleanup removes only the retired game namespace", () => {
-  assert.match(cleanup, /p\.proname like 'novara_ludo_%'/);
-  assert.match(cleanup, /left\\(tablename, 12\\) = 'novara_ludo_'/);
-  assert.match(cleanup, /left\\(sequence_name, 12\\) = 'novara_ludo_'/);
   assert.match(cleanup, /insert into public\\.novara_wallet_balance_adjustments/);
   assert.match(cleanup, /sum\\(delta\\)/);
   assert.match(cleanup, /novara_wallet_balance_adjustment/);
+  assert.ok(migration.includes("left(p.proname, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(tablename, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
   assert.match(cleanup, /drop function if exists/);
   assert.match(cleanup, /drop table if exists/);
   assert.match(cleanup, /drop sequence if exists/);

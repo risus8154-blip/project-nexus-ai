@@ -86,7 +86,7 @@ begin
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
-      and p.proname like 'novara_ludo_%'
+      and left(p.proname, 12) = 'novara_ludo_'
       and p.prokind = 'f'
     order by p.proname
   loop
@@ -100,7 +100,7 @@ begin
     select schemaname, tablename
     from pg_tables
     where schemaname = 'public'
-      and tablename like 'novara_ludo_%'
+      and left(tablename, 12) = 'novara_ludo_'
     order by tablename
   loop
     execute format('drop table if exists %I.%I cascade', obj.schemaname, obj.tablename);
@@ -110,7 +110,7 @@ begin
     select sequence_schema, sequence_name
     from information_schema.sequences
     where sequence_schema = 'public'
-      and sequence_name like 'novara_ludo_%'
+      and left(sequence_name, 12) = 'novara_ludo_'
     order by sequence_name
   loop
     execute format('drop sequence if exists %I.%I cascade', obj.sequence_schema, obj.sequence_name);
@@ -121,7 +121,7 @@ begin
     from pg_type t
     join pg_namespace n on n.oid = t.typnamespace
     where n.nspname = 'public'
-      and t.typname like 'novara_ludo_%'
+      and left(t.typname, 12) = 'novara_ludo_'
       and t.typtype in ('e', 'c', 'd')
       and not exists (select 1 from pg_class c where c.reltype = t.oid)
     order by t.typname

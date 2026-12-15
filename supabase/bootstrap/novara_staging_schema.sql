@@ -2207,9 +2207,9 @@ begin
     insert into public.novara_farm_inventory(telegram_user_id,item_id,quantity) values(p_telegram_user_id,v_listing.item_id,v_listing.quantity)
       on conflict(telegram_user_id,item_id) do update set quantity=public.novara_farm_inventory.quantity+v_listing.quantity;
   else
-    -- Read immutable seller identity first, then acquire both player locks in
-    -- deterministic order before locking the listing row. This avoids the
-    -- buyer(listing -> seller-lock) / seller(cancel-lock -> listing) deadlock.
+    -- Read the immutable seller identity first, then acquire a stable,
+    -- unordered-pair advisory lock before the listing row. Opposite-direction
+    -- trades between the same two players therefore serialize consistently.
     select seller_user_id into v_seller_user_id
       from public.novara_farm_market_listings
      where id=p_listing_id and status='active' and expires_at>now();

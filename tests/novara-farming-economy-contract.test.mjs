@@ -123,6 +123,8 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     const sale = functionBody("novara_farm_sell_crop");
     for (const fragment of [
       "perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id)",
+      "pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text, 0))",
+      "'action_id_conflict'",
       "from public.novara_farm_daily_sale_cap_config where id=1 and active=true",
       "'daily_sale_cap_not_configured'",
       "event_type='farm_shop_sale'",

@@ -325,4 +325,86 @@ $final$;
 SQL
 
 docker cp "$tmp_dir/wallet-assertions.sql" "$container_id:/tmp/novara-wallet-assertions.sql"
+
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-wallet-assertions.sql
+
+# Exercise two real, overlapping buyer transactions against the same listing.
+cat > "$tmp_dir/market-concurrency-setup.sql" <<'SQL'
+BEGIN;
+INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+VALUES (990000000011,'Race Seller',18,clock_timestamp()),
+       (990000000012,'Race Buyer A',18,clock_timestamp()),
+       (990000000013,'Race Buyer B',18,clock_timestamp());
+INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+VALUES (990000000011),(990000000012),(990000000013);
+INSERT INTO public.novara_farms(telegram_user_id)
+VALUES (990000000011),(990000000012),(990000000013);
+INSERT INTO public.novara_farm_token_ledger(telegram_user_id,delta,event_type,idempotency_key)
+VALUES (990000000012,100,'farm_market_sale','99000000-0000-4000-8000-000000000701'),
+       (990000000013,100,'farm_market_sale','99000000-0000-4000-8000-000000000702');
+INSERT INTO public.novara_farm_market_listings(id,seller_user_id,item_id,quantity,price_each)
+VALUES ('99000000-0000-4000-8000-000000000703',990000000011,'tomato',3,2);
+COMMIT;
+SQL
+docker cp "$tmp_dir/market-concurrency-setup.sql" "$container_id:/tmp/novara-market-concurrency-setup.sql"
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-market-concurrency-setup.sql
+
+docker exec "$container_id" psql -U postgres -d postgres -X -At -v ON_ERROR_STOP=1 -c \
+  "SELECT public.novara_farm_market_action(990000000012,'buy','99000000-0000-4000-8000-000000000711','99000000-0000-4000-8000-000000000703')::text" \
+  > "$tmp_dir/market-buyer-a.out" &
+buyer_a_pid=$!
+docker exec "$container_id" psql -U postgres -d postgres -X -At -v ON_ERROR_STOP=1 -c \
+  "SELECT public.novara_farm_market_action(990000000013,'buy','99000000-0000-4000-8000-000000000712','99000000-0000-4000-8000-000000000703')::text" \
+  > "$tmp_dir/market-buyer-b.out" &
+buyer_b_pid=$!
+wait "$buyer_a_pid"
+wait "$buyer_b_pid"
+
+if grep -q '"ok": true' "$tmp_dir/market-buyer-a.out" && grep -q '"ok": true' "$tmp_dir/market-buyer-b.out"; then
+  echo "::error::Both concurrent buyers reported success for one listing."
+  exit 1
+fi
+if ! grep -q '"ok": true' "$tmp_dir/market-buyer-a.out" "$tmp_dir/market-buyer-b.out"; then
+  echo "::error::Neither concurrent buyer completed the marketplace purchase."
+  cat "$tmp_dir/market-buyer-a.out" "$tmp_dir/market-buyer-b.out"
+  exit 1
+fi
+if ! grep -q '"code": "listing_not_available"' "$tmp_dir/market-buyer-a.out" "$tmp_dir/market-buyer-b.out"; then
+  echo "::error::Losing concurrent buyer did not receive listing_not_available."
+  cat "$tmp_dir/market-buyer-a.out" "$tmp_dir/market-buyer-b.out"
+  exit 1
+fi
+
+cat > "$tmp_dir/market-concurrency-assertions.sql" <<'SQL'
+DO $market_race$
+DECLARE
+  v_buyer bigint;
+BEGIN
+  SELECT buyer_user_id INTO v_buyer
+    FROM public.novara_farm_market_listings
+   WHERE id='99000000-0000-4000-8000-000000000703'
+     AND status='sold';
+  IF v_buyer NOT IN (990000000012,990000000013) THEN
+    RAISE EXCEPTION 'Concurrent market listing has no valid single buyer';
+  END IF;
+  IF (SELECT count(*) FROM public.novara_farm_market_trades
+       WHERE listing_id='99000000-0000-4000-8000-000000000703')<>1
+     OR (SELECT count(*) FROM public.novara_farm_actions
+       WHERE action_id IN ('99000000-0000-4000-8000-000000000711',
+                           '99000000-0000-4000-8000-000000000712'))<>1
+     OR (SELECT coalesce(sum(delta),0) FROM public.novara_farm_token_ledger
+       WHERE telegram_user_id IN (990000000012,990000000013)
+         AND event_type='farm_market_buy'
+         AND reference_id='99000000-0000-4000-8000-000000000703')<>-6
+     OR (SELECT coalesce(sum(quantity),0) FROM public.novara_farm_inventory
+       WHERE telegram_user_id IN (990000000012,990000000013)
+         AND item_id='tomato')<>3 THEN
+    RAISE EXCEPTION 'Concurrent market purchase caused duplicate trade, debit or item credit';
+  END IF;
+  RAISE NOTICE 'PASS: two concurrent buyers produced exactly one sale, one debit and one item credit.';
+END
+$market_race$;
+SQL
+docker cp "$tmp_dir/market-concurrency-assertions.sql" "$container_id:/tmp/novara-market-concurrency-assertions.sql"
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-market-concurrency-assertions.sql
+

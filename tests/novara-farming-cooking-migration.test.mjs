@@ -24,6 +24,7 @@ test("Cooking requires an active adult Telegram-bound player", () => {
 
 test("Cooking serializes player actions and rejects cross-player action-id reuse", () => {
   assert.match(sql, /pg_advisory_xact_lock\(p_telegram_user_id\)/i);
+  assert.match(sql, /pg_advisory_xact_lock\(pg_catalog\.hashtextextended\(p_action_id::text,0\)\)/i);
   assert.match(sql, /action_id=p_action_id and telegram_user_id=p_telegram_user_id/i);
   assert.match(sql, /action_id_conflict/i);
   assert.match(sql, /duplicate',true/i);

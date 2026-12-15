@@ -99,7 +99,7 @@ test("Farming wallet mode does not silently fall back when the combined RPC fail
   }, true);
 
   const response = await requestMe(env);
-  assert.equal(response.status, 500);
+  assert.equal(response.status, 503);
   assert.deepEqual(calls, [
     "novara_get_player_stats",
     "novara_farm_wallet_adjustment"

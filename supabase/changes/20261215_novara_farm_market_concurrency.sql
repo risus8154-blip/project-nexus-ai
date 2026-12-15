@@ -1,7 +1,7 @@
 -- Serialize marketplace action UUIDs globally and acquire buyer/seller locks before the listing row.
 BEGIN;
 
-CREATE FUNCTION public.novara_farm_market_action(p_telegram_user_id bigint, p_action text, p_action_id uuid, p_listing_id uuid DEFAULT NULL::uuid, p_item_id text DEFAULT NULL::text, p_quantity integer DEFAULT NULL::integer, p_price_each numeric DEFAULT NULL::numeric) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.novara_farm_market_action(p_telegram_user_id bigint, p_action text, p_action_id uuid, p_listing_id uuid DEFAULT NULL::uuid, p_item_id text DEFAULT NULL::text, p_quantity integer DEFAULT NULL::integer, p_price_each numeric DEFAULT NULL::numeric) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$

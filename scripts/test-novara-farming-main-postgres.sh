@@ -565,7 +565,8 @@ BEGIN
   v_fruit_water:=public.novara_farm_fruit_action(
     990000000016,'water',0,NULL,'99000000-0000-4000-8000-000000000b03');
   UPDATE public.novara_farm_fruit_plots
-     SET next_harvest_at=clock_timestamp()-interval '1 second'
+     SET next_harvest_at=clock_timestamp()-interval '1 second',
+         harvests_remaining=1
    WHERE telegram_user_id=990000000016 AND plot_index=0;
   v_fruit_harvest:=public.novara_farm_fruit_action(
     990000000016,'harvest',0,NULL,'99000000-0000-4000-8000-000000000b04');

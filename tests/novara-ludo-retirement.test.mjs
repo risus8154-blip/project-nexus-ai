@@ -27,12 +27,12 @@ test("Worker preserves the shared Farming wallet without Ludo dependencies", () 
 });
 
 test("planned 1v1 Ludo schema is retained without enabling Worker gameplay", () => {
-  assert.match(ludoBase, /create table if not exists public\\.novara_ludo_matches/i);
-  assert.match(ludoBase, /create table if not exists public\\.novara_ludo_wallet_ledger/i);
+  assert.match(ludoBase, /create table if not exists public\.novara_ludo_matches/i);
+  assert.match(ludoBase, /create table if not exists public\.novara_ludo_wallet_ledger/i);
   assert.match(ludoBase, /stake_amount in \\(1, 3, 5\\)/i);
   assert.doesNotMatch(schema, /novara_ludo/i); // Current Staging snapshot predates Ludo activation.
-  assert.doesNotMatch(migration, /drop\\s+(table|function)/i);
+  assert.doesNotMatch(migration, /drop\s+(table|function)/i);
   assert.match(migration, /schema preservation guard/i);
-  assert.match(migration, /comment on table public\\.novara_ludo_matches/i);
-  assert.match(migration, /comment on table public\\.novara_ludo_wallet_ledger/i);
+  assert.match(migration, /comment on table public\.novara_ludo_matches/i);
+  assert.match(migration, /comment on table public\.novara_ludo_wallet_ledger/i);
 });

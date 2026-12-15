@@ -1,6 +1,6 @@
 -- Enforce a single global action UUID namespace across Farming mutation tables.
--- This is a final database guard: any conflicting insert aborts the whole RPC transaction,
--- including preceding inventory/wallet writes, rather than allowing a partial mutation.
+-- Any conflicting insert aborts the whole RPC transaction, including preceding
+-- inventory/wallet writes, rather than allowing a partial mutation.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.novara_farm_guard_action_uuid()
@@ -42,11 +42,11 @@ CREATE TRIGGER novara_farm_fishing_actions_uuid_guard
 BEFORE INSERT ON public.novara_farm_fishing_actions
 FOR EACH ROW EXECUTE FUNCTION public.novara_farm_guard_action_uuid();
 
-REVOKE ALL ON FUNCTION public.novara_farm_guard_action_uuid() FROM PUBLIC, anon, authenticated;
-
-COMMIT;
-
 DROP TRIGGER IF EXISTS novara_farm_cook_actions_uuid_guard ON public.novara_farm_cook_actions;
 CREATE TRIGGER novara_farm_cook_actions_uuid_guard
 BEFORE INSERT ON public.novara_farm_cook_actions
 FOR EACH ROW EXECUTE FUNCTION public.novara_farm_guard_action_uuid();
+
+REVOKE ALL ON FUNCTION public.novara_farm_guard_action_uuid() FROM PUBLIC, anon, authenticated;
+
+COMMIT;

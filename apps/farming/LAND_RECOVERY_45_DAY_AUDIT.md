@@ -125,3 +125,32 @@ The Staging sample covered 5 synthetic IDs × 100 levels × 4 seasons = 2,000 bo
 This change does not alter crop seed prices, sale prices, unlock levels, XP awards, or the 2/3/4/5/6 order progression. It also does not activate any NOVARA rewards, sale caps, fruit timing, or land prices. The delivery board remains an XP progression sink; token rewards are zero until a separately reviewed schedule is activated.
 
 See [ECONOMY_24H_SALE_CAP_SIMULATION.md](./ECONOMY_24H_SALE_CAP_SIMULATION.md) for the updated seasonal sample, candidate cap scenarios and remaining blockers.
+
+
+## Task-only net recovery re-check (2026-12-15)
+
+**Decision remains BLOCKED.** The land-recovery contract explicitly excludes direct shop-sale proceeds and player-to-player market transfers. Therefore a task-only recovery calculation must compare the daily task reward against the recurring NOVARA cost of replacing mandatory delivery inventory; crop-shop margin cannot be used to make this particular calculation positive.
+
+The current inactive daily reward schedule totals 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA across the five XP bands. The deterministic delivery fixtures in `tests/novara-farming-mixed-economy-simulator.test.mjs` were re-evaluated using the canonical client crop seed prices. This is 28 fixture boards: the six representative XP levels across four seasons (24 boards), plus four additional level-5 checks. The same synthetic Telegram player's deterministic delivery board fixtures are not a population-wide forecast.
+
+| XP band | Fixture boards | Daily task reward | Mandatory delivery seed replacement cost in fixtures | Task-only net range | Negative boards |
+|---|---:|---:|---:|---:|---:|
+| 1–10 | 12 | 0.11 | 0.20–0.40 | −0.29 to −0.09 | 12 / 12 |
+| 11–25 | 4 | 0.15 | 0.30–0.50 | −0.35 to −0.15 | 4 / 4 |
+| 26–50 | 4 | 0.19 | 0.40–1.60 | −1.41 to −0.21 | 4 / 4 |
+| 51–75 | 4 | 0.23 | 0.50–1.70 | −1.47 to −0.27 | 4 / 4 |
+| 76–100 | 4 | 0.27 | 0.81–4.20 | −3.93 to −0.54 | 4 / 4 |
+
+All values are NOVARA per daily board. Seed costs are the canonical fixed per-crop prices multiplied by the required delivery quantities (one unit per order). This calculation excludes any extra seed/input cost for chores, tools, water, or other gameplay, so it is not an overstatement of costs. It also assumes delivery inventory must be sustainably replenished; a one-time existing inventory stockpile does not make recurring task earnings sustainable.
+
+A new regression test, `task-only land recovery remains negative after mandatory delivery seed replacement costs`, now checks the task-only rule across all 28 fixtures and fails if a future reward/cost change is not re-audited. The test intentionally does **not** count shop-sale payouts or P2P market transfers as task earnings.
+
+### What must change before the 45-day target can be met
+
+1. The current reward schedule cannot support task-only positive net earnings at any sampled XP band. Do not populate the 99 land price rows from these values.
+2. A redesigned task economy must make the verified maximum recurring task reward exceed all mandatory recurring task inputs at each destination level. It must also be capped and pool-funded server-side.
+3. Re-run the complete season/XP matrix with the redesigned schedule, including chore inputs, inventory replenishment, task availability, UTC reset behavior, idempotency, and concurrent claims.
+4. Only after task-only net earnings are positive and verified should the 45-day formula be applied: `ceil(45 × destination-level maximum daily task-only net earnings)`.
+5. Until then, keep the reward schedule inactive, the economy verification gate false, and land upgrades fail-closed.
+
+No crop seed prices, sale prices, unlock levels, task rewards, land prices, active schedules, shared Staging data, Production data, Mining, or wallet code were changed by this audit update.

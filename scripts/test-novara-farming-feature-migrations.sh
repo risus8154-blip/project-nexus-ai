@@ -103,3 +103,8 @@ SQL
 
 docker cp /tmp/novara-farming-feature-migration-assertions.sql "$container_id:/tmp/novara-farming-feature-migration-assertions.sql"
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-farming-feature-migration-assertions.sql
+
+# Execute real transactional RPC smoke tests using synthetic rows; the SQL ends
+# with ROLLBACK so no fixture data persists even inside the disposable service.
+docker cp tests/sql/novara-farming-feature-rpc-smoke.sql "$container_id:/tmp/novara-farming-feature-rpc-smoke.sql"
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-farming-feature-rpc-smoke.sql

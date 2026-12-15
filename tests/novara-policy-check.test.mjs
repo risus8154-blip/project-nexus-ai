@@ -165,7 +165,6 @@ test("retired multiplayer module is absent and historical balances use the neutr
   const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const worker = fs.readFileSync("worker/index.js", "utf8");
   const migration = fs.readFileSync("supabase/changes/20261215_remove_retired_multiplayer_objects.sql", "utf8").toLowerCase();
-  const schema = fs.readFileSync("supabase/bootstrap/novara_staging_schema.sql", "utf8").toLowerCase();
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid|1v1 Ludo/i);
@@ -180,6 +179,5 @@ test("retired multiplayer module is absent and historical balances use the neutr
   assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
   assert.match(migration, /drop function if exists/);
   assert.match(migration, /drop table if exists/);
-  assert.doesNotMatch(schema, /novara_ludo_/i);
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });

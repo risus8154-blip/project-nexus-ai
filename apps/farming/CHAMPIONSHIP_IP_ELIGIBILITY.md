@@ -12,7 +12,8 @@
 - Planned prize pool: **US$100,000**, intended for one first-place winner: the first verified, championship-eligible player to reach server-calculated Level 100.
 - The authoritative completion time must come from a server transaction/audit record, never the browser clock. If completion events are tied at database precision, use the earliest committed Level 100 award transaction; if still indistinguishable, pause winner declaration for manual audit rather than guess.
 - The current IP claim is only an eligibility gate. It does not rank players, lock the prize, prove one human, or pay funds.
-- A private Staging migration now records every eligible Level 100 completion from server-side XP updates in a serialized database ledger. The earliest verified completion is first place; if an earlier finisher is disqualified, the next verified finisher can be considered. Each row starts as `pending_manual_review`.
+- The feature branch contains SQL migrations that define a serialized Level 100 completion ledger and a server-side recorder. The recorder is designed to insert eligible completions once, using a transaction-scoped advisory lock; rows start as `pending_manual_review`. The later eligibility migration also handles players who reach Level 100 before making their IP claim.
+- **Deployment status:** these migrations are present in the Draft Farming feature branch. They have not been applied to Staging or Production, so this ledger is not currently active in either environment. The implementation is not yet a live winner-ranking service.
 - The winner record does not issue a token or cash transfer. Manual verification and separately secured prize funding/rules remain mandatory.
 - The prize is a **planned** pool only. Do not call it funded, guaranteed, or live until the full funds are secured, official rules are published, and eligibility, payment, tax and jurisdictional legal reviews are complete.
 
@@ -32,6 +33,6 @@
 - Do not describe the $100,000 prize as funded or guaranteed until funding, official rules, payment, tax and legal review are complete.
 
 ## Activation boundary
-- The SQL migration is committed to the Draft PR only. It must be reviewed and explicitly applied to the intended Staging database before the RPC can work.
-- No migration has been applied to Supabase; no production deployment has occurred.
+- The SQL migrations are committed to the Draft Farming feature branch only. They must be reviewed and explicitly applied to the intended Staging database before the RPC can work.
+- No championship migration has been applied to Supabase Staging or Production; no Production deployment has occurred.
 - The championship claim response is an eligibility signal only. It does not itself award or reserve the prize.

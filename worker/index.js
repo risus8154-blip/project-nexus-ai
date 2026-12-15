@@ -497,226 +497,15 @@ async function sessionFromRequest(request, env) {
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
   return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
 }
-// Retain the legacy Ludo ledger adjustment only so historical NOVARA balances remain accurate.
-async function addLegacyWalletAdjustments(env, userId, stats) {
+async function addWalletBalanceAdjustments(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
-  const [ludoAdjustment, farmAdjustment] = await Promise.all([
-    supabaseRpc(env, "novara_ludo_wallet_adjustment", { p_telegram_user_id: userId }),
-    supabaseRpc(env, "novara_farm_wallet_adjustment", { p_telegram_user_id: userId })
-  ]);
-  const balance = Number(stats.tokenBalance || 0) + Number(ludoAdjustment || 0) + Number(farmAdjustment || 0);
+  const adjustment = await supabaseRpc(env, "novara_wallet_balance_adjustment", {
+    p_telegram_user_id: userId
+  });
+  const balance = Number(stats.tokenBalance || 0) + Number(adjustment || 0);
   stats.tokenBalance = balance;
   stats.points = balance;
   return stats;
-}
-async function farmingStateForUser(env, userId) {
-  const result = await supabaseRpc(env, "novara_farm_get_state", { p_telegram_user_id: userId });
-  if (!result?.ok) return { ok: false, status: 403, body: result };
-  const progression = await supabaseRpc(env, "novara_farm_get_progression", { p_telegram_user_id: userId });
-  if (!progression?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_progression_unavailable" } };
-  const dailyBoard = await supabaseRpc(env, "novara_farm_get_daily_board", { p_telegram_user_id: userId });
-  if (!dailyBoard?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_daily_board_unavailable" } };
-  const workshop = await supabaseRpc(env, "novara_farm_get_workshop_state", { p_telegram_user_id: userId });
-  if (!workshop?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_workshop_unavailable" } };
-  const animals = await supabaseRpc(env, "novara_farm_get_animal_state", { p_telegram_user_id: userId });
-  if (!animals?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_animals_unavailable" } };
-  return { ok: true, body: { ...result, ...progression, ...dailyBoard, gathering: workshop.gathering, animals: animals.animals, maxAnimals: animals.maxAnimals, barnLevel: animals.barnLevel, animalBuildings: animals.buildings } };
-}
-async function handleFarmingState(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingDeliveryClaim(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  if (!Number.isSafeInteger(body.orderNo) || body.orderNo < 1 || body.orderNo > 6 || !isUuid(body.actionId)) {
-    return json({ ok: false, code: "invalid_delivery_claim" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_claim_delivery", {
-    p_telegram_user_id: session.userId, p_order_no: body.orderNo, p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, claim: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingChoreClaim(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  if (!["plant", "water", "harvest"].includes(body.choreId) || !isUuid(body.actionId)) {
-    return json({ ok: false, code: "invalid_chore_claim" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_claim_chore", {
-    p_telegram_user_id: session.userId, p_chore_id: body.choreId, p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, claim: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingUpgrade(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  if (!isUuid(body.actionId)) return json({ ok: false, code: "invalid_upgrade_request" }, 400);
-  const result = await supabaseRpc(env, "novara_farm_upgrade_land", {
-    p_telegram_user_id: session.userId,
-    p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingAction(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  const actions = ["buy_seed", "plant", "water", "harvest"];
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley"];
-  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
-      (body.action !== "buy_seed" && (!Number.isSafeInteger(body.plotIndex) || body.plotIndex < 0 || body.plotIndex > 15)) ||
-      (body.action === "buy_seed" || body.action === "plant") && !crops.includes(body.cropId)) {
-    return json({ ok: false, code: "invalid_farming_action" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_action", {
-    p_telegram_user_id: session.userId,
-    p_action: body.action,
-    p_plot_index: Number.isSafeInteger(body.plotIndex) ? body.plotIndex : null,
-    p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
-    p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingFruitAction(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  const actions = ["buy_seed", "plant", "water", "harvest"];
-  const fruits = ["tomato", "lemon", "blueberry", "orange", "apple", "banana"];
-  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
-      (body.action !== "buy_seed" && (!Number.isSafeInteger(body.plotIndex) || body.plotIndex < 0 || body.plotIndex > 3)) ||
-      (body.action === "buy_seed" || body.action === "plant") && !fruits.includes(body.cropId)) {
-    return json({ ok: false, code: "invalid_fruit_action" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_fruit_action", {
-    p_telegram_user_id: session.userId,
-    p_action: body.action,
-    p_plot_index: Number.isSafeInteger(body.plotIndex) ? body.plotIndex : null,
-    p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
-    p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingWorkshop(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  const actions = ["buy_tool", "repair", "gather", "craft"];
-  const allowed = {
-    buy_tool: ["axe", "pickaxe", "sickle"],
-    repair: ["axe", "pickaxe", "sickle"],
-    gather: ["wood", "stone", "fiber"],
-    craft: ["plank", "stone_brick", "rope", "sturdy_crate"]
-  };
-  const quantity = body.action === "craft" ? body.quantity : 1;
-  if (!actions.includes(body.action) || !allowed[body.action].includes(body.itemId) ||
-      !isUuid(body.actionId) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10) {
-    return json({ ok: false, code: "invalid_workshop_action" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_workshop_action", {
-    p_telegram_user_id: session.userId,
-    p_action: body.action,
-    p_item_id: body.itemId,
-    p_quantity: quantity,
-    p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingAnimals(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  const actions = ["buy", "feed", "collect", "breed", "upgrade_barn", "treat", "produce_feed", "upgrade_building"];
-  const animalTypes = ["chicken", "cow", "sheep"];
-  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
-      (body.action === "buy" && !animalTypes.includes(body.animalType)) ||
-      (["feed", "collect", "treat"].includes(body.action) && (!isUuid(body.animalId) || !animalTypes.includes(body.animalType))) ||
-      (body.action === "breed" && (!isUuid(body.motherId) || !isUuid(body.fatherId))) ||
-      (body.action === "produce_feed" && (!Number.isSafeInteger(body.batches) || body.batches<1 || body.batches>20)) ||
-      (body.action === "upgrade_building" && !["feed_mill","vet_clinic","poultry_coop","dairy_shed","wool_loft"].includes(body.buildingId)) ) {
-    return json({ ok: false, code: "invalid_animal_action" }, 400);
-  }
-  let result;
-  if (body.action === "breed") {
-    result = await supabaseRpc(env, "novara_farm_breed_animals", {
-      p_telegram_user_id: session.userId, p_mother_id: body.motherId,
-      p_father_id: body.fatherId, p_action_id: body.actionId
-    });
-  } else if (body.action === "produce_feed") {
-    result = await supabaseRpc(env, "novara_farm_produce_animal_feed", {
-      p_telegram_user_id: session.userId, p_batches: body.batches, p_action_id: body.actionId
-    });
-  } else if (body.action === "upgrade_building") {
-    result = await supabaseRpc(env, "novara_farm_upgrade_building", {
-      p_telegram_user_id: session.userId, p_building_id: body.buildingId, p_action_id: body.actionId
-    });
-  } else if (body.action === "upgrade_barn") {
-    result = await supabaseRpc(env, "novara_farm_upgrade_barn", {
-      p_telegram_user_id: session.userId, p_action_id: body.actionId
-    });
-  } else {
-    result = await supabaseRpc(env, "novara_farm_animal_action", {
-      p_telegram_user_id: session.userId, p_action: body.action,
-      p_animal_type: body.animalType, p_animal_id: body.animalId || null,
-      p_action_id: body.actionId
-    });
-  }
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingMarket(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  const actions = ["list", "buy", "cancel"];
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana","wood","stone","fiber","plank","stone_brick","rope","sturdy_crate","egg","milk","wool","animal_feed"];
-  if (!actions.includes(body.action) || !isUuid(body.actionId) ||
-      (body.action !== "list" && !isUuid(body.listingId)) ||
-      (body.action === "list" && (!crops.includes(body.itemId) ||
-        !Number.isSafeInteger(body.quantity) || body.quantity < 1 || body.quantity > 10000 ||
-        typeof body.priceEach !== "number" || !Number.isFinite(body.priceEach) || body.priceEach <= 0 || body.priceEach > 1000000000))) {
-    return json({ ok: false, code: "invalid_market_action" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_market_action", {
-    p_telegram_user_id: session.userId,
-    p_action: body.action,
-    p_action_id: body.actionId,
-    p_listing_id: body.listingId || null,
-    p_item_id: body.itemId || null,
-    p_quantity: body.quantity || null,
-    p_price_each: body.priceEach || null
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, actionResult: result } : state.body, state.ok ? 200 : state.status);
-}
-async function handleFarmingSell(request, env) {
-  const session = await sessionFromRequest(request, env);
-  const body = await parseJson(request);
-  const crops = ["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana"];
-  if (!crops.includes(body.itemId) || !Number.isSafeInteger(body.quantity) ||
-      body.quantity < 1 || body.quantity > 10000 || !isUuid(body.actionId)) {
-    return json({ ok: false, code: "invalid_farming_sale" }, 400);
-  }
-  const result = await supabaseRpc(env, "novara_farm_sell_crop", {
-    p_telegram_user_id: session.userId,
-    p_item_id: body.itemId,
-    p_quantity: body.quantity,
-    p_action_id: body.actionId
-  });
-  if (!result?.ok) return json(result, 400);
-  const state = await farmingStateForUser(env, session.userId);
-  return json(state.ok ? { ...state.body, sale: result } : state.body, state.ok ? 200 : state.status);
 }
 async function handleMe(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -724,7 +513,7 @@ async function handleMe(request, env) {
     p_telegram_user_id: session.userId
   });
   if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
-  return json(await addLegacyWalletAdjustments(env, session.userId, result));
+  return json(await addWalletBalanceAdjustments(env, session.userId, result));
 }
 async function handlePlayerProfile(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -779,7 +568,7 @@ async function handleMining(request, env) {
     });
   }
   if (result?.tokenBalance !== undefined) {
-    await addLegacyWalletAdjustments(env, session.userId, result);
+    await addWalletBalanceAdjustments(env, session.userId, result);
   }
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
@@ -788,10 +577,6 @@ async function handlePublicStats(env) {
   const result = await supabaseRpc(env, "novara_get_public_tokenomics", {});
   if (!result?.ok) return json({ ok: false, error: "Public NOVARA statistics are temporarily unavailable." }, 503);
   return json(result, 200, { "cache-control": "public, max-age=60, stale-while-revalidate=60" });
-}
-function isUuid(value) {
-  return typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 async function handleChallengeSolve(request, env, hostname) {
@@ -879,16 +664,6 @@ export default {
         if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
-        if (url.pathname === "/api/farming/state" && request.method === "POST") return await handleFarmingState(request, env);
-        if (url.pathname === "/api/farming/upgrade" && request.method === "POST") return await handleFarmingUpgrade(request, env);
-        if (url.pathname === "/api/farming/action" && request.method === "POST") return await handleFarmingAction(request, env);
-        if (url.pathname === "/api/farming/fruit-action" && request.method === "POST") return await handleFarmingFruitAction(request, env);
-        if (url.pathname === "/api/farming/workshop" && request.method === "POST") return await handleFarmingWorkshop(request, env);
-        if (url.pathname === "/api/farming/animals" && request.method === "POST") return await handleFarmingAnimals(request, env);
-        if (url.pathname === "/api/farming/market" && request.method === "POST") return await handleFarmingMarket(request, env);
-        if (url.pathname === "/api/farming/sell" && request.method === "POST") return await handleFarmingSell(request, env);
-        if (url.pathname === "/api/farming/delivery/claim" && request.method === "POST") return await handleFarmingDeliveryClaim(request, env);
-        if (url.pathname === "/api/farming/chore/claim" && request.method === "POST") return await handleFarmingChoreClaim(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {

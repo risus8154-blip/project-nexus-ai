@@ -1,0 +1,32 @@
+name: NEXUS AI Upstream Source Audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+  pull_request:
+    paths:
+      - "config/ai-source-catalog.json"
+      - "scripts/nexus-source-upstream-audit.mjs"
+      - ".github/workflows/nexus-ai-upstream-audit.yml"
+  push:
+    branches:
+      - "nexus/ai-source-expansion"
+    paths:
+      - "config/ai-source-catalog.json"
+      - "scripts/nexus-source-upstream-audit.mjs"
+      - ".github/workflows/nexus-ai-upstream-audit.yml"
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit public GitHub repository metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/nexus-source-upstream-audit.mjs

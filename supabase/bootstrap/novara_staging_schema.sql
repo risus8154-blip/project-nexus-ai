@@ -1088,7 +1088,7 @@ $$;
 CREATE FUNCTION public.novara_farm_claim_chore(p_telegram_user_id bigint, p_chore_id text, p_action_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    AS $
+    AS $$
 declare
   v_day date := (clock_timestamp() at time zone 'UTC')::date;
   v_count integer;
@@ -1144,7 +1144,7 @@ begin
     values(p_action_id,p_telegram_user_id,'chore_claim',v_response);
   return v_response;
 end;
-$;
+$$;
 
 
 --

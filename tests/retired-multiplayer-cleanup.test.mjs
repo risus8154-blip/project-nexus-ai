@@ -6,8 +6,8 @@ const migration = readFileSync(new URL("../supabase/changes/20261215_remove_reti
 
 test("forward migration removes only the retired multiplayer object namespace", () => {
   assert.match(migration, /p\.proname like 'novara_ludo_%'/);
-  assert.match(migration, /tablename like 'novara_ludo_%'/);
-  assert.match(migration, /sequence_name like 'novara_ludo_%'/);
+  assert.match(migration, /left\\(tablename, 12\\) = 'novara_ludo_'/);
+  assert.match(migration, /left\\(sequence_name, 12\\) = 'novara_ludo_'/);
   assert.match(migration, /drop function if exists/);
   assert.match(migration, /drop table if exists/);
   assert.match(migration, /drop sequence if exists/);

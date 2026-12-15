@@ -942,7 +942,7 @@ async function handleChallengeSolve(request, env, hostname) {
   const code = String(result?.code || "");
   const status = result?.ok || code === "challenge_expired" ? 200
     : /^invalid_/.test(code) ? 400
-    : ["account_review", "device_binding_required"].includes(code) ? 403 : 409;
+    : ["account_review", "account_binding_required", "profile_required"].includes(code) ? 403 : 409;
   return json(result, status);
 }
 function securityHeaders(response) {

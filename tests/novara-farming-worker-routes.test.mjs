@@ -56,6 +56,31 @@ test("Farming state fails closed with 503 when its required database RPC is abse
   assert.match(payload.error, /database request failed/i);
 });
 
+test("Farming RPC business-rule failures map to meaningful HTTP statuses", async () => {
+  const token = await createSessionToken("123456789", sessionSecret);
+  const cases = [
+    ["insufficient_tokens", 409],
+    ["player_not_eligible", 403],
+    ["animal_not_found", 404],
+    ["field_action_rate_limited", 429],
+    ["land_economy_not_configured", 503]
+  ];
+  for (const [code, expectedStatus] of cases) {
+    const env = envBase();
+    env.FETCH = async () => Response.json({ ok: false, code });
+    const response = await worker.fetch(new Request("https://novara.example/api/farming/upgrade", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ actionId: "00000000-0000-4000-8000-000000000001" })
+    }), env);
+    assert.equal(response.status, expectedStatus, code + " should map to HTTP " + expectedStatus);
+    assert.equal((await response.json()).code, code);
+  }
+});
+
 test("Farming state maps database network failures to a safe 503 without leaking upstream details", async () => {
   const token = await createSessionToken("123456789", sessionSecret);
   const env = envBase();

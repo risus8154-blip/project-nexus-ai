@@ -19,7 +19,7 @@ function assertSafeTarget() {
   const host = url.hostname.toLowerCase();
   const local = ["localhost", "127.0.0.1", "::1"].includes(host);
   const staging = host.includes("staging") || host.includes("preview");
-  const production = host.includes("workers.dev") || host.includes("novara-telegram-mini-game");
+  const production = host === "novara-telegram-mini-game.risus8154.workers.dev" || host.startsWith("novara-telegram-mini-game.");
   if (production) throw new Error("Production targets are blocked by this harness.");
   if (!local && !(staging && allowStaging)) {
     throw new Error("Only localhost is allowed by default. Staging requires NOVARA_LOAD_ALLOW_STAGING=true.");

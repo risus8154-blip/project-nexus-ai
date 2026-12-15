@@ -2310,9 +2310,15 @@ begin
   ) then return jsonb_build_object('ok',false,'code','player_not_eligible'); end if;
 
   perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+  -- Serialize action UUID reuse across accounts before writing the unique ledger key.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text, 0));
   if exists(select 1 from public.novara_farm_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
     select response into v_response from public.novara_farm_actions where action_id=p_action_id;
     return v_response||jsonb_build_object('duplicate',true);
+  end if;
+  if exists(select 1 from public.novara_farm_actions where action_id=p_action_id)
+     or exists(select 1 from public.novara_farm_token_ledger where idempotency_key=p_action_id) then
+    return jsonb_build_object('ok',false,'code','action_id_conflict');
   end if;
 
   v_price:=case p_item_id when 'sunflower' then 0.02 when 'potato' then 0.14 when 'rhubarb' then 0.24 when 'pumpkin' then 0.40 when 'zucchini' then 0.40 when 'carrot' then 0.80 when 'yam' then 0.80 when 'cabbage' then 1.50 when 'broccoli' then 1.50 when 'soybean' then 2.30 when 'beetroot' then 2.80 when 'pepper' then 3.00 when 'cauliflower' then 4.25 when 'parsnip' then 6.50 when 'eggplant' then 8.00 when 'corn' then 9.00 when 'onion' then 10.00 when 'radish' then 9.50 when 'wheat' then 7.00 when 'turnip' then 8.00 when 'kale' then 10.00 when 'artichoke' then 12.00 when 'barley' then 12.00 when 'tomato' then 2.00 when 'lemon' then 3.20 when 'blueberry' then 4.00 when 'orange' then 4.80 when 'apple' then 6.00 when 'banana' then 7.20 else 0 end;

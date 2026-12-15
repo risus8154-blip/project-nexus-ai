@@ -236,7 +236,7 @@ A listed unlock means **eligibility to access the feature**, not a free item. Le
 - [ ] Crop/animal/recipe/region catalog versions are consistent between API and UI.
 - [ ] Market items are explicitly allowlisted; bound items cannot be listed.
 - [ ] Fishing/cooking migrations are reviewed and separately approved before application.
-- [ ] Existing Mining, wallet, Ludo, Telegram auth and production behavior remain unchanged.
+- [ ] Existing Mining, shared wallet, Telegram auth and production behavior remain unchanged; retired multiplayer stays excluded.
 - [ ] Full tests, security checks, desktop/mobile browser smoke tests pass on the staging branch.
 
 **Important:** This is a progression design proposal layered over the existing XP/task foundation. It does not assert that all listed crops, animals, buildings, regions, recipes or rewards are already implemented or live.

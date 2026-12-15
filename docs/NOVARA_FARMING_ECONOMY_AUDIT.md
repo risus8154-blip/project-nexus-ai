@@ -1,29 +1,76 @@
 # NOVARA Farming Economy Audit
 
 **Branch:** `integration/novara-farming-main`  
-**Audit basis:** source review of `supabase/bootstrap/novara_staging_schema.sql` and `tests/novara-farming-economy-contract.test.mjs`.  
-**Status:** design/code review only; no live Supabase query or production deployment was performed.
+**Updated:** 2026-12-15  
+**Audit basis:** canonical client crop catalogue, server SQL delivery selector/season map, land-upgrade RPC, economy contract tests, and existing 24-hour simulation records.  
+**Status:** candidate model and regression coverage added; activation remains blocked. No production deployment or live configuration change was performed.
 
-## Verified implementation
+## Verified rules and implementation
 
-- Seed purchase prices are fixed in the server-side `novara_farm_action` RPC. Crop XP level checks unlock crops; the price expression does not scale with player level.
-- Crop grow times and harvest yields are server-authoritative. A field harvest stores one produce item; it does not directly mint NOVARA.
-- Crop sale is a separate server-side action. Sale proceeds are constrained by an active daily per-player sale-cap row and the shared game reward pool. If the cap is not configured, the sale RPC fails closed.
-- Daily delivery boards are generated from unlocked, in-season crops whose seed cost is within the level-band delivery budget. Delivery quantities are one item per order.
-- Daily delivery counts are 2 (levels 1–10), 3 (11–25), 4 (26–50), 5 (51–75), and 6 (76–100). Three daily chores are also required for the daily NOVARA reward.
-- The daily reward schedule has default amount fields of 0.11, 0.15, 0.19, 0.23, and 0.27 NOVARA by level band. These are schema defaults, not an active reward schedule.
-- Land upgrade requires the matching XP level before payment. The server calculates the upgrade price as `ceil(45 * max_daily_net_earnings)`, and requires an active, currently valid reward schedule plus an active land-economy row for the destination level.
-- No daily reward schedule or land-economy configuration rows are inserted by the bootstrap. Both remain fail-closed until an audited configuration is deliberately added.
+- All 23 field-crop seed prices and XP unlock levels are fixed per crop. XP level unlocks a crop; it does not change that crop's seed price.
+- The server delivery selector only chooses crops unlocked for the player, available in the current server season, and within the per-order seed-price ceiling.
+- Daily delivery counts are 2 / 3 / 4 / 5 / 6 for XP bands 1–10 / 11–25 / 26–50 / 51–75 / 76–100. Every new order is quantity one.
+- The daily NOVARA reward is one aggregate claim after all required deliveries and all three chores. The existing 0.11 / 0.15 / 0.19 / 0.23 / 0.27 schedule is historical baseline only and remains inactive.
+- Land upgrade checks XP eligibility before charging. Its server formula is `ceil(45 * max_daily_net_earnings)`; it requires an active, valid reward schedule and active destination-level economy row.
+- Bootstrap contains no active daily reward schedule or land-economy rows. Missing configuration fails closed.
+- Field-crop direct-sale payout also fails closed without an active per-player daily sale-cap row. Fruit timing remains inactive.
 
-## Economy activation blockers
+## Candidate task reward and 99-level land price matrix
 
-1. **The 6.01 NOVARA/day figure is not yet an audited earning result.** The current test uses 6.01 only as an arithmetic fixture to verify that `ceil(45 * 6.01) = 271`. It does not derive 6.01 from crop cycles, sale prices, seed costs, task requirements, sale caps, or a player action budget. Do not use 6.01 to populate production land-economy rows or advertise a guaranteed earning rate.
-2. **The daily sale cap has no active configured value.** Until a cap is selected and stress-tested against pool funding, crop sales cannot be treated as a predictable daily earning stream.
-3. **The five reward amounts are defaults only.** They must be evaluated alongside the sale cap and the shared game-pool funding model. A default value must not be mistaken for a currently claimable reward.
-4. **The 99 land-level price schedule is not populated.** The schema supports one audited row for each destination level 2–100, but no per-level earnings evidence currently exists to fill those rows responsibly.
-5. **A complete net-earnings simulation is still required.** It must model all crop seasons, crop growth durations, seed prices, sale prices, daily board eligibility, inventory consumption, plot/action limits, sale cap, daily reward, and pool exhaustion. It must include conservative, expected, and highly-active player scenarios, plus exploit/automation pressure.
-6. **Staging PostgreSQL runtime validation is outstanding.** CI tests and browser smoke tests do not replace applying the schema to an isolated staging database and exercising transactions, constraints, and concurrent claims there.
+The server selector's per-order seed-price ceilings and the actual eligible crop catalogue give these conservative maximum delivery-input bounds. The bound deliberately assumes every order in a board could select the most expensive eligible crop in that XP band; it is not a claim that the deterministic selector will select that crop on every order.
 
-## Safe next gate
+| XP band | Deliveries | Per-order seed ceiling | Maximum board input bound | Candidate aggregate reward | Minimum self-production net at the bound |
+|---|---:|---:|---:|---:|---:|
+| 1–10 | 2 | 0.20 | 0.40 | 0.41 | 0.01 |
+| 11–25 | 3 | 0.30 | 0.60 | 0.61 | 0.01 |
+| 26–50 | 4 | 0.50 | 2.00 | 2.01 | 0.01 |
+| 51–75 | 5 | 0.75 | 2.50 | 2.51 | 0.01 |
+| 76–100 | 6 | 1.00 | 6.00 | 6.01 | 0.01 |
 
-Keep reward schedules, land-economy rows, and sale-cap configuration inactive/empty until the above model is reproducible and independently reviewed. Then run the audit against an isolated staging database, add regression tests for the resulting 99-level schedule, and only afterward consider a separately approved activation. This audit does not authorize production deployment, live migrations, wallet activation, or merging the draft PR.
+The 400-case bound check covers all 100 XP levels × four seasons. The regression test derives eligible crops from the checked-in client catalogue and server SQL selector/season map, confirms there are no empty level/season boards, and verifies the maximum input bound for each band. It also checks client/server seed-price and unlock parity for all 23 field crops.
+
+**Land price candidate:** the upgrade RPC permits a player whose XP level is greater than or equal to the next land level to purchase that sequential next upgrade. Therefore a level-100 player can eventually be eligible for every destination from level 2 through 100. To prevent a high-XP player from recovering a low-destination upgrade faster than 45 days, all 99 destination levels use the highest eligible daily reward ceiling, 6.01 NOVARA:
+
+`ceil(45 × 6.01) = 271 NOVARA`
+
+A 99-row candidate CSV has been added at `apps/farming/land-upgrade-candidate-prices.csv`. Every row is explicitly marked `INACTIVE_CANDIDATE`; it is not a migration or live price configuration. The regression test checks all 99 destinations (2–100) use 271 and that the price divided by the maximum daily net ceiling is at least 45 days.
+
+### Critical interpretation
+
+The 6.01 figure is the **maximum possible daily net ceiling** under a zero-marginal-cost inventory case (for example, existing inventory or inventory acquired through player-to-player transfer). Player-to-player trades redistribute existing NOVARA and do not mint system tokens. Using the full reward as the maximum net avoids underpricing land for a player whose delivery inventory has no additional marginal token cost.
+
+For a player who must replace every delivery item by purchasing seeds, the candidate reward leaves only 0.01 NOVARA after the maximum board input. That means many players can take substantially longer than 45 days to recover an upgrade. The 45-day formula is a minimum recovery-time protection against the highest legitimate daily net, not a promise that every player will recover the cost in exactly 45 days.
+
+This candidate still needs independent review of the inventory-acquisition assumptions and disposable end-to-end proof that the three chore actions can overlap the delivery production without requiring extra seed inputs. It has not been activated.
+
+## Shared 3B pool exposure
+
+At the highest-tier candidate reward of 6.01 NOVARA, the following scenarios show the theoretical pool use if every claimant is eligible for the highest reward and the entire 3B pool is dedicated only to this Farming reward:
+
+| Daily claimants | Daily issuance | Dedicated 3B pool runway |
+|---:|---:|---:|
+| 100,000 | 601,000 | 4,991.7 days (13.67 years) |
+| 250,000 | 1,502,500 | 1,996.7 days (5.47 years) |
+| 500,000 | 3,005,000 | 998.3 days (2.73 years) |
+| 1,000,000 | 6,010,000 | 499.2 days (1.37 years) |
+
+These are capacity scenarios, not DAU forecasts. The game pool is shared with other NOVARA issuance, so actual available runway would be shorter. Peak concurrency is not the same as daily claimants; a 500,000 concurrent-user load test is still required for lock contention, pool reservation latency, retries, and simultaneous exhaustion. The current SQL row lock is a correctness guard, not evidence of that scale test.
+
+## Existing sale/crop simulation findings
+
+The separate 24-hour mixed-crop simulator notes show that direct shop-sale net can be negative after mandatory delivery seed replacement in some sampled level/season boards, even with high candidate sale caps. Direct shop-sale proceeds are not used in the task-only 45-day land formula, and player-to-player transfers are excluded as system issuance. Fruit is inactive and excluded from any active earning assumption.
+
+The older sale-cap simulations are idealized best-case planning models, not measured player forecasts. They do not justify activating a sale cap or treating crop-shop proceeds as guaranteed daily earnings.
+
+## Activation blockers
+
+1. **Do not activate the candidate reward schedule or the 99 prices yet.** The candidate matrix is documented and regression-checked, but its inventory and chore-overlap assumptions need disposable end-to-end confirmation.
+2. **Pool budget is not approved.** At 1M highest-tier daily claimants the candidate alone would use 6.01M NOVARA/day, about 499 days of a dedicated 3B pool. Other game issuance shortens this runway.
+3. **No true multi-session stress test has been run for 500k peak concurrency.** Existing sequential and transaction-level guards do not prove production-scale throughput.
+4. **Sale-cap economics remain separate and blocked.** No active per-player sale cap exists; do not use shop-sale margins as task reward net.
+5. **Staging PostgreSQL validation must be repeated against an isolated database snapshot** after the latest branch changes, including transaction rollback, duplicate/replay, UTC boundary, pool exhaustion and multi-session concurrency cases.
+6. **The latest model test must pass CI** before the candidate is treated as a reproducible code-level result.
+
+## Safety boundary
+
+Keep the reward schedule, land-economy rows, sale-cap configuration, and fruit timers inactive. The candidate CSV is documentation only. No migration activation, shared/live database write, wallet activation, production deployment, or merge is authorized by this audit. Mining and the shared NOVARA wallet remain preserved.

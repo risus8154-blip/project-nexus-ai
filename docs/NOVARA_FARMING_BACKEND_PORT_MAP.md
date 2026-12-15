@@ -32,7 +32,7 @@ All routes are authenticated POST handlers and validate server-side payloads/act
 | `/api/farming/chore/claim` | `handleFarmingChoreClaim` |
 | `/api/farming/daily-reward/claim` | `handleFarmingDailyTokenRewardClaim` |
 
-Initial Worker tests cover session rejection, malformed action rejection and missing-RPC fail-closed behavior. These tests do not claim all 13 routes are end-to-end functional yet.
+Initial Worker tests cover session rejection, malformed action rejection and missing-RPC fail-closed behavior. A forward-only SQL patch now makes daily chore claims retry-safe: an exact repeated action ID returns the committed result with `duplicate=true`, while an action ID owned by another operation/account returns a conflict rather than reaching a unique-constraint exception. The PostgreSQL CI test checks the patched function's empty search path, service-role-only grant and duplicate/conflict branches. These tests do not claim all 13 routes are end-to-end functional yet.
 
 ## Wallet reconciliation: exact-once aggregation
 
@@ -64,8 +64,8 @@ This is a schema snapshot restore plus a specific forward migration, **not** a c
 ## Remaining database and release gates
 
 1. Get a green CI result for the first PostgreSQL 17 restore + wallet aggregation test.
-2. Port and validate any missing Farming SQL contracts against the restored catalog; verify every Worker RPC signature, arguments and grants.
-3. Add route-by-route Worker integration tests, including missing-RPC, replay/idempotency and authorization cases.
+2. Complete route-by-route behavior tests for all 13 endpoints; static comparison currently confirms 29 Worker RPC references exist in the schema snapshot and their named parameters match.
+3. Extend route-by-route Worker integration tests, including missing-RPC, replay/idempotency and authorization cases.
 4. Re-enable preserved backend contract tests only when their required database contracts exist and pass.
 5. Validate wallet spend RPCs against the same aggregate used by `/api/me`; verify no second balance path or double counting.
 6. Keep daily reward schedules and land prices empty/inactive until the 45-day economy, pool exposure and claim idempotency gates are proven.

@@ -11,6 +11,8 @@ on:
       - "package.json"
       - "scripts/**"
       - ".github/workflows/novara-farming-prototype.yml"
+      - ".github/workflows/novara-canonical-schema-baseline.yml"
+      - ".github/workflows/novara-staging-schema-audit.yml"
       - ".github/workflows/novara-production-deploy.yml"
       - ".github/workflows/novara-staging-telegram-bot-setup.yml"
       - "index.html"

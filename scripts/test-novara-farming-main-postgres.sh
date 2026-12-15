@@ -40,6 +40,8 @@ docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-seed.sql
 
 cat > "$tmp_dir/wallet-assertions.sql" <<'SQL'
+BEGIN;
+
 DO $audit$
 DECLARE
   v_farm_oid regprocedure := 'public.novara_farm_wallet_adjustment(bigint)'::regprocedure;

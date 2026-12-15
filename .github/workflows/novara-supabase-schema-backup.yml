@@ -78,15 +78,15 @@ jobs:
         run: |
           set -euo pipefail
           gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "${NOVARA_BACKUP_PASSPHRASE}" \
+            --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output novara-primary-public-schema.sql.gpg novara-primary-public-schema.sql
           gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "${NOVARA_BACKUP_PASSPHRASE}" \
+            --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output novara-audit-public-schema.sql.gpg novara-audit-public-schema.sql
           gpg --batch --yes --pinentry-mode loopback \
-            --passphrase "${NOVARA_BACKUP_PASSPHRASE}" \
+            --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output novara-schema-manifest.txt.gpg novara-schema-manifest.txt
           sha256sum novara-primary-public-schema.sql.gpg novara-audit-public-schema.sql.gpg novara-schema-manifest.txt.gpg > novara-schema-encrypted.sha256

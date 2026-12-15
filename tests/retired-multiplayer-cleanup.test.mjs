@@ -8,8 +8,8 @@ test("forward migration removes only the retired multiplayer object namespace", 
   assert.ok(migration.includes("left(p.proname, 12) = 'novara_ludo_'"));
   assert.ok(migration.includes("left(tablename, 12) = 'novara_ludo_'"));
   assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
-  assert.match(migration, /drop function if exists/);
-  assert.match(migration, /drop table if exists/);
+  assert.ok(cleanup.includes("drop function if exists"));
+  assert.ok(cleanup.includes("drop table if exists"));
   assert.match(migration, /drop sequence if exists/);
   assert.match(migration, /begin;/);
   assert.match(migration, /commit;/);

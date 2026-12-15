@@ -515,9 +515,23 @@ async function sessionFromRequest(request, env) {
 function isUuid(value) {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
+function farmingRpcErrorStatus(result) {
+  const code = String(result?.code || "");
+  if (/^invalid_/.test(code)) return 400;
+  if (["player_not_eligible", "account_review", "account_binding_required", "account_binding_revoked", "age_restriction", "profile_required"].includes(code)) return 403;
+  if (/(^|_)(not_found|expired)$/.test(code) || ["farm_not_found", "fruit_patch_not_found", "fishing_cast_not_found", "listing_not_found", "animal_not_found", "delivery_not_found"].includes(code)) return 404;
+  if (["cooldown", "daily_limit", "daily_gather_limit", "field_action_daily_limit", "field_action_rate_limited", "daily_sale_limit_reached"].includes(code)) return 429;
+  if (["daily_reward_not_configured", "daily_sale_cap_not_configured", "land_economy_not_configured", "fruit_timing_not_configured", "shop_token_pool_unavailable"].includes(code)) return 503;
+  // Remaining well-formed RPC rejections represent a current game-state or
+  // resource conflict (e.g. insufficient tokens, locked crop, sold listing).
+  return 409;
+}
+function farmingRpcErrorResponse(result) {
+  return json(result, farmingRpcErrorStatus(result));
+}
 async function farmingStateForUser(env, userId) {
   const result = await supabaseRpc(env, "novara_farm_get_state", { p_telegram_user_id: userId });
-  if (!result?.ok) return { ok: false, status: 403, body: result };
+  if (!result?.ok) return { ok: false, status: farmingRpcErrorStatus(result), body: result };
   const progression = await supabaseRpc(env, "novara_farm_get_progression", { p_telegram_user_id: userId });
   if (!progression?.ok) return { ok: false, status: 503, body: { ok: false, code: "farming_progression_unavailable" } };
   const dailyBoard = await supabaseRpc(env, "novara_farm_get_daily_board", { p_telegram_user_id: userId });
@@ -553,7 +567,7 @@ async function handleFarmingDeliveryClaim(request, env) {
   const result = await supabaseRpc(env, "novara_farm_claim_delivery", {
     p_telegram_user_id: session.userId, p_order_no: body.orderNo, p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result, "claim");
 }
 async function handleFarmingChoreClaim(request, env) {
@@ -662,7 +676,7 @@ async function handleFarmingFishing(request, env) {
     const state = await supabaseRpc(env, "novara_farm_get_fishing_state", {
       p_telegram_user_id: session.userId
     });
-    return json(state, state?.ok ? 200 : 403);
+    return json(state, state?.ok ? 200 : farmingRpcErrorStatus(state));
   }
   const actions = ["buy_rod", "repair_rod", "buy_bait", "cast", "reel"];
   if (!actions.includes(body.action) || !isUuid(body.actionId) ||

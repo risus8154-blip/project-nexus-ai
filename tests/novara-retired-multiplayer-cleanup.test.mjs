@@ -22,14 +22,14 @@ test("clean-install schema and roadmap do not include the retired game", () => {
 });
 
 test("forward cleanup removes only the retired game namespace", () => {
-  assert.match(cleanup, /insert into public\\.novara_wallet_balance_adjustments/);
-  assert.match(cleanup, /sum\\(delta\\)/);
-  assert.match(cleanup, /novara_wallet_balance_adjustment/);
+  assert.ok(cleanup.includes("insert into public.novara_wallet_balance_adjustments"));
+  assert.ok(cleanup.includes("sum(delta)"));
+  assert.ok(cleanup.includes("novara_wallet_balance_adjustment"));
   assert.ok(migration.includes("left(p.proname, 12) = 'novara_ludo_'"));
   assert.ok(migration.includes("left(tablename, 12) = 'novara_ludo_'"));
   assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
-  assert.match(cleanup, /drop function if exists/);
-  assert.match(cleanup, /drop table if exists/);
+  assert.ok(cleanup.includes("drop function if exists"));
+  assert.ok(cleanup.includes("drop table if exists"));
   assert.match(cleanup, /drop sequence if exists/);
   assert.doesNotMatch(cleanup, /drop table if exists public\.novara_token_ledger|drop table if exists public\.novara_farms/);
 });

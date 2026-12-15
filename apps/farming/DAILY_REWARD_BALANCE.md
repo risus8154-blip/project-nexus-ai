@@ -41,7 +41,7 @@ Before enabling this schedule, a separate migration must:
 1. Review and activate a versioned server-owned reward schedule only after the net-earnings audit is verified. The claim RPC already enforces one claim per player per UTC day transactionally.
 2. If changing to per-delivery or per-chore payouts, pay them atomically with inventory consumption, task completion, and the existing idempotency record; the current implementation instead pays one aggregate claim after all tasks.
 3. Keep the existing Farming reward ledger/cap row and replay/concurrency tests passing, and add UTC-midnight boundary tests.
-4. Preserve every existing token-ledger event type and exclude market transfers, tap mining, Ludo, referrals and manual grants from farming earnings.
+4. Preserve every existing token-ledger event type and exclude market transfers, tap mining, retired multiplayer rewards, referrals and manual grants from farming earnings.
 5. Calculate destination-level net earnings after required seed/production costs and prove the 45-day formula for levels 2–100.
 6. Pass CI and Staging end-to-end tests before anyone applies migrations or enables land upgrades.
 

@@ -108,13 +108,25 @@ test("Farming state preserves eligibility and missing-farm statuses from every r
 test("Farming RPC business-rule failures map to meaningful HTTP statuses", async () => {
   const token = await createSessionToken("123456789", sessionSecret);
   const cases = [
-    ["insufficient_tokens", 409],
+    // Invalid requests
+    ["invalid_upgrade_request", 400],
+    ["invalid_crop", 400],
+    // Eligibility and missing-resource outcomes
     ["player_not_eligible", 403],
     ["animal_not_found", 404],
+    ["delivery_not_found", 404],
+    // Game-state/resource conflicts remain HTTP 409
+    ["insufficient_tokens", 409],
+    ["crop_out_of_season", 409],
+    ["action_id_conflict", 409],
+    // Cooldowns and daily caps are retryable/rate-limited
     ["field_action_rate_limited", 429],
     ["breeding_cooldown", 429],
+    ["daily_sale_limit_reached", 429],
     ["xp_daily_cap_reached", 429],
-    ["land_economy_not_configured", 503]
+    // Missing economy configuration is a server availability issue
+    ["land_economy_not_configured", 503],
+    ["daily_reward_not_configured", 503]
   ];
   for (const [code, expectedStatus] of cases) {
     const env = envBase();

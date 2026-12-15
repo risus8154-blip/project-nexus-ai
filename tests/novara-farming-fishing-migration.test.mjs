@@ -16,6 +16,7 @@ test("Fishing migration enforces adult-bound Telegram players and per-player ser
   assert.match(sql, /age_attested_at is not null/i);
   assert.match(sql, /b\.revoked_at is null/i);
   assert.match(sql, /pg_advisory_xact_lock\(p_telegram_user_id\)/i);
+  assert.match(sql, /pg_advisory_xact_lock\(pg_catalog\.hashtextextended\(p_action_id::text,0\)\)/i);
 });
 
 test("Fishing catches are server-timed, bait-consuming and catch-window gated", () => {

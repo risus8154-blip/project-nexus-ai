@@ -37,7 +37,7 @@ jobs:
           exit 1
       - name: Run guarded k6 smoke test against localhost only
         run: |
-          docker run --rm --network host -v "${{ github.workspace }}:/work" -w /work grafana/k6:0.55.0 run scripts/novara-worker-load.k6.js
+          docker run --rm --network host -e NOVARA_LOAD_TARGET=http://127.0.0.1:8787 -e NOVARA_LOAD_PATH=/api/health -e NOVARA_LOAD_METHOD=GET -e NOVARA_LOAD_VUS=5 -e NOVARA_LOAD_DURATION=5s -v "${{ github.workspace }}:/work" -w /work grafana/k6:0.55.0 run scripts/novara-worker-load.k6.js
         env:
           NOVARA_LOAD_TARGET: http://127.0.0.1:8787
           NOVARA_LOAD_PATH: /api/health

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # This test restores only the schema-only snapshot into a disposable PostgreSQL 17
+# container and replays the selected feature migrations for real SQL/ACL validation.
 # service container, then re-applies the Farming feature migrations. It never
 # connects to a shared Supabase project.
 bash scripts/test-novara-staging-schema-restore.sh

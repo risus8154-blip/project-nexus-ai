@@ -10,7 +10,10 @@ const bootstrapReadme = readFileSync(new URL("../supabase/bootstrap/README.md", 
 
 test("Staging schema audit is manual or reusable and serializes executions", () => {
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /workflow_call:/);
+  assert.doesNotMatch(workflow, /workflow_call:/);
+  assert.match(workflow, /confirm_staging_audit/);
+  assert.match(workflow, /inputs.confirm_staging_audit == 'YES'/);
+  assert.doesNotMatch(workflow, /^  push:/m);
   assert.match(workflow, /cancel-in-progress: false/);
 });
 

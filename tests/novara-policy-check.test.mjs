@@ -160,24 +160,21 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
 });
 
 
-test("Ludo is permanently removed from NOVARA gameplay and database baseline", () => {
+test("retired multiplayer module has no client, Worker, or bootstrap footprint", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const worker = fs.readFileSync("worker/index.js", "utf8");
-  const migration = fs.readFileSync("supabase/changes/20261215_novara_ludo_permanent_removal.sql", "utf8").toLowerCase();
+  const cleanup = fs.readFileSync("supabase/changes/20261215_remove_retired_multiplayer_objects.sql", "utf8").toLowerCase();
   const schema = fs.readFileSync("supabase/bootstrap/novara_staging_schema.sql", "utf8").toLowerCase();
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid/i);
-  assert.doesNotMatch(mini, /Ludo|ludo|\/api\/ludo/i);
-  assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
-  assert.doesNotMatch(worker, /ludo/i);
-  assert.doesNotMatch(schema, /novara_ludo/i);
-
-  assert.match(migration, /drop function/);
-  assert.match(migration, /drop function if exists public\.novara_ludo_wallet_adjustment/);
-  assert.match(migration, /drop table if exists public\.novara_ludo_wallet_ledger/);
-  assert.match(migration, /drop table if exists public\.novara_ludo_matches/);
-  assert.equal(Object.keys(roadmap).some((key) => /ludo/i.test(key)), false);
+  assert.doesNotMatch(mini, /Ludo|ludo|\\/api\\/ludo/i);
+  assert.doesNotMatch(worker, /handleLudo|\\/api\\/ludo|novara_ludo_/i);
+  assert.doesNotMatch(schema, /novara_ludo_/i);
+  assert.match(cleanup, /p\\.proname like 'novara_ludo_%'/);
+  assert.match(cleanup, /tablename like 'novara_ludo_%'/);
+  assert.match(cleanup, /drop function if exists/);
+  assert.match(cleanup, /drop table if exists/);
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });

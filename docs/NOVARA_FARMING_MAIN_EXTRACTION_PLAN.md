@@ -8,7 +8,7 @@
 ## Why the current integration PR cannot be retargeted or cherry-picked wholesale
 
 - PR #165 is based on `feature/novara-land-upgrade-economy`, not `main`.
-- The PR currently records a divergent history: 853 commits ahead and 22 behind its feature base, with 165 changed files; GitHub reports `mergeable=false`. These counts are a reason to extract reviewed dependency-sized PRs from `main`, not retarget or merge the stack wholesale.
+- The PR currently records a divergent history: 860 commits ahead and 22 behind its feature base, with 165 changed files; GitHub reports `mergeable=false`. These counts are a reason to extract reviewed dependency-sized PRs from `main`, not retarget or merge the stack wholesale.
 - `main` has no `apps/` directory and no Farming frontend. Its `supabase/changes/` contains the existing NOVARA core/mining/referral and Ludo history, but not the Farming schema/application integration.
 - The Farming application is a separate Vite/React/TypeScript package using Phaser 3, with its own build and test commands. It depends on the Worker session contract and the existing NOVARA wallet.
 - The feature branch includes 68 historical SQL files, while the Staging migration history has 72 rows/70 distinct names. Several source names are missing or differ from the history. The tracked SQL chain is not certified for clean replay.

@@ -26,9 +26,9 @@ Project: `hzritlnejleigokmrimy` (Staging only).
 
 ## Ludo retirement (2026-12-15)
 
-- Ludo gameplay had already been retired; the final Staging cleanup removed `novara_ludo_matches`, `novara_ludo_wallet_ledger`, and `novara_ludo_wallet_adjustment(bigint)`. Both historical tables contained zero rows before removal.
-- A post-migration catalog query returned zero `public.novara_ludo_%` relations/functions. Staging migration history records `20261215001056 / novara_ludo_permanent_removal`.
-- The clean-install schema snapshot was regenerated without Ludo tables, indexes, constraints, ACLs, sequence, or wallet-adjustment function. The old Ludo migration files have been removed from this feature branch's active `supabase/changes/` directory; their historical provenance remains in Git history. The forward cleanup migration ensures the resulting schema has no retired multiplayer objects.
+- Ludo gameplay had already been retired. The earlier Staging retirement migration `20261215001056 / novara_ludo_permanent_removal` removed the game tables and legacy adjustment function after confirming the historical tables were empty.
+- PR #176 then applied the final neutral-wallet cleanup as Staging migration `20261215034429 / novara_remove_retired_multiplayer_objects`. It created `novara_wallet_balance_adjustments`, retained Farming's wallet-adjustment reader using the neutral ledger, and rechecked that no `public.novara_ludo_%` relations/functions remained. The old Ludo ledger had no rows to transfer, so no player balances changed.
+- The clean-install schema snapshot was regenerated without Ludo tables, indexes, constraints, ACLs, sequence, or wallet-adjustment function. The old Ludo implementation migrations have been removed from this feature branch's active `supabase/changes/` directory; their historical provenance remains in Git history. The forward cleanup migration remains as the neutral-wallet reconciliation and defensive removal step.
 - Mining and Farming wallet contracts were not changed. The legacy Ludo adjustment function had no callers outside itself.
 - The disposable PostgreSQL 17 restore script now explicitly fails if any `novara_ludo_%` table, relation, or function appears in a clean bootstrap.
 

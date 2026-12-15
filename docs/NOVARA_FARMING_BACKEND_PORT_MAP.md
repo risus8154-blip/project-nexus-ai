@@ -1,82 +1,74 @@
-# NOVARA Farming backend port map
+# NOVARA Farming backend integration status
 
-**Status:** Worker route handlers are now ported to the clean integration branch. Database RPCs, wallet aggregation, and SQL bootstrap remain gated; this is not deployable.
+**Branch:** `integration/novara-farming-main`  
+**Status:** frontend and Worker route CI passed; wallet aggregation is feature-gated; disposable PostgreSQL 17 verification is now in CI and awaiting its first result. This is not deployable or production-ready.
 
-## Existing shared contracts preserved
+## Shared identity and Mining contracts
 
 - `POST /api/session` remains the only Telegram `initData` verification/session path.
-- `POST /api/me` remains the Mining/player stats endpoint; its existing `novara_wallet_balance_adjustment` behavior is unchanged.
-- `POST /api/mine` and `POST /api/tap` are unchanged.
-- Farming uses the same signed Worker session and verified Telegram player ID; it does not create another login/account.
-- Mining's `novara_token_ledger` and Farming's `novara_farm_token_ledger` remain purpose-separated.
+- `POST /api/me` retains the existing `novara_get_player_stats` response contract.
+- `POST /api/mine` and `POST /api/tap` remain unchanged.
+- Farming uses the same signed Worker session and verified Telegram player ID; it does not create a second login/account.
+- Mining's `novara_token_ledger` and Farming's `novara_farm_token_ledger` remain purpose-separated ledgers.
 - No fingerprinting or Ludo routes/data model are included.
 
-## Worker routes now ported
+## Farming API routes ported
 
-The clean branch now contains authenticated POST handlers for:
+All routes are authenticated POST handlers and validate server-side payloads/action IDs before calling their Supabase RPC:
 
-| Route | Handler | Database contract |
-|---|---|---|
-| `/api/farming/state` | `handleFarmingState` | Farming state, progression, daily board, workshop and animal-state RPCs |
-| `/api/farming/upgrade` | `handleFarmingUpgrade` | XP-gated land progression and NOVARA debit RPC |
-| `/api/farming/action` | `handleFarmingAction` | Field action, crop/seed inventory and rate-limit RPC |
-| `/api/farming/fruit-action` | `handleFarmingFruitAction` | Fruit plot/action and timing guards |
-| `/api/farming/workshop` | `handleFarmingWorkshop` | Gathering/crafting RPCs and inventory |
-| `/api/farming/fishing` | `handleFarmingFishing` | Fishing state/action RPCs and action UUID idempotency |
-| `/api/farming/cook` | `handleFarmingCook` | Cooking RPCs and action UUID idempotency |
-| `/api/farming/animals` | `handleFarmingAnimals` | Animal care, feed, breeding and building RPCs |
-| `/api/farming/market` | `handleFarmingMarket` | Player-market state/list/cancel RPCs |
-| `/api/farming/sell` | `handleFarmingSell` | Fixed shop-sale RPC and sale caps |
-| `/api/farming/delivery/claim` | `handleFarmingDeliveryClaim` | Daily delivery board, seed budget and XP guards |
-| `/api/farming/chore/claim` | `handleFarmingChoreClaim` | Daily chore claim and XP cap |
-| `/api/farming/daily-reward/claim` | `handleFarmingDailyTokenRewardClaim` | Claim table/RPC, active reward schedule, delivery quota and pool reservation |
+| Route | Handler |
+|---|---|
+| `/api/farming/state` | `handleFarmingState` |
+| `/api/farming/upgrade` | `handleFarmingUpgrade` |
+| `/api/farming/action` | `handleFarmingAction` |
+| `/api/farming/fruit-action` | `handleFarmingFruitAction` |
+| `/api/farming/workshop` | `handleFarmingWorkshop` |
+| `/api/farming/fishing` | `handleFarmingFishing` |
+| `/api/farming/cook` | `handleFarmingCook` |
+| `/api/farming/animals` | `handleFarmingAnimals` |
+| `/api/farming/market` | `handleFarmingMarket` |
+| `/api/farming/sell` | `handleFarmingSell` |
+| `/api/farming/delivery/claim` | `handleFarmingDeliveryClaim` |
+| `/api/farming/chore/claim` | `handleFarmingChoreClaim` |
+| `/api/farming/daily-reward/claim` | `handleFarmingDailyTokenRewardClaim` |
 
-All routes reuse the existing signed Worker session, validate payloads and action UUIDs, and call server-side Supabase RPCs. Missing RPCs fail closed through the Worker error path; no client-supplied balance, XP, inventory or reward is trusted.
+Initial Worker tests cover session rejection, malformed action rejection and missing-RPC fail-closed behavior. These tests do not claim all 13 routes are end-to-end functional yet.
 
-### Worker test coverage added
+## Wallet reconciliation: exact-once aggregation
 
-`tests/novara-farming-worker-routes.test.mjs` verifies:
-1. Farming state rejects requests without the shared signed session.
-2. Invalid Farming action payloads are rejected before a database mutation.
-3. Farming state returns a service error when its required RPC is missing.
+The reviewed current-main migration `20261215_remove_retired_multiplayer_objects.sql` creates `novara_wallet_balance_adjustments` and replaces `novara_farm_wallet_adjustment(bigint)` so it returns:
 
-This is initial route/auth coverage, not proof that all 13 RPCs or game mutations work end-to-end.
+`SUM(novara_farm_token_ledger.delta) + novara_wallet_balance_adjustment(telegram_user_id)`
 
-## Wallet integration is deliberately not changed
+The core Mining balance still comes from `novara_get_player_stats` / `novara_token_ledger`. Therefore the player-facing aggregate in Farming-enabled mode must add **only** the Farming RPC result once. It must not separately add the neutral adjustment RPC, because that amount is already included inside `novara_farm_wallet_adjustment`.
 
-The old Farming Worker branch used `novara_farm_wallet_adjustment` as its balance adjustment. Current `main` already uses `novara_wallet_balance_adjustment`. Their overlap and ledger inclusion have not yet been proven against the canonical schema. Therefore:
+The Worker now uses a fail-safe rollout switch:
 
-- `/api/me` and its current balance/points fields remain untouched.
-- No second adjustment reader is added; doing so could double-count NOVARA.
-- Before the Farming UI is enabled, prove Mining and Farming spend/display use one aggregate balance, and test zero, positive, negative and RPC-failure cases.
-- Until then, this backend route port is an integration checkpoint only, not a user-facing launch.
+- Default/off: `NOVARA_FARMING_WALLET_ENABLED` unset or not equal to `true`; existing `novara_wallet_balance_adjustment` behavior remains unchanged.
+- Enabled: `NOVARA_FARMING_WALLET_ENABLED=true`; `/api/me` calls `novara_farm_wallet_adjustment` once and does not call the neutral adjustment separately.
+- If the combined Farming RPC fails while enabled, the Worker does not silently fall back to the neutral-only RPC. This avoids showing a partial balance as if it were complete.
 
-## Database/migration gate
+Tests cover neutral-only legacy mode, a combined example (neutral +7 and Farming ledger -3 yields +4, added once to Mining's base 100), and no fallback on RPC failure. The feature flag is not configured in Cloudflare, and no deployment has occurred.
 
-The reviewed feature branch contains a large sequence of Farming migrations. The repository's migration inventory is not a certified clean-install execution order: some migrations patch exact function definitions, some Staging migration-history entries have provenance gaps, and the canonical Staging-derived schema snapshot is a separate baseline artifact.
+## Disposable PostgreSQL 17 baseline and wallet proof
 
-- Do not replay `supabase/changes/*.sql` alphabetically or by filename timestamp.
-- Do not copy the historical SQL folder into a purported bootstrap chain.
-- Do not apply any migration to shared Staging or Production.
-- Restore the reviewed schema-only baseline plus runtime seeds into disposable PostgreSQL 17; validate required tables, RPC signatures, RLS, ownership, empty `search_path`, and service-role-only EXECUTE grants.
-- Keep daily reward schedules and land pricing empty/inactive until the 45-day economy, pool exposure and claim idempotency gates are proven.
-- Preserve the accepted 453-day Level 1-to-10 XP target, fixed seed prices and 25 XP/day cap.
+The branch now carries:
+- `supabase/bootstrap/novara_staging_schema.sql`: schema-only Staging-derived PostgreSQL 17 snapshot; no player or token rows.
+- `supabase/bootstrap/novara_runtime_seed.sql`: guarded runtime configuration (10B total supply, 3B game pool, referral payouts disabled, six inactive fruit timing rows; daily rewards, sale caps and land-economy config remain empty).
+- Existing `supabase/changes/20261215_remove_retired_multiplayer_objects.sql`: forward migration that creates the neutral wallet adjustment ledger and updates Farming's aggregate wallet RPC.
 
-## Next required sequence
+`scripts/test-novara-farming-main-postgres.sh` restores the snapshot into a disposable PostgreSQL 17 CI service, applies the forward wallet migration and runtime seed, verifies RLS/ACL/empty-search_path on the wallet RPCs, and uses a synthetic transaction to prove that neutral +7 and Farming -3 are exposed as one +4 aggregate. The synthetic fixture is rolled back and checked for residue.
 
-1. Reconcile Mining/Farming wallet adjustment functions against the canonical schema and add exact-once balance regressions.
-2. Build a dependency-ordered SQL bootstrap from the schema-only baseline, then replay it on disposable PostgreSQL 17.
-3. Compare every Worker RPC name/argument signature with the restored database catalog.
-4. Add integration tests for every route, authorization failure, malformed payload, missing-RPC failure, idempotency and replay.
-5. Re-enable the preserved backend SQL contract tests only after their dependencies exist and pass.
-6. Only after all gates pass, consider a separate reviewable PR. No launch link, deploy, shared database write or merge is implied.
+This is a schema snapshot restore plus a specific forward migration, **not** a certified replay of all historical `supabase/changes` files.
 
-## Current status
+## Remaining database and release gates
 
-- Frontend extraction CI: passed, including Vite build and desktop/mobile Playwright smoke tests.
-- Worker route handlers: ported on `integration/novara-farming-main`.
-- Initial Worker route/auth tests: added; CI result pending.
-- Database RPCs and clean PostgreSQL 17 replay: not yet ported or certified.
-- Shared wallet aggregation: intentionally unchanged and unresolved.
-- Daily reward schedule and land prices: inactive.
-- Shared Staging/Production database and deployments: untouched.
+1. Get a green CI result for the first PostgreSQL 17 restore + wallet aggregation test.
+2. Port and validate any missing Farming SQL contracts against the restored catalog; verify every Worker RPC signature, arguments and grants.
+3. Add route-by-route Worker integration tests, including missing-RPC, replay/idempotency and authorization cases.
+4. Re-enable preserved backend contract tests only when their required database contracts exist and pass.
+5. Validate wallet spend RPCs against the same aggregate used by `/api/me`; verify no second balance path or double counting.
+6. Keep daily reward schedules and land prices empty/inactive until the 45-day economy, pool exposure and claim idempotency gates are proven.
+7. Preserve 453-day Level 1–10 progression, fixed seed prices and the 25 XP/day cap.
+
+No shared Staging/Production database writes, Cloudflare deployment, merge or launch-link change is included in this work.

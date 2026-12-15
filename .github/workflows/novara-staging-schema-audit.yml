@@ -2,15 +2,13 @@ name: NOVARA Staging Schema Export Audit
 
 on:
   workflow_dispatch:
-  workflow_call:
-  push:
-    branches:
-      - feature/novara-farming-quality-integrations
-    paths:
-      - .github/workflows/novara-staging-schema-audit.yml
-      - scripts/validate-novara-staging-db-url.mjs
-      - tests/novara-staging-schema-audit.test.mjs
-      - scripts/test-novara-staging-schema-restore.sh
+    inputs:
+      confirm_staging_audit:
+        description: "Type YES to perform a read-only audit against shared NOVARA Staging."
+        required: true
+        type: choice
+        options: [NO, YES]
+        default: NO
 
 permissions:
   contents: read
@@ -21,6 +19,7 @@ concurrency:
 
 jobs:
   export-and-audit:
+    if: ${{ inputs.confirm_staging_audit == 'YES' }}
     runs-on: ubuntu-latest
     services:
       postgres:

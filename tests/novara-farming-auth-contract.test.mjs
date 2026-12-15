@@ -67,7 +67,7 @@ test("Farming session contract rejects forged Telegram identity before any backe
     })
   }), env);
 
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 401);
   assert.equal((await response.json()).ok, false);
   assert.equal(backendCalls, 0);
 });

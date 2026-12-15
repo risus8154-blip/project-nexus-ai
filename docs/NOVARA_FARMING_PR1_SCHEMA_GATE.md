@@ -31,3 +31,19 @@ This is a repository-source review only. No Supabase connector query, database D
 ## Current decision
 
 **Do not author or apply PR 1 SQL yet.** The correct next artifact is the verified, redacted schema-only export plus disposable PostgreSQL 17 restore evidence. Until then, PR 1 remains blocked. PR 0 remains documentation/tests only and must remain draft/unmerged until its checks and review gates are complete.
+
+
+## Fresh live inventory update — 2026-12-15
+
+A read-only inventory has now been captured in [NOVARA_FARMING_PR1_LIVE_READONLY_INVENTORY_2026-12-15.md](NOVARA_FARMING_PR1_LIVE_READONLY_INVENTORY_2026-12-15.md). It supersedes the older project-reference and migration-count observations in the audit document above for current connected projects:
+
+- Primary gameplay: `NOVARA-PRODUCTION`, ref `elsgnfjsvrbrkbakojno`, 10 public tables and 15 recorded migrations.
+- Audit: `NOVARA-AUDIT-PRODUCTION`, ref `pnhdychwvhbbdcrfxvny`, 2 public tables and 5 recorded migrations.
+- Staging: `NOVARA-STAGING`, ref `hzritlnejleigokmrimy`.
+- Both production projects are PostgreSQL 17.12.0.002.
+- RLS is enabled on all 12 public tables, while the catalog query returned zero public policies. Production has 9 SECURITY DEFINER routines; the inventory records their grants and notes one legacy routine without service_role EXECUTE.
+- The two Ludo tables still exist in Production (zero rows in the table inventory) and are out of scope for Farming PR 1.
+
+The schema-only backup workflow has also been corrected on this branch. It is manual-only, exports only the `public` schema from the two explicitly verified project URLs using `supabase db dump --db-url`, uses the CLI's default schema-only behavior (no table rows/custom roles), encrypts both dumps and the manifest, and uploads only encrypted artifacts. It requires repository secrets `NOVARA_PRIMARY_DB_URL`, `NOVARA_AUDIT_DB_URL`, and `NOVARA_BACKUP_PASSPHRASE`. The workflow validates that each URL contains its expected project ref and does not run any DDL or migration.
+
+**Still outstanding:** the workflow has not been manually dispatched, so secret availability, actual schema dump generation, decryption/checksum, and successful PostgreSQL 17 restore remain unverified. No disposable restore environment is available in the current execution environment. PR 1 remains blocked until those steps are completed.

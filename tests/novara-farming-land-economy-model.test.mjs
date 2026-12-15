@@ -7,6 +7,7 @@ const sql = readFileSync(new URL("../supabase/bootstrap/novara_staging_schema.sq
 
 const cropCatalogue = [...cropSource.matchAll(/\{id:"([^"]+)"[^}]*?seedCost:([0-9.]+)[^}]*?growSeconds:(\d+)[^}]*?unlockLevel:(\d+)/g)]
   .map(([, id, seedCost, growSeconds, unlockLevel]) => ({ id, seedCost: Number(seedCost), growSeconds: Number(growSeconds), unlockLevel: Number(unlockLevel) }));
+const clientById = new Map(cropCatalogue.map((crop) => [crop.id, crop]));
 
 function sqlFunction(name) {
   const start = sql.indexOf(`CREATE FUNCTION public.${name}(`);
@@ -36,7 +37,6 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
     assert.equal(cropCatalogue.length, 23);
     assert.equal(serverCatalogue.length, 23);
     const serverById = new Map(serverCatalogue.map((crop) => [crop.id, crop]));
-    const clientById = new Map(cropCatalogue.map((crop) => [crop.id, crop]));
     assert.equal(serverById.size, 23);
     const fieldSql = sqlFunction("novara_farm_action");
     const costCase = fieldSql.slice(fieldSql.indexOf("v_cost:=case p_crop_id"), fieldSql.indexOf(";\n    select coalesce(sum(amount)", fieldSql.indexOf("v_cost:=case p_crop_id")));

@@ -459,6 +459,13 @@ async function supabaseRpc(env, functionName, payload) {
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    // PostgREST exposes PostgreSQL exception metadata in its error envelope.
+    // Translate only the known action UUID collision; never forward DB details.
+    if (data?.code === "P0001" && data?.message === "action_id_conflict") {
+      const error = new Error("NOVARA_ACTION_ID_CONFLICT");
+      error.code = "action_id_conflict";
+      throw error;
+    }
     console.error("NOVARA database RPC failed:", functionName, response.status);
     throw new Error("NOVARA database request failed.");
   }
@@ -981,9 +988,17 @@ export default {
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Request failed.";
+        if (error?.code === "action_id_conflict" || message === "NOVARA_ACTION_ID_CONFLICT") {
+          return json({
+            ok: false,
+            code: "action_id_conflict",
+            error: "This action ID was already used. Refresh the game and try again."
+          }, 409);
+        }
         const status = /expired|signature|telegram session|session token.*invalid/i.test(message) ? 401
           : /database|not configured|could not be reached/i.test(message) ? 503 : 400;
-        return json({ ok: false, error: message }, status);
+        const safeMessage = status === 503 ? "NOVARA service is temporarily unavailable. Please retry." : message;
+        return json({ ok: false, error: safeMessage }, status);
       }
     }
     const asset = await env.ASSETS.fetch(request);

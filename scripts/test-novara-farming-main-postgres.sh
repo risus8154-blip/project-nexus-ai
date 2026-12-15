@@ -131,7 +131,9 @@ BEGIN
      OR position('hashtextextended(p_action_id::text, 0)' in v_market_def)=0
      OR position('action_id_conflict' in v_market_def)=0
      OR position('select seller_user_id into v_seller_user_id' in lower(v_market_def))=0
-     OR position('pg_catalog.pg_advisory_xact_lock(' in lower(v_market_def)) >=
+     OR position('least(p_telegram_user_id,v_seller_user_id)' in lower(v_market_def))=0
+     OR position('greatest(p_telegram_user_id,v_seller_user_id)' in lower(v_market_def))=0
+     OR position('least(p_telegram_user_id,v_seller_user_id)' in lower(v_market_def)) >=
         position('where id=p_listing_id and status=''active'' and expires_at>now() for update' in lower(v_market_def)) THEN
     RAISE EXCEPTION 'Marketplace RPC must pin search_path, serialize action IDs and lock buyer/seller pair before listing row';
   END IF;

@@ -12,7 +12,10 @@ on:
       - "tests/sql/novara-farming-concurrency-harness.sql"
       - "scripts/test-novara-farming-concurrency.sh"
       - ".github/workflows/novara-farming-postgres-concurrency.yml"
+      - "tests/novara-ludo-retirement.test.mjs"
+      - "tests/novara-farming-clean-install-readiness.test.mjs"
       - "supabase/changes/*farming*"
+      - "supabase/changes/*ludo*"
   workflow_dispatch:
 
 permissions:
@@ -40,6 +43,12 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run NOVARA unit and policy tests
+        run: npm run test:novara
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update

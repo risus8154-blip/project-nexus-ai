@@ -21,8 +21,8 @@ It is deliberately **not** an executable migration-order manifest.
 
 A fresh read-only comparison of the tracked directory and the Primary-linked NOVARA Staging migration history found:
 
-- 67 tracked SQL files in `supabase/changes/`.
-- 71 applied migration-history rows, representing 69 distinct names.
+- 68 tracked SQL files in `supabase/changes/`.
+- 72 applied migration-history rows, representing 70 distinct names.
 - Duplicate history names: `novara_telegram_audit_events` (2 rows) and `novara_farming_animals` (2 rows).
 - The following names differ between repository filenames and history, and must be treated as explicit aliases rather than inferred execution order:
 
@@ -34,7 +34,7 @@ A fresh read-only comparison of the tracked directory and the Primary-linked NOV
 | `20261214_novara_championship_z_first_completion.sql` | `novara_championship_first_completion` | Suffix differs; history row exists. |
 | `20261214_novara_championship_zz_late_eligibility_completion.sql` | `novara_championship_late_eligibility_completion` | Suffix differs; history row exists. |
 
-History-only names with no exact tracked filename include `novara_hourly_mining_referrals_supply_safe`, `novara_ludo_turn_timeout_harden`, and `novara_farming_crop_unlock_levels`. Their source provenance or superseding file must be established before attempting historical replay.
+History-only names with no exact tracked filename include `novara_hourly_mining_referrals_supply_safe`, `novara_ludo_turn_timeout_harden`, and `novara_farming_crop_unlock_levels`. The Ludo timeout source remains unavailable, but Ludo has since been permanently retired by `20261215_novara_ludo_permanent_removal`; its old history row is retained only as provenance.
 
 The tracked file `20261214_novara_farming_daily_token_reward_claim.sql` has no exact matching history name. Read-only catalog checks confirmed that Staging contains `novara_farm_daily_token_claims`, `novara_farm_claim_daily_token_reward(bigint,uuid)`, and `novara_farm_get_progression(bigint)`; the claim table has RLS enabled. The deployed claim RPC contains the expected daily-chore, delivery-quota, pool-exhaustion and claim-table guards, and the progression RPC exposes the expected daily-reward and land-upgrade status fields. Therefore this is a **migration-history provenance gap**, not evidence that the objects are absent or that the file should be blindly applied. Full function-body and table-constraint equivalence still needs a direct normalized comparison before deciding how to represent it in future migrations.
 
@@ -70,12 +70,12 @@ The read-only history comparison also found three applied Staging names with no 
 | Staging version/name | Tracked source status | What can be established |
 |---|---|---|
 | `20261212075525 / novara_hourly_mining_referrals_supply_safe` | No matching file | The tracked base `20261212_novara_hourly_mining_referrals_supply.sql` is not equivalent to current Staging definitions for `novara_bind_telegram_account(bigint,text)` and `novara_claim_mining(bigint,uuid)`. Current bind logic includes a global referral-graph advisory lock and ancestor-depth/cycle guard; current mining claim enforces the adult profile, locks the game-economy row before pool reservation, and rejects insufficient remaining pool. Preserve these deployed definitions; the missing safe-migration source must be recovered from version control/history or reconstructed as a reviewed forward-only document, not inferred by replaying the base file. |
-| `20261212174004 / novara_ludo_turn_timeout_harden` | No matching file | No public-schema function name or function body containing `timeout` was found in the current catalog query. This does not prove the migration had no effect (it may have changed other objects or been superseded); source recovery is required before any replay decision. |
+| `20261212174004 / novara_ludo_turn_timeout_harden` | No matching file | Original source remains unrecovered. This no longer blocks the canonical baseline: `20261215_novara_ludo_permanent_removal` drops all Ludo database objects, and the Staging catalog was verified to contain none. Keep the old history row for provenance only. |
 | `20261213061401 / novara_farming_crop_unlock_levels` | Recovered from Git history | Original source was recovered from commit `e7417033de5dd7816337ef0f17873bd87ceee169` (source blob `8c5ae484aabafc75c71a80803495c212ae599d74`) and archived at `docs/migration-history-archive/20261213_novara_farming_crop_unlock_levels.sql`. It is an archival reference only, not part of the clean-install replay path. Later tracked `complete_field_catalogue` and `plant_xp_unlock_guard` migrations extend/guard its crop-level behavior. |
 
 A fourth provenance gap remains: `20261214_novara_farming_daily_token_reward_claim.sql` has an exact deployed RPC-body match but no applied-history row. This source must not be re-applied to the live Staging database merely to make the history look complete.
 
-The remaining unresolved source gaps are `novara_hourly_mining_referrals_supply_safe` and `novara_ludo_turn_timeout_harden`; the daily token reward claim file also still has no applied-history row despite an exact deployed RPC-body match. The crop unlock source is now recovered and preserved in the archive. These remaining gaps mean a full historical migration replay still cannot be certified. The verified schema snapshot is the supported clean-install baseline. Historical SQL files and migration history are evidence to reconcile, not an ordered executable replay bundle.
+The remaining unresolved source gap is `novara_hourly_mining_referrals_supply_safe`; the daily token reward claim file also still has no applied-history row despite an exact deployed RPC-body match. The unrecovered Ludo timeout migration is retired and its objects are absent from Staging and the clean-install schema snapshot. The crop unlock source is now recovered and preserved in the archive. These remaining gaps mean a full historical migration replay still cannot be certified. The verified schema snapshot is the supported clean-install baseline and excludes all Ludo objects. Historical SQL files and migration history are evidence to reconcile, not an ordered executable replay bundle.
 
 ## Rules for the next migration-baseline pass
 

@@ -5,6 +5,10 @@ on:
     paths:
       - "supabase/changes/20261215_remove_retired_multiplayer_objects.sql"
       - "tests/sql/retired-multiplayer-cleanup.sql"
+      - "tests/retired-multiplayer-cleanup.test.mjs"
+      - "tests/novara-retired-multiplayer-cleanup.test.mjs"
+      - "tests/novara-policy-check.test.mjs"
+      - "tests/worker-security.test.mjs"
       - "scripts/test-retired-multiplayer-cleanup.sh"
       - ".github/workflows/novara-retired-multiplayer-cleanup.yml"
   workflow_dispatch:

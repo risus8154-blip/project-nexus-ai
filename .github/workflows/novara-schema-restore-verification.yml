@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - ".github/workflows/novara-schema-restore-verification.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/novara-schema-restore-verification.yml"
   workflow_dispatch:
     inputs:
       artifact_run_id:

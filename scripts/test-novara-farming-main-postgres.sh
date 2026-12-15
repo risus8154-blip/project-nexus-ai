@@ -5,7 +5,8 @@ schema_file="supabase/bootstrap/novara_staging_schema.sql"
 seed_file="supabase/bootstrap/novara_runtime_seed.sql"
 wallet_migration="supabase/changes/20261215_remove_retired_multiplayer_objects.sql"
 chore_migration="supabase/changes/20261215_novara_farm_chore_claim_idempotency.sql"
-for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration"; do
+daily_reward_migration="supabase/changes/20261215_novara_farm_daily_reward_idempotency.sql"
+for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration"; do
   test -s "$file"
 done
 
@@ -34,12 +35,14 @@ docker cp "$tmp_dir/roles.sql" "$container_id:/tmp/novara-roles.sql"
 docker cp "$schema_file" "$container_id:/tmp/novara-schema.sql"
 docker cp "$wallet_migration" "$container_id:/tmp/novara-wallet-reconcile.sql"
 docker cp "$chore_migration" "$container_id:/tmp/novara-chore-idempotency.sql"
+docker cp "$daily_reward_migration" "$container_id:/tmp/novara-daily-reward-idempotency.sql"
 docker cp "$seed_file" "$container_id:/tmp/novara-seed.sql"
 
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-roles.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-schema.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-wallet-reconcile.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-chore-idempotency.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-daily-reward-idempotency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-seed.sql
 
 cat > "$tmp_dir/wallet-assertions.sql" <<'SQL'

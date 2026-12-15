@@ -112,6 +112,8 @@ test("Farming RPC business-rule failures map to meaningful HTTP statuses", async
     ["player_not_eligible", 403],
     ["animal_not_found", 404],
     ["field_action_rate_limited", 429],
+    ["breeding_cooldown", 429],
+    ["xp_daily_cap_reached", 429],
     ["land_economy_not_configured", 503]
   ];
   for (const [code, expectedStatus] of cases) {

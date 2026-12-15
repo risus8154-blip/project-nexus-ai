@@ -87,3 +87,27 @@ jobs:
           name: novara-farming-browser-smoke
           path: /tmp/novara-farming-browser/
           if-no-files-found: warn
+
+  farming-postgres-migrations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Restore schema snapshot and replay Farming feature migrations in disposable PostgreSQL
+        run: bash scripts/test-novara-farming-feature-migrations.sh

@@ -50,7 +50,7 @@ AI agents are read-only security reviewers. They cannot access production secret
 
 - index.html: Mining, Referral and Supply tabs plus the public project roadmap.
 - scripts/novara-miniapp.js: Telegram sign-in, hourly claim timer, referral link and dashboard rendering.
-- worker/index.js: Telegram HMAC verification, signed sessions, Turnstile, mining and tokenomics APIs. Ludo gameplay routes have been retired.
+- worker/index.js: Telegram HMAC verification, signed sessions, Turnstile, mining, tokenomics and Farming APIs. Retired multiplayer endpoints are absent.
 - supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql: additive mining, referral, ledger and supply schema migration.
 - docs/NOVARA_TOKENOMICS.md: game supply and commission rules.
 - docs/NOVARA_ROADMAP.md: current implementation, security, community transparency, later advertising consideration and undecided future-token research phases.
@@ -58,7 +58,7 @@ AI agents are read-only security reviewers. They cannot access production secret
 - config/novara-public-roadmap.json: approved public feature/token roadmap statuses, used in Telegram community updates.
 - config/novara-security-team.json: read-only AI security roles.
 
-Historical points remain in novara_points_ledger; the new in-game mining/referral units use the separate novara_token_ledger. The retired Ludo match/ledger records remain private for historical balance accounting; no old points are deleted or silently converted.
+Historical points remain in novara_points_ledger; mining/referral units use novara_token_ledger. Signed historical balance deltas are reconciled once into the neutral novara_wallet_balance_adjustments table before game-specific database objects are removed. No player balance is silently changed.
 
 ## Telegram referrals
 

@@ -9,6 +9,8 @@ const readiness = readFileSync(new URL("../docs/NOVARA_FARMING_CLEAN_INSTALL_REA
 const migrationMap = readFileSync(new URL("../supabase/bootstrap/MIGRATION_DEPENDENCIES.md", import.meta.url), "utf8");
 const liveRpc = readFileSync(new URL("../scripts/test-novara-staging-live-farming-rpc.sh", import.meta.url), "utf8");
 const concurrencyWorkflow = readFileSync(new URL("../.github/workflows/novara-farming-postgres-concurrency.yml", import.meta.url), "utf8");
+const baselineWorkflow = readFileSync(new URL("../.github/workflows/novara-canonical-schema-baseline.yml", import.meta.url), "utf8");
+const schemaAuditWorkflow = readFileSync(new URL("../.github/workflows/novara-staging-schema-audit.yml", import.meta.url), "utf8");
 
 test("core preview is not misrepresented as a complete NOVARA/Farming bootstrap", () => {
   assert.match(core, /create table if not exists public\.novara_players/);
@@ -61,6 +63,13 @@ test("live Staging RPC test uses a reserved synthetic identity and guaranteed cl
   assert.doesNotMatch(concurrencyWorkflow, /if: github\\.event_name == 'push'/);
   assert.doesNotMatch(concurrencyWorkflow, /NOVARA_STAGING_DB_URL/);
   assert.doesNotMatch(concurrencyWorkflow, /^  push:/m);
+  assert.doesNotMatch(baselineWorkflow, /^  push:/m);
+  assert.match(baselineWorkflow, /confirm_baseline_commit/);
+  assert.match(baselineWorkflow, /inputs.confirm_baseline_commit == 'YES'/);
+  assert.doesNotMatch(schemaAuditWorkflow, /^  push:/m);
+  assert.doesNotMatch(schemaAuditWorkflow, /workflow_call:/);
+  assert.match(schemaAuditWorkflow, /confirm_staging_audit/);
+  assert.match(schemaAuditWorkflow, /inputs.confirm_staging_audit == 'YES'/);
 });
 
 test("historical SQL dependencies are documented without claiming a full order", () => {

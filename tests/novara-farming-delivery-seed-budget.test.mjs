@@ -57,3 +57,11 @@ test("season-aware final board definition preserves the same seed ceilings and s
   assert.match(seasonAware, /novara_farm_daily_delivery_crop\(v_level,v_season,p_telegram_user_id,v_day,n\),\s*1,/i);
   assert.match(seasonAware, /p_season = any\(public\.novara_farm_crop_seasons\(c\.crop_id\)\)/i);
 });
+
+
+test("both board migrations keep an identical fixed seed-price and unlock catalogue", () => {
+  const parseRows = (source) => [...source.matchAll(/\('([^']+)',(\d+),([\d.]+)(?:::numeric)?\)/g)]
+    .map((row) => [row[1], Number(row[2]), Number(row[3])])
+    .sort((left, right) => left[0].localeCompare(right[0]));
+  assert.deepEqual(parseRows(seasonAware), parseRows(migration));
+});

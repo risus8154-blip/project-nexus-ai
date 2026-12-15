@@ -44,6 +44,8 @@ begin
  ) then return jsonb_build_object('ok',false,'code','player_not_eligible'); end if;
 
  perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+ -- Serialize a globally unique action key even when two different players reuse it.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text,0));
  if exists(select 1 from public.novara_farm_cook_actions where action_id=p_action_id) then
   if exists(select 1 from public.novara_farm_cook_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
    select response into v_response from public.novara_farm_cook_actions where action_id=p_action_id;

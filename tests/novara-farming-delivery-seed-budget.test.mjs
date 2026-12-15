@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
 const migration = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
+const seasonAware = readFileSync(new URL("supabase/changes/20261214_novara_farming_season_aware_delivery_board.sql", root), "utf8");
 const claimGuard = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget_claim_guard.sql", root), "utf8");
 const catalogue = readFileSync(new URL("apps/farming/src/game/crops.ts", root), "utf8");
 
@@ -47,4 +48,12 @@ test("legacy multi-item delivery claims fail closed until the board is refreshed
   assert.match(claimGuard, /v_task\.quantity<>1/i);
   assert.match(claimGuard, /delivery_board_refresh_required/i);
   assert.match(claimGuard, /novara_farm_claim_delivery\(bigint,integer,uuid\)/i);
+});
+
+
+test("season-aware final board definition preserves the same seed ceilings and single-item order invariant", () => {
+  assert.match(seasonAware, /c\.seed_cost <= case[\s\S]*when p_level<=10 then 0\.20[\s\S]*when p_level<=25 then 0\.30[\s\S]*when p_level<=50 then 0\.50[\s\S]*when p_level<=75 then 0\.75[\s\S]*else 1\.00/i);
+  assert.match(seasonAware, /d\.order_no>v_order_count\s+or d\.quantity<>1/i);
+  assert.match(seasonAware, /novara_farm_daily_delivery_crop\(v_level,v_season,p_telegram_user_id,v_day,n\),\s*1,/i);
+  assert.match(seasonAware, /p_season = any\(public\.novara_farm_crop_seasons\(c\.crop_id\)\)/i);
 });

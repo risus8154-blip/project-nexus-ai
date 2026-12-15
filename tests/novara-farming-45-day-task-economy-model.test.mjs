@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
-const deliverySql = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
+const deliverySql = readFileSync(new URL("supabase/changes/20261214_novara_farming_season_aware_delivery_board.sql", root), "utf8");
 const seasonSql = readFileSync(new URL("supabase/changes/20261213_novara_farming_live_season_calendar.sql", root), "utf8");
 const rewardClaimSql = readFileSync(new URL("supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql", root), "utf8");
 const scheduleSql = readFileSync(new URL("supabase/changes/20261214_novara_farming_land_reward_schedule_link.sql", root), "utf8");
 const gateSql = readFileSync(new URL("supabase/changes/20261214_novara_farming_economy_verification_gate.sql", root), "utf8");
+const budgetMigrationSql = readFileSync(new URL("supabase/changes/20261214_novara_farming_delivery_seed_budget.sql", root), "utf8");
 
 const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
 const DAILY_NET_FLOOR_CENTS = 1;
@@ -92,6 +93,10 @@ const CANDIDATE_SCHEDULE = buildCandidateSchedule();
 test("candidate model covers every one of the 100 levels in all four seasons", () => {
   assert.equal(CROPS.length, 23);
   assert.equal(CROP_SEASONS.size, 29);
+  assert.match(deliverySql, /c\.seed_cost <= case[\s\S]*when p_level<=10 then 0\.20[\s\S]*else 1\.00/i);
+  assert.match(deliverySql, /d\.quantity<>1/i);
+  assert.match(deliverySql, /novara_farm_daily_delivery_crop\(v_level,v_season,p_telegram_user_id,v_day,n\),\s*1,/i);
+  assert.match(budgetMigrationSql, /c\.seed_cost <= case[\s\S]*when p_level<=10 then 0\.20[\s\S]*else 1\.00/i);
   let boardCount = 0;
   for (let level = 1; level <= 100; level += 1) {
     for (const season of SEASONS) {

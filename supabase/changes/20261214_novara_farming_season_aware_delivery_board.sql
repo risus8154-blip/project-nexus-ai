@@ -22,14 +22,21 @@ as $$
   with eligible as (
     select c.crop_id
     from (values
-      ('sunflower',1),('potato',1),('rhubarb',1),
-      ('pumpkin',2),('zucchini',2),('carrot',2),('yam',2),
-      ('cabbage',3),('broccoli',3),('soybean',3),('beetroot',3),('pepper',3),
-      ('cauliflower',4),('parsnip',4),
-      ('eggplant',5),('corn',5),('onion',5),('radish',5),('wheat',5),
-      ('turnip',6),('kale',7),('artichoke',8),('barley',14)
-    ) as c(crop_id,required_level)
+      ('sunflower',1,0.01::numeric),('potato',1,0.10),('rhubarb',1,0.15),
+      ('pumpkin',2,0.20),('zucchini',2,0.20),('carrot',2,0.50),('yam',2,0.50),
+      ('cabbage',3,1.00),('broccoli',3,1.00),('soybean',3,1.50),('beetroot',3,2.00),('pepper',3,2.00),
+      ('cauliflower',4,3.00),('parsnip',4,5.00),
+      ('eggplant',5,6.00),('corn',5,7.00),('onion',5,7.00),('radish',5,7.00),('wheat',5,5.00),
+      ('turnip',6,5.00),('kale',7,7.00),('artichoke',8,7.00),('barley',14,10.00)
+    ) as c(crop_id,required_level,seed_cost)
     where c.required_level <= greatest(1,least(100,p_level))
+      and c.seed_cost <= case
+        when p_level<=10 then 0.20
+        when p_level<=25 then 0.30
+        when p_level<=50 then 0.50
+        when p_level<=75 then 0.75
+        else 1.00
+      end
       and p_season = any(public.novara_farm_crop_seasons(c.crop_id))
   ), pool as (
     select array_agg(crop_id order by crop_id) as crop_ids from eligible
@@ -84,6 +91,7 @@ begin
     and d.completed_at is null
     and (
       d.order_no>v_order_count
+      or d.quantity<>1
       or not exists (
         select 1 from public.novara_farm_daily_delivery_crop(
           v_level,v_season,p_telegram_user_id,v_day,d.order_no
@@ -96,7 +104,7 @@ begin
     (telegram_user_id,task_day,order_no,item_id,quantity,xp_reward)
   select p_telegram_user_id,v_day,n,
     public.novara_farm_daily_delivery_crop(v_level,v_season,p_telegram_user_id,v_day,n),
-    1 + mod(n+v_level,2),
+    1,
     case when n in (3,6) then 2 else 1 end
   from generate_series(1,v_order_count) n
   where public.novara_farm_daily_delivery_crop(v_level,v_season,p_telegram_user_id,v_day,n) is not null

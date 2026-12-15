@@ -30,7 +30,7 @@ begin
         (telegram_user_id, adjustment_key, amount)
       select
         telegram_user_id,
-        'historical_wallet_reconciliation_v1',
+        'wallet_reconciliation',
         sum(delta)::numeric(24,8)
       from public.novara_ludo_wallet_ledger
       group by telegram_user_id

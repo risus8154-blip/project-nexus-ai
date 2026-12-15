@@ -76,7 +76,7 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-     WHERE conrelid='public.novara_token_ledger'::regclass
+     WHERE conrelid='public.novara_farm_token_ledger'::regclass
        AND conname='novara_farm_token_ledger_event_type_check'
        AND pg_get_constraintdef(oid) LIKE '%farm_fishing_purchase%'
   ) THEN

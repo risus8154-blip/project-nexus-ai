@@ -17,3 +17,12 @@ regexes = [
   '''^test-turnstile-secret-with-at-least-32-characters$''',
   '''^T{40}$'''
 ]
+
+[[allowlists]]
+description = "Verified synthetic Turnstile test fixture falsely detected as a generic API key; exact value and test file only."
+paths = [
+  '''^tests/novara-worker-local-integration\\.test\\.mjs$'''
+]
+regexes = [
+  '''^dummy-turnstile-secret-at-least-32-characters$'''
+]

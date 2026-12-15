@@ -1,14 +1,14 @@
 # NOVARA Farming main-branch extraction plan
 
 **Status:** source/dependency audit complete; no extraction PR opened by this document.
-**Audit date:** 2026-12-15
+**Audit date:** 2026-12-15 (reconciled after PR #176 Staging rollout)
 **Source branch:** `feature/novara-farming-quality-integrations`
 **Target base:** `main`
 
 ## Why the current integration PR cannot be retargeted or cherry-picked wholesale
 
 - PR #165 is based on `feature/novara-land-upgrade-economy`, not `main`.
-- The PR records a divergent history (740 commits in the compare range, 3 commits behind, and 121 changed files at the time its description was updated). Its current changed-file listing contains 151 paths.
+- The PR currently records a divergent history: 853 commits ahead and 22 behind its feature base, with 165 changed files; GitHub reports `mergeable=false`. These counts are a reason to extract reviewed dependency-sized PRs from `main`, not retarget or merge the stack wholesale.
 - `main` has no `apps/` directory and no Farming frontend. Its `supabase/changes/` contains the existing NOVARA core/mining/referral and Ludo history, but not the Farming schema/application integration.
 - The Farming application is a separate Vite/React/TypeScript package using Phaser 3, with its own build and test commands. It depends on the Worker session contract and the existing NOVARA wallet.
 - The feature branch includes 68 historical SQL files, while the Staging migration history has 72 rows/70 distinct names. Several source names are missing or differ from the history. The tracked SQL chain is not certified for clean replay.
@@ -68,10 +68,10 @@ Therefore, do not retarget PR #165, merge it wholesale, or cherry-pick only its 
 - Do not advertise or encode a guaranteed cash payout until funding, eligibility, legal terms and settlement are independently verified.
 - Exit: duplicate-IP, late-eligibility, race and prize-accounting tests pass; public claims are reviewed.
 
-### PR 8 — Ludo retirement (separate release step)
-- The current feature branch contains a forward Ludo-removal migration, but `main` still contains historical Ludo migration code.
-- Retire Ludo only after confirming no active client, Worker route, RPC, scheduled job or wallet dependency remains on the target release branch.
-- Preserve Mining, Farming and wallet accounting. Do not delete historical migration evidence.
+### Ludo retirement — completed separately
+- PR #176 has already been merged to `main` and its approved forward-only cleanup migration was applied to shared Staging.
+- Staging migration `20261215034429 / novara_remove_retired_multiplayer_objects` created the neutral wallet-adjustment ledger, preserved the wallet-adjustment RPC, and removed retired Ludo objects. Catalog/privilege checks and Staging E2E passed.
+- The current Farming extraction must preserve that merged cleanup and must not reintroduce Ludo code or migrations. Historical migration provenance remains in Git history; do not rewrite remote migration history.
 
 ## Required evidence for every PR
 

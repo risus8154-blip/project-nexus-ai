@@ -55,3 +55,39 @@ test("Farming state fails closed with 503 when its required database RPC is abse
   assert.equal(payload.ok, false);
   assert.match(payload.error, /database request failed/i);
 });
+
+
+const farmingMutationRoutes = [
+  ["/api/farming/upgrade", "invalid_upgrade_request"],
+  ["/api/farming/action", "invalid_farming_action"],
+  ["/api/farming/fruit-action", "invalid_fruit_action"],
+  ["/api/farming/workshop", "invalid_workshop_action"],
+  ["/api/farming/fishing", "invalid_fishing_action"],
+  ["/api/farming/cook", "invalid_cooking_action"],
+  ["/api/farming/animals", "invalid_animal_action"],
+  ["/api/farming/market", "invalid_market_action"],
+  ["/api/farming/sell", "invalid_farming_sale"],
+  ["/api/farming/delivery/claim", "invalid_delivery_claim"],
+  ["/api/farming/chore/claim", "invalid_chore_claim"],
+  ["/api/farming/daily-reward/claim", "invalid_daily_reward_claim"]
+];
+
+test("all 13 Farming routes require the existing signed Telegram session", async () => {
+  const routes = ["/api/farming/state", ...farmingMutationRoutes.map(([path]) => path)];
+  for (const path of routes) {
+    const response = await farmingRequest(path);
+    assert.equal(response.status, 401, path + " must reject an unsigned request");
+    const payload = await response.json();
+    assert.equal(payload.ok, false, path + " must return a structured auth failure");
+  }
+});
+
+test("all Farming mutation routes reject empty payloads before calling any RPC", async () => {
+  const token = await createSessionToken("123456789", sessionSecret);
+  for (const [path, expectedCode] of farmingMutationRoutes) {
+    const response = await farmingRequest(path, { token, body: {} });
+    assert.equal(response.status, 400, path + " must reject an empty mutation");
+    const payload = await response.json();
+    assert.equal(payload.code, expectedCode, path + " must identify its validation failure");
+  }
+});

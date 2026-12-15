@@ -42,6 +42,26 @@ A fresh read-only security catalog audit also found 41 public tables, all with R
 
 The strengthened clean-restore test now enforces those SECURITY DEFINER invariants for every public function, in addition to the existing table-RLS, Farming RPC, ACL, clean-data and runtime-seed assertions. It passed against a fresh PostgreSQL 17 restore in workflow run [49425218550](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49425218550). The parallel Staging schema export audit also passed its restore and live catalog checks in run [49425218525](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49425218525).
 
+
+## Daily reward migration source verification (read-only, 2026-12-15)
+
+A deeper comparison was performed between the tracked daily-reward SQL and the Primary-linked Staging catalog:
+
+| Tracked SQL | Staging history version/name | Verification |
+|---|---|---|
+| `20261214_novara_farming_land_reward_schedule_link.sql` | `20261214063513 / novara_farming_land_reward_schedule_link` | Schedule registry, active-schedule uniqueness, RLS and land-config FK/check present. |
+| `20261214_novara_farming_land_reward_schedule_index.sql` | `20261214063813 / novara_farming_land_reward_schedule_index` | Index migration recorded. |
+| `20261214_novara_farming_daily_token_reward_schema.sql` | `20261214064142 / novara_farming_daily_token_reward_schema` | Claim table primary key, action UUID unique index, schedule index, checks, foreign keys and RLS match the tracked schema. Reward-level columns and positive-amount check are present. |
+| `20261214_novara_farming_economy_verification_gate.sql` | `20261214070713 / novara_farming_economy_verification_gate` | `economy_verified`, `economy_audit_version` and the activation guard check are present. |
+| `20261214_novara_farming_sale_ledger_classification.sql` | `20261214081025 / novara_farming_sale_ledger_classification` | Ledger event check includes `farm_shop_sale`; deployed `novara_farm_sell_crop(bigint,text,integer,uuid)` has exactly two `farm_shop_sale` references and no `farm_market_sale` reference. |
+| `20261214_novara_farming_progression_xp_status_forward_fix.sql` | `20261214101833 / novara_farming_progression_xp_status_forward_fix` | Deployed `novara_farm_get_progression(bigint)` function body matches this forward-fix source after whitespace normalization. |
+
+The deployed body of `novara_farm_claim_daily_token_reward(bigint,uuid)` also matches `20261214_novara_farming_daily_token_reward_claim.sql` exactly after whitespace normalization. Its eligibility checks, UTC-day idempotency, three-chore requirement, level-band delivery quota, active-schedule requirement, shared game-pool reservation and Farming token-ledger write are present. Its function ACL is service-role-only, with no execute for `anon` or `authenticated`.
+
+**Outstanding provenance gap:** `20261214_novara_farming_daily_token_reward_claim.sql` has no matching row in the Staging migration history, even though its exact RPC body is deployed. The schema migration is recorded, but this RPC file is not. Do not re-run the file against Staging and do not invent a historical migration row. Preserve the evidence and resolve the missing migration-history provenance through a separately reviewed forward-only migration-ledger repair plan, if needed.
+
+The daily reward schedule table currently has **zero rows**, zero active schedules, and the land economy configuration has zero active rows. The claim table has RLS enabled and no direct table privileges for `PUBLIC`, `anon`, `authenticated` or `service_role`; the claim RPC is callable by `service_role` only. No reward schedule or land pricing was activated during this audit.
+
 ## Rules for the next migration-baseline pass
 
 1. Keep the validated Staging-derived schema snapshot + ACL restore as the current reproducible baseline.

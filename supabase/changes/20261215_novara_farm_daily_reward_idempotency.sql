@@ -1,7 +1,7 @@
 -- Make daily token reward claims retry-safe and reject cross-account UUID reuse.
 begin;
 
-CREATE FUNCTION public.novara_farm_claim_daily_token_reward(p_telegram_user_id bigint, p_action_id uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.novara_farm_claim_daily_token_reward(p_telegram_user_id bigint, p_action_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$

@@ -96,7 +96,7 @@ BEGIN
   IF NOT ('search_path=""'=ANY(COALESCE(v_daily_config,ARRAY[]::text[])))
      OR position('duplicate' in v_daily_def)=0
      OR position('action_id_conflict' in v_daily_def)=0
-     OR position('ON CONFLICT (action_id) DO NOTHING' in v_daily_def)=0 THEN
+     OR position('on conflict(action_id) do nothing' in lower(v_daily_def))=0 THEN
     RAISE EXCEPTION 'Daily reward claim must return exact retry result and reject cross-account action ID reuse';
   END IF;
   IF has_function_privilege('anon',v_daily_oid,'EXECUTE')

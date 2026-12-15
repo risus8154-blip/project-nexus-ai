@@ -170,8 +170,8 @@ test("Ludo gameplay remains disabled while the planned 1v1 schema is preserved",
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid/i);
-  assert.doesNotMatch(mini, /Ludo|ludo|\\/api\\/ludo/i);
-  assert.doesNotMatch(worker, /handleLudo|\\/api\\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
+  assert.doesNotMatch(mini, /Ludo|ludo|\/api\/ludo/i);
+  assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
   assert.doesNotMatch(worker, /ludo/i);
   assert.doesNotMatch(schema, /novara_ludo/i);
 

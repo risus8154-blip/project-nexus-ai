@@ -543,11 +543,12 @@ async function sessionFromRequest(request, env) {
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
   return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
 }
-// Include Farming's shared-wallet ledger adjustment in the player-facing balance.
+// Include Farming and neutral historical wallet adjustments in the player-facing balance.
 async function addFarmWalletAdjustment(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
   const farmAdjustment = await supabaseRpc(env, "novara_farm_wallet_adjustment", { p_telegram_user_id: userId });
-  const balance = Number(stats.tokenBalance || 0) + Number(farmAdjustment || 0);
+  const historicalAdjustment = await supabaseRpc(env, "novara_wallet_balance_adjustment", { p_telegram_user_id: userId });
+  const balance = Number(stats.tokenBalance || 0) + Number(farmAdjustment || 0) + Number(historicalAdjustment || 0);
   stats.tokenBalance = balance;
   stats.points = balance;
   return stats;

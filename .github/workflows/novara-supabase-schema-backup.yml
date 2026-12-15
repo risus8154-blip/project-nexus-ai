@@ -77,15 +77,15 @@ jobs:
           NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          gpg --batch --yes --pinentry-mode loopback \
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback \
             --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output novara-primary-public-schema.sql.gpg novara-primary-public-schema.sql
-          gpg --batch --yes --pinentry-mode loopback \
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback \
             --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output novara-audit-public-schema.sql.gpg novara-audit-public-schema.sql
-          gpg --batch --yes --pinentry-mode loopback \
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback \
             --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 \
             --output novara-schema-manifest.txt.gpg novara-schema-manifest.txt

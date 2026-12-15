@@ -25,7 +25,9 @@ jobs:
       STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Require staging-only database URL
         shell: bash
@@ -64,7 +66,7 @@ jobs:
           echo "Schema export contains the expected Farming RPC and rate-limit guards."
 
       - name: Upload schema-only audit artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: novara-staging-schema-audit
           path: novara-staging-schema.sql

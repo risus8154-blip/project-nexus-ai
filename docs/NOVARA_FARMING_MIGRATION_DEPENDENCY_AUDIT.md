@@ -12,7 +12,7 @@ The inventory identifies explicit table/function DDL, references, function-body 
 
 ## Live Staging migration-history cross-check
 
-A fresh read-only Staging migration-history query on 2026-12-15 reported **72 applied migration-history rows representing 70 distinct names**. The latest recorded version is `20261215001056` (`novara_ludo_permanent_removal`). Duplicate names remain `novara_telegram_audit_events` (2 rows) and `novara_farming_animals` (2 rows). This is not a one-to-one mirror of the **68 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened Ludo timeout entry (now retired)). That divergence is another reason not to infer a replay order from the repository filenames alone.
+A fresh read-only Staging migration-history query on 2026-12-15 reported **72 applied migration-history rows representing 70 distinct names**. The latest recorded version is `20261215001056` (`novara_ludo_permanent_removal`). Duplicate names remain `novara_telegram_audit_events` (2 rows) and `novara_farming_animals` (2 rows). This is not a one-to-one mirror of the **68 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened retired multiplayer game timeout entry (now retired)). That divergence is another reason not to infer a replay order from the repository filenames alone.
 
 The latest Staging schema export/restore audit passed on run [49342643490](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49342643490). Its schema-only artifact is retained until **2027-03-14** (artifact ID `16785626137`).
 
@@ -25,7 +25,7 @@ The latest Staging schema export/restore audit passed on run [49342643490](https
 5. Many later files replace or patch existing function bodies. Some use `pg_get_functiondef` and dynamic SQL; their applicability depends on the exact function text and the version installed before the patch. Filename timestamps alone are not a safe replay order.
 6. Forward repairs such as `20261214_novara_farming_progression_xp_status_forward_fix.sql` and `20261214_novara_farming_restore_20_year_xp_curve.sql` assume the relevant progression functions already exist. They are not standalone bootstrap migrations.
 
-## Ludo retirement\n\nThe former Ludo gameplay RPCs were removed in the earlier retirement migration. The final forward migration `20261215_novara_ludo_permanent_removal.sql` drops the empty historical match and wallet-ledger tables plus the unreferenced Ludo wallet-adjustment function. Staging was verified to contain no `public.novara_ludo_%` relation or function after applying it. The clean-install schema snapshot was regenerated without Ludo objects. Earlier Ludo migration files and history rows are retained solely as historical provenance; Mining and Farming wallet accounting remain unchanged.\n\n## Telegram Mini App and wallet integration
+## retired multiplayer game retirement\n\nThe former retired multiplayer game gameplay RPCs were removed in the earlier retirement migration. The final forward migration `20261215_remove_retired_multiplayer_objects.sql` drops the empty historical match and wallet-ledger tables plus the unreferenced retired multiplayer game wallet-adjustment function. Staging was verified to contain no `retired multiplayer object namespace` relation or function after applying it. The clean-install schema snapshot was regenerated without retired multiplayer game objects. Earlier retired multiplayer game migration files and history rows are retained solely as historical provenance; Mining and Farming wallet accounting remain unchanged.\n\n## Telegram Mini App and wallet integration
 
 - The Mine home page contains the `/farming/` launch link.
 - Farming's Vite base path is `/farming/` and its production output is the repository-root `farming/` directory.
@@ -65,7 +65,7 @@ These are verified source-level prerequisites and sequencing constraints, **not*
 - Staging-derived schema-only snapshot + runtime seeds restored successfully into disposable PostgreSQL 17 in the prior schema-audit run. The schema-audit workflow now retains future schema-only artifacts for up to 90 days.
 - Runtime seeds keep the 10B supply / 3B game pool, six inactive fruit timing rows, and intentionally empty daily reward, sale-cap, and land-economy activation tables.
 - The successful snapshot restore is **not** a successful replay of all 68 historical SQL change files.
-- No historical migration was replayed against Staging or Production. The new forward-only Ludo removal migration was applied to Staging; Production remains untouched.
+- No historical migration was replayed against Staging or Production. The new forward-only retired multiplayer game removal migration was applied to Staging; Production remains untouched.
 
 ## Safe next step
 
@@ -76,13 +76,13 @@ Build a canonical, versioned baseline from a reviewed Staging schema snapshot pl
 
 - Latest branch commit `7cd64adaa0760f3203a0c478ba8d2a639a7880cc`: Farming Prototype CI passed all steps, including unit tests, repository security/farming regression checks, browser build and desktop/mobile Playwright smoke tests (run [49427044130](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427044130)).
 - The independent-session PostgreSQL concurrency harness passed (run [49427044031](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427044031)). Its disposable live-Staging step was skipped because this run was a pull-request event; prior dedicated live-Staging RPC runs remain the evidence for the tested same-key and quota-boundary races.
-- Fresh Staging catalog inspection after Ludo retirement: 39 public tables, all 39 with RLS enabled; 37 public SECURITY DEFINER functions, all 37 with an empty search_path; none executable by anon or authenticated; zero remaining Ludo relations/functions.
+- Fresh Staging catalog inspection after retired multiplayer game retirement: 39 public tables, all 39 with RLS enabled; 37 public SECURITY DEFINER functions, all 37 with an empty search_path; none executable by anon or authenticated; zero remaining retired multiplayer game relations/functions.
 - No Production migration or deployment was performed. PR #165 remains Draft and unmerged.
 
 
 ## Latest clean-bootstrap and browser verification (2026-12-15)
 
-- Canonical Schema Baseline run [49427792593](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792593) passed all steps: Staging-only schema/ACL export, schema-only and Farming guard checks, disposable PostgreSQL 17 restore, runtime-seed validation, artifact upload, and feature-branch commit. The clean-restore test's explicit assertion for absence of all `public.novara_ludo_%` relations/functions passed.
+- Canonical Schema Baseline run [49427792593](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792593) passed all steps: Staging-only schema/ACL export, schema-only and Farming guard checks, disposable PostgreSQL 17 restore, runtime-seed validation, artifact upload, and feature-branch commit. The clean-restore test's explicit assertion for absence of all `retired multiplayer object namespace` relations/functions passed.
 - Farming Prototype CI run [49427820148](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820148) passed tests, security/regression checks, browser build, preview startup, desktop/mobile Playwright screenshots, and artifact upload.
 - Staging Schema Export Audit [49427792749](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792749) and PostgreSQL Concurrency Harness [49427820117](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820117) also passed. The latter's disposable live-Staging RPC step was skipped for the pull-request event; it is not a fresh live-Staging write verification.
 - The successful canonical snapshot restore still does **not** certify historical `supabase/changes/` replay. The unrecovered `novara_hourly_mining_referrals_supply_safe` source and the daily-token-reward claim migration-history provenance gap remain open; preserve deployed Staging definitions and do not blindly replay the base migration or reapply the claim RPC file.

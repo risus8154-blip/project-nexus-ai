@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 do $roles$
 begin
@@ -56,7 +56,7 @@ as $$
   where telegram_user_id = p_telegram_user_id;
 $$;
 
-\\ir ../../supabase/changes/20261215_remove_retired_multiplayer_objects.sql
+\ir ../../supabase/changes/20261215_remove_retired_multiplayer_objects.sql
 
 do $assertions$
 declare

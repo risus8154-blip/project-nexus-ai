@@ -1,4 +1,5 @@
-import type { CropId } from "./crops";
+import type { CropId, FieldCropId, FruitId } from "./crops";
+import type { SeasonName } from "./season";
 
 export type TelegramWebApp = {
   initData?: string;
@@ -69,10 +70,32 @@ export type FarmApiState = {
   ok: true;
   tokens: number;
   xp: number;
-  plots: Array<{ plotIndex:number; cropId:CropId|null; plantedAt:string|null; watered:boolean }>;
+  xpLevel: number;
+  xpIntoLevel: number;
+  xpToNextLevel: number;
+  xpDailyCap: number;
+  xpEarnedToday: number;
+  xpRemainingToday: number;
+  landLevel: number;
+  nextLandLevel: number | null;
+  landUpgradeEligible: boolean;
+  landUpgradeConfigured: boolean;
+  landUpgradeCost: string | null;
+  plots: Array<{ plotIndex:number; cropId:FieldCropId|null; plantedAt:string|null; watered:boolean }>;
+  fruitPlots: Array<{plotIndex:number;cropId:FruitId|null;plantedAt:string|null;watered:boolean;nextHarvestAt:string|null;harvestsRemaining:number}>;
   seeds: Record<string,number>;
   inventory: Record<string,number>;
-  market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string; sellerName?:string }>;
+  market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string; sellerName?:string; isMine?:boolean }>;
+  taskDay: string;
+  deliveryOrderCount: number;
+  deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
+  chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
+  gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string} };
+  animals: Array<{id:string;type:"chicken"|"cow"|"sheep";sex:"female"|"male";matureAt:string;mature:boolean;motherId:string|null;fatherId:string|null;breedReadyAt:string|null;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool";disease:string|null;sick:boolean}>;
+  maxAnimals:number;
+  barnLevel:number;
+  animalBuildings:Record<string,{level:number;updatedAt:string}>;
+  season: { name:SeasonName; day:number; week:number; timezone:"UTC"; serverTime:string; startsAt:string; nextSeason:SeasonName; nextSeasonAt:string };
 };
 export async function getFarmingState(sessionToken:string):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/state",{},sessionToken);
@@ -82,4 +105,46 @@ export async function submitFarmingAction(sessionToken:string,action:"buy_seed"|
 }
 export async function submitFarmingMarketAction(sessionToken:string,action:"list"|"buy"|"cancel",details:Record<string,unknown>):Promise<FarmApiState>{
   return postJson<FarmApiState>("/api/farming/market",{action,actionId:crypto.randomUUID(),...details},sessionToken);
+}
+export async function submitFarmingLandUpgrade(sessionToken:string):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/upgrade",{actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingDeliveryClaim(sessionToken:string,orderNo:number):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/delivery/claim",{orderNo,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingChoreClaim(sessionToken:string,choreId:"plant"|"water"|"harvest"):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/chore/claim",{choreId,actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingShopSale(sessionToken:string,itemId:CropId,quantity:number):Promise<FarmApiState>{
+  return postJson<FarmApiState>("/api/farming/sell",{itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingFruitAction(sessionToken:string,action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:FruitId):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/fruit-action",{action,actionId:crypto.randomUUID(),plotIndex,cropId},sessionToken);
+}
+
+export async function submitFarmingWorkshopAction(sessionToken:string,action:"buy_tool"|"repair"|"gather"|"craft",itemId:string,quantity=1):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/workshop",{action,itemId,quantity,actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingAnimalAction(sessionToken:string,action:"buy"|"feed"|"collect",animalType:"chicken"|"cow"|"sheep",animalId?:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action,animalType,animalId,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingBreedAnimals(sessionToken:string,motherId:string,fatherId:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"breed",motherId,fatherId,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingBarnUpgrade(sessionToken:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_barn",actionId:crypto.randomUUID()},sessionToken);
+}
+
+export async function submitFarmingAnimalCareAction(sessionToken:string,animalId:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"treat",animalType:"chicken",animalId,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingAnimalFeedProduction(sessionToken:string,batches:number):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"produce_feed",batches,actionId:crypto.randomUUID()},sessionToken);
+}
+export async function submitFarmingAnimalBuildingUpgrade(sessionToken:string,buildingId:string):Promise<FarmApiState>{
+ return postJson<FarmApiState>("/api/farming/animals",{action:"upgrade_building",buildingId,actionId:crypto.randomUUID()},sessionToken);
 }

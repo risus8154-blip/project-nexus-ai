@@ -40,3 +40,106 @@ body{background:radial-gradient(ellipse at 50% -18%,#fff4bf 0,#f7f3dc 54%,#e4efc
 .market-sell-form input,.market-sell-form select{width:100%;min-width:0;border:1px solid #d8d0ad;border-radius:8px;padding:8px;background:#fffef5;color:#36563b;font:inherit}
 .market-sell-form button{grid-column:1/-1;border:0;border-radius:9px;padding:10px;background:#60984c;color:white;font-weight:800}
 .empty-market{padding:12px;border-radius:10px;background:#f4f0dc;color:#7c805f;font-size:12px;text-align:center}
+
+/* Live server-synced NOVARA season clock */
+.season-clock{display:grid;gap:4px;margin-top:9px;padding:9px 12px;border:1px solid #e6d7a7;border-radius:11px;background:#fff9df;color:#6b683c;max-width:520px}
+.season-clock b{font-size:12px;color:#567b3f}
+.season-clock small{font-size:10px;line-height:1.4;color:#81764d}
+.market-row button:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.2)}
+
+/* Dedicated orchard and repeat-harvest Fruit Patch */
+.fruit-patch{margin:18px 0 0;padding:17px}
+.fruit-seed-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.fruit-seed{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 3px;border:1px solid #e8dfbd;border-radius:11px;background:#fff9e8;color:#526b43}
+.fruit-seed>span{font-size:22px}.fruit-seed b{font-size:10px}.fruit-seed small{font-size:8px;color:#969578}
+.fruit-seed.selected{border:2px solid #75a95e;background:#eaf5dc;padding:8px 2px}
+.fruit-plot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.fruit-bed{min-width:0;padding:10px;border:1px solid #e7dfc2;border-radius:12px;background:#f7f4e4}
+.fruit-bed-title{display:flex;justify-content:space-between;align-items:center;gap:4px;color:#45663e;font-size:10px}
+.fruit-bed-title span{font-size:21px}.fruit-bed p{margin:8px 0 3px;color:#61734f;font-size:10px;font-weight:800}
+.fruit-bed small{display:block;min-height:24px;color:#939477;font-size:9px}
+.fruit-bed button,.fruit-bed-actions button{width:100%;margin-top:7px;border:0;border-radius:8px;padding:8px 4px;background:#6c9b53;color:#fff;font-size:9px;font-weight:900}
+.fruit-bed-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.fruit-bed-actions button+button{background:#f1d47b;color:#765b27}
+.fruit-bed button:disabled,.fruit-bed-actions button:disabled{opacity:.4;cursor:not-allowed}
+.fruit-seed-purchase{margin-top:12px}
+@media(max-width:640px){.fruit-plot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fruit-patch{padding:12px}}
+
+
+/* Gathering and workshop */
+.workshop-panel{margin:24px auto 0;max-width:1180px;padding:24px;border:1px solid #e7dfc8;border-radius:22px;background:#fffdf5;color:#4c4637;box-shadow:0 8px 24px #4b3b1710}
+.workshop-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.workshop-heading h2{margin:4px 0;font-size:clamp(22px,3vw,30px)}
+.workshop-heading p{margin:0;color:#81775f;font-size:13px}
+.workshop-icon{font-size:38px}
+.workshop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.workshop-card{padding:16px;border:1px solid #eee5d0;border-radius:16px;background:#fff}
+.workshop-card h3{margin:0 0 12px;font-size:17px}
+.workshop-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f1ecdf}
+.workshop-emoji{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#f7f1df;font-size:20px;flex:none}
+.workshop-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.workshop-copy b{font-size:13px}
+.workshop-copy small,.workshop-footnote{font-size:11px;color:#8b816c}
+.workshop-row button{border:0;border-radius:10px;padding:8px 12px;background:#68864a;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
+.workshop-row button:disabled{opacity:.42;cursor:not-allowed}
+.workshop-footnote{display:block;margin-top:10px;line-height:1.5}
+.workshop-storage{margin-top:14px;padding:14px;border-radius:14px;background:#f8f4e8}
+.workshop-storage>b{font-size:13px}
+.workshop-items{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.workshop-items span{padding:6px 9px;border-radius:9px;background:#fff;border:1px solid #eee5d0;font-size:11px;color:#776d59}
+.workshop-items strong{margin-left:4px;color:#3d4e2b}
+@media(max-width:700px){.workshop-panel{margin:16px 10px 0;padding:16px}.workshop-grid{grid-template-columns:1fr}.workshop-heading h2{font-size:23px}}
+
+
+/* NOVARA Animal Yard */
+.animal-yard{max-width:1180px;margin:24px auto;padding:24px;border:1px solid #e5ddc8;border-radius:22px;background:#fffdf5;color:#4b4537;box-shadow:0 8px 24px #4b3b1710}
+.animal-yard-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.animal-yard-heading h2{margin:4px 0;font-size:clamp(23px,3vw,30px)}
+.animal-yard-heading p{margin:0;color:#81775f;font-size:13px;max-width:620px}
+.animal-yard-icon{font-size:44px}
+.animal-yard-summary{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+.animal-yard-summary span{padding:8px 11px;border-radius:10px;background:#f5f0e2;color:#766c56;font-size:12px;font-weight:700}
+.animal-yard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.animal-card{padding:16px;border:1px solid #eee5d0;border-radius:16px;background:#fff}
+.animal-card-top{display:flex;align-items:center;justify-content:space-between}
+.animal-art{font-size:42px}
+.animal-status{font-size:9px;font-weight:800;letter-spacing:.07em;color:#71834d;background:#f1f4e8;border-radius:99px;padding:6px 8px}
+.animal-card h3{margin:8px 0 4px;font-size:17px}
+.animal-card p{min-height:36px;margin:0 0 12px;color:#81775f;font-size:12px;line-height:1.5}
+.animal-card button,.animal-shop-card button{border:0;border-radius:10px;padding:9px 12px;background:#68864a;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.animal-card button:disabled,.animal-shop-card button:disabled{opacity:.42;cursor:not-allowed}
+.animal-empty{grid-column:1/-1;padding:22px;border:1px dashed #d8ceb4;border-radius:14px;color:#8a806c;text-align:center;font-size:13px}
+.animal-shop{margin-top:20px;padding-top:16px;border-top:1px solid #eee5d0}
+.animal-shop h3{margin:0 0 12px;font-size:17px}
+.animal-shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.animal-shop-card{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #eee5d0;border-radius:13px;background:#fff}
+.animal-shop-card>span{font-size:30px}
+.animal-shop-card>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.animal-shop-card b{font-size:12px}
+.animal-shop-card small,.animal-yard-note{font-size:10px;line-height:1.5;color:#8b816c}
+.animal-yard-note{display:block;margin-top:12px}
+@media(max-width:700px){.animal-yard{margin:16px 10px;padding:16px}.animal-yard-grid,.animal-shop-grid{grid-template-columns:1fr}.animal-yard-heading h2{font-size:23px}}
+
+.animal-breed-button{margin-top:7px;background:#8d6b42!important}
+.barn-upgrade-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:16px;border:1px solid #d9dfc8;border-radius:15px;background:#f5f7ee}
+.barn-upgrade-panel h3{margin:5px 0;font-size:16px}
+.barn-upgrade-panel p{margin:0;color:#81775f;font-size:12px;line-height:1.5}
+.barn-upgrade-panel button{border:0;border-radius:10px;padding:11px 14px;background:#68864a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.barn-upgrade-panel button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.barn-upgrade-panel{align-items:flex-start;flex-direction:column}.barn-upgrade-panel button{width:100%}}
+
+.animal-care-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:16px;border:1px solid #d9dfc8;border-radius:15px;background:#f5f7ee}
+.animal-care-panel h3,.animal-yard-subhead h3{margin:5px 0;font-size:17px}
+.animal-care-panel p,.animal-yard-subhead p{margin:0 0 6px;color:#81775f;font-size:12px;line-height:1.5}
+.animal-care-panel small{color:#6c7953;font-size:11px;font-weight:700}
+.animal-care-panel button,.animal-building-card button{border:0;border-radius:10px;padding:11px 14px;background:#68864a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.animal-care-panel button:disabled,.animal-building-card button:disabled{opacity:.45;cursor:not-allowed}
+.animal-buildings{margin-top:20px}
+.animal-building-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.animal-building-card{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #e8e1cf;border-radius:14px;background:#fff}
+.animal-building-card>span{font-size:27px}
+.animal-building-card>div{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.animal-building-card b{font-size:13px}
+.animal-building-card small{font-size:10px;color:#81775f;line-height:1.4}
+.animal-sick{color:#9a3d2c!important;background:#fbe9e3!important}
+@media(max-width:700px){.animal-care-panel{align-items:flex-start;flex-direction:column}.animal-care-panel button{width:100%}.animal-building-grid{grid-template-columns:1fr}.animal-building-card{align-items:flex-start;flex-wrap:wrap}.animal-building-card button{width:100%}}

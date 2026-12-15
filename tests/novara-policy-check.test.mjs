@@ -160,62 +160,25 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
 });
 
 
-test("1v1 Ludo uses server dice, validated moves, fixed point entries and the 10% game-pool return", () => {
+test("retired multiplayer module is absent and historical balances use the neutral adjustment ledger", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const worker = fs.readFileSync("worker/index.js", "utf8");
-  const migration = fs.readFileSync("supabase/changes/20261212_novara_ludo_1v1.sql", "utf8").toLowerCase();
-  const guards = fs.readFileSync("supabase/changes/20261212_novara_ludo_queue_guards.sql", "utf8").toLowerCase();
-  const expiry = fs.readFileSync("supabase/changes/20261212_novara_ludo_active_expiry.sql", "utf8").toLowerCase();
-  const timeout = fs.readFileSync("supabase/changes/20261212_novara_ludo_turn_timeout.sql", "utf8").toLowerCase();
-  const fkIndexes = fs.readFileSync("supabase/changes/20261212_novara_ludo_fk_indexes.sql", "utf8").toLowerCase();
-  const eligibility = fs.readFileSync("supabase/changes/20261212_novara_ludo_player_eligibility.sql", "utf8").toLowerCase();
+  const migration = fs.readFileSync("supabase/changes/20261215_remove_retired_multiplayer_objects.sql", "utf8").toLowerCase();
+  const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
-  assert.match(html, /data-tab="ludo"/);
-  assert.match(html, /data-ludo-stake="1"/);
-  assert.match(html, /data-ludo-stake="3"/);
-  assert.match(html, /data-ludo-stake="5"/);
-  assert.match(html, /ludoMatchArea/);
-  assert.match(html, /ludoBoardGrid/);
-  assert.match(mini, /function renderLudoBoard\(/);
-  const trackSource = mini.match(/const LUDO_TRACK = \[([\s\S]*?)\];/)?.[1] || "";
-  const trackCoordinates = [...trackSource.matchAll(/\[(\d+),(\d+)\]/g)]
-    .map((match) => match[1] + "," + match[2]);
-  assert.equal(trackCoordinates.length, 52);
-  assert.equal(new Set(trackCoordinates).size, 52);
-  assert.match(mini, /\/api\/ludo\/queue/);
-  assert.match(mini, /\/api\/ludo\/state/);
-  assert.match(mini, /\/api\/ludo\/roll/);
-  assert.match(mini, /\/api\/ludo\/move/);
-  assert.match(mini, /\/api\/ludo\/cancel/);
-
-  assert.match(worker, /function secureDieRoll\(\)/);
-  assert.match(worker, /crypto\.getRandomValues\(buffer\)/);
-  assert.match(worker, /p_roll: secureDieRoll\(\)/);
-  assert.doesNotMatch(worker, /p_roll:\s*body\.(?:roll|dice)/i);
-
-  assert.match(migration, /stake_amount in \(1, 3, 5\)/);
-  assert.match(migration, /'entry_fee'/);
-  assert.match(migration, /'winner_prize'/);
-  assert.match(migration, /p_token_index = any\(v_legal\)/);
-  assert.match(migration, /round\(v_match\.stake_amount \* 2 \* 0\.90, 8\)/);
-  assert.match(migration, /round\(v_match\.stake_amount \* 2 \* 0\.10, 8\)/);
-  assert.match(migration, /pool_used = pool_used - v_cut/);
-  assert.match(migration, /enable row level security/);
-  assert.match(migration, /revoke all on function public\.novara_ludo_queue/);
-  assert.match(guards, /p_stake is null or p_stake not in/);
-  assert.match(guards, /v_age is null or v_age not between/);
-  assert.match(expiry, /alter column expires_at drop not null/);
-  assert.match(timeout, /turn_timeout_forfeit/);
-  assert.match(timeout, /p_stake is null or p_stake not in/);
-  assert.match(timeout, /v_age is null or v_age not between/);
-  assert.match(timeout, /expires_at = now\(\) \+ interval '5 minutes'/);
-  assert.match(timeout, /public\.novara_ludo_get_state\(p_telegram_user_id, p_match_id\)/);
-  assert.match(fkIndexes, /novara_ludo_player_two_idx/);
-  assert.match(fkIndexes, /novara_ludo_current_turn_idx/);
-  assert.match(fkIndexes, /novara_ludo_winner_idx/);
-  assert.match(eligibility, /age_attested_at is not null/);
-  assert.match(eligibility, /player_not_eligible/);
-  assert.match(eligibility, /p_roll is null or p_roll not between/);
-  assert.match(eligibility, /p_token_index is null or p_token_index not between/);
+  assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
+  assert.doesNotMatch(worker, /Ludo|ludo|novara_ludo_|addLegacyWalletAdjustments/i);
+  assert.match(worker, /novara_farm_wallet_adjustment/);
+  assert.ok(migration.includes("insert into public.novara_wallet_balance_adjustments"));
+  assert.ok(migration.includes("sum(delta)"));
+  assert.ok(migration.includes("novara_wallet_balance_adjustment"));
+  assert.ok(migration.includes("left(p.proname, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(tablename, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("drop function if exists"));
+  assert.ok(migration.includes("drop table if exists"));
+  assert.equal(Object.keys(roadmap).some((key) => /ludo/i.test(key)), false);
+  assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });

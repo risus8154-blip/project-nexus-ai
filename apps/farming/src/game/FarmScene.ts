@@ -1,12 +1,12 @@
 import Phaser from "phaser";
-import { CROPS, cropStage, emptyPlots, type CropId, type PlotState } from "./crops";
+import { CROPS, cropStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
 export class FarmScene extends Phaser.Scene {
-  private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:CropId="sunflower";
-  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,wheat:4,potato:3,carrot:2,tomato:1};
+  private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
+  private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   create(){
@@ -25,8 +25,8 @@ export class FarmScene extends Phaser.Scene {
     this.tokens=state.tokens;this.xp=state.xp;this.market=state.market||[];
     this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());
   }
-  selectSeed(id:CropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}
-  buySeed(id:CropId){const crop=CROPS.find(x=>x.id===id)!;if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
+  selectSeed(id:FieldCropId){this.selectedSeed=id;EventBus.emit("farm-state",this.getSnapshot());}
+  buySeed(id:FieldCropId){const crop=CROPS.find(x=>x.id===id)!;if(crop.unlockLevel>1)return{ok:false,message:`Reach XP Level ${crop.unlockLevel} to unlock ${crop.name}.`};if(this.tokens<crop.seedCost)return{ok:false,message:"Not enough NOVARA Tokens yet."};this.tokens-=crop.seedCost;this.seeds[id]=(this.seeds[id]||0)+1;this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());return{ok:true,message:`A fresh packet of ${crop.name} seeds is yours!`};}
   plant(){const p=this.plots[this.selected];if(p.cropId)return{ok:false,message:"Choose an empty garden bed first."};if((this.seeds[this.selectedSeed]||0)<1)return{ok:false,message:"Your seed pouch is empty. Visit the Seed Market."};this.seeds[this.selectedSeed]--;this.plots[this.selected]={cropId:this.selectedSeed,plantedAt:Date.now(),watered:false};this.changed();return{ok:true,message:"A tiny seed is in the soil. Give it a drink of water!"};}
   water(){const p=this.plots[this.selected];if(!p.cropId)return{ok:false,message:"Plant a seed before watering."};if(p.watered)return{ok:false,message:"This little plant has had enough water for now."};p.watered=true;this.changed();return{ok:true,message:"Splash! Your little plant is watered and happy."};}
   harvest(){const p=this.plots[this.selected];if(!p.cropId||cropStage(p)!==3)return{ok:false,message:"Not quite ready. Let your crop enjoy a little more sunshine."};if(!p.watered)return{ok:false,message:"Give your crop some water before harvesting."};const crop=CROPS.find(x=>x.id===p.cropId)!;this.inventory[crop.id]=(this.inventory[crop.id]||0)+crop.harvest;this.tokens+=crop.harvest*2;this.xp+=crop.xp;this.plots[this.selected]={cropId:null,plantedAt:null,watered:false};this.changed();return{ok:true,message:`Beautiful harvest! ${crop.harvest} ${crop.name} collected · +${crop.xp} XP.`};}
@@ -142,11 +142,11 @@ export class FarmScene extends Phaser.Scene {
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);
     this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
   }
-  private drawCrop(g:Phaser.GameObjects.Graphics,id:CropId,stage:number,x:number,y:number,watered:boolean){
+  private drawCrop(g:Phaser.GameObjects.Graphics,id:FieldCropId,stage:number,x:number,y:number,watered:boolean){
     const crop=CROPS.find(c=>c.id===id)!;
     if(stage===0){g.fillStyle(0x70a64c);g.fillRect(x+30,y+30,4,12);}
     if(stage>=1){g.fillStyle(C.leaf);g.fillRect(x+30,y+25,4,26);g.fillStyle(0x69a95a);g.fillEllipse(x+22,y+34,17,8);g.fillEllipse(x+42,y+39,17,8);}
-    if(stage>=2){g.fillStyle(crop.color);g.fillCircle(x+32,y+23,9);g.fillStyle(0xfff1c9);g.fillCircle(x+29,y+20,2);g.fillCircle(x+35,y+20,2);if(id==="wheat"){g.fillRect(x+20,y+7,4,15);g.fillRect(x+42,y+8,4,14);}if(id==="carrot")g.fillTriangle(x+25,y+28,x+39,y+28,x+32,y+47);if(id==="tomato"){g.fillCircle(x+24,y+27,6);g.fillCircle(x+39,y+29,6);}}
+    if(stage>=2){g.fillStyle(crop.color);g.fillCircle(x+32,y+23,9);g.fillStyle(0xfff1c9);g.fillCircle(x+29,y+20,2);g.fillCircle(x+35,y+20,2);if(id==="wheat"){g.fillRect(x+20,y+7,4,15);g.fillRect(x+42,y+8,4,14);}if(id==="carrot")g.fillTriangle(x+25,y+28,x+39,y+28,x+32,y+47);}
     if(stage===3){g.fillStyle(0xfff4d4,.9);g.fillCircle(x+48,y+13,3);g.fillCircle(x+52,y+9,2);}
     if(watered){g.fillStyle(C.water);g.fillCircle(x+52,y+10,4);g.fillStyle(0xffffff);g.fillCircle(x+51,y+9,1);}
   }

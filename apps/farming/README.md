@@ -1,39 +1,96 @@
 # NOVARA Farming prototype
 
-An isolated original pixel-art farming game module built with React, TypeScript, Vite and Phaser 3. It has its own cozy village art direction and hand-drawn scenery; no Sunflower Land assets, code, maps, branding or exact UI are copied.
+Original NOVARA pixel-art farming module built with React, TypeScript, Vite and Phaser 3. It uses broad cozy-farming conventions without copying another game's code, art, maps, characters, branding or exact UI.
 
-## Run locally
-- Node.js 22+
-- `npm install`
-- `npm run dev`
+## Field crop catalogue (Staging)
 
-## Build and test
+All costs and fixed shop values are NOVARA Tokens. Harvested crops go to storage; harvesting does not mint tokens. Players can sell to the fixed-price farm shop or list produce on the player-to-player NOVARA market.
+
+| Crop | Unlock XP level | Seed cost | Grow time | Shop sell price |
+|---|---:|---:|---:|---:|
+| Sunflower | 1 | 0.01 | 1 minute | 0.02 |
+| Potato | 1 | 0.10 | 5 minutes | 0.14 |
+| Rhubarb | 1 | 0.15 | 10 minutes | 0.24 |
+| Pumpkin | 2 | 0.20 | 30 minutes | 0.40 |
+| Zucchini | 2 | 0.20 | 30 minutes | 0.40 |
+| Carrot | 2 | 0.50 | 1 hour | 0.80 |
+| Yam | 2 | 0.50 | 1 hour | 0.80 |
+| Cabbage | 3 | 1.00 | 2 hours | 1.50 |
+| Broccoli | 3 | 1.00 | 2 hours | 1.50 |
+| Soybean | 3 | 1.50 | 3 hours | 2.30 |
+| Beetroot | 3 | 2.00 | 4 hours | 2.80 |
+| Pepper | 3 | 2.00 | 4 hours | 3.00 |
+| Cauliflower | 4 | 3.00 | 8 hours | 4.25 |
+| Parsnip | 4 | 5.00 | 12 hours | 6.50 |
+| Eggplant | 5 | 6.00 | 16 hours | 8.00 |
+| Corn | 5 | 7.00 | 20 hours | 9.00 |
+| Onion | 5 | 7.00 | 20 hours | 10.00 |
+| Radish | 5 | 7.00 | 24 hours | 9.50 |
+| Wheat | 5 | 5.00 | 24 hours | 7.00 |
+| Turnip | 6 | 5.00 | 24 hours | 8.00 |
+| Kale | 7 | 7.00 | 36 hours | 10.00 |
+| Artichoke | 8 | 7.00 | 36 hours | 12.00 |
+| Barley | 14 | 10.00 | 48 hours | 12.00 |
+
+These are the documented base crop values used for the initial field progression. Prices are denominated in NOVARA Tokens, not a second coin. Seasonal availability, live seed-shop stock caps/restocking and crop boosts are the next implementation phase. Retired Saltwort and the expired Crystal Leaf chapter crop are not enabled as ordinary crops.
+
+## Live seasonal calendar (Staging)
+- Four global seasons rotate Spring → Summer → Autumn → Winter, each lasting exactly seven days.
+- NOVARA season clock is anchored to Monday 2026-12-07 00:00 UTC. The next rotation occurs every Monday at 00:00 UTC; all players share the same server-derived date/time.
+- The current season, season day, server timestamp, next season and countdown are returned from the database state API and shown in the farm UI.
+- The server checks both seed purchases and planting against the season allow-list. Changing a phone clock or timezone cannot bypass this check.
+- Seeds already owned are retained when a season ends. Crops already planted continue growing and may be harvested after the season changes.
+- Crop season windows follow the public reference crop-season guide, implemented with original NOVARA code. Seasonal weather/events and automatic stock-restocking are not included yet.
+
+## Fruit Patch (Staging implementation)
+- Four dedicated orchard beds, separate from the 16 field plots.
+- Six fruits: Tomato (Lv 13, seed 5, sale 2), Lemon (Lv 20, seed 8, sale 3.2), Blueberry (Lv 25, seed 10, sale 4), Orange (Lv 30, seed 12, sale 4.8), Apple (Lv 35, seed 15, sale 6), Banana (Lv 40, seed 18, sale 7.2).
+- Every fruit uses the shared 24-second first-growth and replenishment timer. Each planting is assigned 3–5 harvest cycles server-side; the player plants and waters once, then harvests repeatedly until the plant is exhausted.
+- Fruit seed purchase and planting are restricted by the global server season and XP unlock level. Out-of-season planting is rejected even if the client clock is changed.
+- Fruit seeds and harvested fruit use the existing NOVARA seed/inventory tables. Harvesting adds items only and does not mint NOVARA Tokens. Fixed-price shop sales and player-to-player market trades use the existing NOVARA token ledger.
+- Fruit Patch actions are idempotent, session-bound, server-timed and isolated from the ordinary field plots.
+
+## Gathering, tools and crafting (Staging implementation)
+- Three gathering resources are supported: Wood (Axe), Stone (Pickaxe) and Fiber (Sickle).
+- Tools are bought only with NOVARA Tokens: Axe 10, Pickaxe 12 (XP Level 2), Sickle 8 (XP Level 3). Each starts with 20 durability; one gathering trip consumes one durability. Repair restores up to 5 durability for 2 NOVARA Tokens.
+- Each resource allows five server-counted gathering trips per UTC day. Yield is 1–2 Wood, 1–2 Stone, or 1–3 Fiber. Daily limits reset at 00:00 UTC.
+- Gathering awards 1 XP per successful trip through the shared 25 XP/day cap; crafting awards 1 XP, or 2 XP for a Sturdy Crate. No token rewards are minted by gathering or crafting.
+- Recipes: 3 Wood → 1 Plank; 3 Stone → 1 Stone Brick; 2 Fiber → 1 Rope; 4 Planks + 2 Rope → 1 Sturdy Crate (XP Level 10).
+- Resources and crafted goods are held in the existing NOVARA inventory and can be listed on the player-to-player NOVARA market. They are not sold to the fixed-price shop in this first slice.
+- Worker endpoints require a signed Telegram session; database actions are server-authoritative, UUID-idempotent, per-player transaction-locked, and service_role-only. Crafting validates all ingredients before consuming any, preventing partial inventory loss.
+- No secondary currency is introduced. Tool purchase/repair debits the existing NOVARA Token ledger.
+
+## Animal Yard (Staging implementation)
+- Three original livestock types: Happy Hen (chicken, 25 NOVARA, XP Level 1), Cloud Sheep (75 NOVARA, XP Level 7), and Meadow Cow (100 NOVARA, XP Level 10). Each farm may own up to 10 animals.
+- Feeding consumes farm-grown crops: chicken 1 Sunflower (available from Level 1), sheep 2 Wheat/Corn, cow 3 Wheat/Corn. For sheep and cows, Wheat is consumed first, then Corn.
+- Each feeding starts a server-authoritative 24-hour production timer. The player must collect the product before feeding again.
+- Product yields: one Egg per chicken cycle, one Milk per cow cycle, and one Wool per sheep cycle.
+- Feeding and collection award 1 XP each through the shared 25 XP/day cap. Animal products are inventory items and can be traded on the NOVARA player market.
+- Animal purchase debits NOVARA Tokens. Feeding consumes crops; there is no separate feed currency. Animal production never mints NOVARA Tokens.
+- Signed Telegram identity, UUID idempotency, per-player transaction lock, server-side UTC timestamps, RLS-enabled animal table and service_role-only RPC access.
+- Animal breeding: mature female + mature male of the same species, 50 NOVARA, seven-day baby maturation and seven-day parent cooldown. Baby animals cannot be fed or produce until mature.
+- Animal health: mature livestock receive one deterministic daily health check; seasonal fever risk is about 1.5% per UTC day. Sick animals cannot feed or collect until treated with 1 Fiber and 50 NOVARA (25 with a Veterinary Clinic).
+- Feed Mill: one batch consumes 2 Wheat + 1 Corn and produces 3 animal-feed bags. Feed bags can be fed to livestock or listed in the player market.
+- Specialist buildings: Feed Mill, Veterinary Clinic, Poultry Coop, Dairy Shed and Wool Loft, each with three levels. Building XP gates are 12/25/40; NOVARA costs are 400/1,200/3,000. Poultry/Dairy/Wool buildings reduce their matching animal production cycle from 24h to 18h, 12h and 8h.
+- Barn progression: five levels; each upgrade adds five animal spaces (10 to 30 total). Upgrade XP gates: 15, 25, 40, 60; NOVARA costs: 500, 1,500, 3,500, 7,000. Purchases are atomic and server-authoritative.
+- Breeding and barn upgrades are UUID-idempotent, protected by per-player transaction locks, and do not mint NOVARA Tokens.
+
+## Progression and security
+- The server enforces field crop unlock levels, seed prices, individual growth timers, harvest yield and shop sale values.
+- Harvest readiness is server-authoritative; browser clock is display-only.
+- Signed Telegram identity, 18+ attestation, UUID idempotency and transaction locks.
+- XP uses the slow server-authoritative curve and shared 25 XP UTC daily cap.
+- Land upgrades require the matching XP level and NOVARA Token payment; purchases remain disabled until the 45-day recovery economy is fully configured.
+- Player market trades transfer existing NOVARA Tokens; fixed shop sales pay from the capped NOVARA game pool.
+- Farming remains an isolated draft feature branch/PR. Existing Mining and Production remain unchanged.
+
+## Still not implemented
+- Seed-shop stock caps and UTC restocking, fruit boosts and greenhouse systems.
+- Seasonal crop availability, seed-shop stock caps and UTC restocking.
+- Retired/event crops, greenhouse crops and weather.
+- Animal sale, remaining buildings, more land/plots, expanded NPC delivery variety, and remaining full daily/weekly systems.
+- These must not be represented as live until implemented and tested.
+
+## Verify
 - `npm test`
 - `npm run build`
-
-The production build is emitted to the repository-root `/farming` directory, which is served by the existing Worker static-assets binding at `/farming/`. Generated output is ignored by Git and is built by the guarded Staging/Production release workflows.
-
-## Prototype gameplay
-- 4x4 farm with five crops: sunflower, wheat, potato, carrot and tomato.
-- Seed pouch, seed stall, planting, watering, timed growth, harvest basket, NOVARA Token balance and XP.
-- Harvest is enabled only after a crop is fully grown and watered.
-- Original animated farmer walk cycle, wandering chicken, butterflies, bee and drifting clouds.
-
-## Identity and security
-- Uses the existing NOVARA Telegram Web App `initData` -> `/api/session` -> short-lived in-memory session -> `/api/me` flow.
-- Reuses the existing NOVARA player profile and 18+ attestation endpoint; it does not create a second identity system.
-- No Telegram user ID or service-role key is trusted from the browser. No session token is written to localStorage.
-- Local development may run in clearly marked preview mode. Non-development builds require a valid Telegram Web App session.
-- Existing Worker API verifies Telegram initData and profile eligibility server-side.
-
-## Not production gameplay yet
-- The displayed NOVARA Token balance, seeds, inventory, XP and plot state are still disposable client-side prototype state. They are not durable NOVARA balances or rewards yet.
-- Crop timers still use the browser clock. Production growth must use server timestamps and server-authoritative transactional APIs.
-- Farming Supabase tables/RPCs, durable token ledger, server-authoritative token issuance/spending, player-to-player item marketplace, atomic trades, durable saving, rate limits, anti-replay/idempotency for farm actions, animal/building progression, missions, crafting and map expansion are not implemented yet.
-- Existing root Mini App, Mining, Ludo, referral system, Worker APIs and production database schema remain unchanged by this prototype branch.
-- This PR is a draft and is not merged or deployed.
-
-## NOVARA visual and economy direction
-- Original cozy pixel-art farming presentation: sunny sky, lush green fields, warm timber, cottage details, friendly wildlife and animated ambient life. It is inspired by the broad cozy-farming genre, not a copy of Sunflower Land assets, maps, branding or exact UI.
-- NOVARA Token is the only intended in-game currency. No separate farm coins, gold or secondary currency should be introduced. The current client-side amount is a visual prototype only; do not treat it as a real player balance.
-- The future player market must exchange existing player-owned items for NOVARA Tokens using server-authoritative, atomic transactions. No blockchain, cash-out, external transfer or real-money settlement.

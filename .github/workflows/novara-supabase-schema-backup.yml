@@ -12,18 +12,34 @@ concurrency:
 
 jobs:
   schema-only-backup:
-    name: Export public schema (no table rows)
+    name: Export encrypted public schemas (no table rows)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Validate required secret
+      - name: Validate target-specific secrets
         shell: bash
         env:
-          SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          NOVARA_PRIMARY_DB_URL: ${{ secrets.NOVARA_PRIMARY_DB_URL }}
+          NOVARA_AUDIT_DB_URL: ${{ secrets.NOVARA_AUDIT_DB_URL }}
+          NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          if [[ -z "\${SUPABASE_DB_URL}" ]]; then
-            echo "::error::Repository secret SUPABASE_DB_URL is not configured."
+          for name in NOVARA_PRIMARY_DB_URL NOVARA_AUDIT_DB_URL NOVARA_BACKUP_PASSPHRASE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required repository secret ${name} is not configured."
+              exit 1
+            fi
+          done
+          if [[ "${#NOVARA_BACKUP_PASSPHRASE}" -lt 32 ]]; then
+            echo "::error::NOVARA_BACKUP_PASSPHRASE must be at least 32 characters."
+            exit 1
+          fi
+          if [[ "${NOVARA_PRIMARY_DB_URL}" != *"elsgnfjsvrbrkbakojno"* ]]; then
+            echo "::error::Primary DB URL does not identify the verified NOVARA-PRODUCTION project."
+            exit 1
+          fi
+          if [[ "${NOVARA_AUDIT_DB_URL}" != *"pnhdychwvhbbdcrfxvny"* ]]; then
+            echo "::error::Audit DB URL does not identify the verified NOVARA-AUDIT-PRODUCTION project."
             exit 1
           fi
 
@@ -32,32 +48,66 @@ jobs:
         with:
           version: 3.0.0
 
-      - name: Export public schema-only SQL from the explicit remote database
+      - name: Export schema-only SQL from both verified project URLs
         shell: bash
         env:
-          SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          NOVARA_PRIMARY_DB_URL: ${{ secrets.NOVARA_PRIMARY_DB_URL }}
+          NOVARA_AUDIT_DB_URL: ${{ secrets.NOVARA_AUDIT_DB_URL }}
         run: |
           set -euo pipefail
-          echo "Before running, verify SUPABASE_DB_URL points to the intended NOVARA database."
           supabase --version
-          supabase db dump --remote="\${SUPABASE_DB_URL}" --schema public --file supabase-schema.sql
-          test -s supabase-schema.sql
-          sha256sum supabase-schema.sql > supabase-schema.sha256
+          # Default db dump excludes table data and custom roles.
+          # Only the public schema is selected; no migration or DDL is applied.
+          supabase db dump --db-url "${NOVARA_PRIMARY_DB_URL}" --schema public --file novara-primary-public-schema.sql
+          supabase db dump --db-url "${NOVARA_AUDIT_DB_URL}" --schema public --file novara-audit-public-schema.sql
+          test -s novara-primary-public-schema.sql
+          test -s novara-audit-public-schema.sql
           {
             echo "Captured at (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            echo "Schema selection: public"
-            echo "Target: repository secret SUPABASE_DB_URL (verify manually)"
-            echo "Dump type: schema-only; no table row data or custom roles"
+            echo "Primary target: NOVARA-PRODUCTION (elsgnfjsvrbrkbakojno)"
+            echo "Audit target: NOVARA-AUDIT-PRODUCTION (pnhdychwvhbbdcrfxvny)"
+            echo "Schema selection: public only"
+            echo "Dump type: schema-only; no table rows or custom roles"
             echo "CLI version: $(supabase --version)"
-          } > supabase-schema-manifest.txt
+          } > novara-schema-manifest.txt
 
-      - name: Upload private workflow artifact
+      - name: Encrypt schema files before artifact upload
+        shell: bash
+        env:
+          NOVARA_BACKUP_PASSPHRASE: ${{ secrets.NOVARA_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output novara-primary-public-schema.sql.gpg novara-primary-public-schema.sql
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output novara-audit-public-schema.sql.gpg novara-audit-public-schema.sql
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output novara-schema-manifest.txt.gpg novara-schema-manifest.txt
+          sha256sum novara-primary-public-schema.sql.gpg novara-audit-public-schema.sql.gpg novara-schema-manifest.txt.gpg > novara-schema-encrypted.sha256
+          # Verify every encrypted file can be decrypted before removing plaintext.
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt novara-primary-public-schema.sql.gpg > /tmp/novara-primary-check.sql
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt novara-audit-public-schema.sql.gpg > /tmp/novara-audit-check.sql
+          printf '%s' "${NOVARA_BACKUP_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt novara-schema-manifest.txt.gpg > /tmp/novara-manifest-check.txt
+          test -s /tmp/novara-primary-check.sql
+          test -s /tmp/novara-audit-check.sql
+          test -s /tmp/novara-manifest-check.txt
+          rm -f /tmp/novara-primary-check.sql /tmp/novara-audit-check.sql /tmp/novara-manifest-check.txt
+          rm -f novara-primary-public-schema.sql novara-audit-public-schema.sql novara-schema-manifest.txt
+
+      - name: Upload encrypted schema artifact only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: novara-supabase-public-schema-\${{ github.run_id }}
+          name: novara-encrypted-public-schema-${{ github.run_id }}
           path: |
-            supabase-schema.sql
-            supabase-schema.sha256
-            supabase-schema-manifest.txt
+            novara-primary-public-schema.sql.gpg
+            novara-audit-public-schema.sql.gpg
+            novara-schema-manifest.txt.gpg
+            novara-schema-encrypted.sha256
           if-no-files-found: error
           retention-days: 3

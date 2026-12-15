@@ -22,3 +22,10 @@ test("Worker preserves the shared Farming wallet without Ludo dependencies", () 
   assert.match(worker, /addFarmWalletAdjustment/);
   assert.doesNotMatch(worker, /ludo/i);
 });
+
+test("clean-install schema and final migration permanently remove Ludo database objects", () => {
+  assert.doesNotMatch(schema, /novara_ludo/i);
+  assert.match(migration, /drop function if exists public\\.novara_ludo_wallet_adjustment/i);
+  assert.match(migration, /drop table if exists public\\.novara_ludo_wallet_ledger/i);
+  assert.match(migration, /drop table if exists public\\.novara_ludo_matches/i);
+});

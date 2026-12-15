@@ -1,0 +1,148 @@
+/* NOVARA Fantasy UI skin — presentation only. No gameplay or API behavior changes. */
+:root {
+  color-scheme: light;
+  --bg:#8fd6ff; --panel:#8a4d25; --line:#f4c46c; --text:#fff8df; --muted:#f4dfb7;
+  --accent:#f4b51f; --ok:#70dc36; --warn:#ffd16a;
+}
+html { background:#79c8f5; }
+body {
+  color:#fff8df;
+  background:
+    radial-gradient(ellipse at 12% 20%,#fff9c7 0 2%,transparent 2.4%),
+    radial-gradient(ellipse at 82% 15%,#fff 0 1.5%,transparent 2%),
+    linear-gradient(180deg,#48b7f5 0%,#a6e4ff 40%,#8acb55 72%,#4d9a36 100%);
+  font-family: "Trebuchet MS",system-ui,-apple-system,Segoe UI,sans-serif;
+}
+body::before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.72;
+  background:
+    radial-gradient(ellipse at 5% 78%,#398b32 0 10%,transparent 10.5%),
+    radial-gradient(ellipse at 96% 82%,#347e2b 0 13%,transparent 13.5%),
+    radial-gradient(ellipse at 22% 88%,#6dbb42 0 12%,transparent 12.5%),
+    radial-gradient(ellipse at 75% 90%,#73bf42 0 16%,transparent 16.5%);
+}
+main { width:min(100%,560px); }
+header { margin:4px 2px 14px; }
+.brand {
+  color:#ffe47a; font-size:25px; letter-spacing:.12em;
+  text-shadow:0 2px 0 #9b4b13,0 4px 0 #66300f,0 6px 10px #17334b;
+}
+.pill,.badge {
+  color:#fff3c6; background:linear-gradient(#6c9ec5,#355d83);
+  border:2px solid #f5ca70; box-shadow:0 3px 0 #573116; font-weight:900;
+}
+.hero { margin:10px 0 16px; text-shadow:0 2px 3px #315a37; }
+.hero h1 { color:#fff2a7; font-size:clamp(24px,6vw,31px); text-shadow:0 3px 0 #854313,0 5px 7px #264c39; }
+.hero p { color:#fff; font-weight:700; text-shadow:0 1px 3px #315a37; }
+.panel,.balance-card,.stat,.ludo-board,.ludo-side,.ludo-player-card,.ludo-piece,.ludo-turn,.ludo-payout {
+  color:#fff8df;
+  background:linear-gradient(180deg,#b9793d 0%,#925021 55%,#673619 100%);
+  border:3px solid #f4c36c; border-radius:18px;
+  box-shadow:inset 0 2px 0 #ffe6a1,inset 0 -4px 0 #55280f,0 5px 0 #542b16,0 10px 18px #24472b55;
+}
+.panel { padding:17px; margin-bottom:15px; }
+.panel h2,.panel h3 { color:#fff0a8; text-shadow:0 2px 0 #6d3517; }
+.panel p,.small,.eyebrow { color:#ffedc8; }
+.balance-card {
+  background:linear-gradient(180deg,#ffd85c,#d99022 52%,#9b501b);
+  border-color:#fff0a0; text-shadow:0 2px 0 #8d4716;
+}
+.balance-card .eyebrow,.balance-card .small { color:#fff8dc; font-weight:800; }
+.balance { color:#fff9bd; font-size:clamp(34px,9vw,44px); text-shadow:0 3px 0 #995015,0 5px 7px #64320d; }
+.primary {
+  border:3px solid #c9ff83; border-radius:16px; padding:14px 18px;
+  background:linear-gradient(180deg,#9df34c 0%,#54c928 48%,#278c19 100%);
+  color:#fff; text-shadow:0 2px 0 #286313;
+  box-shadow:inset 0 2px 0 #e4ffc3,0 4px 0 #286515,0 7px 12px #183e1755;
+}
+.primary:active { transform:translateY(3px); box-shadow:inset 0 2px 0 #e4ffc3,0 1px 0 #286515; }
+.primary:disabled { opacity:.55; }
+.secondary,.tab,.ludo-stake,.ludo-token-choice {
+  color:#fff7d9; font-weight:900; border:2px solid #eec16b;
+  background:linear-gradient(180deg,#6c9bc4,#345a83);
+  box-shadow:inset 0 2px 0 #c8eaff,0 3px 0 #1d3b59;
+  text-shadow:0 1px 2px #17314c;
+}
+.secondary:active,.tab:active,.ludo-stake:active { transform:translateY(2px); }
+.tabs { gap:7px; margin:14px 0; }
+.tab { min-height:62px; border-radius:13px; padding:8px 4px; font-size:11px; }
+.tab::before { display:block; font-size:21px; line-height:1.2; margin-bottom:3px; }
+.tab[data-tab="mining"]::before { content:"⛏️"; }
+.tab[data-tab="ludo"]::before { content:"🎲"; }
+.tab[data-tab="referral"]::before { content:"🛡️"; }
+.tab[data-tab="supply"]::before { content:"🏆"; }
+.tab[aria-selected="true"] {
+  color:#fff9cf; border-color:#fff09a;
+  background:linear-gradient(180deg,#ffd85c,#dc8c1c 60%,#a95b18);
+  box-shadow:inset 0 2px 0 #fff2b5,0 3px 0 #804016;
+}
+.stat {
+  padding:12px; border-width:2px; border-radius:13px;
+  background:linear-gradient(180deg,#6f9fc5,#3d668e);
+  box-shadow:inset 0 2px 0 #c8eaff,0 3px 0 #27445f;
+}
+.stat strong { color:#fff4a9; text-shadow:0 2px 0 #31516c; }
+.stat span { color:#f4edcf; }
+#tapButton {
+  width:190px; height:190px; border:7px solid #fff0a0; color:#fff8c7;
+  background:radial-gradient(circle at 35% 25%,#fff6a6 0%,#ffc42e 25%,#ed8417 62%,#a94712 100%);
+  text-shadow:0 3px 0 #94400e;
+  box-shadow:inset 0 4px 0 #fff8c9,0 8px 0 #81380f,0 15px 25px #24472b77;
+}
+#tapButton:active { transform:translateY(6px); box-shadow:inset 0 4px 0 #fff8c9,0 2px 0 #81380f; }
+#tapButton:disabled { opacity:.62; }
+.notice { color:#fff0c7; font-weight:700; }
+.notice.error { color:#ffe0d7; }
+.notice.ok { color:#d8ffad; }
+.notice-box {
+  color:#fff0c7; border:2px solid #f1c36a;
+  background:linear-gradient(180deg,#74451f,#573015); border-radius:13px;
+}
+.profile-form input[type="text"],.profile-form input[type="number"],#referralLink,#manualReferralCode {
+  color:#fff8df; background:#4c2b1b; border:2px solid #e6b45c; border-radius:11px;
+}
+.profile-form input::placeholder,#manualReferralCode::placeholder { color:#d7bd94; }
+.checkbox-row { color:#fff2d1; }
+.table th,.table td { border-color:#d5a45a; color:#fff4d4; }
+.table th { color:#ffe69b; }
+.progress { background:#4c2a19; border:2px solid #f1c36a; height:14px; }
+.progress > span { background:linear-gradient(90deg,#a5f34a,#ffe05a,#ff9a28); }
+.ludo-stake { border-radius:12px; }
+.ludo-stake.selected { border-color:#fff4a5; background:linear-gradient(180deg,#ffd85c,#dc8c1c 60%,#a95b18); color:#fff; }
+.ludo-payout { background:linear-gradient(180deg,#6f9fc5,#3d668e); border-color:#b9dcf2; }
+.ludo-payout strong { color:#fff2a1; text-shadow:0 2px 0 #31516c; }
+.ludo-match-head { gap:7px; }
+.ludo-player-card { background:linear-gradient(180deg,#6f9fc5,#3d668e); border-color:#c2e5f7; }
+.ludo-color.red { color:#fff; background:#c94339; border:1px solid #ffb5a7; }
+.ludo-color.blue { color:#fff; background:#286bc0; border:1px solid #b3d9ff; }
+.ludo-board { background:linear-gradient(180deg,#6e4827,#432817); }
+.ludo-board-title { color:#ffe8a9; }
+.ludo-board-grid { background:#49301e; border:3px solid #f0c16a; }
+.ludo-cell { background:#9b6b3d; }
+.ludo-cell.track { background:#fff2c9; color:#76512e; }
+.ludo-cell.safe { background:#f5cf66; }
+.ludo-cell.red-home { background:#bd554b; }
+.ludo-cell.blue-home { background:#3979bd; }
+.ludo-cell.red-lane { background:#f4a39a; }
+.ludo-cell.blue-lane { background:#9ec8f2; }
+.ludo-cell.centre { background:linear-gradient(135deg,#d9534f 0 50%,#4385c8 50%); }
+.ludo-pawn-mark { border:2px solid #fff5ce; box-shadow:0 2px 3px #42250f; }
+.ludo-pawn-mark.blue { background:#2779d1; }
+.ludo-pawn-mark:not(.blue) { background:#dc5147; }
+.ludo-side { background:linear-gradient(180deg,#6f9fc5,#3d668e); border-color:#c2e5f7; }
+.ludo-piece { background:#345b7e; border-color:#9dc9e7; white-space:pre-line; }
+.ludo-piece.legal { border-color:#baff77; box-shadow:inset 0 0 0 2px #8be04d; }
+.ludo-turn { background:linear-gradient(180deg,#ffd85c,#c77a20); color:#fff; text-shadow:0 1px 0 #814016; border-color:#fff0a0; }
+.ludo-die { background:linear-gradient(180deg,#fff9e6,#f4d58b); color:#5b371e; border:3px solid #d49a43; box-shadow:0 3px 0 #70421c; }
+.ludo-token-choice { border-radius:10px; }
+.foot { color:#fff5d5; text-shadow:0 1px 3px #315a37; }
+a { color:#fff0a1; }
+@media (max-width:360px) {
+  .tab { font-size:10px; }
+  .tab::before { font-size:18px; }
+  .panel { padding:13px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .primary,.secondary,.tab,.ludo-stake { transition:transform .12s ease,filter .12s ease; }
+  .primary:hover,.secondary:hover,.tab:hover,.ludo-stake:hover { filter:brightness(1.08); }
+}

@@ -579,7 +579,7 @@ async function handleFarmingChoreClaim(request, env) {
   const result = await supabaseRpc(env, "novara_farm_claim_chore", {
     p_telegram_user_id: session.userId, p_chore_id: body.choreId, p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result, "claim");
 }
 async function handleFarmingDailyTokenRewardClaim(request, env) {
@@ -589,7 +589,7 @@ async function handleFarmingDailyTokenRewardClaim(request, env) {
   const result = await supabaseRpc(env, "novara_farm_claim_daily_token_reward", {
     p_telegram_user_id: session.userId, p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result, "claim");
 }
 async function handleFarmingUpgrade(request, env) {
@@ -600,7 +600,7 @@ async function handleFarmingUpgrade(request, env) {
     p_telegram_user_id: session.userId,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingAction(request, env) {
@@ -620,7 +620,7 @@ async function handleFarmingAction(request, env) {
     p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingFruitAction(request, env) {
@@ -640,7 +640,7 @@ async function handleFarmingFruitAction(request, env) {
     p_crop_id: typeof body.cropId === "string" ? body.cropId : null,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingWorkshop(request, env) {
@@ -665,7 +665,7 @@ async function handleFarmingWorkshop(request, env) {
     p_quantity: quantity,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingFishing(request, env) {
@@ -693,7 +693,7 @@ async function handleFarmingFishing(request, env) {
     p_cast_id: typeof body.castId === "string" ? body.castId : null,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   let state = null;
   try {
     state = await supabaseRpc(env, "novara_farm_get_fishing_state", {
@@ -720,7 +720,7 @@ async function handleFarmingCook(request, env) {
     p_quantity: body.quantity,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   let state = null;
   try {
     state = await farmingStateForUser(env, session.userId);
@@ -769,7 +769,7 @@ async function handleFarmingAnimals(request, env) {
       p_action_id: body.actionId
     });
   }
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingMarket(request, env) {
@@ -793,7 +793,7 @@ async function handleFarmingMarket(request, env) {
     p_quantity: body.quantity || null,
     p_price_each: body.priceEach || null
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result);
 }
 async function handleFarmingSell(request, env) {
@@ -810,7 +810,7 @@ async function handleFarmingSell(request, env) {
     p_quantity: body.quantity,
     p_action_id: body.actionId
   });
-  if (!result?.ok) return json(result, 400);
+  if (!result?.ok) return farmingRpcErrorResponse(result);
   return await farmingActionResponse(env, session.userId, result, "sale");
 }
 

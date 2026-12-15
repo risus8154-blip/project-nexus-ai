@@ -3,7 +3,7 @@
 **Branch:** `integration/novara-farming-main`  
 **Updated:** 2026-12-15  
 **Audit basis:** canonical client crop catalogue, server SQL delivery selector/season map, land-upgrade RPC, economy contract tests, and existing 24-hour simulation records.  
-**Status:** candidate model and regression coverage added; activation remains blocked. No production deployment or live configuration change was performed.
+**Status:** candidate model and regression coverage added; reward/land activation remains blocked. XP-cap claim-completion migration `20261215171558` is applied to NOVARA-STAGING only; no production deployment or live reward configuration change was performed.
 
 ## Verified rules and implementation
 
@@ -41,7 +41,7 @@ The 6.01 figure is the **maximum possible daily net ceiling** under a zero-margi
 
 For a player who must replace every delivery item by purchasing seeds, the candidate reward leaves only 0.01 NOVARA after the maximum board input. That means many players can take substantially longer than 45 days to recover an upgrade. The 45-day formula is a minimum recovery-time protection against the highest legitimate daily net, not a promise that every player will recover the cost in exactly 45 days.
 
-Source-level chore-overlap audit (2026-12-15): the daily board defines exactly one plant, one water and one harvest chore. The server field-action RPC performs those three actions against a single plot lifecycle; harvesting creates one inventory unit; each delivery consumes one unit; and every XP band has at least two one-unit delivery slots. Therefore one of the required delivery crops can be used to satisfy all three chore actions, with its harvested unit then submitted for that delivery, without a separate chore-only seed. The delivery selector also filters by XP unlock and current season, and the crop timer bound above is within a daily cycle. New regression assertions cover this server-source contract and compare delivery selector prices/unlocks with actual seed-purchase rules. This is source-level evidence only: isolated Staging transaction tests across real task-day state and season boundaries are still required. The candidate has not been activated.
+Source-level chore-overlap audit (2026-12-15): the daily board defines exactly one plant, one water and one harvest chore. The server field-action RPC performs those three actions against a single plot lifecycle; harvesting creates one inventory unit; each delivery consumes one unit; and every XP band has at least two one-unit delivery slots. Therefore one of the required delivery crops can be used to satisfy all three chore actions, with its harvested unit then submitted for that delivery, without a separate chore-only seed. The delivery selector also filters by XP unlock and current season, and the crop timer bound above is within a daily cycle. New regression assertions cover this server-source contract and compare delivery selector prices/unlocks with actual seed-purchase rules. A full current-Summer Staging task-day transaction has now passed at all five XP-band boundaries after the persistent XP-cap migration; all four season-specific task-day transactions and UTC reset boundaries remain to be tested. The candidate has not been activated.
 
 ## Shared 3B pool exposure
 
@@ -83,25 +83,25 @@ A read-only SQL evaluation called the server delivery selector across all 100 le
 
 A rollback-only Staging reproduction at xp_awarded = 25 returned xp_daily_cap_reached for both a valid chore claim and a valid delivery claim. This proved the top-level daily board could become unclaimable even though the XP cap should limit progression, not prevent a player from finishing already-earned tasks.
 
-The feature branch now changes that contract:
+The feature branch changes that contract, and migration `20261215171558_novara_farming_xp_cap_claim_completion` has now been applied persistently to NOVARA-STAGING:
 - Chore and delivery claims are allowed after the 25 XP/day cap.
 - The XP award helper still caps actual XP at 25; claims beyond the cap record and return zero actual XP.
 - Chore-claim xp_awarded now permits 0, so the record reflects the actual award rather than pretending XP was granted.
 - Responses expose xpReward (actual awarded) and xpRequested (nominal task XP).
 
-A rollback-only end-to-end Staging transaction temporarily installed the branch's updated two claim functions and the 0–2 chore XP constraint, then created five synthetic players at boundary levels 1, 11, 26, 51 and 76. For each player it generated the live-season board, purchased seeds, planted/watered/harvested every delivery crop, claimed all three chores, claimed every delivery and claimed the matching temporary aggregate reward. All five passed: 2/2, 3/3, 4/4, 5/5 and 6/6 deliveries respectively; each completed 3/3 chores; actual XP awards were 11, 16, 20, 24 and 25; aggregate rewards/pool deltas were 0.41, 0.61, 2.01, 2.51 and 6.01 NOVARA. The level-76 test reached the 25 XP cap but still completed all six deliveries and all chores. The transaction was rolled back. A follow-up read-only check confirmed zero synthetic player/binding/farm rows, zero temporary schedule/claims, and pool_used = 0. No persistent staging schema or reward configuration was changed.
+A rollback-only end-to-end Staging transaction temporarily installed the branch's updated two claim functions and the 0–2 chore XP constraint, then created five synthetic players at boundary levels 1, 11, 26, 51 and 76. For each player it generated the live-season board, purchased seeds, planted/watered/harvested every delivery crop, claimed all three chores, claimed every delivery and claimed the matching temporary aggregate reward. All five passed: 2/2, 3/3, 4/4, 5/5 and 6/6 deliveries respectively; each completed 3/3 chores; actual XP awards were 11, 16, 20, 24 and 25; aggregate rewards/pool deltas were 0.41, 0.61, 2.01, 2.51 and 6.01 NOVARA. The level-76 test reached the 25 XP cap but still completed all six deliveries and all chores. The transaction was rolled back. A follow-up read-only check confirmed zero synthetic player/binding/farm rows, zero temporary schedule/claims, and pool_used = 0. The only persistent Staging schema change is the reviewed XP-cap claim-completion migration; no reward schedule or land configuration was activated.
 
-This validates the patched SQL path for the highest XP band in the current season only. The patch is committed to the feature branch and CI is green, but the new function definitions and constraint have not been applied as a persistent Staging migration. Lower-tier full transaction runs, UTC boundary tests, replay/concurrency tests, and a persistent Staging migration review remain outstanding.
+After the persistent migration, the actual Staging RPCs were re-tested across all five boundary levels in the current Summer season and passed. A separate cap-at-25 test confirmed chore and delivery claims return success with `xpReward: 0`, same-action retries return duplicate success, a second chore action is rejected as already claimed, and daily XP remains exactly 25. The migration is recorded in Supabase history as version `20261215171558`; the matching SQL patch is tracked at `supabase/bootstrap/novara_farming_xp_cap_claim_completion.sql`. Remaining work: repeat full task-day transactions in the other three seasons, test UTC reset boundaries, replay/concurrency under simultaneous sessions, pool exhaustion, and run larger-scale load tests.
 
 ## Activation blockers
 
-1. **Do not activate the candidate reward schedule or the 99 prices yet.** The highest-tier current-season rollback simulation now passes with the XP-cap correction, but the persistent Staging migration, other level bands/seasons, and UTC boundary tests remain outstanding.
+1. **Do not activate the candidate reward schedule or the 99 prices yet.** The XP-cap migration is now persistent on Staging and all five bands pass in the current Summer season; other season task-day runs and UTC boundary tests remain outstanding.
 2. **Pool budget is not approved.** At 1M highest-tier daily claimants the candidate alone would use 6.01M NOVARA/day, about 499 days of a dedicated 3B pool. Other game issuance shortens this runway.
 3. **No true multi-session stress test has been run for 500k peak concurrency.** Existing sequential and transaction-level guards do not prove production-scale throughput.
 4. **Sale-cap economics remain separate and blocked.** No active per-player sale cap exists; do not use shop-sale margins as task reward net.
-5. **Staging PostgreSQL validation remains partial.** The high-tier rollback-only task-day flow passed; still run all other level bands/seasons, duplicate/replay, UTC boundary, pool exhaustion and multi-session concurrency cases after applying a reviewed Staging migration.
+5. **Staging PostgreSQL validation remains partial.** All five level bands and cap-at-25 idempotency checks pass after migration in the current season. Still run the other seasons, UTC boundary, pool exhaustion and multi-session concurrency cases.
 6. **The latest model test must pass CI** before the candidate is treated as a reproducible code-level result.
 
 ## Safety boundary
 
-Keep the reward schedule, land-economy rows, sale-cap configuration, and fruit timers inactive. The candidate CSV is documentation only. No migration activation, shared/live database write, wallet activation, production deployment, or merge is authorized by this audit. Mining and the shared NOVARA wallet remain preserved.
+Keep the reward schedule, land-economy rows, sale-cap configuration, and fruit timers inactive. The candidate CSV is documentation only. The XP-cap claim-completion schema migration is applied to Staging only. No reward/land/sale configuration activation, wallet activation, production deployment, or merge is authorized by this audit. Mining and the shared NOVARA wallet remain preserved.

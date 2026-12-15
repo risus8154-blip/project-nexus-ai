@@ -497,14 +497,11 @@ async function sessionFromRequest(request, env) {
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
   return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
 }
-// Retain the legacy Ludo ledger adjustment only so historical NOVARA balances remain accurate.
-async function addLegacyWalletAdjustments(env, userId, stats) {
+// The Farming wallet RPC includes the neutral historical adjustment ledger.
+async function addFarmWalletAdjustment(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
-  const [ludoAdjustment, farmAdjustment] = await Promise.all([
-    supabaseRpc(env, "novara_ludo_wallet_adjustment", { p_telegram_user_id: userId }),
-    supabaseRpc(env, "novara_farm_wallet_adjustment", { p_telegram_user_id: userId })
-  ]);
-  const balance = Number(stats.tokenBalance || 0) + Number(ludoAdjustment || 0) + Number(farmAdjustment || 0);
+  const farmAdjustment = await supabaseRpc(env, "novara_farm_wallet_adjustment", { p_telegram_user_id: userId });
+  const balance = Number(stats.tokenBalance || 0) + Number(farmAdjustment || 0);
   stats.tokenBalance = balance;
   stats.points = balance;
   return stats;
@@ -724,7 +721,7 @@ async function handleMe(request, env) {
     p_telegram_user_id: session.userId
   });
   if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
-  return json(await addLegacyWalletAdjustments(env, session.userId, result));
+  return json(await addFarmWalletAdjustment(env, session.userId, result));
 }
 async function handlePlayerProfile(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -779,7 +776,7 @@ async function handleMining(request, env) {
     });
   }
   if (result?.tokenBalance !== undefined) {
-    await addLegacyWalletAdjustments(env, session.userId, result);
+    await addFarmWalletAdjustment(env, session.userId, result);
   }
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);

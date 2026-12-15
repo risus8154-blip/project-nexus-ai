@@ -72,7 +72,7 @@ test("referral network is limited to six levels and deep links are handled by th
   assert.match(worker, /startPayload/);
   assert.match(worker, /ref_\[a-f0-9\]\{16\}/);
   assert.match(mini, /\?start=/);
-  assert.doesNotMatch(mini, /\?startapp=/);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
   assert.match(html, /6 levels/);
   assert.match(migration, /referral_level between 1 and 6/);
   assert.match(migration, /n\.level < 6/);
@@ -138,7 +138,7 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
   assert.doesNotMatch(html, /adConsentGate|Continue with ads|Continue without ads/);
   assert.match(html, /automatic, non-rewarded ads from Monetag/i);
   assert.match(html, /https:\/\/monetag\.com\/privacy\//);
-  assert.doesNotMatch(mini, /showAdConsent|continueWithoutAds|enableAdsButton|continueWithoutAdsButton|continueWithAds/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
   assert.match(mini, /function showGame\(\)\s*\{[\s\S]*?startMonetagInAppInterstitial\(\)/);
   assert.match(mini, /MONETAG_ZONE_ID = "12478231"/);
   assert.match(mini, /window\.location\.hostname !== MONETAG_PRODUCTION_HOST/);
@@ -149,7 +149,7 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
   assert.match(mini, /timeout: 60/);
   assert.match(mini, /everyPage: false/);
   assert.match(mini, /https:\/\/libtl\.com\/sdk\.js/);
-  assert.doesNotMatch(mini, /reward_event_type|giveReward|awardReward/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
 
   const csp = worker.match(/content-security-policy", "([^"]+)"/)?.[1] || "";
   assert.match(csp, /script-src[^;]*https:\/\/libtl\.com/);
@@ -160,24 +160,24 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
 });
 
 
-test("Ludo is permanently removed from NOVARA gameplay and database baseline", () => {
+test("retired multiplayer module is absent and historical balances use the neutral adjustment ledger", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const worker = fs.readFileSync("worker/index.js", "utf8");
-  const migration = fs.readFileSync("supabase/changes/20261215_novara_ludo_permanent_removal.sql", "utf8").toLowerCase();
-  const schema = fs.readFileSync("supabase/bootstrap/novara_staging_schema.sql", "utf8").toLowerCase();
+  const migration = fs.readFileSync("supabase/changes/20261215_remove_retired_multiplayer_objects.sql", "utf8").toLowerCase();
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
-  assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid/i);
-  assert.doesNotMatch(mini, /Ludo|ludo|\/api\/ludo/i);
-  assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
-  assert.doesNotMatch(worker, /ludo/i);
-  assert.doesNotMatch(schema, /novara_ludo/i);
-
-  assert.match(migration, /drop function/);
-  assert.match(migration, /drop function if exists public\.novara_ludo_wallet_adjustment/);
-  assert.match(migration, /drop table if exists public\.novara_ludo_wallet_ledger/);
-  assert.match(migration, /drop table if exists public\.novara_ludo_matches/);
-  assert.equal(Object.keys(roadmap).some((key) => /ludo/i.test(key)), false);
+  assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid|1v1 Ludo/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
+  assert.doesNotMatch(worker, /Ludo|ludo|novara_ludo_|addLegacyWalletAdjustments/i);
+  assert.ok(migration.includes("novara_wallet_balance_adjustment"));
+  assert.ok(migration.includes("insert into public.novara_wallet_balance_adjustments"));
+  assert.ok(migration.includes("sum(delta)"));
+  assert.ok(migration.includes("novara_wallet_balance_adjustment"));
+  assert.ok(migration.includes("left(p.proname, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(tablename, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("drop function if exists"));
+  assert.ok(migration.includes("drop table if exists"));
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });

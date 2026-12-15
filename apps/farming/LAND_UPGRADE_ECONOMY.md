@@ -33,7 +33,7 @@ Do not count:
 - NOVARA Tokens transferred through player-to-player market trades;
 - gifts, referrals, manual adjustments, promotional grants, or one-off bonuses;
 - tokens moved between wallets or ledgers;
-- Ludo points or rewards from other NOVARA games.
+- Points or rewards from retired multiplayer modes or other NOVARA games.
 
 Market trades transfer existing NOVARA Tokens and must not mint tokens. Sale proceeds are excluded from the 45-day farming-task recovery calculation so players cannot manipulate the land price through wash trading or self-trading.
 

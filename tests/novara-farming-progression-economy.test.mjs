@@ -213,3 +213,18 @@ test("market-acquired seeds cannot bypass server-side XP unlocks when planted", 
   assert.match(cropCatalogue, /id:"barley".*seedCost:10.*unlockLevel:14/);
   assert.doesNotMatch(plantUnlockGuard, /v_cost:=case p_crop_id/i);
 });
+
+
+const workshopXpSource = readFileSync(new URL("../supabase/changes/20261213_novara_farming_gathering_crafting.sql", import.meta.url), "utf8");
+const workshopXpReturnFix = readFileSync(new URL("../supabase/changes/20261213_novara_farming_gathering_xp_award_fix.sql", import.meta.url), "utf8");
+const sharedDailyXpCap = readFileSync(new URL("../supabase/changes/20261213_novara_farming_daily_xp_cap.sql", import.meta.url), "utf8");
+
+test("gathering and crafting XP use the shared daily cap and the docs match live rules", () => {
+  assert.match(workshopXpSource, /v_xp:=1;\s*v_xp:=public\.novara_farm_award_xp\(p_telegram_user_id,v_xp\)/i);
+  assert.match(workshopXpSource, /v_xp:=case p_item_id when 'sturdy_crate' then 2 else 1 end;\s*v_xp:=public\.novara_farm_award_xp\(p_telegram_user_id,v_xp\)/i);
+  assert.match(workshopXpReturnFix, /v_new text:='v_xp:=public\.novara_farm_award_xp\(p_telegram_user_id,v_xp\);'/i);
+  assert.match(sharedDailyXpCap, /least\(p_requested_xp, greatest\(0, 25-v_used\)\)/i);
+  assert.match(dailySpec, /Successful gathering trip: 1 XP; successful crafting: 1 XP for ordinary recipes or 2 XP for a Sturdy Crate/i);
+  assert.match(dailySpec, /Mining claims credit the shared NOVARA Token balance; they are not a Farming XP source/i);
+  assert.doesNotMatch(dailySpec, /Gathering, crafting, animal-care and weekly milestone XP must remain disabled/i);
+});

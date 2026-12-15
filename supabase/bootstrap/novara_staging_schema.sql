@@ -2182,9 +2182,14 @@ begin
     return jsonb_build_object('ok',false,'code','player_not_eligible');
   end if;
   perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+  -- Serialize UUID use across accounts and market action types.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text, 0));
   if exists(select 1 from public.novara_farm_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
     select response into v_response from public.novara_farm_actions where action_id=p_action_id;
     return v_response || jsonb_build_object('duplicate',true);
+  end if;
+  if exists(select 1 from public.novara_farm_actions where action_id=p_action_id) then
+    return jsonb_build_object('ok',false,'code','action_id_conflict');
   end if;
   if p_action='list' then
     if p_item_id is null or p_item_id not in ('sunflower','potato','rhubarb','pumpkin','zucchini','carrot','yam','cabbage','broccoli','soybean','beetroot','pepper','cauliflower','parsnip','eggplant','corn','onion','radish','wheat','turnip','kale','artichoke','barley','tomato','lemon','blueberry','orange','apple','banana','wood','stone','fiber','plank','stone_brick','rope','sturdy_crate','egg','milk','wool','animal_feed','silver_minnow','sunscale_perch','reed_carp','blueglass_trout','moonfin_koi')
@@ -2202,9 +2207,26 @@ begin
     insert into public.novara_farm_inventory(telegram_user_id,item_id,quantity) values(p_telegram_user_id,v_listing.item_id,v_listing.quantity)
       on conflict(telegram_user_id,item_id) do update set quantity=public.novara_farm_inventory.quantity+v_listing.quantity;
   else
-    select * into v_listing from public.novara_farm_market_listings where id=p_listing_id and status='active' and expires_at>now() for update;
-    if not found or v_listing.seller_user_id=p_telegram_user_id then return jsonb_build_object('ok',false,'code','listing_not_available'); end if;
-    perform pg_catalog.pg_advisory_xact_lock(hashtextextended(least(p_telegram_user_id,v_listing.seller_user_id)::text||':'||greatest(p_telegram_user_id,v_listing.seller_user_id)::text,0));
+    -- Read immutable seller identity first, then acquire both player locks in
+    -- deterministic order before locking the listing row. This avoids the
+    -- buyer(listing -> seller-lock) / seller(cancel-lock -> listing) deadlock.
+    select seller_user_id into v_listing.seller_user_id
+      from public.novara_farm_market_listings
+     where id=p_listing_id and status='active' and expires_at>now();
+    if not found or v_listing.seller_user_id=p_telegram_user_id then
+      return jsonb_build_object('ok',false,'code','listing_not_available');
+    end if;
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(
+        least(p_telegram_user_id,v_listing.seller_user_id)::text||':'||
+        greatest(p_telegram_user_id,v_listing.seller_user_id)::text,0
+      )
+    );
+    select * into v_listing from public.novara_farm_market_listings
+     where id=p_listing_id and status='active' and expires_at>now() for update;
+    if not found or v_listing.seller_user_id=p_telegram_user_id then
+      return jsonb_build_object('ok',false,'code','listing_not_available');
+    end if;
     v_total:=v_listing.price_each*v_listing.quantity;
     select coalesce(sum(amount),0)+public.novara_farm_wallet_adjustment(p_telegram_user_id)
       into v_balance from public.novara_token_ledger where beneficiary_user_id=p_telegram_user_id;

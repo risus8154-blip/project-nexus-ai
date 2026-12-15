@@ -1261,9 +1261,14 @@ begin
         and p.age_attested_at is not null and b.revoked_at is null)
   then return jsonb_build_object('ok',false,'code','invalid_delivery_claim'); end if;
   perform pg_catalog.pg_advisory_xact_lock(p_telegram_user_id);
+  -- Serialize UUID reuse across accounts before reading or mutating a delivery.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action_id::text, 0));
   if exists(select 1 from public.novara_farm_actions where action_id=p_action_id and telegram_user_id=p_telegram_user_id) then
     select response into v_response from public.novara_farm_actions where action_id=p_action_id;
     return v_response || jsonb_build_object('duplicate',true);
+  end if;
+  if exists(select 1 from public.novara_farm_actions where action_id=p_action_id) then
+    return jsonb_build_object('ok',false,'code','action_id_conflict');
   end if;
   select * into v_task from public.novara_farm_daily_deliveries
     where telegram_user_id=p_telegram_user_id and task_day=v_day and order_no=p_order_no for update;

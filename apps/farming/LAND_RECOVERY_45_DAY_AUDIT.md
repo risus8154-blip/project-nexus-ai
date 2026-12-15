@@ -183,9 +183,9 @@ The 45-day rule must use the **maximum possible legitimate net earning**, not an
 
 The current upgrade RPC permits `XP level >= next land level`; it does not require exact level equality. A level-100 player can therefore upgrade any destination land level from 2 through 100. Tier-specific prices such as 18.45 for early levels would violate the rule because a level-100 player could recover that cheaper upgrade in fewer than 45 days.
 
-For every destination level 2–100, the maximum eligible daily task net is therefore the highest candidate reward available to any player who can make that upgrade: 6.01 NOVARA/day at XP level 76–100. The conservative candidate price is consequently **270.45 NOVARA for each of the 99 destination rows**:
+For every destination level 2–100, the maximum eligible daily task net is therefore the highest candidate reward available to any player who can make that upgrade: 6.01 NOVARA/day at XP level 76–100. The conservative candidate price is consequently **271 NOVARA for each of the 99 destination rows**:
 
-`land price = ceil(45 × 6.01) = 270.45 NOVARA`
+`land price = ceil(45 × 6.01) = 271 NOVARA`
 
 Any actual positive input cost makes recovery slower, never faster. Player-to-player transfers are not counted as newly issued system rewards; the zero-cost assumption is used only to avoid underestimating a buyer's possible net task payout.
 
@@ -204,7 +204,7 @@ At 1,000,000 daily claimants all hypothetically in the highest tier, the candida
 1. Confirm chore/delivery crop overlap in a disposable end-to-end test.
 2. Add a configurable daily task-issuance budget that reserves pool funds atomically and does not overrun the shared game pool.
 3. Test all 400 level-season boards, UTC-day boundaries, replay, concurrent claims, player-market acquisition edge cases, and pool exhaustion.
-4. Generate and independently review all 99 destination-level land rows at no less than 270.45 NOVARA under the current XP eligibility rule; do not use cheaper destination-tier prices unless the upgrade eligibility rule is deliberately redesigned and approved.
+4. Generate and independently review all 99 destination-level land rows at no less than 271 NOVARA under the current XP eligibility rule; do not use cheaper destination-tier prices unless the upgrade eligibility rule is deliberately redesigned and approved.
 5. Keep `economy_verified=false`, all reward schedules inactive, and land upgrades fail-closed until review and explicit activation approval.
 
 No reward amount, land price, seed price, XP curve, shared Staging data, Production data, Mining, or wallet code was changed by this candidate model.

@@ -62,13 +62,33 @@ The separate 24-hour mixed-crop simulator notes show that direct shop-sale net c
 
 The older sale-cap simulations are idealized best-case planning models, not measured player forecasts. They do not justify activating a sale cap or treating crop-shop proceeds as guaranteed daily earnings.
 
+## NOVARA-STAGING read-only and rollback verification (2026-12-15)
+
+The connected staging project is NOVARA-STAGING (hzritlnejleigokmrimy), status ACTIVE_HEALTHY. Read-only inspection confirmed a 3,000,000,000 NOVARA shared pool, pool_used = 0, zero reward-schedule rows, zero farm rows, and zero daily task claims at the time of inspection. One pre-existing player record was present; its identity was not used for testing.
+
+A read-only SQL evaluation called the server delivery selector across all 100 levels × four seasons = 400 boards, using a synthetic non-account identifier and a fixed test date. Results: zero missing orders; maximum observed board seed input 2.70 NOVARA; minimum observed reward-minus-input net 0.01; maximum observed growth time 9,360 seconds; and zero boards where candidate reward fell below the observed input plus the 0.01 buffer. The selector's per-order seed ceiling independently bounds total board input at 0.40 / 0.90 / 2.00 / 3.75 / 6.00 for the five level bands. A separate eligible-crop envelope calculation found the highest self-produced best-case net at 5.95 NOVARA/day (six 0.01 seeds against a 6.01 reward); the zero-marginal-cost ceiling remains 6.01. Thus 271 NOVARA is above both 45-day multiples (267.75 and 270.45 respectively), but remains inactive.
+
+### XP-cap task-completion defect and correction
+
+A rollback-only Staging reproduction at xp_awarded = 25 returned xp_daily_cap_reached for both a valid chore claim and a valid delivery claim. This proved the top-level daily board could become unclaimable even though the XP cap should limit progression, not prevent a player from finishing already-earned tasks.
+
+The feature branch now changes that contract:
+- Chore and delivery claims are allowed after the 25 XP/day cap.
+- The XP award helper still caps actual XP at 25; claims beyond the cap record and return zero actual XP.
+- Chore-claim xp_awarded now permits 0, so the record reflects the actual award rather than pretending XP was granted.
+- Responses expose xpReward (actual awarded) and xpRequested (nominal task XP).
+
+A rollback-only end-to-end Staging transaction temporarily installed the branch's updated two claim functions and the 0–2 chore XP constraint, then created a synthetic level-76 player, generated the live-season six-order board, purchased seeds, planted/watered/harvested all six crops, claimed all three chores, claimed all six deliveries, and claimed the temporary 6.01 NOVARA daily reward. Result: 6/6 deliveries, 3/3 chores, XP capped at 25, reward 6.01, pool delta 6.01. The transaction was rolled back. A follow-up read-only check confirmed zero synthetic player/binding/farm rows, zero temporary schedule/claims, and pool_used = 0. No persistent staging schema or reward configuration was changed.
+
+This validates the patched SQL path for the highest XP band in the current season only. The patch is committed to the feature branch and CI is green, but the new function definitions and constraint have not been applied as a persistent Staging migration. Lower-tier full transaction runs, UTC boundary tests, replay/concurrency tests, and a persistent Staging migration review remain outstanding.
+
 ## Activation blockers
 
-1. **Do not activate the candidate reward schedule or the 99 prices yet.** The candidate matrix and source-level chore-overlap contract are regression-checked; isolated Staging end-to-end task-day transactions are still required.
+1. **Do not activate the candidate reward schedule or the 99 prices yet.** The highest-tier current-season rollback simulation now passes with the XP-cap correction, but the persistent Staging migration, other level bands/seasons, and UTC boundary tests remain outstanding.
 2. **Pool budget is not approved.** At 1M highest-tier daily claimants the candidate alone would use 6.01M NOVARA/day, about 499 days of a dedicated 3B pool. Other game issuance shortens this runway.
 3. **No true multi-session stress test has been run for 500k peak concurrency.** Existing sequential and transaction-level guards do not prove production-scale throughput.
 4. **Sale-cap economics remain separate and blocked.** No active per-player sale cap exists; do not use shop-sale margins as task reward net.
-5. **Staging PostgreSQL validation must be repeated against an isolated database snapshot** after the latest branch changes, including transaction rollback, duplicate/replay, UTC boundary, pool exhaustion and multi-session concurrency cases.
+5. **Staging PostgreSQL validation remains partial.** The high-tier rollback-only task-day flow passed; still run all other level bands/seasons, duplicate/replay, UTC boundary, pool exhaustion and multi-session concurrency cases after applying a reviewed Staging migration.
 6. **The latest model test must pass CI** before the candidate is treated as a reproducible code-level result.
 
 ## Safety boundary

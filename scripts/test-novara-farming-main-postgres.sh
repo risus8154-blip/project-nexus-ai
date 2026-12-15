@@ -764,3 +764,58 @@ SQL
 docker cp "$tmp_dir/market-concurrency-assertions.sql" "$container_id:/tmp/novara-market-concurrency-assertions.sql"
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-market-concurrency-assertions.sql
 
+
+
+# Race the global action UUID guard across the general, fishing and cooking
+# action tables. Exactly one concurrent insert may win for a shared UUID.
+run_action_uuid_race() {
+  local specialized_table="$1"
+  local action_uuid="$2"
+  local race_tag="$3"
+  local general_user=990000000012
+  local specialized_user=990000000013
+
+  docker exec "$container_id" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c \
+    "INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
+     VALUES ('$action_uuid',$general_user,'race_general_$race_tag','{}'::jsonb)" \
+    > "$tmp_dir/$race_tag-general.out" 2>&1 &
+  local general_pid=$!
+
+  docker exec "$container_id" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c \
+    "INSERT INTO public.$specialized_table(action_id,telegram_user_id,response)
+     VALUES ('$action_uuid',$specialized_user,'{}'::jsonb)" \
+    > "$tmp_dir/$race_tag-specialized.out" 2>&1 &
+  local specialized_pid=$!
+
+  local general_ok=0
+  local specialized_ok=0
+  if wait "$general_pid"; then general_ok=1; fi
+  if wait "$specialized_pid"; then specialized_ok=1; fi
+
+  if [ "$general_ok" -eq "$specialized_ok" ]; then
+    echo "::error::UUID race $race_tag expected exactly one successful insert."
+    cat "$tmp_dir/$race_tag-general.out" "$tmp_dir/$race_tag-specialized.out"
+    return 1
+  fi
+
+  if ! grep -q "action_id_conflict" "$tmp_dir/$race_tag-general.out" "$tmp_dir/$race_tag-specialized.out"; then
+    echo "::error::UUID race $race_tag loser did not receive action_id_conflict."
+    cat "$tmp_dir/$race_tag-general.out" "$tmp_dir/$race_tag-specialized.out"
+    return 1
+  fi
+
+  local total
+  total=$(docker exec "$container_id" psql -U postgres -d postgres -X -At -v ON_ERROR_STOP=1 -c \
+    "SELECT
+       (SELECT count(*) FROM public.novara_farm_actions WHERE action_id='$action_uuid')
+       +
+       (SELECT count(*) FROM public.$specialized_table WHERE action_id='$action_uuid')")
+  if [ "$total" != "1" ]; then
+    echo "::error::UUID race $race_tag left $total action rows instead of one."
+    return 1
+  fi
+  echo "PASS: concurrent general/$specialized_table UUID race allowed exactly one insert."
+}
+
+run_action_uuid_race "novara_farm_fishing_actions" "99000000-0000-4000-8000-000000000721" "fishing-uuid"
+run_action_uuid_race "novara_farm_cook_actions" "99000000-0000-4000-8000-000000000722" "cooking-uuid"

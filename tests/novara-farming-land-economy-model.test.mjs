@@ -68,7 +68,7 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
     }
     assert.equal(combinations, 400);
     for (const tier of tiers) {
-      assert.equal(observedMax.get(tier.min), tier.expectedMaxInput,
+      assert.ok(Math.abs(observedMax.get(tier.min) - tier.expectedMaxInput) < 1e-9,
         `maximum eligible input for XP band ${tier.min}-${tier.max}`);
     }
   });

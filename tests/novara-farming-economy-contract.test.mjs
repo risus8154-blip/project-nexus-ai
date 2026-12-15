@@ -57,6 +57,19 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     assert.ok(functionBody("novara_farm_xp_required").includes("ceil(1192.5 + 13 * p_current_level)"));
   });
 
+  await t.test("daily XP cap limits XP only and never blocks chore or delivery completion", () => {
+    const chore = functionBody("novara_farm_claim_chore");
+    const delivery = functionBody("novara_farm_claim_delivery");
+    assert.doesNotMatch(chore, /xp_daily_cap_reached/);
+    assert.doesNotMatch(delivery, /xp_daily_cap_reached/);
+    assert.ok(chore.includes("v_awarded:=public.novara_farm_award_xp(p_telegram_user_id,v_xp)"));
+    assert.ok(chore.includes("values(p_telegram_user_id,v_day,p_chore_id,p_action_id,0)"));
+    assert.ok(chore.includes("set xp_awarded=v_awarded"));
+    assert.ok(delivery.includes("v_awarded:=public.novara_farm_award_xp(p_telegram_user_id,v_task.xp_reward)"));
+    assert.ok(delivery.includes("'xpReward',v_awarded,'xpRequested',v_task.xp_reward"));
+    assert.ok(sql.includes("CHECK (((xp_awarded >= 0) AND (xp_awarded <= 2)))"));
+  });
+
   await t.test("rounds the 45-day land price upward to a whole NOVARA token", () => {
     const dailyNet = 6.01;
     const price = Math.ceil(45 * dailyNet);

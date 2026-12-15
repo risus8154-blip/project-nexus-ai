@@ -17,3 +17,12 @@ regexes = [
   '''^test-turnstile-secret-with-at-least-32-characters$''',
   '''^T{40}$'''
 ]
+
+[[allowlists]]
+description = "Exact synthetic Turnstile test fixture in historical commit 91e9d5b; scoped to one commit, file, and literal dummy value."
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+commits = ["91e9d5bc992708785667298536a1b6e6a2f54bd0"]
+paths = ["^tests/novara-worker-local-integration\\.test\\.mjs$"]
+regexes = ['''^dummy-turnstile-secret-at-least-32-characters$''']

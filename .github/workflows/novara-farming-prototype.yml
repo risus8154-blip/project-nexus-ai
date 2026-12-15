@@ -20,7 +20,9 @@ on:
       - ".gitignore"
       - "wrangler.jsonc"
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/novara-farming-quality-integrations
     paths:
       - "apps/farming/**"
       - "supabase/changes/**"

@@ -171,7 +171,7 @@ test("retired multiplayer module is absent and historical balances use the neutr
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid|1v1 Ludo/i);
   assert.doesNotMatch(mini, /Ludo|ludo|\\/api\\/ludo/i);
   assert.doesNotMatch(worker, /Ludo|ludo|novara_ludo_|addLegacyWalletAdjustments/i);
-  assert.match(worker, /novara_wallet_balance_adjustment/);
+  assert.match(worker, /novara_farm_wallet_adjustment/);
   assert.match(migration, /insert into public\\.novara_wallet_balance_adjustments/);
   assert.match(migration, /sum\\(delta\\)/);
   assert.match(migration, /novara_wallet_balance_adjustment/);

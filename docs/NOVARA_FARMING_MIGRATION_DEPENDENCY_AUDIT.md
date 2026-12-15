@@ -87,3 +87,14 @@ Build a canonical, versioned baseline from a reviewed Staging schema snapshot pl
 - Staging Schema Export Audit [49427792749](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792749) and PostgreSQL Concurrency Harness [49427820117](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820117) also passed. The latter's disposable live-Staging RPC step was skipped for the pull-request event; it is not a fresh live-Staging write verification.
 - The successful canonical snapshot restore still does **not** certify historical `supabase/changes/` replay. The unrecovered `novara_hourly_mining_referrals_supply_safe` source and the daily-token-reward claim migration-history provenance gap remain open; preserve deployed Staging definitions and do not blindly replay the base migration or reapply the claim RPC file.
 - No Production database migration or deployment occurred; PR #165 remains Draft and unmerged.
+
+
+## Migration provenance recovery follow-up (2026-12-15)
+
+A repository-wide branch-tree inspection found that the **base** hourly mining/referral migration is present at `supabase/changes/20261212_novara_hourly_mining_referrals_supply.sql` (blob `64d85e4cef9298705b4c439a27c9ada4e7e68bd5`). It defines the initial six-level referral model, 1-NOVARA mining ledger event, 3B game-pool reservation model, and the initial bind/stats/mining RPCs. This base source is therefore recoverable and should not be described as missing.
+
+The unresolved history item is specifically the separately recorded Staging migration variant `novara_hourly_mining_referrals_supply_safe`: no matching source file was found in the inspected repository branch trees. The deployed bind/mining RPCs contain safety hardening beyond the tracked base source (including referral-graph serialization/cycle/depth guards and pool-reservation protections). Preserve the deployed Staging definitions; do not replay the base migration over them as a substitute for the missing safe forward patch.
+
+The daily reward claim SQL source is also present at `supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql` (blob `cd146ab276ae3ae8490091974e83624e4aa3104c`). The remaining issue is migration-history provenance only: the deployed claim RPC body matches the tracked source after normalization, but Staging history has no matching row for that filename. Do not reapply the SQL merely to create a history record.
+
+This source-recovery pass used repository branch trees and file contents; it did not execute SQL or write to Staging/Production.

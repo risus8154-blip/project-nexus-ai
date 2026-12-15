@@ -581,7 +581,7 @@ BEGIN
       v_fruit_water,v_fruit_harvest,v_fruit_harvest_retry;
   END IF;
   INSERT INTO public.novara_farm_actions(action_id,telegram_user_id,action_type,response)
-  VALUES ('99000000-0000-4000-8000-000000000b05',990000000016,'reserved_fruit_uuid','{}'::jsonb);
+  VALUES ('99000000-0000-4000-8000-000000000b05',990000000014,'reserved_fruit_uuid','{}'::jsonb);
   BEGIN
     PERFORM public.novara_farm_fruit_action(
       990000000016,'plant',1,v_fruit_crop,'99000000-0000-4000-8000-000000000b05');

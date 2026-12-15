@@ -105,3 +105,23 @@ A schema-only export and a disposable PostgreSQL 17 restore are still mandatory 
 ## PR 1 decision
 
 **Still blocked.** This live read-only inventory improves project identity and object-count confidence, but does not replace a complete schema-only export or restore test. Continue with a verified export workflow and obtain an isolated restore environment before drafting additive Farming DDL.
+
+
+## NOVARA-STAGING comparison
+
+A read-only inventory of the connected Staging project (`hzritlnejleigokmrimy`, PostgreSQL 17.12.0.002) returned:
+
+- **39 public tables**
+- **72 recorded migrations**
+- Farming tables are already present there, including farms, plots, seeds, inventory, Farming token ledger, actions, market, land economy config, XP/delivery/chore progression, fruit plots, tools, gathering, animals, barns/buildings, cooking, fishing, championship eligibility/completion, reward schedules, sale caps, and rate limits.
+- The last recorded migration is `20261215001056 novara_ludo_permanent_removal`; no Ludo tables appeared in the returned public table list.
+
+This is a shared NOVARA Staging project, not a disposable database. Its 72-migration history is not evidence that the same migration chain can be replayed from the current `main` branch. No Staging data or schema was changed. Do not use Staging as a restore target or run schema experiments there.
+
+## Environment comparison and consequence
+
+- Production currently has the 10 core gameplay tables and 15 migrations, with no Farming tables.
+- Staging has 39 public tables and 72 migrations, including the existing Farming implementation.
+- Audit Production has 2 audit tables and 5 migrations.
+
+Therefore PR 1 must be based on a verified Production schema-only export and a separate disposable PostgreSQL 17 restore—not by copying the live Staging state or its migration history into `main`.

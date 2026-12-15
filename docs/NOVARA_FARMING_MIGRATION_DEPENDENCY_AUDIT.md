@@ -138,3 +138,39 @@ The deployed daily board/claim RPCs show three distinct daily chores (plant, wat
 ### RPC verification boundary
 
 The live Staging checks in this audit are catalog/configuration reads only. A write-based RPC test requires a dedicated disposable eligible test player and explicit approval to create/use/delete test state in Staging. No such write test was run, and no live player rows, inventories, XP, ledger entries, token pools, or migration history were modified.
+
+## Corrected task XP and crop-profit ceiling model (read-only, 2026-12-15)
+
+### XP correction
+
+The earlier chore-plus-delivery baseline counted only XP awarded by claim RPCs and omitted XP already awarded by the underlying field action. The live field-action RPC awards 1 XP for planting, 1 XP for watering, and 1 XP for harvesting most field crops (carrot harvest awards 2 XP). The three corresponding chore-claim RPCs each award an additional 1 XP. Daily delivery claims award XP 1 for orders 1, 2, 4, 5 and XP 2 for orders 3 and 6. For a player who completes all three chores and all required deliveries, the normal field-crop baseline (non-carrot harvest) is therefore:
+
+| Level band | Chore action + chore-claim XP | Delivery XP | Combined daily XP |
+|---|---:|---:|---:|
+| 1–10 (2 deliveries) | 6 | 2 | **8** |
+| 11–25 (3 deliveries) | 6 | 4 | **10** |
+| 26–50 (4 deliveries) | 6 | 5 | **11** |
+| 51–75 (5 deliveries) | 6 | 6 | **12** |
+| 76–100 (6 deliveries) | 6 | 8 | **14** |
+
+If the chore harvest is a carrot, add 1 XP to the totals above. These are observed RPC awards before other gathering/crafting XP and remain subject to the shared 25 XP/day cap. This correction replaces the earlier 5/7/8/9/11 XP baseline in this document's prior section; no deployed function was changed.
+
+### Crop margin and throughput ceiling (not a realized-earnings claim)
+
+The current deployed field-action RPC requires four successful field-action calls per sold crop cycle: buy one seed, plant, water, harvest. It allows at most 10,000 successful calls per player per UTC day and enforces a 250 ms minimum interval between successful calls. The deployed seed costs, shop sale prices, and growth durations yield the following theoretical candidate under the simplifying assumptions of 16 initial plots, continuous availability, all four calls counted per crop cycle, no season restriction, unlimited player attention, and no sale/pool cap:
+
+| Crop | Seed cost | Sale price | Net per crop | Growth seconds | Theoretical daily net ceiling across 16 plots + 10k action cap |
+|---|---:|---:|---:|---:|---:|
+| Rhubarb | 0.15 | 0.24 | 0.09 | 780 | **159.51 NOVARA/day** |
+| Pumpkin | 0.20 | 0.40 | 0.20 | 2,340 | 118.15 NOVARA/day |
+| Zucchini | 0.20 | 0.40 | 0.20 | 2,340 | 118.15 NOVARA/day |
+| Potato | 0.10 | 0.14 | 0.04 | 390 | 100.00 NOVARA/day |
+| Carrot | 0.50 | 0.80 | 0.30 | 4,680 | 88.62 NOVARA/day |
+
+Rhubarb is the highest modeled candidate in this limited field-crop subset, with approximately 1,772.3 cycles/day across 16 plots (about 7,089 field-action calls/day), below the 10,000-call cap. This is only a mathematical throughput ceiling, not verified player earnings: crop seasons, real-world action timing, inventory/plot availability, chore/delivery resource consumption, active sale-cap configuration, and available game-pool balance can lower realized proceeds. Crucially, the live sale RPC currently fails closed because no active daily sale-cap configuration exists, so the currently realizable shop-sale payout is **zero** until a valid cap is configured. The model must not be used to activate the 45-day land formula.
+
+For illustration only, applying the existing 45-day formula to the unverified rhubarb ceiling would produce 7,178 NOVARA (ceil(45 × 159.51)); this is explicitly **not** an approved land price. No economy config, sale cap, reward schedule, token balance, or live data was changed.
+
+### Live Staging RPC test gate
+
+The repository already contains `scripts/test-novara-staging-live-farming-rpc.sh`, which uses a reserved synthetic Telegram ID, creates a disposable player/binding/ledger fixture, exercises idempotency and quota races, then deletes the fixture in a cleanup trap. It can still leave cleanup work if interrupted or cleanup fails. No script was run against Staging in this audit. Before running it, confirm a dedicated disposable test identity and explicit approval for temporary Staging writes and cleanup; the test must be monitored through completion and cleanup verified afterward.

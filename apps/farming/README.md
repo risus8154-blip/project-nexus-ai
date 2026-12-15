@@ -30,7 +30,7 @@ The production build is emitted to the repository-root `/farming` directory, whi
 - The displayed NOVARA Token balance, seeds, inventory, XP and plot state are still disposable client-side prototype state. They are not durable NOVARA balances or rewards yet.
 - Crop timers still use the browser clock. Production growth must use server timestamps and server-authoritative transactional APIs.
 - Farming Supabase tables/RPCs, durable token ledger, server-authoritative token issuance/spending, player-to-player item marketplace, atomic trades, durable saving, rate limits, anti-replay/idempotency for farm actions, animal/building progression, missions, crafting and map expansion are not implemented yet.
-- Existing root Mini App, Mining, Ludo, referral system, Worker APIs and production database schema remain unchanged by this prototype branch.
+- Existing root Mini App, Mining, referral system, Worker APIs and production database schema remain unchanged by this prototype branch.
 - This PR is a draft and is not merged or deployed.
 
 ## NOVARA visual and economy direction

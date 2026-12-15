@@ -81,7 +81,7 @@ begin
   select amount into v_amount
   from public.novara_wallet_balance_adjustments
   where telegram_user_id = 1001
-    and adjustment_key = 'historical_wallet_reconciliation_v1';
+    and adjustment_key = 'wallet_reconciliation';
   if v_amount is distinct from 2::numeric then
     raise exception 'historical balance for player 1001 was not preserved: %', v_amount;
   end if;
@@ -94,7 +94,7 @@ begin
   select amount into v_amount
   from public.novara_wallet_balance_adjustments
   where telegram_user_id = 1003
-    and adjustment_key = 'historical_wallet_reconciliation_v1';
+    and adjustment_key = 'wallet_reconciliation';
   if v_amount is distinct from 2::numeric then
     raise exception 'historical balance for player 1003 was not preserved: %', v_amount;
   end if;

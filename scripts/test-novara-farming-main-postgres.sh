@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+schema_file="supabase/bootstrap/novara_staging_schema.sql"
+seed_file="supabase/bootstrap/novara_runtime_seed.sql"
+wallet_migration="supabase/changes/20261215_remove_retired_multiplayer_objects.sql"
+for file in "$schema_file" "$seed_file" "$wallet_migration"; do
+  test -s "$file"
+done
+
+container_id="$(docker ps --filter 'ancestor=postgres:17' --format '{{.ID}}' | head -n 1)"
+if [[ -z "$container_id" ]]; then
+  echo "::error::Disposable PostgreSQL 17 service container was not found."
+  exit 1
+fi
+
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+
+cat > "$tmp_dir/roles.sql" <<'SQL'
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='supabase_admin') THEN CREATE ROLE supabase_admin NOLOGIN BYPASSRLS; END IF;
+END
+$roles$;
+DROP SCHEMA public CASCADE;
+SQL
+
+docker cp "$tmp_dir/roles.sql" "$container_id:/tmp/novara-roles.sql"
+docker cp "$schema_file" "$container_id:/tmp/novara-schema.sql"
+docker cp "$wallet_migration" "$container_id:/tmp/novara-wallet-reconcile.sql"
+docker cp "$seed_file" "$container_id:/tmp/novara-seed.sql"
+
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-roles.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-schema.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-wallet-reconcile.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-seed.sql
+
+cat > "$tmp_dir/wallet-assertions.sql" <<'SQL'
+DO $audit$
+DECLARE
+  v_farm_oid regprocedure := 'public.novara_farm_wallet_adjustment(bigint)'::regprocedure;
+  v_neutral_oid regprocedure := 'public.novara_wallet_balance_adjustment(bigint)'::regprocedure;
+  v_farm_def text;
+  v_farm_config text[];
+  v_neutral_config text[];
+  v_rls boolean;
+  v_combined numeric;
+  v_neutral numeric;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class
+     WHERE oid='public.novara_wallet_balance_adjustments'::regclass
+       AND relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'Neutral wallet adjustments table is missing or RLS is disabled';
+  END IF;
+  IF has_table_privilege('anon','public.novara_wallet_balance_adjustments','SELECT')
+     OR has_table_privilege('authenticated','public.novara_wallet_balance_adjustments','SELECT')
+     OR NOT has_table_privilege('service_role','public.novara_wallet_balance_adjustments','SELECT') THEN
+    RAISE EXCEPTION 'Neutral wallet adjustment table ACLs are not service-role only';
+  END IF;
+
+  SELECT pg_get_functiondef(v_farm_oid),proconfig
+    INTO v_farm_def,v_farm_config FROM pg_proc WHERE oid=v_farm_oid;
+  SELECT proconfig INTO v_neutral_config FROM pg_proc WHERE oid=v_neutral_oid;
+  IF NOT ('search_path=""'=ANY(COALESCE(v_farm_config,ARRAY[]::text[])))
+     OR NOT ('search_path=""'=ANY(COALESCE(v_neutral_config,ARRAY[]::text[]))) THEN
+    RAISE EXCEPTION 'Wallet SECURITY DEFINER RPCs must pin empty search_path';
+  END IF;
+  IF has_function_privilege('anon',v_farm_oid,'EXECUTE')
+     OR has_function_privilege('authenticated',v_farm_oid,'EXECUTE')
+     OR NOT has_function_privilege('service_role',v_farm_oid,'EXECUTE')
+     OR has_function_privilege('anon',v_neutral_oid,'EXECUTE')
+     OR has_function_privilege('authenticated',v_neutral_oid,'EXECUTE')
+     OR NOT has_function_privilege('service_role',v_neutral_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Wallet RPC execution grants must be service-role only';
+  END IF;
+  IF position('novara_wallet_balance_adjustment' in v_farm_def)=0
+     OR position('novara_farm_token_ledger' in v_farm_def)=0 THEN
+    RAISE EXCEPTION 'Farming wallet adjustment must combine farm ledger and neutral adjustment';
+  END IF;
+
+  -- Synthetic fixture is transactional and is rolled back below.
+  INSERT INTO public.novara_players(telegram_user_id,status)
+  VALUES (990000000001,'active');
+  INSERT INTO public.novara_wallet_balance_adjustments
+    (telegram_user_id,adjustment_key,amount)
+  VALUES (990000000001,'wallet_reconciliation_test',7);
+  INSERT INTO public.novara_farm_token_ledger
+    (telegram_user_id,delta,event_type,idempotency_key)
+  VALUES (990000000001,-3,'farm_market_sale','99000000-0000-4000-8000-000000000001'::uuid);
+
+  SELECT public.novara_wallet_balance_adjustment(990000000001),
+         public.novara_farm_wallet_adjustment(990000000001)
+    INTO v_neutral,v_combined;
+  IF v_neutral<>7 OR v_combined<>4 THEN
+    RAISE EXCEPTION 'Wallet aggregation mismatch: neutral %, Farming aggregate %',v_neutral,v_combined;
+  END IF;
+
+  RAISE NOTICE 'PASS: neutral adjustment 7 + Farming ledger -3 = single aggregate adjustment 4; ACL and empty search_path verified.';
+END
+$audit$;
+
+ROLLBACK;
+
+DO $final$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.novara_players WHERE telegram_user_id=990000000001)
+     OR EXISTS (SELECT 1 FROM public.novara_wallet_balance_adjustments WHERE telegram_user_id=990000000001)
+     OR EXISTS (SELECT 1 FROM public.novara_farm_token_ledger WHERE telegram_user_id=990000000001) THEN
+    RAISE EXCEPTION 'Synthetic wallet fixture was not rolled back';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.novara_farm_daily_reward_schedules)
+     OR EXISTS (SELECT 1 FROM public.novara_farm_daily_sale_cap_config)
+     OR EXISTS (SELECT 1 FROM public.novara_farm_land_economy_config) THEN
+    RAISE EXCEPTION 'Daily rewards, sale caps and land pricing must remain inactive/empty';
+  END IF;
+  RAISE NOTICE 'PASS: disposable wallet fixture rolled back; Farming reward and land config remains empty.';
+END
+$final$;
+SQL
+
+docker cp "$tmp_dir/wallet-assertions.sql" "$container_id:/tmp/novara-wallet-assertions.sql"
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-wallet-assertions.sql

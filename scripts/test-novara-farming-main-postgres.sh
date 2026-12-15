@@ -85,6 +85,12 @@ DECLARE
   v_workshop_retry jsonb;
   v_breed_result jsonb;
   v_breed_retry jsonb;
+  v_tool_result jsonb;
+  v_tool_retry jsonb;
+  v_market_list_result jsonb;
+  v_market_cancel_result jsonb;
+  v_market_cancel_retry jsonb;
+  v_cancel_listing uuid;
   v_mother uuid := '99000000-0000-4000-8000-000000000301';
   v_father uuid := '99000000-0000-4000-8000-000000000302';
   v_test_day date := (clock_timestamp() at time zone 'UTC')::date;
@@ -247,14 +253,16 @@ BEGIN
   INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
   VALUES (990000000007,'Delivery Test',18,clock_timestamp()),
          (990000000008,'Workshop Test',18,clock_timestamp()),
-         (990000000009,'Breeding Test',18,clock_timestamp());
+         (990000000009,'Breeding Test',18,clock_timestamp()),
+         (990000000010,'Market Escrow Test',18,clock_timestamp());
   INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
-  VALUES (990000000007),(990000000008),(990000000009);
+  VALUES (990000000007),(990000000008),(990000000009),(990000000010);
   INSERT INTO public.novara_farms(telegram_user_id)
   VALUES (990000000007),(990000000008),(990000000009);
   INSERT INTO public.novara_farm_inventory(telegram_user_id,item_id,quantity)
   VALUES (990000000007,'sunflower',1),
-         (990000000008,'wood',3);
+         (990000000008,'wood',3),
+         (990000000010,'tomato',5);
   INSERT INTO public.novara_farm_daily_deliveries
     (telegram_user_id,task_day,order_no,item_id,quantity,xp_reward)
   VALUES (990000000007,v_test_day,1,'sunflower',1,1);
@@ -303,7 +311,39 @@ BEGIN
     RAISE EXCEPTION 'Animal breeding exact-once test failed: first %, retry %',v_breed_result,v_breed_retry;
   END IF;
 
-  RAISE NOTICE 'PASS: wallet, chore, market, delivery, workshop and animal breeding transaction/idempotency tests passed.';
+  -- Paid workshop tool purchase: aggregate wallet is debited once on retry.
+  INSERT INTO public.novara_farm_token_ledger(telegram_user_id,delta,event_type,idempotency_key)
+  VALUES (990000000008,100,'farm_market_sale','99000000-0000-4000-8000-000000000801');
+  v_tool_result:=public.novara_farm_workshop_action(
+    990000000008,'buy_tool','axe',1,'99000000-0000-4000-8000-000000000802');
+  v_tool_retry:=public.novara_farm_workshop_action(
+    990000000008,'buy_tool','axe',1,'99000000-0000-4000-8000-000000000802');
+  IF v_tool_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_tool_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT durability FROM public.novara_farm_tools WHERE telegram_user_id=990000000008 AND tool_id='axe') IS DISTINCT FROM 20
+     OR (SELECT coalesce(sum(delta),0) FROM public.novara_farm_token_ledger WHERE telegram_user_id=990000000008 AND event_type='farm_tool_purchase') IS DISTINCT FROM -10::numeric THEN
+    RAISE EXCEPTION 'Workshop wallet purchase exact-once test failed: first %, retry %',v_tool_result,v_tool_retry;
+  END IF;
+
+  -- Market listing escrow: list removes stock, cancellation restores it exactly once.
+  v_market_list_result:=public.novara_farm_market_action(
+    990000000010,'list','99000000-0000-4000-8000-000000000901',NULL,'tomato',2,3);
+  SELECT id INTO v_cancel_listing FROM public.novara_farm_market_listings
+   WHERE seller_user_id=990000000010 AND status='active';
+  v_market_cancel_result:=public.novara_farm_market_action(
+    990000000010,'cancel','99000000-0000-4000-8000-000000000902',v_cancel_listing);
+  v_market_cancel_retry:=public.novara_farm_market_action(
+    990000000010,'cancel','99000000-0000-4000-8000-000000000902',v_cancel_listing);
+  IF v_market_list_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_market_cancel_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_market_cancel_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000010 AND item_id='tomato') IS DISTINCT FROM 5
+     OR (SELECT status FROM public.novara_farm_market_listings WHERE id=v_cancel_listing) IS DISTINCT FROM 'cancelled' THEN
+    RAISE EXCEPTION 'Marketplace listing escrow/cancel exact-once test failed: list %, cancel %, retry %',
+      v_market_list_result,v_market_cancel_result,v_market_cancel_retry;
+  END IF;
+
+  RAISE NOTICE 'PASS: wallet, chore, market buy/list/cancel, delivery, workshop craft/tool purchase and breeding transaction tests passed.';
 END
 $audit$;
 

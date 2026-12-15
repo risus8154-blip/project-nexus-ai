@@ -160,24 +160,25 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
 });
 
 
-test("Ludo is retired from NOVARA gameplay while historical wallet accounting is preserved", () => {
+test("retired multiplayer module is absent and historical balances use the neutral adjustment ledger", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const mini = fs.readFileSync("scripts/novara-miniapp.js", "utf8");
   const worker = fs.readFileSync("worker/index.js", "utf8");
-  const migration = fs.readFileSync("supabase/changes/20261213_novara_ludo_retirement.sql", "utf8").toLowerCase();
+  const migration = fs.readFileSync("supabase/changes/20261215_remove_retired_multiplayer_objects.sql", "utf8").toLowerCase();
+  const schema = fs.readFileSync("supabase/bootstrap/novara_staging_schema.sql", "utf8").toLowerCase();
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid|1v1 Ludo/i);
-  assert.doesNotMatch(mini, /Ludo|ludo|\/api\/ludo/i);
-  assert.doesNotMatch(worker, /handleLudo|\/api\/ludo|secureDieRoll|novara_ludo_queue|novara_ludo_get_state|novara_ludo_roll|novara_ludo_move|novara_ludo_cancel_waiting/i);
-  assert.match(worker, /novara_ludo_wallet_adjustment/);
-  assert.match(worker, /addLegacyWalletAdjustments/);
-  assert.match(migration, /retired_by_product_decision/);
-  assert.match(migration, /event_type, delta/);
-  assert.match(migration, /having sum\(l\.delta\) < 0/);
-  assert.match(migration, /drop function/);
-  assert.match(migration, /novara_ludo_wallet_adjustment/);
-  assert.match(migration, /enable row level security/);
-  assert.equal(Object.keys(roadmap).some((key) => /ludo/i.test(key)), false);
+  assert.doesNotMatch(mini, /Ludo|ludo|\\/api\\/ludo/i);
+  assert.doesNotMatch(worker, /Ludo|ludo|novara_ludo_|addLegacyWalletAdjustments/i);
+  assert.match(worker, /novara_wallet_balance_adjustment/);
+  assert.match(migration, /insert into public\\.novara_wallet_balance_adjustments/);
+  assert.match(migration, /sum\\(delta\\)/);
+  assert.match(migration, /novara_wallet_balance_adjustment/);
+  assert.match(migration, /p\\.proname like 'novara_ludo_%'/);
+  assert.match(migration, /tablename like 'novara_ludo_%'/);
+  assert.match(migration, /drop function if exists/);
+  assert.match(migration, /drop table if exists/);
+  assert.doesNotMatch(schema, /novara_ludo_/i);
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });

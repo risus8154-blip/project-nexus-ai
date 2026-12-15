@@ -175,11 +175,11 @@ test("Ludo gameplay remains disabled while the planned 1v1 schema is preserved",
   assert.doesNotMatch(worker, /ludo/i);
   assert.doesNotMatch(schema, /novara_ludo/i);
 
-  assert.match(ludoBase, /create table if not exists public\\.novara_ludo_matches/);
-  assert.match(ludoBase, /create table if not exists public\\.novara_ludo_wallet_ledger/);
-  assert.doesNotMatch(migration, /drop\\s+(table|function)/);
-  assert.match(migration, /comment on table public\\.novara_ludo_matches/);
-  assert.match(migration, /comment on table public\\.novara_ludo_wallet_ledger/);
+  assert.match(ludoBase, /create table if not exists public\.novara_ludo_matches/);
+  assert.match(ludoBase, /create table if not exists public\.novara_ludo_wallet_ledger/);
+  assert.doesNotMatch(migration, /drop\s+(table|function)/);
+  assert.match(migration, /comment on table public\.novara_ludo_matches/);
+  assert.match(migration, /comment on table public\.novara_ludo_wallet_ledger/);
   assert.equal(Object.keys(roadmap).some((key) => /ludo/i.test(key)), false);
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });

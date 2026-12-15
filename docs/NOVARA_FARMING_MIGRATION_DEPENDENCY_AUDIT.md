@@ -1,6 +1,6 @@
 # NOVARA Farming migration dependency audit
 
-**Status:** static source audit complete; executable migration order is not certified.
+**Status:** static source audit complete; executable migration order is not certified. Ludo retirement is already merged to main and applied to shared Staging; see the reconciled section below.
 
 **Scope:** 68 SQL files under `supabase/changes/` on `feature/novara-farming-quality-integrations`. The read-only inventory command is:
 
@@ -14,7 +14,7 @@ The inventory identifies explicit table/function DDL, references, function-body 
 
 A fresh read-only Staging migration-history query on 2026-12-15 reported **72 applied migration-history rows representing 70 distinct names**. The latest recorded version is `20261215001056` (the retired multiplayer cleanup). Duplicate names remain `novara_telegram_audit_events` (2 rows) and `novara_farming_animals` (2 rows). This is not a one-to-one mirror of the **61 tracked SQL files** in the repository: Staging history includes duplicate migration names and entries whose names do not exactly match the current tracked filenames (for example, a safe hourly-mining variant, crop-unlock-level entry, and hardened retired multiplayer game timeout entry (now retired)). That divergence is another reason not to infer a replay order from the repository filenames alone.
 
-The latest Staging schema export/restore audit passed on run [49342643490](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49342643490). Its schema-only artifact is retained until **2027-03-14** (artifact ID `16785626137`).
+The historical Staging schema export/restore audit passed on run [49342643490](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49342643490). Its artifact is historical evidence, not a current migration baseline.
 
 ## Findings that block blind clean-install replay
 
@@ -27,7 +27,7 @@ The latest Staging schema export/restore audit passed on run [49342643490](https
 
 ## Retired multiplayer cleanup
 
-The active migration chain no longer includes the retired game's implementation migrations. The forward-only migration `20261215_remove_retired_multiplayer_objects.sql` first transfers each player's net historical signed adjustment into the neutral `novara_wallet_balance_adjustments` ledger, then removes only the retired game's functions, tables, sequences, and types. This preserves existing NOVARA balances without retaining a game-specific wallet RPC. The prior Staging catalog audit recorded no remaining game tables/functions; this updated balance-reconciliation migration has not yet been executed. Existing remote migration-history rows remain immutable provenance. Mining and Farming wallet accounting remain unchanged.\n\n## Telegram Mini App and wallet integration
+The active migration chain no longer includes the retired game's implementation migrations. The forward-only migration `20261215_remove_retired_multiplayer_objects.sql` was merged through PR #176 and applied to shared Staging as migration `20261215034429 / novara_remove_retired_multiplayer_objects`. It created the neutral `novara_wallet_balance_adjustments` ledger, replaced the Farming wallet-adjustment reader to include neutral adjustments, and removed retired-game functions, tables, sequences, and types. Staging had no old Ludo wallet ledger rows to transfer; the neutral ledger therefore began empty and no player balance changed. Catalog and privilege checks plus Staging E2E passed. Existing remote migration-history rows remain immutable provenance. Mining and Farming wallet accounting remain unchanged.\n\n## Telegram Mini App and wallet integration
 
 - The Mine home page contains the `/farming/` launch link.
 - Farming's Vite base path is `/farming/` and its production output is the repository-root `farming/` directory.

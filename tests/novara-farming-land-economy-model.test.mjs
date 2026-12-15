@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 const cropSource = readFileSync(new URL("../apps/farming/src/game/crops.ts", import.meta.url), "utf8").split("export const FRUITS")[0];
 const sql = readFileSync(new URL("../supabase/bootstrap/novara_staging_schema.sql", import.meta.url), "utf8");
 
-const cropCatalogue = [...cropSource.matchAll(/\{id:"([^"]+)"[^}]*?seedCost:([0-9.]+)[^}]*?unlockLevel:(\d+)/g)]
-  .map(([, id, seedCost, unlockLevel]) => ({ id, seedCost: Number(seedCost), unlockLevel: Number(unlockLevel) }));
+const cropCatalogue = [...cropSource.matchAll(/\{id:"([^"]+)"[^}]*?seedCost:([0-9.]+)[^}]*?growSeconds:(\d+)[^}]*?unlockLevel:(\d+)/g)]
+  .map(([, id, seedCost, growSeconds, unlockLevel]) => ({ id, seedCost: Number(seedCost), growSeconds: Number(growSeconds), unlockLevel: Number(unlockLevel) }));
 
 function sqlFunction(name) {
   const start = sql.indexOf(`CREATE FUNCTION public.${name}(`);
@@ -36,6 +36,7 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
     assert.equal(cropCatalogue.length, 23);
     assert.equal(serverCatalogue.length, 23);
     const serverById = new Map(serverCatalogue.map((crop) => [crop.id, crop]));
+    const clientById = new Map(cropCatalogue.map((crop) => [crop.id, crop]));
     assert.equal(serverById.size, 23);
     const fieldSql = sqlFunction("novara_farm_action");
     const costCase = fieldSql.slice(fieldSql.indexOf("v_cost:=case p_crop_id"), fieldSql.indexOf(";\n    select coalesce(sum(amount)", fieldSql.indexOf("v_cost:=case p_crop_id")));
@@ -69,6 +70,8 @@ test("NOVARA Farming candidate land economy: catalogue, 400-board bounds, 99 upg
           seasonMap.get(crop.id)?.includes(season)
         );
         assert.ok(eligible.length > 0, `eligible delivery crop at level ${level}, ${season}`);
+        const maxEligibleGrowSeconds = Math.max(...eligible.map((crop) => clientById.get(crop.id).growSeconds));
+        assert.ok(maxEligibleGrowSeconds <= 9360, `delivery crop can mature within one day at level ${level}, ${season}`);
         const worstCaseBoardInput = tier.orders * Math.max(...eligible.map((crop) => crop.seedCost));
         assert.ok(worstCaseBoardInput <= tier.expectedMaxInput + 1e-9,
           `board input within tier budget at level ${level}, ${season}`);

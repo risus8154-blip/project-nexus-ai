@@ -55,6 +55,29 @@ $$;
 revoke all on function public.novara_wallet_balance_adjustment(bigint) from public, anon, authenticated;
 grant execute on function public.novara_wallet_balance_adjustment(bigint) to service_role;
 
+-- If the Farming wallet is present, include the neutral adjustment in its
+-- shared balance function so all Farming RPC responses remain consistent.
+do $farm_wallet$
+begin
+  if to_regprocedure('public.novara_farm_wallet_adjustment(bigint)') is not null
+     and to_regclass('public.novara_farm_token_ledger') is not null then
+    execute $ddl$
+      create or replace function public.novara_farm_wallet_adjustment(p_telegram_user_id bigint)
+      returns numeric
+      language sql
+      security definer
+      set search_path = ''
+      as $fn$
+        select coalesce(sum(delta), 0)::numeric
+          + public.novara_wallet_balance_adjustment(p_telegram_user_id)
+        from public.novara_farm_token_ledger
+        where telegram_user_id = p_telegram_user_id;
+      $fn$;
+    $ddl$;
+  end if;
+end
+$farm_wallet$;
+
 do $cleanup$
 declare obj record;
 begin

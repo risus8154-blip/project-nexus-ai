@@ -32,7 +32,7 @@ All routes are authenticated POST handlers and validate server-side payloads/act
 | `/api/farming/chore/claim` | `handleFarmingChoreClaim` |
 | `/api/farming/daily-reward/claim` | `handleFarmingDailyTokenRewardClaim` |
 
-Initial Worker tests cover session rejection, malformed action rejection and missing-RPC fail-closed behavior. A forward-only SQL patch now makes daily chore claims retry-safe: an exact repeated action ID returns the committed result with `duplicate=true`, while an action ID owned by another operation/account returns a conflict rather than reaching a unique-constraint exception. The PostgreSQL CI test checks the patched function's empty search path, service-role-only grant and duplicate/conflict branches. These tests do not claim all 13 routes are end-to-end functional yet.
+Initial Worker tests cover session rejection, malformed action rejection and missing-RPC fail-closed behavior. A forward-only SQL patch now makes daily chore claims retry-safe: an exact repeated action ID returns the committed result with `duplicate=true`, while an action ID owned by another operation/account returns a conflict rather than reaching a unique-constraint exception. Daily token reward claims now return the original reward amount/version on exact retry and reject cross-account action-ID reuse, including a concurrent unique-key collision. The PostgreSQL CI test checks both patched functions' empty search paths, service-role-only grants and duplicate/conflict branches. These tests do not claim all 13 routes are end-to-end functional yet.
 
 ## Wallet reconciliation: exact-once aggregation
 

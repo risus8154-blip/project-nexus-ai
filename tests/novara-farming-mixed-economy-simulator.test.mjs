@@ -306,3 +306,36 @@ test("sale cap and shared-pool assumptions match the fail-closed Staging RPC", (
   assert.match(rateSource, /action_count between 0 and 10000/i);
   assert.equal(3_000_000_000 / (1_000_000 * 10), 300, "3B pool lasts 300 days at 1M DAU and 10 NOVARA/player/day");
 });
+
+
+test("no candidate sale cap certifies positive net earnings across every sampled XP band and season", () => {
+  const negativeBoardsByCap = new Map(CANDIDATE_CAPS.map((cap) => [cap, 0]));
+  let boardCount = 0;
+
+  for (const level of REPRESENTATIVE_LEVELS) {
+    for (const season of SEASONS) {
+      const deliveries = DELIVERY_FIXTURE[`${level}|${season}`];
+      assert.ok(deliveries, `missing delivery fixture for level ${level}, ${season}`);
+      boardCount += 1;
+
+      for (const cap of CANDIDATE_CAPS) {
+        const result = simulateScenario(level, season, deliveries, cap);
+        if (result.netCents < 0) {
+          negativeBoardsByCap.set(cap, negativeBoardsByCap.get(cap) + 1);
+        }
+      }
+    }
+  }
+
+  assert.equal(boardCount, 24, "coverage must include six XP levels across four seasons");
+  for (const [cap, negativeCount] of negativeBoardsByCap) {
+    assert.ok(
+      negativeCount > 0,
+      `cap ${cap} unexpectedly makes every sampled board non-negative; re-audit the 45-day economy before activation`
+    );
+  }
+
+  const highLevelWinter = simulateScenario(88, "Winter", DELIVERY_FIXTURE["88|Winter"], 10);
+  assert.equal(highLevelWinter.netCents, -92,
+    "the level-88 Winter delivery board must retain its documented -0.92 NOVARA net at a 10 NOVARA gross cap");
+});

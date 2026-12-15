@@ -55,7 +55,7 @@ These are verified source-level prerequisites and sequencing constraints, **not*
 
 ## Security review points for the eventual baseline
 
-- The current Staging schema audit found all 41 public tables had RLS enabled; the schema-only snapshot preserved ACLs and restored into disposable PostgreSQL 17 with the runtime seed file.
+- The current Staging schema audit found all 39 public tables had RLS enabled; the schema-only snapshot preserved ACLs and restored into disposable PostgreSQL 17 with the runtime seed file.
 - Farming RPCs are designed around server-side `SECURITY DEFINER` functions, empty search paths, and explicit role grants/revokes. Those properties must be re-verified after any baseline generation.
 - Do not infer that a migration is secure merely because the static inventory detects an RLS or grant marker. Verify every table policy, function owner, `SECURITY DEFINER`, `search_path`, and EXECUTE privilege on the restored database.
 - The field-action limiter migration patches `novara_farm_action`; the actual Staging RPC test previously verified same-action UUID replay and sequential limit guards. The separate concurrency harness is a test-only imitation, not proof of full production concurrency or 500k-user capacity.
@@ -64,8 +64,8 @@ These are verified source-level prerequisites and sequencing constraints, **not*
 
 - Staging-derived schema-only snapshot + runtime seeds restored successfully into disposable PostgreSQL 17 in the prior schema-audit run. The schema-audit workflow now retains future schema-only artifacts for up to 90 days.
 - Runtime seeds keep the 10B supply / 3B game pool, six inactive fruit timing rows, and intentionally empty daily reward, sale-cap, and land-economy activation tables.
-- The successful snapshot restore is **not** a successful replay of all 67 historical SQL change files.
-- No historical migration file was reordered, rewritten, or replayed against Staging or Production as part of this audit.
+- The successful snapshot restore is **not** a successful replay of all 68 historical SQL change files.
+- No historical migration was replayed against Staging or Production. The new forward-only Ludo removal migration was applied to Staging; Production remains untouched.
 
 ## Safe next step
 

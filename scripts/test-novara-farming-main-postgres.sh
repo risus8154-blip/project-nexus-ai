@@ -90,7 +90,8 @@ BEGIN
   END IF;
   IF NOT ('search_path=""'=ANY(COALESCE(v_chore_config,ARRAY[]::text[])))
      OR position('duplicate' in v_chore_def)=0
-     OR position('action_id_conflict' in v_chore_def)=0 THEN
+     OR position('action_id_conflict' in v_chore_def)=0
+     OR position('hashtextextended(p_action_id::text, 0)' in v_chore_def)=0 THEN
     RAISE EXCEPTION 'Farming chore claim must use empty search_path and return idempotent duplicate/conflict outcomes';
   END IF;
   IF NOT ('search_path=""'=ANY(COALESCE(v_daily_config,ARRAY[]::text[])))

@@ -78,3 +78,12 @@ Build a canonical, versioned baseline from a reviewed Staging schema snapshot pl
 - The independent-session PostgreSQL concurrency harness passed (run [49427044031](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427044031)). Its disposable live-Staging step was skipped because this run was a pull-request event; prior dedicated live-Staging RPC runs remain the evidence for the tested same-key and quota-boundary races.
 - Fresh Staging catalog inspection after Ludo retirement: 39 public tables, all 39 with RLS enabled; 37 public SECURITY DEFINER functions, all 37 with an empty search_path; none executable by anon or authenticated; zero remaining Ludo relations/functions.
 - No Production migration or deployment was performed. PR #165 remains Draft and unmerged.
+
+
+## Latest clean-bootstrap and browser verification (2026-12-15)
+
+- Canonical Schema Baseline run [49427792593](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792593) passed all steps: Staging-only schema/ACL export, schema-only and Farming guard checks, disposable PostgreSQL 17 restore, runtime-seed validation, artifact upload, and feature-branch commit. The clean-restore test's explicit assertion for absence of all `public.novara_ludo_%` relations/functions passed.
+- Farming Prototype CI run [49427820148](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820148) passed tests, security/regression checks, browser build, preview startup, desktop/mobile Playwright screenshots, and artifact upload.
+- Staging Schema Export Audit [49427792749](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427792749) and PostgreSQL Concurrency Harness [49427820117](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49427820117) also passed. The latter's disposable live-Staging RPC step was skipped for the pull-request event; it is not a fresh live-Staging write verification.
+- The successful canonical snapshot restore still does **not** certify historical `supabase/changes/` replay. The unrecovered `novara_hourly_mining_referrals_supply_safe` source and the daily-token-reward claim migration-history provenance gap remain open; preserve deployed Staging definitions and do not blindly replay the base migration or reapply the claim RPC file.
+- No Production database migration or deployment occurred; PR #165 remains Draft and unmerged.

@@ -1,19 +1,24 @@
 name: NOVARA Farming PostgreSQL Concurrency Harness
 
 on:
-  push:
-    branches:
-      - feature/novara-farming-quality-integrations
-    paths:
-      - "scripts/test-novara-staging-live-farming-rpc.sh"
-      - ".github/workflows/novara-farming-postgres-concurrency.yml"
   pull_request:
     paths:
       - "tests/sql/novara-farming-concurrency-harness.sql"
+      - "tests/sql/retired-multiplayer-cleanup.sql"
       - "scripts/test-novara-farming-concurrency.sh"
+      - "scripts/test-retired-multiplayer-cleanup.sh"
       - ".github/workflows/novara-farming-postgres-concurrency.yml"
       - "supabase/changes/*farming*"
+      - "supabase/changes/20261215_remove_retired_multiplayer_objects.sql"
   workflow_dispatch:
+    inputs:
+      confirm_staging_rpc:
+        description: "Type YES only when you explicitly approve disposable writes to shared Staging"
+        required: true
+        type: choice
+        options:
+          - "NO"
+          - "YES"
 
 permissions:
   contents: read
@@ -24,7 +29,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17.12
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -44,10 +49,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
+      - name: Run retired multiplayer cleanup and wallet preservation test
+        run: bash scripts/test-retired-multiplayer-cleanup.sh
       - name: Run independent-session concurrency and rollback harness
         run: bash scripts/test-novara-farming-concurrency.sh
       - name: Run disposable live Staging Farming RPC verification
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_staging_rpc == 'YES'
         env:
           STAGING_DB_URL: ${{ secrets.NOVARA_STAGING_DB_URL }}
         run: bash scripts/test-novara-staging-live-farming-rpc.sh

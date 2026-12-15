@@ -222,9 +222,9 @@ export default function App() {
       <div className="championship-banner-art" aria-hidden="true"><span>🌻</span><span>🌾</span><span>🌻</span></div>
       <div className="championship-banner-copy">
         <span className="championship-kicker">NOVARA FARMING WORLD · FIRST TO LEVEL 100</span>
-        <h2 id="championship-title"><span>$100,000</span> USD GUARANTEED PRIZE POOL</h2>
-        <p>Be the first eligible farmer to reach Level 100 and win the championship prize.</p>
-        <small>Championship activation is subject to published eligibility, verification and payout rules. The prize must be fully funded and secured before this guarantee is displayed to players.</small>
+        <h2 id="championship-title"><span>$100,000</span> USD PRIZE POOL</h2>
+        <p>Complete Level 100 first and receive the $100,000 USD championship prize.</p>
+        <small>Awarded to the first eligible farmer whose Level 100 completion is verified under the published championship rules.</small>
       </div>
       <div className="championship-banner-status">
         <b>🏆 LEVEL 100 CHAMPIONSHIP</b>

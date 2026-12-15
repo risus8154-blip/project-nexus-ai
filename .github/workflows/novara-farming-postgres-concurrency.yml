@@ -5,6 +5,9 @@ on:
     paths:
       - "tests/sql/novara-farming-concurrency-harness.sql"
       - "tests/sql/retired-multiplayer-cleanup.sql"
+      - "tests/novara-retired-multiplayer-cleanup.test.mjs"
+      - "tests/novara-policy-check.test.mjs"
+      - "tests/worker-security.test.mjs"
       - "scripts/test-novara-farming-concurrency.sh"
       - "scripts/test-retired-multiplayer-cleanup.sh"
       - ".github/workflows/novara-farming-postgres-concurrency.yml"

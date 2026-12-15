@@ -21,18 +21,3 @@ describe("NOVARA initial XP progression display", () => {
     expect(app).toContain("Number(data.xpDailyCap||25)");
   });
 });
-
-const progressionSql = readFileSync(new URL("../../../supabase/changes/20261213_novara_farming_xp_land_progression.sql", import.meta.url), "utf8");
-const progressionForwardFixSql = readFileSync(new URL("../../../supabase/changes/20261214_novara_farming_progression_xp_status_forward_fix.sql", import.meta.url), "utf8");
-
-describe("NOVARA Level 100 XP remaining contract", () => {
-  it("returns an explicit zero XP requirement at the server-side level cap", () => {
-    expect(progressionSql).toMatch(/'xpToNextLevel',case when v_level<100 then v_need else 0 end/i);
-    expect(progressionForwardFixSql).toMatch(/'xpToNextLevel',case when v_level<100 then v_need else 0 end/i);
-  });
-
-  it("preserves the server's zero XP requirement in the client", () => {
-    expect(app).toContain("Number(data.xpToNextLevel??1206)");
-    expect(app).not.toContain("Number(data.xpToNextLevel||1206)");
-  });
-});

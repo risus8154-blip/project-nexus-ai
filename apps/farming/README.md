@@ -187,3 +187,8 @@ The fishing prototype now has a dedicated signed-session Worker route at `POST /
 - The five field-guide species map to database item IDs: `silver_minnow`, `sunscale_perch`, `reed_carp`, `blueglass_trout`, and `moonfin_koi`.
 
 **Activation boundary:** this migration has only been committed to the Draft PR. It has not been applied to either Supabase project. Live fishing remains unavailable until the migration is reviewed, applied to the intended database, and the fishing RPCs are verified there. No production deploy was performed.
+
+
+## Main-branch extraction validation boundary
+
+The clean integration branch runs all self-contained frontend unit tests and the production Vite build. Tests that inspect absent Worker/SQL sources are retained under `tests/pending-backend/` and excluded from the frontend-only Vitest run until their backend dependencies are safely ported. This is an explicit test boundary, not a claim that backend contracts passed. They must be re-enabled after the Worker and SQL dependencies are integrated.

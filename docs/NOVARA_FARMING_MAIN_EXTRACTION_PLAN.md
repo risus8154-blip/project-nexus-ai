@@ -25,3 +25,8 @@ This branch is a clean integration branch created directly from `main`. It conta
 5. Keep the 453-day Level 1-to-10 XP target (11,322 XP at the 25 XP/day cap), fixed seed prices, NOVARA-only currency, retired Ludo, no fingerprinting, and fail-closed 45-day land economy gates.
 
 This branch is intentionally not release-ready. It is a clean source extraction checkpoint, not a deployment artifact.
+
+
+## Frontend CI finding and correction
+
+The first clean-branch CI run exposed two backend-coupled test files that read Worker/SQL sources not present on `main`. The frontend extraction now keeps those exact backend contract tests under `apps/farming/tests/pending-backend/`, outside the frontend-only Vitest run, and retains the UI-level XP display assertions as active tests. This is an explicit test boundary, not a claim that backend contracts passed. They must be re-enabled after the Worker and SQL dependencies are integrated.

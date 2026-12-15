@@ -858,7 +858,9 @@ async function handlePlayerProfile(request, env) {
     p_adult_attested: body.adultAttested
   });
   if (!result?.ok) {
-    const status = result?.code === "age_restriction" ? 403 : 400;
+    const code = String(result?.code || "");
+    const status = ["age_restriction", "account_review", "account_binding_required"].includes(code) ? 403
+      : /^invalid_/.test(code) ? 400 : 409;
     return json(result || { ok: false, code: "profile_rejected" }, status);
   }
   return json(result);
@@ -873,7 +875,12 @@ async function handleApplyReferralCode(request, env) {
     p_telegram_user_id: session.userId,
     p_referral_code: body.referralCode
   });
-  return json(result || { ok: false, code: "referral_request_failed" }, result?.ok ? 200 : 400);
+  const code = String(result?.code || "");
+  const status = result?.ok ? 200
+    : /^invalid_/.test(code) ? 400
+    : ["account_review", "profile_required", "account_binding_required"].includes(code) ? 403
+    : code === "unknown_or_inactive_code" ? 404 : 409;
+  return json(result || { ok: false, code: "referral_request_failed" }, status);
 }
 
 async function handleMining(request, env) {
@@ -898,8 +905,12 @@ async function handleMining(request, env) {
   if (result?.tokenBalance !== undefined) {
     await addWalletBalanceAdjustments(env, session.userId, result);
   }
-  const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
-  return json(result, result?.ok || expectedGameplayState ? 200 : 403);
+  const code = String(result?.code || "");
+  const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(code);
+  const status = result?.ok || expectedGameplayState ? 200
+    : /^invalid_/.test(code) ? 400
+    : ["account_review", "account_binding_required", "profile_required"].includes(code) ? 403 : 409;
+  return json(result, status);
 }
 async function handlePublicStats(env) {
   const result = await supabaseRpc(env, "novara_get_public_tokenomics", {});
@@ -928,7 +939,11 @@ async function handleChallengeSolve(request, env, hostname) {
     p_telegram_user_id: session.userId,
     p_challenge_id: body.challengeId, p_choice: "TURNSTILE_VERIFIED"
   });
-  return json(result, result?.ok || result?.code === "challenge_expired" ? 200 : 403);
+  const code = String(result?.code || "");
+  const status = result?.ok || code === "challenge_expired" ? 200
+    : /^invalid_/.test(code) ? 400
+    : ["account_review", "device_binding_required"].includes(code) ? 403 : 409;
+  return json(result, status);
 }
 function securityHeaders(response) {
   const headers = new Headers(response.headers);

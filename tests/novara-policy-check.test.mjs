@@ -175,8 +175,9 @@ test("retired multiplayer module is absent and historical balances use the neutr
   assert.match(migration, /insert into public\\.novara_wallet_balance_adjustments/);
   assert.match(migration, /sum\\(delta\\)/);
   assert.match(migration, /novara_wallet_balance_adjustment/);
-  assert.match(migration, /left\\(p\\.proname, 12\\) = 'novara_ludo_'/);
-  assert.match(migration, /left\\(tablename, 12\\) = 'novara_ludo_'/);
+  assert.ok(migration.includes("left(p.proname, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(tablename, 12) = 'novara_ludo_'"));
+  assert.ok(migration.includes("left(sequence_name, 12) = 'novara_ludo_'"));
   assert.match(migration, /drop function if exists/);
   assert.match(migration, /drop table if exists/);
   assert.doesNotMatch(schema, /novara_ludo_/i);

@@ -50,6 +50,8 @@ DECLARE
   v_action_oid regprocedure := 'public.novara_farm_action(bigint,text,integer,text,uuid)'::regprocedure;
   v_security_definer boolean;
   v_config text[];
+  v_definer_count integer;
+  v_unsafe_definer_functions text;
 BEGIN
   SELECT count(*)::integer
     INTO v_table_count
@@ -85,6 +87,30 @@ BEGIN
      OR has_function_privilege('authenticated', v_action_oid, 'EXECUTE')
      OR NOT has_function_privilege('service_role', v_action_oid, 'EXECUTE') THEN
     RAISE EXCEPTION 'Restored Farming RPC grants do not match the Staging security contract';
+  END IF;
+
+  SELECT count(*)::integer
+    INTO v_definer_count
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.prosecdef;
+
+  SELECT string_agg(p.oid::regprocedure::text, ', ' ORDER BY p.oid::regprocedure::text)
+    INTO v_unsafe_definer_functions
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.prosecdef
+     AND (
+       NOT ('search_path=""' = ANY(COALESCE(p.proconfig, ARRAY[]::text[])))
+       OR has_function_privilege('anon', p.oid, 'EXECUTE')
+       OR has_function_privilege('authenticated', p.oid, 'EXECUTE')
+     );
+
+  IF v_definer_count < 1 OR v_unsafe_definer_functions IS NOT NULL THEN
+    RAISE EXCEPTION 'Unsafe public SECURITY DEFINER function configuration: %',
+      COALESCE(v_unsafe_definer_functions, 'no SECURITY DEFINER functions found');
   END IF;
 
   IF has_table_privilege('anon', 'public.novara_farm_action_rate_limits', 'SELECT')
@@ -133,7 +159,7 @@ BEGIN
     RAISE EXCEPTION 'Unverified daily rewards, sale caps and land pricing must remain unconfigured';
   END IF;
 
-  RAISE NOTICE 'PASS: restored % public tables with RLS, RPC hardening, ACLs, clean player/token tables and guarded runtime seeds.', v_table_count;
+  RAISE NOTICE 'PASS: restored % public tables with RLS, % hardened SECURITY DEFINER functions, RPC ACLs, clean player/token tables and guarded runtime seeds.', v_table_count, v_definer_count;
 END
 $audit$;
 SQL

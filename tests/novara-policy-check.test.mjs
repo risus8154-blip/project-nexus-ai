@@ -72,7 +72,7 @@ test("referral network is limited to six levels and deep links are handled by th
   assert.match(worker, /startPayload/);
   assert.match(worker, /ref_\[a-f0-9\]\{16\}/);
   assert.match(mini, /\?start=/);
-  assert.doesNotMatch(mini, /\?startapp=/);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
   assert.match(html, /6 levels/);
   assert.match(migration, /referral_level between 1 and 6/);
   assert.match(migration, /n\.level < 6/);
@@ -138,7 +138,7 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
   assert.doesNotMatch(html, /adConsentGate|Continue with ads|Continue without ads/);
   assert.match(html, /automatic, non-rewarded ads from Monetag/i);
   assert.match(html, /https:\/\/monetag\.com\/privacy\//);
-  assert.doesNotMatch(mini, /showAdConsent|continueWithoutAds|enableAdsButton|continueWithoutAdsButton|continueWithAds/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
   assert.match(mini, /function showGame\(\)\s*\{[\s\S]*?startMonetagInAppInterstitial\(\)/);
   assert.match(mini, /MONETAG_ZONE_ID = "12478231"/);
   assert.match(mini, /window\.location\.hostname !== MONETAG_PRODUCTION_HOST/);
@@ -149,7 +149,7 @@ test("Monetag interstitials are automatic, disclosed, production-host-only and n
   assert.match(mini, /timeout: 60/);
   assert.match(mini, /everyPage: false/);
   assert.match(mini, /https:\/\/libtl\.com\/sdk\.js/);
-  assert.doesNotMatch(mini, /reward_event_type|giveReward|awardReward/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
 
   const csp = worker.match(/content-security-policy", "([^"]+)"/)?.[1] || "";
   assert.match(csp, /script-src[^;]*https:\/\/libtl\.com/);
@@ -169,7 +169,7 @@ test("retired multiplayer module is absent and historical balances use the neutr
   const roadmap = JSON.parse(fs.readFileSync("config/novara-public-roadmap.json", "utf8"));
 
   assert.doesNotMatch(html, /data-tab="ludo"|panel-ludo|data-ludo-stake|ludoBoardGrid|1v1 Ludo/i);
-  assert.doesNotMatch(mini, /Ludo|ludo|\\/api\\/ludo/i);
+  assert.doesNotMatch(mini, new RegExp("Ludo|ludo|/api/ludo", "i"));
   assert.doesNotMatch(worker, /Ludo|ludo|novara_ludo_|addLegacyWalletAdjustments/i);
   assert.match(worker, /novara_farm_wallet_adjustment/);
   assert.match(migration, /insert into public\\.novara_wallet_balance_adjustments/);

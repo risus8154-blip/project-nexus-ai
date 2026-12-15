@@ -6,7 +6,8 @@ seed_file="supabase/bootstrap/novara_runtime_seed.sql"
 wallet_migration="supabase/changes/20261215_remove_retired_multiplayer_objects.sql"
 chore_migration="supabase/changes/20261215_novara_farm_chore_claim_idempotency.sql"
 daily_reward_migration="supabase/changes/20261215_novara_farm_daily_reward_idempotency.sql"
-for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration"; do
+market_migration="supabase/changes/20261215_novara_farm_market_concurrency.sql"
+for file in "$schema_file" "$seed_file" "$wallet_migration" "$chore_migration" "$daily_reward_migration" "$market_migration"; do
   test -s "$file"
 done
 
@@ -36,6 +37,7 @@ docker cp "$schema_file" "$container_id:/tmp/novara-schema.sql"
 docker cp "$wallet_migration" "$container_id:/tmp/novara-wallet-reconcile.sql"
 docker cp "$chore_migration" "$container_id:/tmp/novara-chore-idempotency.sql"
 docker cp "$daily_reward_migration" "$container_id:/tmp/novara-daily-reward-idempotency.sql"
+docker cp "$market_migration" "$container_id:/tmp/novara-market-concurrency.sql"
 docker cp "$seed_file" "$container_id:/tmp/novara-seed.sql"
 
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-roles.sql
@@ -43,6 +45,7 @@ docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-wallet-reconcile.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-chore-idempotency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-daily-reward-idempotency.sql
+docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-market-concurrency.sql
 docker exec "$container_id" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/novara-seed.sql
 
 cat > "$tmp_dir/wallet-assertions.sql" <<'SQL'
@@ -66,6 +69,12 @@ DECLARE
   v_chore_result jsonb;
   v_chore_retry jsonb;
   v_chore_conflict jsonb;
+  v_market_result jsonb;
+  v_market_retry jsonb;
+  v_market_conflict jsonb;
+  v_market_balance_before numeric;
+  v_market_balance_after numeric;
+  v_market_listing uuid := '99000000-0000-4000-8000-000000000201';
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_class
@@ -171,7 +180,44 @@ BEGIN
     RAISE EXCEPTION 'Chore retry/cross-account test awarded XP more than once';
   END IF;
 
-  RAISE NOTICE 'PASS: wallet aggregate/ACL checks and chore claim first/retry/cross-account runtime checks passed.';
+  -- Marketplace purchase: debit, inventory credit, seller credit and trade
+  -- are atomic; retry is exact-once and action UUID reuse across accounts conflicts.
+  INSERT INTO public.novara_players(telegram_user_id,display_name,declared_age_years,age_attested_at)
+  VALUES (990000000004,'Market Seller',18,clock_timestamp()),
+         (990000000005,'Market Buyer',18,clock_timestamp()),
+         (990000000006,'Market Other',18,clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings(telegram_user_id)
+  VALUES (990000000004),(990000000005),(990000000006);
+  INSERT INTO public.novara_farms(telegram_user_id)
+  VALUES (990000000004),(990000000005),(990000000006);
+  INSERT INTO public.novara_farm_token_ledger(telegram_user_id,delta,event_type,idempotency_key)
+  VALUES (990000000005,100,'farm_market_sale','99000000-0000-4000-8000-000000000211'),
+         (990000000006,100,'farm_market_sale','99000000-0000-4000-8000-000000000212');
+  INSERT INTO public.novara_farm_market_listings(id,seller_user_id,item_id,quantity,price_each)
+  VALUES (v_market_listing,990000000004,'tomato',3,2);
+  SELECT coalesce(sum(amount),0)+public.novara_farm_wallet_adjustment(990000000005)
+    INTO v_market_balance_before FROM public.novara_token_ledger WHERE beneficiary_user_id=990000000005;
+  v_market_result:=public.novara_farm_market_action(
+    990000000005,'buy','99000000-0000-4000-8000-000000000221',v_market_listing);
+  v_market_retry:=public.novara_farm_market_action(
+    990000000005,'buy','99000000-0000-4000-8000-000000000221',v_market_listing);
+  v_market_conflict:=public.novara_farm_market_action(
+    990000000006,'buy','99000000-0000-4000-8000-000000000221',v_market_listing);
+  SELECT coalesce(sum(amount),0)+public.novara_farm_wallet_adjustment(990000000005)
+    INTO v_market_balance_after FROM public.novara_token_ledger WHERE beneficiary_user_id=990000000005;
+  IF v_market_result->>'ok' IS DISTINCT FROM 'true'
+     OR v_market_retry->>'duplicate' IS DISTINCT FROM 'true'
+     OR v_market_conflict->>'code' IS DISTINCT FROM 'action_id_conflict'
+     OR v_market_balance_before-v_market_balance_after IS DISTINCT FROM 6::numeric
+     OR (SELECT quantity FROM public.novara_farm_inventory WHERE telegram_user_id=990000000005 AND item_id='tomato') IS DISTINCT FROM 3
+     OR (SELECT status FROM public.novara_farm_market_listings WHERE id=v_market_listing) IS DISTINCT FROM 'sold'
+     OR (SELECT count(*) FROM public.novara_farm_market_trades WHERE listing_id=v_market_listing)<>1
+     OR (SELECT coalesce(sum(delta),0) FROM public.novara_farm_token_ledger WHERE telegram_user_id=990000000004 AND event_type='farm_market_sale' AND reference_id=v_market_listing) IS DISTINCT FROM 6::numeric THEN
+    RAISE EXCEPTION 'Marketplace exact-once transaction failed: first %, retry %, conflict %, before %, after %',
+      v_market_result,v_market_retry,v_market_conflict,v_market_balance_before,v_market_balance_after;
+  END IF;
+
+  RAISE NOTICE 'PASS: wallet, chore idempotency, marketplace purchase/debit/credit and cross-account replay checks passed.';
 END
 $audit$;
 

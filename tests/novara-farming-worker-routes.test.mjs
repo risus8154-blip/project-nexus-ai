@@ -56,6 +56,55 @@ test("Farming state fails closed with 503 when its required database RPC is abse
   assert.match(payload.error, /database request failed/i);
 });
 
+test("Farming state preserves eligibility and missing-farm statuses from every required sub-RPC", async () => {
+  const token = await createSessionToken("123456789", sessionSecret);
+  const rpcNames = [
+    "novara_farm_get_state",
+    "novara_farm_get_progression",
+    "novara_farm_get_daily_board",
+    "novara_farm_get_workshop_state",
+    "novara_farm_get_animal_state"
+  ];
+  const successPayloads = [
+    { ok: true, plots: [], seeds: {}, inventory: {}, market: [], fruitPlots: [] },
+    { ok: true, xp: 0, xpLevel: 1 },
+    { ok: true, deliveries: [], chores: [] },
+    { ok: true, gathering: {} },
+    { ok: true, animals: [], buildings: {} }
+  ];
+  for (let failureIndex = 1; failureIndex < rpcNames.length; failureIndex += 1) {
+    const env = envBase();
+    env.FETCH = async (url) => {
+      const name = String(url).split("/").pop();
+      const index = rpcNames.indexOf(name);
+      assert.notEqual(index, -1, "unexpected state RPC " + name);
+      if (index === failureIndex) return Response.json({ ok: false, code: "player_not_eligible" });
+      return Response.json(successPayloads[index]);
+    };
+    const response = await worker.fetch(new Request("https://novara.example/api/farming/state", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + token },
+      body: "{}"
+    }), env);
+    assert.equal(response.status, 403, rpcNames[failureIndex] + " must preserve player eligibility rejection");
+    assert.equal((await response.json()).code, "player_not_eligible");
+  }
+
+  const env = envBase();
+  env.FETCH = async (url) => {
+    const name = String(url).split("/").pop();
+    if (name === "novara_farm_get_state") return Response.json(successPayloads[0]);
+    return Response.json({ ok: false, code: "farm_not_found" });
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/farming/state", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + token },
+    body: "{}"
+  }), env);
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).code, "farm_not_found");
+});
+
 test("Farming RPC business-rule failures map to meaningful HTTP statuses", async () => {
   const token = await createSessionToken("123456789", sessionSecret);
   const cases = [

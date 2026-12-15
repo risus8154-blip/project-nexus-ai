@@ -56,6 +56,17 @@ At the highest-tier candidate reward of 6.01 NOVARA, the following scenarios sho
 
 These are capacity scenarios, not DAU forecasts. The game pool is shared with other NOVARA issuance, so actual available runway would be shorter. Peak concurrency is not the same as daily claimants; a 500,000 concurrent-user load test is still required for lock contention, pool reservation latency, retries, and simultaneous exhaustion. The current SQL row lock is a correctness guard, not evidence of that scale test.
 
+### Shared-pool reserve sensitivity
+
+The 3B pool is shared with Mining and other game issuance; it must not be assumed to be Farming-only. At the highest candidate reward (6.01 NOVARA per daily claimant), the daily Farming demand and runway for selected reserve sizes are:
+
+| Daily high-tier claimants | Daily Farming demand | 10% pool reserve (300M) | 25% reserve (750M) | 50% reserve (1.5B) |
+|---:|---:|---:|---:|---:|
+| 500,000 | 3.005M | 99.8 days | 249.6 days | 499.2 days |
+| 1,000,000 | 6.010M | 49.9 days | 124.8 days | 249.6 days |
+
+At 1M high-tier daily claimants, Farming alone would consume about 0.2003% of the full 3B pool per day; at 500k, about 0.1002%. These are stress scenarios, not expected usage or a pool-allocation recommendation. A signed daily Farming issuance budget must be chosen alongside the budgets for Mining, referrals and other game rewards before activation.
+
 ## Existing sale/crop simulation findings
 
 The separate 24-hour mixed-crop simulator notes show that direct shop-sale net can be negative after mandatory delivery seed replacement in some sampled level/season boards, even with high candidate sale caps. Direct shop-sale proceeds are not used in the task-only 45-day land formula, and player-to-player transfers are excluded as system issuance. Fruit is inactive and excluded from any active earning assumption.

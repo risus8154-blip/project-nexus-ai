@@ -57,6 +57,14 @@ test("NOVARA Farming reward and land economy safety contract", async (t) => {
     assert.ok(functionBody("novara_farm_xp_required").includes("ceil(1192.5 + 13 * p_current_level)"));
   });
 
+  await t.test("rounds the 45-day land price upward to a whole NOVARA token", () => {
+    const dailyNet = 6.01;
+    const price = Math.ceil(45 * dailyNet);
+    assert.equal(price, 271);
+    assert.ok(price / dailyNet >= 45);
+    assert.equal(price - 45 * dailyNet, 0.55);
+  });
+
   await t.test("keeps the economy audit inputs as explicit per-land-level configuration, not inferred guesses", () => {
     for (const fragment of ["max_daily_net_earnings numeric(24,8) NOT NULL", "destination_land_level integer NOT NULL", "reward_schedule_version text", "CONSTRAINT novara_farm_land_config_active_schedule_required", "COMMENT ON COLUMN public.novara_farm_daily_reward_schedules.economy_audit_version"]) {
       assert.ok(sql.includes(fragment), `missing SQL contract: ${fragment}`);

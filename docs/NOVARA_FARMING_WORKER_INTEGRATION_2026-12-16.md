@@ -32,7 +32,7 @@
 - Verify every RPC name and parameter signature in the Worker against the final migration schema, then run Worker route integration tests against a disposable database.
 - Reconcile the unified Farming/Mining wallet read path before enabling live economy: source Farming Worker used `novara_farm_wallet_adjustment`, while clean-main `/api/me` currently uses `novara_wallet_balance_adjustment`. Do not blindly call both or change the balance calculation until the migration definitions prove whether these adjustments overlap.
 - The current CI workflow builds the frontend and runs contract/unit tests; it does not yet prove live Supabase compatibility, Cloudflare deployment behavior, multiplayer concurrency, or production performance.
-- The frontend build previously emitted a large-chunk advisory (~2.6 MB minified / ~696 KB gzip). Code splitting remains a performance task.
+- Phaser, RexUI, and FarmScene are now dynamically imported only after the app enters the ready/preview state. The latest build must still be inspected to confirm the initial bundle/chunk sizes and ensure the deferred game chunk loads correctly.
 - No production deployment, merge to `main`, or shared Supabase write was performed.
 
 ## Preservation

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Uses the Supabase CLI-generated migration when present; otherwise validates the reviewed source patch.
 set -euo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL is required}"

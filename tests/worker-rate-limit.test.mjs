@@ -70,8 +70,9 @@ function makeEnv(overrides = {}) {
 }
 
 test("Staging rejects an authenticated session when its per-user session allowance is exceeded", async () => {
-  const { env, dbCalls, sessionCalls, apiCalls } = makeEnv({
-    NOVARA_SESSION_RATE_LIMITER: makeLimiter(false, sessionCalls)
+  const rejectedSessionCalls = [];
+  const { env, dbCalls, apiCalls } = makeEnv({
+    NOVARA_SESSION_RATE_LIMITER: makeLimiter(false, rejectedSessionCalls)
   });
   const response = await worker.fetch(new Request("https://novara-staging.example/api/session", {
     method: "POST",
@@ -82,14 +83,15 @@ test("Staging rejects an authenticated session when its per-user session allowan
   assert.equal(response.status, 429);
   assert.equal(response.headers.get("retry-after"), "60");
   assert.equal((await response.json()).code, "rate_limited");
-  assert.deepEqual(sessionCalls, ["telegram:" + USER_ID]);
+  assert.deepEqual(rejectedSessionCalls, ["telegram:" + USER_ID]);
   assert.deepEqual(apiCalls, []);
   assert.deepEqual(dbCalls, []);
 });
 
 test("authenticated API quota uses only the Telegram ID from the verified signed session", async () => {
-  const { env, dbCalls, sessionCalls, apiCalls } = makeEnv({
-    NOVARA_USER_API_LIMITER: makeLimiter(false, apiCalls)
+  const rejectedApiCalls = [];
+  const { env, dbCalls, sessionCalls } = makeEnv({
+    NOVARA_USER_API_LIMITER: makeLimiter(false, rejectedApiCalls)
   });
   const token = await createSessionToken(USER_ID, SESSION_SECRET);
   const response = await worker.fetch(new Request("https://novara-staging.example/api/me", {
@@ -100,7 +102,7 @@ test("authenticated API quota uses only the Telegram ID from the verified signed
   assert.equal(response.status, 429);
   assert.equal(response.headers.get("retry-after"), "60");
   assert.equal((await response.json()).code, "rate_limited");
-  assert.deepEqual(apiCalls, ["telegram:" + USER_ID]);
+  assert.deepEqual(rejectedApiCalls, ["telegram:" + USER_ID]);
   assert.deepEqual(sessionCalls, []);
   assert.deepEqual(dbCalls, []);
 });

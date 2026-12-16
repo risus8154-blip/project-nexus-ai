@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import Phaser from "phaser";
-import RexUIPlugin from "phaser3-rex-plugins/templates/ui/ui-plugin.js";
+import type Phaser from "phaser";
 import { playFarmSfx, unlockFarmAudio } from "./game/audio";
-import { FarmScene } from "./game/FarmScene";
+import type { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
 import { CROPS, FRUITS, canHarvest, cropStage, type CropId, type FieldCropId, type FruitId, type PlotState } from "./game/crops";
 import { FruitPatch, type FruitPlotState } from "./FruitPatch";
@@ -150,12 +149,31 @@ export default function App() {
   },[authState,farmLoaded,sessionToken]);
   useEffect(()=>{
     if ((authState !== "ready" && authState !== "preview") || (authState==="ready"&&!farmLoaded)) return;
-    const instance = new Phaser.Game({ type: Phaser.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:560,height:520}, scene:[FarmScene], plugins:{scene:[{key:"rexUI",plugin:RexUIPlugin,mapping:"rexUI"}]} });
-    setGame(instance);
+    let disposed=false;
+    let instance:Phaser.Game|null=null;
     const sync = (state:Snapshot)=>setSnapshot(state);
     const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
-    EventBus.on("farm-ready",sync); EventBus.on("farm-state",sync); EventBus.on("plot-selected",selected);
-    return ()=>{ EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected); instance.destroy(true);setGame(null); };
+    Promise.all([
+      import("phaser"),
+      import("phaser3-rex-plugins/templates/ui/ui-plugin.js"),
+      import("./game/FarmScene")
+    ]).then(([phaserModule,rexModule,sceneModule])=>{
+      if(disposed)return;
+      const PhaserRuntime=phaserModule.default;
+      instance = new PhaserRuntime.Game({ type: PhaserRuntime.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:PhaserRuntime.Scale.FIT,autoCenter:PhaserRuntime.Scale.CENTER_BOTH,width:560,height:520}, scene:[sceneModule.FarmScene], plugins:{scene:[{key:"rexUI",plugin:rexModule.default,mapping:"rexUI"}]} });
+      setGame(instance);
+      EventBus.on("farm-ready",sync); EventBus.on("farm-state",sync); EventBus.on("plot-selected",selected);
+    }).catch((error:unknown)=>{
+      if(disposed)return;
+      setAuthError(error instanceof Error?error.message:"Farm graphics could not be loaded.");
+      setAuthState("error");
+    });
+    return ()=>{
+      disposed=true;
+      EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected);
+      instance?.destroy(true);
+      setGame(null);
+    };
   },[authState,farmLoaded]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
   useEffect(()=>{if(game)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,snapshot.season?.name]);

@@ -69,3 +69,13 @@ Prepared forward-only patch:
 A disposable PostgreSQL 17.12 test was added at `scripts/test-novara-wallet-adjustment-privileges.sh` with workflow `.github/workflows/novara-wallet-adjustment-privileges.yml`. It seeds an existing wallet row, simulates the broad ACL, applies the patch, and verifies row preservation, RLS, least-privilege table grants, and sequence grants.
 
 **Not applied to Staging or Production.** The Supabase CLI is not installed in the current execution environment, so this is a prepared SQL change under the repository's existing `supabase/changes` convention, not a CLI-generated/applied migration. Wait for its disposable test to pass and a separate explicit release approval before applying to Staging.
+
+
+## Forward privilege remediation disposable test — PASS (2026-12-16)
+
+- Read-only Staging catalog result: table owner is `postgres`; RLS is enabled; `service_role` currently has `arwdDxtm` on the table (including TRUNCATE, REFERENCES, TRIGGER, and MAINTAIN).
+- The identity sequence is `public.novara_wallet_balance_adjustments_id_seq`; service_role has the intended USAGE/SELECT sequence privileges.
+- Prepared forward-only patch: `supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql`.
+- Disposable PostgreSQL 17.12 test: `49699329759`, commit `a78b1b3a674c9926c7fdc40f6f368c25a8fe593e` — **PASS**.
+- The test seeds a pre-existing wallet row, simulates broad table grants, applies the patch, and verifies row preservation, RLS, service_role DML-only table privileges, no anon/authenticated access, and service_role sequence USAGE/SELECT.
+- The patch was **not** applied to Staging or Production. Supabase CLI is not installed in this execution environment; the SQL patch is prepared under the repository's existing `supabase/changes` convention and awaits explicit approval and the project's normal migration-creation/application process.

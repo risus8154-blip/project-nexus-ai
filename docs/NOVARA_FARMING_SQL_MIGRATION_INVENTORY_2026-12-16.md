@@ -173,3 +173,8 @@ Git history shows the current season-aware delivery board file received a later 
 - No shared Supabase database writes, Staging deployment, Production deployment, or Production schema changes occurred.
 
 The remaining database work is separate from source recovery: compare the disposable schema/grants with Staging, prepare a forward-only privilege-remediation migration for the live Staging wallet-adjustment table, and reconcile Production before any future release.
+
+
+## Wallet privilege remediation — prepared and tested, not applied
+
+The existing Staging `novara_wallet_balance_adjustments` table's service_role ACL was confirmed read-only as `arwdDxtm`. A forward-only patch now retains service_role SELECT/INSERT/UPDATE/DELETE while revoking TRUNCATE/REFERENCES/TRIGGER/MAINTAIN and keeping anon/authenticated denied. Its disposable PostgreSQL 17.12 test passed on commit `a78b1b3a674c9926c7fdc40f6f368c25a8fe593e` (run 49699329759), including preservation of a pre-existing row and identity-sequence grants. The patch is not applied to shared Staging/Production; explicit approval and the normal Supabase migration workflow are still required.

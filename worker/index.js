@@ -498,6 +498,31 @@ async function sessionFromRequest(request, env) {
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
   return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
 }
+async function championshipIpDigest(ipAddress, secret) {
+  if (typeof ipAddress !== "string" || !ipAddress || ipAddress.length > 64 ||
+      typeof secret !== "string" || secret.length < 32) return null;
+  return hex(await hmac(new TextEncoder().encode(secret), "NOVARA_CHAMPIONSHIP_IP_V1:" + ipAddress));
+}
+async function handleChampionshipEligibility(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const clientIp = request.headers.get("cf-connecting-ip") || "";
+  const ipDigest = await championshipIpDigest(clientIp, env.NOVARA_CHAMPIONSHIP_IP_SECRET);
+  if (!ipDigest) return json({ ok: true, eligible: false, code: "ip_verification_unavailable" });
+  try {
+    const claim = await supabaseRpc(env, "novara_championship_claim_ip", {
+      p_telegram_user_id: session.userId,
+      p_ip_digest: ipDigest
+    });
+    return json({
+      ok: claim?.ok === true,
+      eligible: claim?.ok === true && claim?.eligible === true,
+      code: String(claim?.code || "ip_verification_unavailable").slice(0, 64)
+    }, claim?.ok === true ? 200 : 403);
+  } catch {
+    return json({ ok: true, eligible: false, code: "ip_verification_unavailable" });
+  }
+}
+
 const handleFarmingRoute = createFarmingRouter({ json, parseJson, supabaseRpc, sessionFromRequest });
 
 async function addWalletBalanceAdjustments(env, userId, stats) {
@@ -668,6 +693,7 @@ export default {
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
+        if (url.pathname === "/api/championship/eligibility" && request.method === "POST") return await handleChampionshipEligibility(request, env);
         if (url.pathname.startsWith("/api/farming/")) {
           if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405, { allow: "POST" });
           return await handleFarmingRoute(request, url.pathname, env);

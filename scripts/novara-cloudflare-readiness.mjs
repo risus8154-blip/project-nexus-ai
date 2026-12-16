@@ -47,6 +47,25 @@ function readBindings(payload, label, errors) {
   return payload.result.bindings;
 }
 
+function indexWorkerSettings(entries, errors) {
+  if (!Array.isArray(entries)) {
+    errors.push("Cloudflare account Worker inventory/settings is not an array.");
+    return new Map();
+  }
+  const indexed = new Map();
+  for (const entry of entries) {
+    if (typeof entry?.name !== "string" || !entry.name || indexed.has(entry.name)) {
+      errors.push("Cloudflare account Worker inventory contains a missing or duplicate Worker name.");
+      continue;
+    }
+    indexed.set(entry.name, entry.settings);
+  }
+  for (const requiredName of ["novara-telegram-mini-game", "novara-staging-mini-game"]) {
+    if (!indexed.has(requiredName)) errors.push("Cloudflare account inventory is missing required Worker: " + requiredName);
+  }
+  return indexed;
+}
+
 function compareRateLimitBindings(actualBindings, expectedBindings, label, errors) {
   const actual = actualBindings.filter((binding) => binding?.type === "ratelimit");
   if (actual.length !== expectedBindings.length) {
@@ -54,7 +73,13 @@ function compareRateLimitBindings(actualBindings, expectedBindings, label, error
       " Rate Limiting bindings; expected " + expectedBindings.length + ".");
   }
 
-  const actualByName = new Map(actual.map((binding) => [binding.name, binding]));
+  const actualByName = new Map();
+  for (const binding of actual) {
+    if (actualByName.has(binding.name)) {
+      errors.push(label + " deployed Worker has duplicate Rate Limiting binding name: " + String(binding.name));
+    }
+    actualByName.set(binding.name, binding);
+  }
   for (const expected of expectedBindings) {
     const deployed = actualByName.get(expected.name);
     if (!deployed) {
@@ -81,8 +106,7 @@ export function validateCloudflareReadiness({
   stagingConfig,
   productionSecretList,
   stagingSecretList,
-  productionSettings,
-  stagingSettings
+  accountWorkerSettings
 }) {
   const errors = [];
   const productionSecrets = secretNameSet(productionSecretList, "Production", errors);
@@ -102,7 +126,6 @@ export function validateCloudflareReadiness({
   if (productionConfig?.vars?.NOVARA_RATE_LIMITING_REQUIRED !== undefined) {
     errors.push("Production config must not enable NOVARA_RATE_LIMITING_REQUIRED.");
   }
-
   if (stagingConfig?.vars?.NOVARA_RATE_LIMITING_REQUIRED !== "true") {
     errors.push("Staging config must set NOVARA_RATE_LIMITING_REQUIRED to true.");
   }
@@ -157,14 +180,31 @@ export function validateCloudflareReadiness({
     errors.push("Staging Mini App URL does not match the isolated NOVARA Staging Worker.");
   }
 
-  const deployedProductionBindings = readBindings(productionSettings, "Production", errors);
-  const deployedStagingBindings = readBindings(stagingSettings, "Staging", errors);
+  const settingsByName = indexWorkerSettings(accountWorkerSettings, errors);
+  const productionSettings = settingsByName.get("novara-telegram-mini-game");
+  const stagingSettings = settingsByName.get("novara-staging-mini-game");
+  const productionBindings = readBindings(productionSettings, "Production", errors);
+  const stagingBindings = readBindings(stagingSettings, "Staging", errors);
+
   if (productionSettings?.success === true && Array.isArray(productionSettings?.result?.bindings)) {
-    compareRateLimitBindings(deployedProductionBindings, [], "Production", errors);
+    compareRateLimitBindings(productionBindings, [], "Production", errors);
   }
   if (stagingSettings?.success === true && Array.isArray(stagingSettings?.result?.bindings) &&
       Array.isArray(expectedBindings)) {
-    compareRateLimitBindings(deployedStagingBindings, expectedBindings, "Staging", errors);
+    compareRateLimitBindings(stagingBindings, expectedBindings, "Staging", errors);
+  }
+
+  const stagingNamespaceIds = new Set(
+    Array.isArray(expectedBindings) ? expectedBindings.map((binding) => String(binding?.namespace_id ?? "")) : []
+  );
+  for (const [workerName, settings] of settingsByName) {
+    if (workerName === "novara-telegram-mini-game" || workerName === "novara-staging-mini-game") continue;
+    const bindings = readBindings(settings, "Worker " + workerName, errors);
+    for (const binding of bindings.filter((item) => item?.type === "ratelimit")) {
+      if (stagingNamespaceIds.has(String(binding.namespace_id))) {
+        errors.push("Staging namespace_id is already used by another account Worker: " + workerName + ".");
+      }
+    }
   }
 
   requireWorkerSecrets(productionConfig, productionSecrets, "Production", errors);
@@ -176,8 +216,35 @@ export function validateCloudflareReadiness({
     productionSecretCount: productionSecrets.size,
     stagingSecretCount: stagingSecrets.size,
     requiredSecretCount: REQUIRED_WORKER_SECRETS.length,
+    accountWorkerCount: settingsByName.size,
     stagingRateLimitBindingCount: Array.isArray(expectedBindings) ? expectedBindings.length : 0
   };
+}
+
+async function fetchAccountWorkerSettings(accountId, apiToken) {
+  if (!accountId || !apiToken) throw new Error("Cloudflare account ID/API token is missing.");
+  const headers = { Authorization: "Bearer " + apiToken };
+  const base = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/workers/scripts";
+
+  const inventoryResponse = await fetch(base, { headers });
+  const inventory = await inventoryResponse.json();
+  if (!inventoryResponse.ok || inventory?.success !== true || !Array.isArray(inventory?.result)) {
+    throw new Error("Could not read the Cloudflare account Worker inventory.");
+  }
+  const names = inventory.result.map((worker) => worker?.id);
+  if (names.some((name) => typeof name !== "string" || !name) || new Set(names).size !== names.length) {
+    throw new Error("Cloudflare returned an invalid or duplicate Worker inventory.");
+  }
+
+  const settings = await Promise.all(names.map(async (workerName) => {
+    const response = await fetch(base + "/" + encodeURIComponent(workerName) + "/settings", { headers });
+    const payload = await response.json();
+    if (!response.ok || payload?.success !== true || !Array.isArray(payload?.result?.bindings)) {
+      throw new Error("Could not read binding metadata for Cloudflare Worker: " + workerName);
+    }
+    return { name: workerName, settings: payload };
+  }));
+  return settings;
 }
 
 function readJson(filePath, label) {
@@ -191,17 +258,21 @@ if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
     const root = process.cwd();
     const productionConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
     const stagingConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.staging.jsonc"), "utf8"));
+    const accountWorkerSettings = await fetchAccountWorkerSettings(
+      process.env.CLOUDFLARE_ACCOUNT_ID,
+      process.env.CLOUDFLARE_API_TOKEN
+    );
     const result = validateCloudflareReadiness({
       productionConfig,
       stagingConfig,
       productionSecretList: readJson(process.argv[2], "Production secret list"),
       stagingSecretList: readJson(process.argv[3], "Staging secret list"),
-      productionSettings: readJson(process.argv[4], "Production Worker settings"),
-      stagingSettings: readJson(process.argv[5], "Staging Worker settings")
+      accountWorkerSettings
     });
 
     console.log("Production Worker: " + productionConfig.name);
     console.log("Staging Worker: " + stagingConfig.name);
+    console.log("Account Workers inspected: " + result.accountWorkerCount);
     console.log("Required secrets: " + result.requiredSecretCount);
     console.log("Production secrets found: " + result.productionSecretCount);
     console.log("Staging secrets found: " + result.stagingSecretCount);

@@ -20,29 +20,29 @@ All costs and fixed shop values are NOVARA Tokens. Harvested crops go to storage
 
 | Crop | Unlock XP level | Seed cost | Grow time | Shop sell price |
 |---|---:|---:|---:|---:|
-| Sunflower | 1 | 0.01 | 1 minute | 0.02 |
-| Potato | 1 | 0.10 | 5 minutes | 0.14 |
-| Rhubarb | 1 | 0.15 | 10 minutes | 0.24 |
-| Pumpkin | 2 | 0.20 | 30 minutes | 0.40 |
-| Zucchini | 2 | 0.20 | 30 minutes | 0.40 |
-| Carrot | 2 | 0.50 | 1 hour | 0.80 |
-| Yam | 2 | 0.50 | 1 hour | 0.80 |
-| Cabbage | 3 | 1.00 | 2 hours | 1.50 |
-| Broccoli | 3 | 1.00 | 2 hours | 1.50 |
-| Soybean | 3 | 1.50 | 3 hours | 2.30 |
-| Beetroot | 3 | 2.00 | 4 hours | 2.80 |
-| Pepper | 3 | 2.00 | 4 hours | 3.00 |
-| Cauliflower | 4 | 3.00 | 8 hours | 4.25 |
-| Parsnip | 4 | 5.00 | 12 hours | 6.50 |
-| Eggplant | 5 | 6.00 | 16 hours | 8.00 |
-| Corn | 5 | 7.00 | 20 hours | 9.00 |
-| Onion | 5 | 7.00 | 20 hours | 10.00 |
-| Radish | 5 | 7.00 | 24 hours | 9.50 |
-| Wheat | 5 | 5.00 | 24 hours | 7.00 |
-| Turnip | 6 | 5.00 | 24 hours | 8.00 |
-| Kale | 7 | 7.00 | 36 hours | 10.00 |
-| Artichoke | 8 | 7.00 | 36 hours | 12.00 |
-| Barley | 14 | 10.00 | 48 hours | 12.00 |
+| Sunflower | 1 | 0.01 | 1 minute 18 seconds | 0.02 |
+| Potato | 1 | 0.10 | 6 minutes 30 seconds | 0.14 |
+| Rhubarb | 1 | 0.15 | 13 minutes | 0.24 |
+| Pumpkin | 2 | 0.20 | 39 minutes | 0.40 |
+| Zucchini | 2 | 0.20 | 39 minutes | 0.40 |
+| Carrot | 2 | 0.50 | 1 hour 18 minutes | 0.80 |
+| Yam | 2 | 0.50 | 1 hour 18 minutes | 0.80 |
+| Cabbage | 3 | 1.00 | 2 hours 36 minutes | 1.50 |
+| Broccoli | 3 | 1.00 | 2 hours 36 minutes | 1.50 |
+| Soybean | 3 | 1.50 | 3 hours 54 minutes | 2.30 |
+| Beetroot | 3 | 2.00 | 5 hours 12 minutes | 2.80 |
+| Pepper | 3 | 2.00 | 5 hours 12 minutes | 3.00 |
+| Cauliflower | 4 | 3.00 | 10 hours 24 minutes | 4.25 |
+| Parsnip | 4 | 5.00 | 15 hours 36 minutes | 6.50 |
+| Eggplant | 5 | 6.00 | 20 hours 48 minutes | 8.00 |
+| Corn | 5 | 7.00 | 26 hours | 9.00 |
+| Onion | 5 | 7.00 | 26 hours | 10.00 |
+| Radish | 5 | 7.00 | 1 day 7 hours 12 minutes | 9.50 |
+| Wheat | 5 | 5.00 | 1 day 7 hours 12 minutes | 7.00 |
+| Turnip | 6 | 5.00 | 1 day 7 hours 12 minutes | 8.00 |
+| Kale | 7 | 7.00 | 1 day 22 hours 48 minutes | 10.00 |
+| Artichoke | 8 | 7.00 | 1 day 22 hours 48 minutes | 12.00 |
+| Barley | 14 | 10.00 | 2 days 14 hours 24 minutes | 12.00 |
 
 These are the documented base crop values used for the initial field progression. Prices are denominated in NOVARA Tokens, not a second coin. Seasonal availability, live seed-shop stock caps/restocking and crop boosts are the next implementation phase. Retired Saltwort and the expired Crystal Leaf chapter crop are not enabled as ordinary crops.
 
@@ -57,9 +57,10 @@ These are the documented base crop values used for the initial field progression
 ## Fruit Patch (Staging implementation)
 - Four dedicated orchard beds, separate from the 16 field plots.
 - Six fruits: Tomato (Lv 13, seed 5, sale 2), Lemon (Lv 20, seed 8, sale 3.2), Blueberry (Lv 25, seed 10, sale 4), Orange (Lv 30, seed 12, sale 4.8), Apple (Lv 35, seed 15, sale 6), Banana (Lv 40, seed 18, sale 7.2).
-- Every fruit uses the shared 24-second first-growth and replenishment timer. Each planting is assigned 3–5 harvest cycles server-side; the player plants and waters once, then harvests repeatedly until the plant is exhausted.
-- Fruit seed purchase and planting are restricted by the global server season and XP unlock level. Out-of-season planting is rejected even if the client clock is changed.
-- Fruit seeds and harvested fruit use the existing NOVARA seed/inventory tables. Harvesting adds items only and does not mint NOVARA Tokens. Fixed-price shop sales and player-to-player market trades use the existing NOVARA token ledger.
+- Each fruit has a server-configured 78-minute (4,680-second) first-harvest and regrowth timer, with 3–5 harvest cycles assigned server-side per planting.
+- All six fruit timing rows are currently inactive; fruit planting and harvesting remain fail-closed until the economy audit approves activation. The former 24-second prototype timer is not active.
+- If activated later, fruit seed purchase and planting remain restricted by the global server season and XP unlock level. Out-of-season planting is rejected even if the client clock is changed.
+- Fruit seeds and harvested fruit use the existing NOVARA seed/inventory tables. Harvesting adds items only and does not mint NOVARA Tokens. Shop-sale and market settlement remain subject to their separate server-side economy controls.
 - Fruit Patch actions are idempotent, session-bound, server-timed and isolated from the ordinary field plots.
 
 ## Gathering, tools and crafting (Staging implementation)

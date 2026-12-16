@@ -540,9 +540,8 @@ async function supabaseRpc(env, functionName, payload) {
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
-  await consumeRateLimit(env, "NOVARA_SESSION_RATE_LIMITER", telegram.userId);
+  await enforceAuthenticatedRateLimits(env, telegram.userId, { session: true });
   await claimTelegramInitData(env, body.initData, telegram.authDate);
-  await consumeRateLimit(env, "NOVARA_USER_API_LIMITER", telegram.userId);
   // Use the server-verified Telegram account as the sole identity.
   const referralCode = /^ref_[a-f0-9]{16}$/i.test(telegram.startParam)
     ? telegram.startParam.toLowerCase()

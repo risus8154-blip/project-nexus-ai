@@ -1,0 +1,57 @@
+name: NOVARA Farming Wallet PostgreSQL Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/changes/20261213_novara_farming_token_economy.sql"
+      - "tests/sql/novara-farming-wallet-*.sql"
+      - "scripts/test-novara-farming-wallet-postgres.sh"
+      - ".github/workflows/novara-farming-wallet-postgres.yml"
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - "supabase/changes/20261213_novara_farming_token_economy.sql"
+      - "tests/sql/novara-farming-wallet-*.sql"
+      - "scripts/test-novara-farming-wallet-postgres.sh"
+      - ".github/workflows/novara-farming-wallet-postgres.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-farming-wallet-postgres-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  disposable-postgres-wallet-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Replay Farming base migration and verify shared wallet
+        run: bash scripts/test-novara-farming-wallet-postgres.sh

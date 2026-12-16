@@ -38,6 +38,10 @@ The actual Staging table uses an ALWAYS identity column and the expected sequenc
 - The live Staging `novara_wallet_balance_adjustments` table currently still grants service_role structural privileges. The updated base migration revokes those privileges on a fresh replay, but Staging needs a separate forward migration to remediate its already-applied table. That forward migration is not applied here.
 - The performance advisor reported six unused indexes. No indexes were removed because usage data alone is insufficient evidence that they are unnecessary.
 
+## Migration source completeness gap
+
+Staging has 48 applied Farming/Championship migration-history entries, while the integration branch currently tracks 47 relevant SQL source files. The Staging history includes `20261215171558_novara_farming_xp_cap_claim_completion`, which is not present in the repository branches inspected. Staging also records two historical `novara_farming_animals` entries but only one corresponding source file is tracked. The missing historical SQL must be recovered or its effects explicitly reconstructed and reviewed before a full-chain replay can be claimed.
+
 ## Release and replay gates
 
 1. Production has no Farming schema. The complete Farming migration batch must be reviewed and replayed in a disposable PostgreSQL 17 database before a production release.
@@ -46,6 +50,8 @@ The actual Staging table uses an ALWAYS identity column and the expected sequenc
 4. Confirm Cloudflare Worker `SUPABASE_URL` points to the intended project before any deployment. The connected Production project currently lacks the wallet adjustment table/function and all Farming schema.
 5. Do not deploy or merge until the disposable replay, wallet integration tests, Worker route tests, and Staging E2E checks pass.
 
-## Environment limitation
+## Disposable PostgreSQL verification
 
-The current execution environment has no Supabase CLI, `psql`, or local PostgreSQL server. Creating a Supabase development branch can incur charges and was not done. Therefore the existing Staging schema was inspected read-only, but a fresh disposable replay has **not** been claimed or simulated.
+A GitHub Actions job now starts a throwaway PostgreSQL 17.12 service, creates only the minimal NOVARA core tables/roles required by the Farming base migration, replays `20261213_novara_farming_token_economy.sql`, and verifies the wallet arithmetic, RLS, function grants, and service-role structural privilege boundary. The job passed on 2026-12-16. This is a real disposable PostgreSQL replay of the Farming base migration and wallet contract, **not** a full replay of all 48 historical Staging migrations.
+
+The local execution environment has no Supabase CLI, `psql`, or PostgreSQL server. A paid Supabase development branch was not created. Staging and Production were inspected read-only; no shared database was changed.

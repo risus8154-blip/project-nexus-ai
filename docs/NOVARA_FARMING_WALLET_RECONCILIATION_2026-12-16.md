@@ -82,3 +82,13 @@ A disposable PostgreSQL 17.12 test was added at `scripts/test-novara-wallet-adju
 
 
 Latest-head rerun: the forward wallet privilege remediation test also passed on `83622ff603e8a8f195f6df1be6cc9e9982d34d96` (GitHub Actions run `49699804523`). It remains prepared only; no shared Staging/Production apply occurred.
+
+
+## Migration packaging hardening — 2026-12-16
+
+- Supabase's current changelog announces CLI v3 as a breaking change (local-first behavior and hosted-change confirmation). The official setup-cli v3 action supports explicitly installing the v2 maintenance line.
+- Added a branch-scoped workflow that runs `supabase migration new novara_wallet_adjustment_privilege_remediation` using the official setup action pinned to commit `689adcfb80d947100a1eab127289b97d1fb07b13`, with CLI `v2.stable`.
+- The workflow only generates a local timestamped file under `supabase/migrations/`; it does not log in, link a Supabase project, connect to a database, or run `db push`.
+- The generated migration is populated from the reviewed forward-only SQL in `supabase/changes/` and committed to the integration branch. A subsequent disposable PostgreSQL workflow tests the generated migration itself.
+- Tightened the patch to reset service_role table and sequence ACLs before granting only the intended DML and sequence privileges. Added local lock and statement timeouts so a future application fails quickly rather than waiting indefinitely on a lock.
+- This packaging workflow is branch-only and cannot deploy or alter Staging/Production. Staging apply remains blocked pending a separate explicit approval.

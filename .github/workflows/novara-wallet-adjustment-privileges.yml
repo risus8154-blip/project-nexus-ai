@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql"
+      - "supabase/migrations/*_novara_wallet_adjustment_privilege_remediation.sql"
       - "scripts/test-novara-wallet-adjustment-privileges.sh"
       - ".github/workflows/novara-wallet-adjustment-privileges.yml"
   push:

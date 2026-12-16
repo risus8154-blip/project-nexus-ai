@@ -3,7 +3,12 @@ set -euo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
 ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
-PATCH="$ROOT/supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql"
+GENERATED_PATCH="$(find "$ROOT/supabase/migrations" -maxdepth 1 -type f -name '*_novara_wallet_adjustment_privilege_remediation.sql' -print -quit 2>/dev/null || true)"
+if [[ -n "$GENERATED_PATCH" ]]; then
+  PATCH="$GENERATED_PATCH"
+else
+  PATCH="$ROOT/supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql"
+fi
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $roles$
@@ -75,6 +80,16 @@ BEGIN
      OR has_table_privilege('authenticated',v_table,'UPDATE')
      OR has_table_privilege('authenticated',v_table,'DELETE') THEN
     RAISE EXCEPTION 'anon/authenticated still have wallet table access';
+  END IF;
+
+  IF (SELECT count(*) FROM aclexplode(coalesce((SELECT relacl FROM pg_class WHERE oid=v_table), acldefault('r',(SELECT relowner FROM pg_class WHERE oid=v_table)))) a WHERE a.grantee='service_role'::regrole AND a.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE') AND NOT a.is_grantable)<>4
+     OR EXISTS (SELECT 1 FROM aclexplode(coalesce((SELECT relacl FROM pg_class WHERE oid=v_table), acldefault('r',(SELECT relowner FROM pg_class WHERE oid=v_table)))) a WHERE a.grantee='service_role'::regrole AND (a.privilege_type NOT IN ('SELECT','INSERT','UPDATE','DELETE') OR a.is_grantable)) THEN
+    RAISE EXCEPTION 'service_role table ACL is not exactly DML-only';
+  END IF;
+
+  IF (SELECT count(*) FROM aclexplode(coalesce((SELECT relacl FROM pg_class WHERE oid=v_sequence), acldefault('S',(SELECT relowner FROM pg_class WHERE oid=v_sequence)))) a WHERE a.grantee='service_role'::regrole AND a.privilege_type IN ('USAGE','SELECT') AND NOT a.is_grantable)<>2
+     OR EXISTS (SELECT 1 FROM aclexplode(coalesce((SELECT relacl FROM pg_class WHERE oid=v_sequence), acldefault('S',(SELECT relowner FROM pg_class WHERE oid=v_sequence)))) a WHERE a.grantee='service_role'::regrole AND (a.privilege_type NOT IN ('USAGE','SELECT') OR a.is_grantable)) THEN
+    RAISE EXCEPTION 'service_role sequence ACL is not exactly USAGE/SELECT';
   END IF;
 
   IF NOT has_sequence_privilege('service_role',v_sequence,'USAGE')

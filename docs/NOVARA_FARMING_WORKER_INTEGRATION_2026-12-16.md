@@ -38,3 +38,16 @@
 ## Preservation
 
 The primary Worker’s existing Telegram authentication, Mining route, wallet balance adjustment, referral and security handlers were not replaced. Ludo and fingerprinting remain excluded. Farming actions continue to derive the Telegram identity from the signed server session, never from a client-supplied user ID.
+
+
+## Verification update — 2026-12-16 (latest integration PR head)
+
+The earlier release-gate bullets above describe the state at the time of the initial extraction review. Subsequent CI now provides the following disposable/static evidence:
+
+- Full dependency-ordered replay of all **49 Staging Farming/Championship migration history entries** passed in GitHub Actions run [49702440021](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49702440021). This was an isolated disposable PostgreSQL job, not a shared Staging or Production migration.
+- Farming frontend TypeScript/Vite build and all **126 unit tests** passed in run [49702440012](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49702440012).
+- Farming wallet PostgreSQL contract passed in run [49702440112](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49702440112); wallet privilege-remediation disposable test passed in run [49702440014](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49702440014).
+- CodeQL, Security CI, supply-chain scan, full-history secret scan, XP-cap recovery, and retired-multiplayer cleanup tests all passed on the same PR head.
+- The Staging Worker E2E workflow's static checks passed, but its actual staging-e2e deployment job was **skipped** by the PR safety guard (run [49702440093](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49702440093)). No live Worker/Supabase E2E is claimed.
+
+Remaining release gates: validate every Worker RPC signature against the replayed schema and exercise the routes against a disposable database; perform browser/mobile gameplay smoke tests; complete realistic concurrency/load testing; resolve the inactive 45-day economy versus 3B shared-pool budget policy; obtain separate approval before any shared Staging migration, merge, or Production deployment. Mining and shared-wallet behavior remain protected; no production operation was performed.

@@ -3,6 +3,63 @@ const TELEGRAM_AUTH_TTL_SECONDS = 300;
 const MAX_FUTURE_SKEW_SECONDS = 30;
 const SESSION_TTL_SECONDS = 600;
 
+
+class RateLimitEnforcementError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = "RateLimitEnforcementError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function consumeRateLimit(env, bindingName, userId) {
+  if (env.NOVARA_RATE_LIMITING_REQUIRED !== "true") return;
+
+  const limiter = env[bindingName];
+  if (!limiter || typeof limiter.limit !== "function") {
+    throw new RateLimitEnforcementError(
+      503,
+      "rate_limiter_unavailable",
+      "NOVARA security rate limiting is temporarily unavailable. Please retry later."
+    );
+  }
+
+  let decision;
+  try {
+    decision = await limiter.limit({ key: "telegram:" + String(userId) });
+  } catch {
+    throw new RateLimitEnforcementError(
+      503,
+      "rate_limiter_unavailable",
+      "NOVARA security rate limiting is temporarily unavailable. Please retry later."
+    );
+  }
+
+  if (!decision || typeof decision.success !== "boolean") {
+    throw new RateLimitEnforcementError(
+      503,
+      "rate_limiter_unavailable",
+      "NOVARA security rate limiting is temporarily unavailable. Please retry later."
+    );
+  }
+  if (!decision.success) {
+    throw new RateLimitEnforcementError(
+      429,
+      "rate_limited",
+      "Too many requests. Please wait before trying again."
+    );
+  }
+}
+
+async function enforceAuthenticatedRateLimits(env, userId, { session = false } = {}) {
+  if (env.NOVARA_RATE_LIMITING_REQUIRED !== "true") return;
+  // A session request is counted only after Telegram's initData signature is verified.
+  if (session) await consumeRateLimit(env, "NOVARA_SESSION_RATE_LIMITER", userId);
+  // All authenticated routes share one per-Telegram-user allowance.
+  await consumeRateLimit(env, "NOVARA_USER_API_LIMITER", userId);
+}
+
 function json(body, status = 200, headers = {}) {
   return securityHeaders(new Response(JSON.stringify(body), {
     status,
@@ -467,6 +524,7 @@ async function supabaseRpc(env, functionName, payload) {
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
+  await enforceAuthenticatedRateLimits(env, telegram.userId, { session: true });
   // Use the server-verified Telegram account as the sole identity.
   const referralCode = /^ref_[a-f0-9]{16}$/i.test(telegram.startParam)
     ? telegram.startParam.toLowerCase()
@@ -495,7 +553,9 @@ async function handleSession(request, env) {
 async function sessionFromRequest(request, env) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
-  return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
+  const session = await verifySessionToken(token, env.NOVARA_SESSION_SECRET);
+  await enforceAuthenticatedRateLimits(env, session.userId);
+  return session;
 }
 async function addWalletBalanceAdjustments(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
@@ -667,6 +727,10 @@ export default {
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {
+        if (error instanceof RateLimitEnforcementError) {
+          const headers = error.status === 429 ? { "retry-after": "60" } : {};
+          return json({ ok: false, code: error.code, error: error.message }, error.status, headers);
+        }
         const message = error instanceof Error ? error.message : "Request failed.";
         const status = /expired|signature|telegram session|session token.*invalid/i.test(message) ? 401
           : /database|not configured|could not be reached/i.test(message) ? 503 : 400;

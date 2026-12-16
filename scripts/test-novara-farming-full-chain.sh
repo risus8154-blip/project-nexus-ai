@@ -85,6 +85,9 @@ for migration in "${migrations[@]}"; do
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
 done
 
+# Additional tracked helper with no separate Staging history row; its RPC is present on Staging.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261214_novara_farming_daily_token_reward_claim.sql"
+
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $verify$
 DECLARE
@@ -110,11 +113,12 @@ BEGIN
   END IF;
   IF to_regprocedure('public.novara_farm_claim_chore(bigint,text,uuid)') IS NULL
      OR to_regprocedure('public.novara_farm_claim_delivery(bigint,integer,uuid)') IS NULL
-     OR to_regprocedure('public.novara_farm_award_xp(bigint,integer)') IS NULL THEN
+     OR to_regprocedure('public.novara_farm_award_xp(bigint,integer)') IS NULL
+     OR to_regprocedure('public.novara_farm_claim_daily_token_reward(bigint,uuid)') IS NULL THEN
     RAISE EXCEPTION 'Required Farming claim/XP RPC is missing';
   END IF;
 END
 $verify$;
 
-SELECT 'NOVARA 49-entry Farming/Championship migration replay: PASS' AS result;
+SELECT 'NOVARA 49-entry Farming/Championship migration replay plus daily-reward helper: PASS' AS result;
 SQL

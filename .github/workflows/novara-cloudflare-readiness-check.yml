@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify Cloudflare credentials and list required secret names only
+      - name: Verify Cloudflare credentials and list Worker bindings and secret names only
         id: inspect
         shell: bash
         env:
@@ -67,7 +67,6 @@ jobs:
               production_secret_missing_count=$((production_secret_missing_count + 1))
             fi
           done
-          echo "github_production_secret_missing_count=$production_secret_missing_count"
           if (( production_secret_missing_count > 0 )); then
             echo "::error::One or more required NOVARA Production GitHub secrets are missing."
             exit 1
@@ -86,13 +85,23 @@ jobs:
           # Read-only: inspect the actual isolated Staging Worker, not Preview base-config.
           npx --yes wrangler@4.170.0 secret list --config wrangler.staging.jsonc --name novara-staging-mini-game --format json > "$RUNNER_TEMP/novara-staging-secret-names.json"
 
+          # Read-only Cloudflare API: fetch deployed Worker bindings, including Rate Limiting namespaces.
+          for worker_name in novara-telegram-mini-game novara-staging-mini-game; do
+            curl --fail --silent --show-error --max-time 20 \
+              --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${worker_name}/settings" \
+              > "$RUNNER_TEMP/${worker_name}-settings.json"
+          done
+
           node scripts/novara-cloudflare-readiness.mjs \
             "$RUNNER_TEMP/novara-production-secret-names.json" \
-            "$RUNNER_TEMP/novara-staging-secret-names.json"
+            "$RUNNER_TEMP/novara-staging-secret-names.json" \
+            "$RUNNER_TEMP/novara-telegram-mini-game-settings.json" \
+            "$RUNNER_TEMP/novara-staging-mini-game-settings.json"
 
       - name: Report safe readiness summary
         if: always()
         shell: bash
         run: |
-          echo "This workflow is read-only. It lists secret names only and does not reveal secret values."
+          echo "This workflow is read-only. It lists secret names and binding metadata only; secret values are not printed."
           echo "It does not create, update, delete, or deploy Worker versions."

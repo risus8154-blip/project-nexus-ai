@@ -4,7 +4,7 @@
 
 The reviewed source branch `feature/novara-farming-quality-integrations` contains **47 Farming/Championship SQL files** under `supabase/changes/`.
 
-All 48 Farming/Championship SQL source files from the reviewed source branch have now been imported into the clean integration branch for review. The existing clean-main crop-unlock-levels migration is preserved as well. The catalogue migration already on the branch retains the reviewed quoting repair. Importing the source files does **not** mean they have been replayed or validated as an executable migration sequence; the base Farming schema migration is not present on current `main`.
+All 47 Farming/Championship SQL files from the reviewed source branch plus the preserved main-branch crop-unlock migration are now present in the clean integration branch (48 relevant SQL files total) for review. The existing clean-main crop-unlock-levels migration is preserved as well. The catalogue migration already on the branch retains the reviewed quoting repair. Importing the source files does **not** mean they have been replayed or validated as an executable migration sequence; the base Farming schema migration is not present on current `main`.
 
 ## Critical dependency finding
 

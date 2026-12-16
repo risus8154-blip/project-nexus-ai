@@ -132,7 +132,7 @@ A fresh `mcp__Supabase list_migrations` read against NOVARA Staging and a recurs
 
 The one additional tracked helper, `supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql`, has no separate Staging history row; its RPC exists on Staging. This is documented as an extra source helper, not a missing migration.
 
-**Current migration status:** source recovery is complete; focused XP-cap migration replay passes on disposable PostgreSQL 17.12; full dependency-ordered replay of all 49 history entries is not yet run. No shared Staging or Production changes have been made.
+**Current migration status:** source recovery is complete; the focused XP-cap migration replay passes; and the complete 49-entry Farming/Championship history sequence plus the extra daily-reward helper passes on disposable PostgreSQL 17.12 at commit `4b16e82cba65ad46f8771bf406abaf9be3dd5ff8` (run 49698868011). The test asserts 27 Farming tables with RLS enabled and the key claim/XP/daily-reward RPCs. This is not a replay of all non-Farming Staging migrations. No shared Staging or Production changes have been made.
 
 
 ## Historical XP progression source correction — 2026-12-16
@@ -159,3 +159,17 @@ The historical source is now archived verbatim at `supabase/recovered/staging/20
 ## Historical season-aware delivery source correction — 2026-12-16
 
 Git history shows the current season-aware delivery board file received a later 2026-12-15 change (`d599caacf639103f93279bcce6df977b389b670c`) to preserve delivery seed budgets. The Staging migration version `20261214071338` predates that change and maps to commit `aadcb6b3f28c691638be51da8f28f1822d8931e0` at 2026-12-14 07:13:14 UTC. The original body is now archived verbatim at `supabase/recovered/staging/20261214071338_novara_farming_season_aware_delivery_board.sql`, and the disposable replay script uses that historical source. The later seed-budget behavior remains represented by its own subsequent Staging migrations. No shared database changes were made.
+
+
+## Final 49-entry disposable replay — PASS (2026-12-16)
+
+- GitHub Actions run: `49698868011`, commit `4b16e82cba65ad46f8771bf406abaf9be3dd5ff8`.
+- PostgreSQL version: `17.12`, disposable GitHub Actions service only.
+- Baseline: current NOVARA core schema preview plus Telegram-account and token-ledger prerequisites.
+- Replayed all 49 Farming/Championship Staging history entries in the exact read-only Staging order, using recovered historical source bodies where later Git revisions had drifted.
+- Applied the additional tracked daily-token claim helper after the 49 history entries because its RPC exists on Staging but it has no separate migration-history row.
+- Final assertions: exactly 27 `novara_farm%` tables, all 27 with RLS enabled; claim-chore, claim-delivery, XP-award, and daily-token reward claim RPCs exist.
+- Result: **PASS**. This is a Farming/Championship chain replay from the stated core baseline, not a replay of all 69 total Staging migration-history rows.
+- No shared Supabase database writes, Staging deployment, Production deployment, or Production schema changes occurred.
+
+The remaining database work is separate from source recovery: compare the disposable schema/grants with Staging, prepare a forward-only privilege-remediation migration for the live Staging wallet-adjustment table, and reconcile Production before any future release.

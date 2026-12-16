@@ -70,11 +70,19 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 - **Filename normalization:** `novara_farming_zz_fruit_patch`, `novara_championship_z_first_completion`, and `novara_championship_zz_late_eligibility_completion` map to Staging names without the ordering `z` prefix.
 - `supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql` is an additional tracked source helper with no separate Staging history row; its RPC exists on Staging. It is not counted among the 49 history mappings.
 
+## Disposable replay result — PASS
+
+The full 49-entry Farming/Championship sequence passed on disposable PostgreSQL 17.12 at integration commit `4b16e82cba65ad46f8771bf406abaf9be3dd5ff8` (GitHub Actions run 49698868011).
+
+The test uses the current NOVARA core schema preview, Telegram-account and token-ledger prerequisites, then applies all 49 Staging Farming/Championship history entries in the exact order above. It also applies the extra daily-token reward helper (which has no separate Staging history row but whose RPC exists on Staging) as a post-history overlay. Final assertions verify exactly 27 `novara_farm%` tables, RLS enabled on all 27, and the required claim/XP and daily-reward RPCs.
+
+This validates the Farming/Championship migration sequence from the stated disposable core baseline. It is **not** a replay of every non-Farming Staging migration, nor a deployment test. Shared Staging and Production remain untouched.
+
 ## Remaining validation
 
-1. Determine and document the actual dependency order for replay, rather than sorting filenames lexically.
-2. Replay the complete 49-entry chain on disposable PostgreSQL using the verified source bodies and required baseline schema.
-3. Assert tables, columns, constraints, indexes, RLS, grants, and RPC contracts after replay.
+1. Compare the disposable final schema and grants against the read-only Staging schema snapshot, especially the service_role structural privileges on `novara_wallet_balance_adjustments`.
+2. Prepare a separate forward-only Staging privilege remediation migration and its disposable test; do not apply it without approval.
+3. Reconcile Production schema before any future deployment; Production currently has no Farming schema in the connected project.
 4. Keep shared Staging and Production untouched until a separate explicit approval.
 
 

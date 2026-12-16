@@ -49,7 +49,7 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 | `20261214063813` | `novara_farming_land_reward_schedule_index` | `supabase/changes/20261214_novara_farming_land_reward_schedule_index.sql` |
 | `20261214064142` | `novara_farming_daily_token_reward_schema` | `supabase/changes/20261214_novara_farming_daily_token_reward_schema.sql` |
 | `20261214070713` | `novara_farming_economy_verification_gate` | `supabase/changes/20261214_novara_farming_economy_verification_gate.sql` |
-| `20261214071338` | `novara_farming_season_aware_delivery_board` | `supabase/changes/20261214_novara_farming_season_aware_delivery_board.sql` |
+| `20261214071338` | `novara_farming_season_aware_delivery_board` | `supabase/recovered/staging/20261214071338_novara_farming_season_aware_delivery_board.sql` |
 | `20261214074100` | `novara_farming_plant_xp_unlock_guard` | `supabase/changes/20261214_novara_farming_plant_xp_unlock_guard.sql` |
 | `20261214075401` | `novara_farming_timing_sale_cap_guard` | `supabase/recovered/staging/20261214075401_novara_farming_timing_sale_cap_guard.sql` |
 | `20261214080028` | `novara_farming_growth_time_plus_30_percent` | `supabase/changes/20261214_novara_farming_growth_time_plus_30_percent.sql` |
@@ -85,3 +85,6 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 
 
 - **Timing/sale-cap historical body:** Staging version `20261214075401` maps to commit `56cbe240a24ea53274c683a7cfd334e922e8c1cc` (2026-12-14 07:53:35 UTC), archived at `supabase/recovered/staging/20261214075401_novara_farming_timing_sale_cap_guard.sql`. The current tracked file was subsequently changed on 2026-12-14 at 10:04:43 to count `farm_shop_sale` directly; the Staging-era version intentionally used `farm_market_sale`, which the later `sale_ledger_classification` migration renames in both locations.
+
+
+- **Season-aware delivery board historical body:** Staging version `20261214071338` maps to commit `aadcb6b3f28c691638be51da8f28f1822d8931e0` (2026-12-14 07:13:14 UTC), archived at `supabase/recovered/staging/20261214071338_novara_farming_season_aware_delivery_board.sql`. The current tracked file was changed on 2026-12-15 to preserve later delivery seed budgets; that later patch is outside this original history row.

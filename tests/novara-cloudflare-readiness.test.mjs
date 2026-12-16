@@ -13,6 +13,11 @@ const stagingSettings = {
     bindings: stagingConfig.ratelimits.map((binding) => ({ ...binding, type: "ratelimit" }))
   }
 };
+const accountWorkerSettings = [
+  { name: "novara-telegram-mini-game", settings: productionSettings },
+  { name: "novara-staging-mini-game", settings: stagingSettings },
+  { name: "nexus-games-backend", settings: { success: true, result: { bindings: [] } } }
+];
 
 function evaluate(overrides = {}) {
   return validateCloudflareReadiness({
@@ -20,8 +25,7 @@ function evaluate(overrides = {}) {
     stagingConfig,
     productionSecretList: fullSecretList,
     stagingSecretList: fullSecretList,
-    productionSettings,
-    stagingSettings,
+    accountWorkerSettings,
     ...overrides
   });
 }
@@ -29,6 +33,7 @@ function evaluate(overrides = {}) {
 test("current Production and isolated Staging Worker configuration and deployed bindings pass readiness", () => {
   const result = evaluate();
   assert.equal(result.ok, true, result.errors.join("; "));
+  assert.equal(result.accountWorkerCount, 3);
   assert.equal(result.stagingRateLimitBindingCount, 2);
   assert.equal(result.requiredSecretCount, 6);
 });
@@ -40,10 +45,10 @@ test("Production must not receive Staging rate-limit bindings or the enforcement
       vars: { ...productionConfig.vars, NOVARA_RATE_LIMITING_REQUIRED: "true" },
       ratelimits: stagingConfig.ratelimits
     },
-    productionSettings: {
-      success: true,
-      result: { bindings: stagingSettings.result.bindings }
-    }
+    accountWorkerSettings: [
+      { name: "novara-telegram-mini-game", settings: stagingSettings },
+      ...accountWorkerSettings.slice(1)
+    ]
   });
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((error) => error.includes("Production config must not enable Worker Rate Limiting")));
@@ -86,9 +91,38 @@ test("live Staging rate-limit bindings must match the Wrangler config exactly", 
       )
     }
   };
-  const result = evaluate({ stagingSettings: alteredSettings });
+  const result = evaluate({
+    accountWorkerSettings: [
+      accountWorkerSettings[0],
+      { name: "novara-staging-mini-game", settings: alteredSettings },
+      accountWorkerSettings[2]
+    ]
+  });
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((error) => error.includes("deployed namespace_id does not match Wrangler config")));
+});
+
+test("Staging namespace IDs cannot be reused by any other Worker in the account", () => {
+  const duplicateOnOtherWorker = {
+    success: true,
+    result: {
+      bindings: [{
+        type: "ratelimit",
+        name: "OTHER_WORKER_LIMITER",
+        namespace_id: stagingConfig.ratelimits[0].namespace_id,
+        simple: { limit: 10, period: 60 }
+      }]
+    }
+  };
+  const result = evaluate({
+    accountWorkerSettings: [
+      accountWorkerSettings[0],
+      accountWorkerSettings[1],
+      { name: "nexus-games-backend", settings: duplicateOnOtherWorker }
+    ]
+  });
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((error) => error.includes("already used by another account Worker: nexus-games-backend")));
 });
 
 test("both deployed Workers must expose all required secret names", () => {
@@ -105,11 +139,22 @@ test("both deployed Workers must expose all required secret names", () => {
   assert.ok(productionMissing.errors.some((error) => error.includes("Production deployed Worker is missing required secrets: NOVARA_SESSION_SECRET")));
 });
 
-test("readiness workflow inspects deployed Production and Staging Worker bindings and secrets read-only", () => {
+test("account inventory must include both NOVARA Workers and unique Worker names", () => {
+  const missingStaging = evaluate({
+    accountWorkerSettings: accountWorkerSettings.filter((item) => item.name !== "novara-staging-mini-game")
+  });
+  assert.ok(missingStaging.errors.some((error) => error.includes("inventory is missing required Worker: novara-staging-mini-game")));
+
+  const duplicateName = evaluate({
+    accountWorkerSettings: [...accountWorkerSettings, accountWorkerSettings[2]]
+  });
+  assert.ok(duplicateName.errors.some((error) => error.includes("missing or duplicate Worker name")));
+});
+
+test("readiness workflow inspects deployed Production and Staging secrets without mutation commands", () => {
   const workflow = fs.readFileSync(".github/workflows/novara-cloudflare-readiness-check.yml", "utf8");
   assert.match(workflow, /secret list --name novara-telegram-mini-game --format json/);
   assert.match(workflow, /secret list --config wrangler\.staging\.jsonc --name novara-staging-mini-game --format json/);
-  assert.match(workflow, /accounts\/\$\{CLOUDFLARE_ACCOUNT_ID\}\/workers\/scripts\/\$\{worker_name\}\/settings/);
   assert.match(workflow, /scripts\/novara-cloudflare-readiness\.mjs/);
   assert.doesNotMatch(workflow, /preview base-config secret list/);
   assert.doesNotMatch(workflow, /wrangler secret (?:put|delete|bulk)/);

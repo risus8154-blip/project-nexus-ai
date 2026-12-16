@@ -38,3 +38,10 @@ The migration folder's lexical filename order is **not** a safe execution order.
 ## Additional compatibility gate
 
 The source Farming Worker uses `novara_farm_wallet_adjustment` for the player balance read, while current-main `/api/me` uses `novara_wallet_balance_adjustment`. Their definitions and overlap must be reconciled against the final schema before combining them; blindly adding both could double-count balances or omit Farming ledger changes.
+
+
+## Live Staging history reconciliation — 2026-12-16
+
+A read-only Supabase migration-history query returned 48 Farming/Championship entries on NOVARA Staging. The integration branch contains 47 relevant Farming/Championship SQL source files. The live history includes `20261215171558_novara_farming_xp_cap_claim_completion`, for which no source file exists in the inspected Git branches, and records two `novara_farming_animals` history entries while the repository contains one corresponding source file. Until the missing historical SQL is recovered or reconstructed and reviewed, a full Staging-equivalent replay cannot be claimed.
+
+The Farming base migration and its wallet contract have now been replayed successfully on a disposable PostgreSQL 17.12 GitHub Actions service. That test validates the base migration and shared-wallet security/arithmetic only; it does not replace the full 48-entry chain replay.

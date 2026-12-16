@@ -4,7 +4,7 @@
 
 The reviewed source branch `feature/novara-farming-quality-integrations` contains **47 Farming/Championship SQL files** under `supabase/changes/`.
 
-All 47 Farming/Championship SQL source files from the reviewed source branch have now been imported into the clean integration branch for review. The existing clean-main crop-unlock-levels migration is preserved as well. The catalogue migration already on the branch retains the reviewed quoting repair. Importing the source files does **not** mean they have been replayed or validated as an executable migration sequence; the base Farming schema migration is not present on current `main`.
+All 48 Farming/Championship SQL source files from the reviewed source branch have now been imported into the clean integration branch for review. The existing clean-main crop-unlock-levels migration is preserved as well. The catalogue migration already on the branch retains the reviewed quoting repair. Importing the source files does **not** mean they have been replayed or validated as an executable migration sequence; the base Farming schema migration is not present on current `main`.
 
 ## Critical dependency finding
 
@@ -42,6 +42,6 @@ The source Farming Worker uses `novara_farm_wallet_adjustment` for the player ba
 
 ## Live Staging history reconciliation — 2026-12-16
 
-A read-only Supabase migration-history query returned 48 Farming/Championship entries on NOVARA Staging. The integration branch contains 47 relevant Farming/Championship SQL source files. The live history includes `20261215171558_novara_farming_xp_cap_claim_completion`, for which no source file exists in the inspected Git branches, and records two `novara_farming_animals` history entries while the repository contains one corresponding source file. Until the missing historical SQL is recovered or reconstructed and reviewed, a full Staging-equivalent replay cannot be claimed.
+A read-only Supabase migration-history query returned **49 Farming/Championship entries** on NOVARA Staging. The integration branch contains **48 relevant Farming/Championship SQL source files**. The live history includes `20261215171558_novara_farming_xp_cap_claim_completion`, for which no source file exists in the inspected Git branches, and records two `novara_farming_animals` history entries while the repository contains one corresponding source file. Three source filenames have `z` ordering prefixes absent from their recorded history names. The daily-token-claim file has no separate history row, although its RPC exists on Staging. Until the missing XP-cap completion migration is recovered or reconstructed and the duplicate animals history is reconciled, a full Staging-equivalent replay cannot be claimed.
 
-The Farming base migration and its wallet contract have now been replayed successfully on a disposable PostgreSQL 17.12 GitHub Actions service. That test validates the base migration and shared-wallet security/arithmetic only; it does not replace the full 48-entry chain replay.
+The Farming base migration and its wallet contract have now been replayed successfully on a disposable PostgreSQL 17.12 GitHub Actions service. That test validates the base migration and shared-wallet security/arithmetic only; it does not replace the full 49-entry chain replay.

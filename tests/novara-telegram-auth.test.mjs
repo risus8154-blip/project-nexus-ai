@@ -151,6 +151,13 @@ import { createSessionToken, verifySessionToken } from "../worker/index.js";
 
 const SESSION_SECRET = "novara-test-session-secret-with-32-plus-characters";
 
+async function signedSessionPayload(payload) {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = Buffer.from(await hmac(encoder.encode(SESSION_SECRET), encoded)).toString("base64url");
+  return encoded + "." + signature;
+}
+
+
 test("creates and verifies a signed NOVARA session for the Telegram user", async () => {
   const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
   assert.deepEqual(await verifySessionToken(token, SESSION_SECRET, NOW), {
@@ -194,6 +201,34 @@ test("rejects malformed, oversized and weakly configured NOVARA sessions", async
 test("rejects session tokens whose signed subject is not a valid Telegram user ID", async () => {
   for (const userId of ["0", "0987654321", "-1", "not-a-user", "9007199254740992"]) {
     const token = await createSessionToken(userId, SESSION_SECRET, NOW);
+    await assert.rejects(verifySessionToken(token, SESSION_SECRET, NOW), /Session expired/);
+  }
+});
+
+test("rejects correctly signed sessions with invalid claims or nonce", async () => {
+  const valid = {
+    sub: "987654321",
+    iat: NOW,
+    exp: NOW + 600,
+    nonce: "123e4567-e89b-42d3-a456-426614174000"
+  };
+  const invalidPayloads = [
+    { ...valid, nonce: "not-a-uuid" },
+    { sub: valid.sub, iat: valid.iat, exp: valid.exp },
+    { ...valid, exp: NOW + 601 },
+    { ...valid, exp: NOW },
+    { ...valid, iat: NOW + 31, exp: NOW + 631 },
+    { ...valid, iat: 0 }
+  ];
+  for (const payload of invalidPayloads) {
+    const token = await signedSessionPayload(payload);
+    await assert.rejects(verifySessionToken(token, SESSION_SECRET, NOW), /Session expired/);
+  }
+});
+
+test("rejects correctly signed session payloads that are not valid JSON objects", async () => {
+  for (const payload of [null, [], "session", 42]) {
+    const token = await signedSessionPayload(payload);
     await assert.rejects(verifySessionToken(token, SESSION_SECRET, NOW), /Session expired/);
   }
 });

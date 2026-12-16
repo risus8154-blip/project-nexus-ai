@@ -300,7 +300,7 @@ test("uses only the Telegram identity from a verified session when calling the p
 
   assert.equal(response.status, 200);
   const statsCall = calls.find((call) => call.url.endsWith("/rpc/novara_get_player_stats"));
-  const adjustmentCall = calls.find((call) => call.url.endsWith("/rpc/novara_wallet_adjustment"));
+  const adjustmentCall = calls.find((call) => call.url.endsWith("/rpc/novara_farm_wallet_adjustment"));
   assert.ok(statsCall, "player stats RPC must be called");
   assert.ok(adjustmentCall, "wallet adjustment RPC must be called");
   assert.deepEqual(JSON.parse(statsCall.options.body), {

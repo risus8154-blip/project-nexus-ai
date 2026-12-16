@@ -133,3 +133,10 @@ A fresh `mcp__Supabase list_migrations` read against NOVARA Staging and a recurs
 The one additional tracked helper, `supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql`, has no separate Staging history row; its RPC exists on Staging. This is documented as an extra source helper, not a missing migration.
 
 **Current migration status:** source recovery is complete; focused XP-cap migration replay passes on disposable PostgreSQL 17.12; full dependency-ordered replay of all 49 history entries is not yet run. No shared Staging or Production changes have been made.
+
+
+## Historical XP progression source correction — 2026-12-16
+
+The first full disposable replay exposed a real historical-version mismatch: applying the current `supabase/changes/20261213_novara_farming_xp_land_progression.sql` made the next historical `novara_farming_daily_xp_cap` migration abort because its exact plant/water XP statements had already been rewritten. Git history identifies the Staging-era source: commit `000efb8795458d0874277af6d3820d755245db53` at 2026-12-13 04:51:49 UTC, immediately before history version `20261213045200`. The current file was modified on 2026-12-14 by commit `b10245554111b8ff6e2cf469458fa73ea127b968`, after Staging had applied the original version.
+
+The original SQL body is now archived verbatim at `supabase/recovered/staging/20261213045200_novara_farming_xp_land_progression.sql`, and the disposable 49-entry replay script now uses that historical body. This demonstrates why current filenames alone do not prove historical migration-body identity. The next replay is pending; do not claim the full chain passes until it completes.

@@ -14,7 +14,7 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 |---|---|---|
 | `20261213042436` | `novara_farming_token_economy` | `supabase/changes/20261213_novara_farming_token_economy.sql` |
 | `20261213042546` | `novara_farming_market_hardening` | `supabase/changes/20261213_novara_farming_market_hardening.sql` |
-| `20261213045200` | `novara_farming_xp_land_progression` | `supabase/changes/20261213_novara_farming_xp_land_progression.sql` |
+| `20261213045200` | `novara_farming_xp_land_progression` | `supabase/recovered/staging/20261213045200_novara_farming_xp_land_progression.sql` |
 | `20261213045331` | `novara_farming_land_price_precision` | `supabase/changes/20261213_novara_farming_land_price_precision.sql` |
 | `20261213051840` | `novara_farming_daily_xp_cap` | `supabase/changes/20261213_novara_farming_daily_xp_cap.sql` |
 | `20261213054942` | `novara_farming_market_cancel_ui` | `supabase/changes/20261213_novara_farming_market_cancel_ui.sql` |
@@ -76,3 +76,6 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 2. Replay the complete 49-entry chain on disposable PostgreSQL using the verified source bodies and required baseline schema.
 3. Assert tables, columns, constraints, indexes, RLS, grants, and RPC contracts after replay.
 4. Keep shared Staging and Production untouched until a separate explicit approval.
+
+
+- **XP/land progression historical body:** Staging version `20261213045200` maps to commit `000efb8795458d0874277af6d3820d755245db53` (2026-12-13 04:51:49 UTC), archived at `supabase/recovered/staging/20261213045200_novara_farming_xp_land_progression.sql`. The later current file was modified on 2026-12-14 to route plant/water XP through the daily cap and is not the original body expected by the next Staging migration.

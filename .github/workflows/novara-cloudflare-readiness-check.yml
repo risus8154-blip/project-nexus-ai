@@ -76,11 +76,28 @@ jobs:
 
           if (production.ratelimits !== undefined) fail('Production config must not contain rate-limit bindings.');
           if (production.vars?.NOVARA_RATE_LIMITING_REQUIRED !== undefined) fail('Production rate limiting must remain disabled.');
-          if (previewText.includes('"ratelimits"') || previewText.includes('NOVARA_RATE_LIMITING_REQUIRED')) {
-            fail('Preview config must not enable the Staging-only rate limiter.');
+          if (production.durable_objects !== undefined || production.migrations !== undefined ||
+              production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== undefined) {
+            fail('Production config must not bind or require the Staging-only replay guard.');
+          }
+          if (previewText.includes('"ratelimits"') || previewText.includes('NOVARA_RATE_LIMITING_REQUIRED') ||
+              previewText.includes('"durable_objects"') || previewText.includes('NOVARA_INITDATA_REPLAY_REQUIRED')) {
+            fail('Preview config must not enable Staging-only rate limiting or replay protection.');
           }
 
           if (staging.vars?.NOVARA_RATE_LIMITING_REQUIRED !== 'true') fail('Dedicated Staging rate limiting must be required.');
+          if (staging.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== 'true') fail('Dedicated Staging initData replay protection must be required.');
+          const replayBindings = staging.durable_objects?.bindings || [];
+          if (replayBindings.length !== 1 ||
+              replayBindings[0]?.name !== 'TELEGRAM_INITDATA_REPLAY_GUARD' ||
+              replayBindings[0]?.class_name !== 'TelegramInitDataReplayGuard') {
+            fail('Staging must bind exactly the approved Telegram initData replay Durable Object.');
+          }
+          const replayMigrations = staging.migrations || [];
+          if (replayMigrations.length !== 1 ||
+              !replayMigrations[0]?.new_sqlite_classes?.includes('TelegramInitDataReplayGuard')) {
+            fail('Staging must declare the SQLite Durable Object namespace migration.');
+          }
           if (staging.vars?.SUPABASE_URL !== 'https://hzritlnejleigokmrimy.supabase.co') fail('Staging Primary Supabase URL mismatch.');
           if (staging.vars?.SUPABASE_AUDIT_URL !== 'https://hzritlnejleigokmrimy.supabase.co') fail('Staging Audit Supabase URL mismatch.');
           if (staging.vars?.NOVARA_MINIAPP_URL !== 'https://novara-staging-mini-game.risus8154.workers.dev') fail('Staging Mini App URL mismatch.');
@@ -123,9 +140,9 @@ jobs:
             if (missing.length) fail(environment + ' config omits required secret names: ' + missing.join(', '));
           }
 
-          console.log('Production configuration remains rate-limit-free and points only to Production services.');
-          console.log('Preview configuration remains without Staging-only rate-limit bindings.');
-          console.log('Dedicated Staging configuration has the expected Worker, database targets, two unique namespaces and thresholds.');
+          console.log('Production configuration remains free of Staging rate-limit and replay-guard bindings.');
+          console.log('Preview configuration remains without Staging-only rate-limit or replay protection.');
+          console.log('Dedicated Staging configuration has the expected Worker, database targets, unique rate-limit namespaces, thresholds and SQLite replay guard.');
           console.log('Production and Staging required secret declarations are complete.');
           NODE
 

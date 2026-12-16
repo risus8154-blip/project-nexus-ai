@@ -1,3 +1,4 @@
+import { createFarmingRouter } from "./farming-routes.js";
 const MAX_BODY_BYTES = 8 * 1024;
 const TELEGRAM_AUTH_TTL_SECONDS = 300;
 const MAX_FUTURE_SKEW_SECONDS = 30;
@@ -497,6 +498,8 @@ async function sessionFromRequest(request, env) {
   const token = authorization.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i)?.[1] || "";
   return verifySessionToken(token, env.NOVARA_SESSION_SECRET);
 }
+const handleFarmingRoute = createFarmingRouter({ json, parseJson, supabaseRpc, sessionFromRequest });
+
 async function addWalletBalanceAdjustments(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
   const adjustment = await supabaseRpc(env, "novara_wallet_balance_adjustment", {
@@ -665,6 +668,10 @@ export default {
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
+        if (url.pathname.startsWith("/api/farming/")) {
+          if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405, { allow: "POST" });
+          return await handleFarmingRoute(request, url.pathname, env);
+        }
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Request failed.";

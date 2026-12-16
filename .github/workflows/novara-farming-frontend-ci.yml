@@ -6,12 +6,15 @@ on:
       - "apps/farming/**"
       - "supabase/changes/**"
       - "worker/index.js"
+      - "worker/farming-routes.js"
       - ".github/workflows/novara-farming-frontend-ci.yml"
   push:
     branches:
       - "integration/novara-farming-clean-main"
     paths:
       - "apps/farming/**"
+      - "worker/index.js"
+      - "worker/farming-routes.js"
       - ".github/workflows/novara-farming-frontend-ci.yml"
 
 permissions:

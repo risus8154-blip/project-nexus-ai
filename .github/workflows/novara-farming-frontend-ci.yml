@@ -1,0 +1,43 @@
+name: NOVARA Farming Frontend CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/farming/**"
+      - ".github/workflows/novara-farming-frontend-ci.yml"
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - "apps/farming/**"
+      - ".github/workflows/novara-farming-frontend-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-farming-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/farming
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/farming/package.json
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: TypeScript and production build
+        run: npm run build
+      - name: Unit tests
+        run: npm test

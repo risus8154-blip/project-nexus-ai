@@ -6,7 +6,10 @@ on:
     paths:
       - ".github/workflows/novara-cloudflare-readiness-check.yml"
       - "wrangler.jsonc"
+      - "wrangler.staging.jsonc"
       - "worker/**"
+      - "scripts/novara-cloudflare-readiness.mjs"
+      - "tests/novara-cloudflare-readiness.test.mjs"
   workflow_dispatch:
 
 permissions:
@@ -17,8 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  inspect-production:
-    name: Inspect Cloudflare credentials and Worker secret names (read-only)
+  inspect-cloudflare-workers:
+    name: Inspect Production and isolated Staging Worker settings (read-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -38,10 +41,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_TURNSTILE_API_TOKEN: ${{ secrets.CLOUDFLARE_TURNSTILE_API_TOKEN }}
-          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
-          SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
           NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
@@ -50,30 +50,17 @@ jobs:
           NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
-          cloudflare_token_present="$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)"
-          cloudflare_account_present="$([[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] && echo true || echo false)"
-          production_ready_flag="$([[ "$NOVARA_PRODUCTION_READY" == "true" ]] && echo true || echo false)"
-          echo "cloudflare_token_present=$cloudflare_token_present"
-          echo "cloudflare_account_present=$cloudflare_account_present"
-          echo "production_ready_flag=$production_ready_flag"
-          echo "cloudflare_token_present=$cloudflare_token_present" >> "$GITHUB_OUTPUT"
-          echo "cloudflare_account_present=$cloudflare_account_present" >> "$GITHUB_OUTPUT"
-          echo "production_ready_flag=$production_ready_flag" >> "$GITHUB_OUTPUT"
-          echo "github_turnstile_api_token_present=$([[ -n "$CLOUDFLARE_TURNSTILE_API_TOKEN" ]] && echo true || echo false)"
-          echo "github_preview_service_key_present=$([[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
-          echo "github_audit_supabase_key_present=$([[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
+          echo "production_ready_flag=$([[ "$NOVARA_PRODUCTION_READY" == "true" ]] && echo true || echo false)"
 
           production_secret_missing_count=0
-          for entry in \
-            "NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN:$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" \
-            "NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY:$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" \
-            "NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY:$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY" \
-            "NOVARA_PRODUCTION_SESSION_SECRET:$NOVARA_PRODUCTION_SESSION_SECRET" \
-            "NOVARA_PRODUCTION_TURNSTILE_SITE_KEY:$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY" \
-            "NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY:$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"; do
-            secret_name="${entry%%:*}"
-            secret_value="${entry#*:}"
-            if [[ -n "$secret_value" ]]; then
+          for secret_name in \
+            NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN \
+            NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY \
+            NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY \
+            NOVARA_PRODUCTION_SESSION_SECRET \
+            NOVARA_PRODUCTION_TURNSTILE_SITE_KEY \
+            NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY; do
+            if [[ -n "${!secret_name:-}" ]]; then
               echo "github.$secret_name=present"
             else
               echo "github.$secret_name=missing"
@@ -81,56 +68,31 @@ jobs:
             fi
           done
           echo "github_production_secret_missing_count=$production_secret_missing_count"
+          if (( production_secret_missing_count > 0 )); then
+            echo "::error::One or more required NOVARA Production GitHub secrets are missing."
+            exit 1
+          fi
 
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::warning::Cloudflare API credentials are missing from GitHub Actions secrets. No Cloudflare request was made."
-            exit 0
+            echo "::error::Cloudflare API token or account ID is missing; remote Worker checks cannot run."
+            exit 1
           fi
 
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 
-          # The isolated NOVARA Production Worker is defined by wrangler.jsonc.
-          # Check that exact Worker; never fall back to the unrelated NEXUS Worker.
-          if ! npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"; then
-            echo "production_worker_exists=false"
-            echo "::warning::The isolated NOVARA Production Worker (novara-telegram-mini-game) does not exist yet. Production remains blocked. This read-only check will not create or deploy it."
-            exit 0
-          fi
-          echo "production_worker_exists=true"
+          # Read-only: inspect the exact Production Worker secret names.
+          npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
 
-          # Staging Preview intentionally runs on the isolated novara-telegram-mini-game Preview Worker.
-          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name novara-telegram-mini-game --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
+          # Read-only: inspect the actual isolated Staging Worker, not Preview base-config.
+          npx --yes wrangler@4.170.0 secret list --config wrangler.staging.jsonc --name novara-staging-mini-game --format json > "$RUNNER_TEMP/novara-staging-secret-names.json"
 
-          node --input-type=module <<'NODE'
-          import { readFileSync } from "node:fs";
-          const readNames = (path) => new Set(JSON.parse(readFileSync(path, "utf8")).map((item) => item.name));
-          const required = [
-            "TELEGRAM_BOT_TOKEN",
-            "SUPABASE_SERVICE_ROLE_KEY",
-            "SUPABASE_AUDIT_SERVICE_ROLE_KEY",
-            "NOVARA_SESSION_SECRET",
-            "NOVARA_TURNSTILE_SITE_KEY",
-            "NOVARA_TURNSTILE_SECRET_KEY"
-          ];
-          let totalMissing = 0;
-          for (const [environment, file] of [
-            ["production", process.env.RUNNER_TEMP + "/novara-production-secret-names.json"],
-            ["preview", process.env.RUNNER_TEMP + "/novara-preview-secret-names.json"]
-          ]) {
-            const names = readNames(file);
-            const missing = required.filter((name) => !names.has(name));
-            console.log(environment + "_required_secret_count=" + required.length);
-            for (const name of required) {
-              console.log(environment + "." + name + "=" + (names.has(name) ? "present" : "missing"));
-            }
-            console.log(environment + "_missing_required_secret_count=" + missing.length);
-            totalMissing += missing.length;
-          }
-          if (totalMissing) process.exitCode = 2;
-          NODE
+          node scripts/novara-cloudflare-readiness.mjs \
+            "$RUNNER_TEMP/novara-production-secret-names.json" \
+            "$RUNNER_TEMP/novara-staging-secret-names.json"
 
       - name: Report safe readiness summary
         if: always()
         shell: bash
         run: |
-          echo "This workflow is read-only. It does not reveal secret values or change Worker versions."
+          echo "This workflow is read-only. It lists secret names only and does not reveal secret values."
+          echo "It does not create, update, delete, or deploy Worker versions."

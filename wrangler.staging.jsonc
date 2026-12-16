@@ -16,7 +16,8 @@
     "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
     "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
     "NOVARA_MINIAPP_URL": "https://novara-staging-mini-game.risus8154.workers.dev",
-    "NOVARA_RATE_LIMITING_REQUIRED": "true"
+    "NOVARA_RATE_LIMITING_REQUIRED": "true",
+    "NOVARA_INITDATA_REPLAY_REQUIRED": "true"
   },
   "ratelimits": [
     {
@@ -34,6 +35,20 @@
         "limit": 10,
         "period": 60
       }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TELEGRAM_INITDATA_REPLAY_GUARD",
+        "class_name": "TelegramInitDataReplayGuard"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["TelegramInitDataReplayGuard"]
     }
   ],
   "ai": {

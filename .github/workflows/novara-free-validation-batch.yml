@@ -2,6 +2,17 @@ name: NOVARA Free Validation Batch
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - ".github/workflows/novara-free-validation-batch.yml"
+      - "apps/farming/**"
+      - "worker/**"
+      - "tests/**"
+      - "supabase/changes/**"
+      - "supabase/recovered/staging/**"
+      - "scripts/**"
   push:
     branches:
       - "work/novara-free-validation-batch"

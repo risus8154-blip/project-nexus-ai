@@ -42,7 +42,7 @@ The source Farming Worker uses `novara_farm_wallet_adjustment` for the player ba
 
 ## Live Staging history reconciliation — 2026-12-16
 
-A read-only Supabase migration-history query returned **49 Farming/Championship entries** on NOVARA Staging. The integration branch now contains **49 relevant Farming/Championship SQL source files**. Two history rows lack distinct tracked sources: `20261213070539_novara_farming_animals` and `20261213070716_novara_farming_animals` share one tracked `novara_farming_animals.sql` file, and the source for `20261215171558_novara_farming_xp_cap_claim_completion` has since been recovered from the Staging bootstrap archive (see recovery note below). Three source filenames have `z` ordering prefixes absent from their recorded history names. The daily-token-claim file has no separate history row, although its RPC exists on Staging. The XP-cap completion source gap is closed for source tracking; the duplicate Animals history entry still needs its second applied version or an auditable equivalence proof before a full Staging-equivalent replay can be claimed.
+A read-only Supabase migration-history query returned **49 Farming/Championship entries** on NOVARA Staging. The integration branch now contains **49 SQL files under `supabase/changes/`**, plus one archived historical Animals source under `supabase/recovered/staging/`. The extra `supabase/changes/` file without its own Staging history row is the daily-token reward claim source. At the time of the first comparison, two history rows lacked distinct tracked sources: the two Animals versions and the XP-cap claim-completion migration. Both gaps have since been resolved through Git history and the canonical Staging bootstrap archive (see recovery notes below). Three source filenames have `z` ordering prefixes absent from their recorded history names. The daily-token-claim file has no separate history row, although its RPC exists on Staging. Both source-provenance gaps are now closed. The XP-cap completion source was recovered from the Staging bootstrap archive; the two Animals versions were recovered from successive Git commits whose commit times align with the two Staging migration-history timestamps. Full replay still requires dependency-order validation.
 
 The Farming base migration and its wallet contract have now been replayed successfully on a disposable PostgreSQL 17.12 GitHub Actions service. That test validates the base migration and shared-wallet security/arithmetic only; it does not replace the full 49-entry chain replay.
 
@@ -57,7 +57,7 @@ A second read-only inspection queried the live Staging definitions of `public.no
 - At the time of this inspection, the history row `20261215171558_novara_farming_xp_cap_claim_completion` was not recoverable from the inspected branch trees. Its source was subsequently recovered from a Staging bootstrap archive and added to this branch as documented below.
 - The tracked animal migration uses `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, and `CREATE OR REPLACE FUNCTION`, so replaying that exact file twice is structurally idempotent for the objects it defines. However, the two Staging history versions could have carried different SQL bodies under the same migration name; the current single tracked file cannot prove equivalence of both applied versions.
 
-**Disposition:** the missing XP-cap completion source and second animals source remain blockers for a full historical replay. The live function comparison narrows the behavior to reconcile, but does not justify creating a replacement migration. This inspection was read-only; no Staging or Production schema was changed.
+**Disposition at the time:** the missing XP-cap completion source and second Animals source were blockers. Both have since been recovered from authoritative repository sources and archived on the integration branch. This inspection was read-only; no Staging or Production schema was changed.
 
 
 ## Second live-function inspection — 2026-12-16
@@ -76,7 +76,7 @@ A fresh read-only query of the live Staging definitions adds further concrete de
 
 The missing XP-cap completion migration was searched across all six discovered Farming-related branches: `feature/novara-farming-contracts-main`, `feature/novara-farming-prototype`, `feature/novara-farming-quality-integrations`, `fix/novara-farming-staging-workflow-gates`, `integration/novara-farming-clean-main`, and `integration/novara-farming-main`. Exact timestamped paths under both `supabase/changes/` and `supabase/migrations/`, plus a plausible un-timestamped `supabase/changes/` name, were checked on the four source/integration branches where direct file access was available. The exact missing SQL file was not found. A broader repository code search for the claim function also returned no indexed matches (GitHub code search indexes the default branch only), so it cannot establish historical absence.
 
-The two Staging Animals history entries both use the same migration name. The only tracked Animals source located on the source branch is `supabase/changes/20261213_novara_farming_animals.sql`; the timestamped second-source filename was not present at the tested path. The existing source's table/index/function DDL is replay-tolerant, but there is still no evidence that the two separately applied historical versions were identical. Do not silently collapse two migration-history entries into one during replay.
+The two Staging Animals history entries both use the same migration name, but their distinct source bodies have now been recovered from file history: commit `580d577535fddba80815da4c12a9cf47f90e17a2` added the original source at `2026-12-13T07:05:28Z`, and commit `5052c2025b753335a71bfc676f9b5cab872304db` revised it at `2026-12-13T07:07:08Z`. Those times align closely with Staging history versions `20261213070539` and `20261213070716`, respectively. The first source is archived at `supabase/recovered/staging/20261213070539_novara_farming_animals.sql`; the later source is byte-for-byte the existing `supabase/changes/20261213_novara_farming_animals.sql`. This provides a source-to-history mapping rather than assuming the two entries were identical.
 
 The clean integration branch remains 65 commits ahead of the quality-integrations branch at the merge-base comparison, while the source branch has substantial unrelated history. Wholesale branch merging remains unsafe. The PR is still open, Draft, and unmerged. This sweep made no database changes and created no migration SQL.
 
@@ -91,7 +91,7 @@ The missing historical SQL source has now been recovered from the canonical Stag
 - The recovered body replaces `novara_farm_claim_chore` and `novara_farm_claim_delivery`, removes the early board-level XP-cap rejection, keeps the XP award function authoritative for actual XP awarded, serializes action UUIDs, rejects cross-account action-ID reuse, and enforces one-item delivery rows. The chore claim constraint is widened to allow zero XP awarded when the cap has already been reached.
 - This recovered source is consistent with the final Staging function behavior observed read-only. It has not yet been independently replayed as part of the full dependency-ordered 49-entry chain.
 
-The 49 tracked SQL files now match the 49 Staging history-row count numerically. **The duplicate Animals history issue remains unresolved:** two distinct Staging history rows still correspond to one tracked Animals source file. A matching count is not proof of one-to-one source provenance. Full replay remains blocked until the second Animals source is recovered or equivalence is established from authoritative backup evidence. No shared database changes were made.
+The repository now preserves both Animals source versions and the XP-cap claim-completion source. There are 49 SQL files under `supabase/changes/` plus the archived first Animals version; the 49 Staging history entries now have distinct source bodies, while the daily-token claim SQL remains an extra tracked helper with no separate history row. The source-provenance blocker is closed. Full replay remains pending dependency-order verification and a disposable end-to-end migration-chain run. No shared database changes were made.
 
 
 ## Recovered migration disposable replay test — 2026-12-16
@@ -106,3 +106,21 @@ A dedicated CI workflow and script have been added:
 - The workflow was just added and its result is pending; do not report it as passed until GitHub Actions reports a successful run on the current branch head.
 
 The only remaining source-provenance blocker identified in the 49-entry comparison is the second `novara_farming_animals` history version. The XP-cap completion migration source is now recovered and preserved verbatim. No shared Supabase database was modified.
+
+
+## Recovered dual Animals migration history — 2026-12-16
+
+The duplicate-name Staging history rows are now mapped to two different source versions:
+
+| Staging history version | Git source commit | Commit time (UTC) | Source body |
+|---|---|---|---|
+| `20261213070539_novara_farming_animals` | `580d577535fddba80815da4c12a9cf47f90e17a2` | 2026-12-13 07:05:28 | Original animal-yard migration; expands inventory/market/token-ledger allow-lists, creates animal table and RPCs. |
+| `20261213070716_novara_farming_animals` | `5052c2025b753335a71bfc676f9b5cab872304db` | 2026-12-13 07:07:08 | Follow-up version; removes redundant allow-list rewrites after the base catalogue already contains animal products. |
+
+Evidence:
+- The first commit adds the Animals SQL file; the second modifies the same path 100 seconds later.
+- The Staging history timestamps follow the corresponding commit times by 11 seconds and 8 seconds, respectively.
+- The later source blob `7adafe1b9924b56fb4fde22a24885c317dffb929` is an exact byte-for-byte match for the current tracked `supabase/changes/20261213_novara_farming_animals.sql`.
+- The earlier source blob `0828221c198f583bc3854ef2f86c662829e30d22` is archived with provenance comments at `supabase/recovered/staging/20261213070539_novara_farming_animals.sql`.
+
+Together with the recovered XP-cap claim-completion migration, the two previously missing historical source bodies are now preserved. This closes the source-provenance gap; it does **not** mean the complete migration chain has been replayed or approved for shared Staging/Production.

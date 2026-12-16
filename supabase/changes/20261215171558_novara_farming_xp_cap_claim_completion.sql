@@ -1,9 +1,8 @@
 -- Recovered historical source for Staging migration 20261215171558.
--- Source: supabase/bootstrap/novara_farming_xp_cap_claim_completion.sql
+-- Verbatim SQL body copied from supabase/bootstrap/novara_farming_xp_cap_claim_completion.sql
 -- on integration/novara-farming-main at commit 10abcd66d82de052ef8bbda06e362a6f4da4f4fa.
--- This file is retained for source-history reconciliation; it is NOT a new
--- migration to apply to Staging or Production.
---
+-- Retained for source-history reconciliation; do NOT apply as a new migration.
+
 -- Staging-only forward migration; applied as Supabase migration 20261215171558.
 -- Keep this patch aligned with the canonical novara_staging_schema.sql bootstrap.
 
@@ -122,3 +121,4 @@ begin
   return v_response;
 end;
 $$;
+

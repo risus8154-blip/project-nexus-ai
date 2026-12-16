@@ -42,7 +42,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Build production frontend
-        run: npm run build
+        run: npm run build -- --mode browser-test
       - name: Start local production preview
         run: |
           npm run preview > /tmp/novara-farming-preview.log 2>&1 &

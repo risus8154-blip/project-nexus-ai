@@ -103,3 +103,13 @@ Latest-head rerun: the forward wallet privilege remediation test also passed on 
 - The generated migration is byte-for-byte populated from the reviewed source patch at `supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql`.
 - The disposable PostgreSQL test passed on the source patch after ACL hardening (run `49701684504` on pre-generation commit `be246ba1c595122f15e59b1524b54d97bc039ff0`). A follow-up push validation is being triggered against the actual CLI-generated file.
 - Still **not applied** to shared Staging or Production.
+
+
+## CLI-generated migration disposable validation — PASS
+
+- Generated migration: `supabase/migrations/20261216022745_novara_wallet_adjustment_privilege_remediation.sql`.
+- Exact content comparison with reviewed source patch: `MATCH`.
+- Disposable PostgreSQL 17.12 validation of the actual CLI-generated file: **PASS**, run `49701883956`, tested head `b63d4b03620036de4ffb2ccd5657c9bffd356557`.
+- The test preserves a seeded wallet row, verifies RLS, asserts service_role's direct table ACL is exactly SELECT/INSERT/UPDATE/DELETE (no grant option), verifies sequence ACL is exactly USAGE/SELECT, and checks anon/authenticated cannot access the table or sequence.
+- No Supabase project was linked and no remote database was contacted by the generator/test workflows.
+- This migration is ready for review in PR #178; it has **not** been applied to shared Staging or Production. Explicit approval is still required before a Staging apply.

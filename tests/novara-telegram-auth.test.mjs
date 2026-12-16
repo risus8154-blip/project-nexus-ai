@@ -299,9 +299,15 @@ test("uses only the Telegram identity from a verified session when calling the p
   }), env);
 
   assert.equal(response.status, 200);
-  assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /\/rpc\/novara_get_player_stats$/);
-  assert.deepEqual(JSON.parse(calls[0].options.body), {
+  const statsCall = calls.find((call) => call.url.endsWith("/rpc/novara_get_player_stats"));
+  const adjustmentCall = calls.find((call) => call.url.endsWith("/rpc/novara_wallet_adjustment"));
+  assert.ok(statsCall, "player stats RPC must be called");
+  assert.ok(adjustmentCall, "wallet adjustment RPC must be called");
+  assert.deepEqual(JSON.parse(statsCall.options.body), {
     p_telegram_user_id: "987654321"
   });
+  assert.deepEqual(JSON.parse(adjustmentCall.options.body), {
+    p_telegram_user_id: "987654321"
+  });
+  assert.equal(calls.length, 2);
 });

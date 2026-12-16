@@ -96,3 +96,6 @@ This validates the Farming/Championship migration sequence from the stated dispo
 
 
 - **Season-aware delivery board historical body:** Staging version `20261214071338` maps to commit `aadcb6b3f28c691638be51da8f28f1822d8931e0` (2026-12-14 07:13:14 UTC), archived at `supabase/recovered/staging/20261214071338_novara_farming_season_aware_delivery_board.sql`. The current tracked file was changed on 2026-12-15 to preserve later delivery seed budgets; that later patch is outside this original history row.
+
+
+Latest rerun on the current integration head `83622ff603e8a8f195f6df1be6cc9e9982d34d96` also passed: GitHub Actions run `49699804677`. The run includes the exact 49-entry history order, the historical source archives, and the extra daily-token reward helper.

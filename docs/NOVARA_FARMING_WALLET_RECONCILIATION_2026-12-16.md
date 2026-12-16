@@ -79,3 +79,6 @@ A disposable PostgreSQL 17.12 test was added at `scripts/test-novara-wallet-adju
 - Disposable PostgreSQL 17.12 test: `49699329759`, commit `a78b1b3a674c9926c7fdc40f6f368c25a8fe593e` — **PASS**.
 - The test seeds a pre-existing wallet row, simulates broad table grants, applies the patch, and verifies row preservation, RLS, service_role DML-only table privileges, no anon/authenticated access, and service_role sequence USAGE/SELECT.
 - The patch was **not** applied to Staging or Production. Supabase CLI is not installed in this execution environment; the SQL patch is prepared under the repository's existing `supabase/changes` convention and awaits explicit approval and the project's normal migration-creation/application process.
+
+
+Latest-head rerun: the forward wallet privilege remediation test also passed on `83622ff603e8a8f195f6df1be6cc9e9982d34d96` (GitHub Actions run `49699804523`). It remains prepared only; no shared Staging/Production apply occurred.

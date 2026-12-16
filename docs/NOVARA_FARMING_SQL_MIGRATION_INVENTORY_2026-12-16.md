@@ -178,3 +178,14 @@ The remaining database work is separate from source recovery: compare the dispos
 ## Wallet privilege remediation — prepared and tested, not applied
 
 The existing Staging `novara_wallet_balance_adjustments` table's service_role ACL was confirmed read-only as `arwdDxtm`. A forward-only patch now retains service_role SELECT/INSERT/UPDATE/DELETE while revoking TRUNCATE/REFERENCES/TRIGGER/MAINTAIN and keeping anon/authenticated denied. Its disposable PostgreSQL 17.12 test passed on commit `a78b1b3a674c9926c7fdc40f6f368c25a8fe593e` (run 49699329759), including preservation of a pre-existing row and identity-sequence grants. The patch is not applied to shared Staging/Production; explicit approval and the normal Supabase migration workflow are still required.
+
+
+### Latest-head CI confirmation
+
+On current head `83622ff603e8a8f195f6df1be6cc9e9982d34d96`:
+- Full Farming/Championship 49-entry disposable replay: **PASS**, run `49699804677`.
+- Focused recovered XP-cap migration replay: **PASS**, run `49699804561`.
+- Wallet-adjustment privilege-remediation disposable test: **PASS**, run `49699804523`.
+- Farming Frontend CI, wallet PostgreSQL contract, retired multiplayer cleanup SQL test, NOVARA Security CI, supply-chain scan, full-history secret scan: **PASS**.
+- CodeQL analysis/upload was still running at the time this note was added; do not call the complete check suite green until its final conclusion is available.
+- Staging Worker E2E static checks passed, while its actual Staging deployment job was skipped by the PR safety guard.

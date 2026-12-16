@@ -100,11 +100,11 @@ grant usage,select on sequence public.novara_wallet_balance_adjustments_id_seq t
 
 create or replace function public.novara_wallet_balance_adjustment(p_telegram_user_id bigint)
 returns numeric language sql stable security definer set search_path=''
-as $
+as $function$
   select coalesce(sum(amount),0)::numeric
   from public.novara_wallet_balance_adjustments
   where telegram_user_id=p_telegram_user_id;
-$;
+$function$;
 revoke all on function public.novara_wallet_balance_adjustment(bigint) from public,anon,authenticated;
 grant execute on function public.novara_wallet_balance_adjustment(bigint) to service_role;
 
@@ -115,7 +115,7 @@ as $
        + public.novara_wallet_balance_adjustment(p_telegram_user_id)
   from public.novara_farm_token_ledger
   where telegram_user_id=p_telegram_user_id;
-$;
+$function$;
 revoke all on function public.novara_farm_wallet_adjustment(bigint) from public,anon,authenticated;
 grant execute on function public.novara_farm_wallet_adjustment(bigint) to service_role;
 

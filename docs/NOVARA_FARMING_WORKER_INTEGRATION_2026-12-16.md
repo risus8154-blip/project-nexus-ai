@@ -1,0 +1,39 @@
+# NOVARA Farming Worker Integration — 2026-12-16
+
+## Additive integration completed on this branch
+
+- Added `worker/farming-routes.js`, an isolated router containing the 13 Farming route handlers extracted from the reviewed Farming source Worker.
+- Wired the route module into the clean-main `worker/index.js` through the existing primary Worker security boundary. It reuses the existing JSON parser, Supabase RPC transport, signed Telegram session verification, and response helper.
+- Kept the primary Worker as the owner of origin checks, global backend configuration checks, exception handling, and security headers.
+- Restored the fail-closed `POST /api/championship/eligibility` endpoint using an HMAC digest of the Cloudflare client IP and the existing server-side claim RPC. No browser fingerprinting is added.
+- Added route registry contract coverage and updated the cooking test to inspect the extracted route module.
+- Updated the Farming CI path filters for both Worker route files on pull requests and integration-branch pushes.
+
+## Registered Farming routes
+
+1. `POST /api/farming/state`
+2. `POST /api/farming/upgrade`
+3. `POST /api/farming/action`
+4. `POST /api/farming/fruit-action`
+5. `POST /api/farming/workshop`
+6. `POST /api/farming/fishing`
+7. `POST /api/farming/cook`
+8. `POST /api/farming/animals`
+9. `POST /api/farming/market`
+10. `POST /api/farming/sell`
+11. `POST /api/farming/delivery/claim`
+12. `POST /api/farming/chore/claim`
+13. `POST /api/farming/daily-reward/claim`
+
+## Important remaining release gates
+
+- The Farming SQL set has **not** been replayed against a disposable PostgreSQL instance. The current clean-main branch contains only selected source migrations; this does not prove that all RPCs and tables exist in either Supabase project.
+- Do not apply the full 44-file Farming/Championship migration set to shared Staging or Production until a dependency-ordered migration plan and clean disposable PostgreSQL 17 replay pass.
+- Verify every RPC name and parameter signature in the Worker against the final migration schema, then run Worker route integration tests against a disposable database.
+- The current CI workflow builds the frontend and runs contract/unit tests; it does not yet prove live Supabase compatibility, Cloudflare deployment behavior, multiplayer concurrency, or production performance.
+- The frontend build previously emitted a large-chunk advisory (~2.6 MB minified / ~696 KB gzip). Code splitting remains a performance task.
+- No production deployment, merge to `main`, or shared Supabase write was performed.
+
+## Preservation
+
+The primary Worker’s existing Telegram authentication, Mining route, wallet balance adjustment, referral and security handlers were not replaced. Ludo and fingerprinting remain excluded. Farming actions continue to derive the Telegram identity from the signed server session, never from a client-supplied user ID.

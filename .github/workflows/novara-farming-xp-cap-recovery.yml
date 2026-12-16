@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
       - name: Install PostgreSQL client
         run: |
-          sudo apt-get update
+          # Use the runner's cached Ubuntu package indexes; avoid the external Microsoft repo that can return 403.
           sudo apt-get install --yes postgresql-client
       - name: Restore canonical schema and replay recovered migration
         run: bash scripts/test-novara-farming-xp-cap-recovery.sh

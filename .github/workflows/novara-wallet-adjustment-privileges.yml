@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
       - name: Install PostgreSQL client
         run: |
-          sudo apt-get update
+          # Use the runner's cached Ubuntu package indexes; avoid the external Microsoft repo that can return 403.
           sudo apt-get install --yes postgresql-client
       - name: Verify forward-only privilege remediation
         run: bash scripts/test-novara-wallet-adjustment-privileges.sh

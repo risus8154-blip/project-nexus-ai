@@ -51,7 +51,7 @@ jobs:
           persist-credentials: false
       - name: Install PostgreSQL client
         run: |
-          sudo apt-get update
+          # Use the runner's cached Ubuntu package indexes; avoid the external Microsoft repo that can return 403.
           sudo apt-get install --yes postgresql-client
       - name: Replay the 49 Staging Farming/Championship migrations
         run: bash scripts/test-novara-farming-full-chain.sh

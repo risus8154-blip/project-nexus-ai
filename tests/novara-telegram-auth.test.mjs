@@ -146,3 +146,55 @@ test("rejects an empty initData payload", async () => {
     /missing or too large/
   );
 });
+
+import { createSessionToken, verifySessionToken } from "../worker/index.js";
+
+const SESSION_SECRET = "novara-test-session-secret-with-32-plus-characters";
+
+test("creates and verifies a signed NOVARA session for the Telegram user", async () => {
+  const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
+  assert.deepEqual(await verifySessionToken(token, SESSION_SECRET, NOW), {
+    userId: "987654321"
+  });
+});
+
+test("accepts a NOVARA session immediately before its 600-second expiry", async () => {
+  const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
+  assert.equal((await verifySessionToken(token, SESSION_SECRET, NOW + 599)).userId, "987654321");
+});
+
+test("rejects a NOVARA session exactly at and after its expiry", async () => {
+  const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
+  await assert.rejects(verifySessionToken(token, SESSION_SECRET, NOW + 600), /Session expired/);
+  await assert.rejects(verifySessionToken(token, SESSION_SECRET, NOW + 601), /Session expired/);
+});
+
+test("rejects modified and wrong-secret NOVARA session signatures", async () => {
+  const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
+  const [payload, signature] = token.split(".");
+  const replacement = signature[0] === "A" ? "B" : "A";
+  await assert.rejects(
+    verifySessionToken(payload + "." + replacement + signature.slice(1), SESSION_SECRET, NOW),
+    /signature is invalid/
+  );
+  await assert.rejects(
+    verifySessionToken(token, SESSION_SECRET + "-wrong", NOW),
+    /signature is invalid/
+  );
+});
+
+test("rejects malformed, oversized and weakly configured NOVARA sessions", async () => {
+  await assert.rejects(verifySessionToken("", SESSION_SECRET, NOW), /Session token is invalid/);
+  await assert.rejects(verifySessionToken("one.two.three", SESSION_SECRET, NOW), /Session token is invalid/);
+  await assert.rejects(verifySessionToken("x".repeat(2049), SESSION_SECRET, NOW), /Session token is invalid/);
+  await assert.rejects(createSessionToken("987654321", "too-short", NOW), /signing secret is not configured/);
+  await assert.rejects(verifySessionToken("a.b", "too-short", NOW), /Session token is invalid/);
+});
+
+test("rejects session tokens whose signed subject is not a valid Telegram user ID", async () => {
+  for (const userId of ["0", "0987654321", "-1", "not-a-user", "9007199254740992"]) {
+    const token = await createSessionToken(userId, SESSION_SECRET, NOW);
+    await assert.rejects(verifySessionToken(token, SESSION_SECRET, NOW), /Session expired/);
+  }
+});
+

@@ -105,7 +105,7 @@ A dedicated CI workflow and script have been added:
 - This is a focused replay/idempotency check against a post-migration schema snapshot. It is **not** the full dependency-ordered replay of all 49 Staging history entries.
 - The workflow was just added and its result is pending; do not report it as passed until GitHub Actions reports a successful run on the current branch head.
 
-The only remaining source-provenance blocker identified in the 49-entry comparison is the second `novara_farming_animals` history version. The XP-cap completion migration source is now recovered and preserved verbatim. No shared Supabase database was modified.
+At the time this earlier note was written, the second `novara_farming_animals` history version was the remaining source-provenance blocker. It has since been recovered from Git file history and mapped to the Staging history timestamp. No shared Supabase database was modified.
 
 
 ## Recovered dual Animals migration history — 2026-12-16

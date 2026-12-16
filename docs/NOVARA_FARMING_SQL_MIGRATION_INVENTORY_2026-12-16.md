@@ -70,3 +70,12 @@ A fresh read-only query of the live Staging definitions adds further concrete de
 - A direct fetch of `20261215171558_novara_farming_xp_cap_claim_completion.sql` from the inspected `feature/novara-farming-quality-integrations` branch returned GitHub 404. This confirms the file is not present at that expected path on that branch; it does not prove no differently named or external backup exists.
 
 **Next safe action:** continue searching repository history/branches and any available migration backups for the exact source. Do not author a replacement migration solely from the live definitions; first review its intended historical semantics and test the resulting complete migration sequence on disposable PostgreSQL.
+
+
+## Expanded branch/path recovery sweep — 2026-12-16
+
+The missing XP-cap completion migration was searched across all six discovered Farming-related branches: `feature/novara-farming-contracts-main`, `feature/novara-farming-prototype`, `feature/novara-farming-quality-integrations`, `fix/novara-farming-staging-workflow-gates`, `integration/novara-farming-clean-main`, and `integration/novara-farming-main`. Exact timestamped paths under both `supabase/changes/` and `supabase/migrations/`, plus a plausible un-timestamped `supabase/changes/` name, were checked on the four source/integration branches where direct file access was available. The exact missing SQL file was not found. A broader repository code search for the claim function also returned no indexed matches (GitHub code search indexes the default branch only), so it cannot establish historical absence.
+
+The two Staging Animals history entries both use the same migration name. The only tracked Animals source located on the source branch is `supabase/changes/20261213_novara_farming_animals.sql`; the timestamped second-source filename was not present at the tested path. The existing source's table/index/function DDL is replay-tolerant, but there is still no evidence that the two separately applied historical versions were identical. Do not silently collapse two migration-history entries into one during replay.
+
+The clean integration branch remains 65 commits ahead of the quality-integrations branch at the merge-base comparison, while the source branch has substantial unrelated history. Wholesale branch merging remains unsafe. The PR is still open, Draft, and unmerged. This sweep made no database changes and created no migration SQL.

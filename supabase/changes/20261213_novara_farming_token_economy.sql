@@ -81,13 +81,43 @@ alter table public.novara_farm_market_trades enable row level security;
 revoke all on public.novara_farms,public.novara_farm_plots,public.novara_farm_seeds,public.novara_farm_inventory,public.novara_farm_token_ledger,public.novara_farm_actions,public.novara_farm_market_listings,public.novara_farm_market_trades from public,anon,authenticated;
 revoke all on sequence public.novara_farm_token_ledger_id_seq from public,anon,authenticated;
 
+-- Keep legacy wallet adjustments and Farming ledger debits/credits in one balance.
+-- The table may already exist on upgraded projects; IF NOT EXISTS preserves its rows.
+create table if not exists public.novara_wallet_balance_adjustments (
+  id bigint generated always as identity primary key,
+  telegram_user_id bigint not null references public.novara_players(telegram_user_id) on delete restrict,
+  adjustment_key text not null,
+  amount numeric not null check (amount <> 0),
+  created_at timestamptz not null default now(),
+  constraint novara_wallet_balance_adjustments_source_unique unique (telegram_user_id, adjustment_key)
+);
+alter table public.novara_wallet_balance_adjustments enable row level security;
+revoke all on table public.novara_wallet_balance_adjustments from public,anon,authenticated;
+grant select,insert,update,delete on table public.novara_wallet_balance_adjustments to service_role;
+revoke truncate,references,trigger,maintain on table public.novara_wallet_balance_adjustments from service_role;
+revoke all on sequence public.novara_wallet_balance_adjustments_id_seq from public,anon,authenticated;
+grant usage,select on sequence public.novara_wallet_balance_adjustments_id_seq to service_role;
+
+create or replace function public.novara_wallet_balance_adjustment(p_telegram_user_id bigint)
+returns numeric language sql stable security definer set search_path=''
+as $
+  select coalesce(sum(amount),0)::numeric
+  from public.novara_wallet_balance_adjustments
+  where telegram_user_id=p_telegram_user_id;
+$;
+revoke all on function public.novara_wallet_balance_adjustment(bigint) from public,anon,authenticated;
+grant execute on function public.novara_wallet_balance_adjustment(bigint) to service_role;
+
 create or replace function public.novara_farm_wallet_adjustment(p_telegram_user_id bigint)
 returns numeric language sql security definer set search_path=''
-as $$
+as $
   select coalesce(sum(delta),0)::numeric
+       + public.novara_wallet_balance_adjustment(p_telegram_user_id)
   from public.novara_farm_token_ledger
   where telegram_user_id=p_telegram_user_id;
-$$;
+$;
+revoke all on function public.novara_farm_wallet_adjustment(bigint) from public,anon,authenticated;
+grant execute on function public.novara_farm_wallet_adjustment(bigint) to service_role;
 
 create or replace function public.novara_farm_get_state(p_telegram_user_id bigint)
 returns jsonb language plpgsql security definer set search_path=''

@@ -92,3 +92,14 @@ Latest-head rerun: the forward wallet privilege remediation test also passed on 
 - The generated migration is populated from the reviewed forward-only SQL in `supabase/changes/` and committed to the integration branch. A subsequent disposable PostgreSQL workflow tests the generated migration itself.
 - Tightened the patch to reset service_role table and sequence ACLs before granting only the intended DML and sequence privileges. Added local lock and statement timeouts so a future application fails quickly rather than waiting indefinitely on a lock.
 - This packaging workflow is branch-only and cannot deploy or alter Staging/Production. Staging apply remains blocked pending a separate explicit approval.
+
+
+## CLI-generated migration file — 2026-12-16
+
+- Supabase CLI command executed successfully by the official setup-cli action: `supabase migration new novara_wallet_adjustment_privilege_remediation`.
+- Installed CLI line: `v2.stable` (explicitly selected because the current Supabase changelog marks CLI v3 as a breaking change with local-first/hosted-change behavior).
+- Generated timestamped migration: `supabase/migrations/20261216022745_novara_wallet_adjustment_privilege_remediation.sql`.
+- Generator workflow: run `49701684737`, **PASS**. Its only database-related action was local filename generation; no Supabase project was linked and no remote SQL was run.
+- The generated migration is byte-for-byte populated from the reviewed source patch at `supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql`.
+- The disposable PostgreSQL test passed on the source patch after ACL hardening (run `49701684504` on pre-generation commit `be246ba1c595122f15e59b1524b54d97bc039ff0`). A follow-up push validation is being triggered against the actual CLI-generated file.
+- Still **not applied** to shared Staging or Production.

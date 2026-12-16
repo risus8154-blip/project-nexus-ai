@@ -272,7 +272,7 @@ test("rejects a validly-shaped session signed with another secret at the API bou
     upstreamCalls += 1;
     return Response.json({ ok: true, tokenBalance: 0 });
   });
-  const token = await createSessionToken("987654321", SESSION_SECRET + "-different", NOW);
+  const token = await createSessionToken("987654321", SESSION_SECRET + "-different");
   const response = await novaraWorker.fetch(new Request("https://novara.test/api/me", {
     method: "POST",
     headers: { authorization: "Bearer " + token }
@@ -288,7 +288,7 @@ test("uses only the Telegram identity from a verified session when calling the p
     calls.push({ url, options });
     return Response.json({ ok: true, tokenBalance: 0 });
   });
-  const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
+  const token = await createSessionToken("987654321", SESSION_SECRET);
   const response = await novaraWorker.fetch(new Request("https://novara.test/api/me", {
     method: "POST",
     headers: {

@@ -58,3 +58,15 @@ A second read-only inspection queried the live Staging definitions of `public.no
 - The tracked animal migration uses `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, and `CREATE OR REPLACE FUNCTION`, so replaying that exact file twice is structurally idempotent for the objects it defines. However, the two Staging history versions could have carried different SQL bodies under the same migration name; the current single tracked file cannot prove equivalence of both applied versions.
 
 **Disposition:** the missing XP-cap completion source and second animals source remain blockers for a full historical replay. The live function comparison narrows the behavior to reconcile, but does not justify creating a replacement migration. This inspection was read-only; no Staging or Production schema was changed.
+
+
+## Second live-function inspection — 2026-12-16
+
+A fresh read-only query of the live Staging definitions adds further concrete detail:
+
+- `novara_farm_claim_delivery` checks action-ID reuse under per-player and UUID advisory locks, rejects cross-player action-ID collisions, and rejects a delivery row whose quantity is not exactly 1 with `delivery_board_refresh_required`. It then calls `novara_farm_award_xp` and returns the actual awarded amount as `xpReward`, alongside the requested amount as `xpRequested`.
+- `novara_farm_claim_chore` checks both the general action log and the daily-chore claim table for idempotency/collisions. It inserts a provisional `xp_awarded=0` claim row before calling `novara_farm_award_xp`, then updates that row with the actual award and returns `xpReward` plus `xpRequested`.
+- Both final live functions omit the tracked early `xp_daily_cap_reached` return. Thus the Staging behavior is not merely a deletion of that guard: it also includes actual-award reporting, stronger UUID collision handling, and (for delivery) a one-item quantity guard. This is consistent with completion being permitted when the daily XP cap is reached while the XP-award function determines the actual award, but the missing migration's exact source and intended response contract remain unverified.
+- A direct fetch of `20261215171558_novara_farming_xp_cap_claim_completion.sql` from the inspected `feature/novara-farming-quality-integrations` branch returned GitHub 404. This confirms the file is not present at that expected path on that branch; it does not prove no differently named or external backup exists.
+
+**Next safe action:** continue searching repository history/branches and any available migration backups for the exact source. Do not author a replacement migration solely from the live definitions; first review its intended historical semantics and test the resulting complete migration sequence on disposable PostgreSQL.

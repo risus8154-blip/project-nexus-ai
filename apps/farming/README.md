@@ -1,6 +1,10 @@
-# NOVARA Farming prototype
+# NOVARA Farming World
 
-Original NOVARA pixel-art farming module built with React, TypeScript, Vite and Phaser 3. It uses broad cozy-farming conventions without copying another game's code, art, maps, characters, branding or exact UI.
+**Plant. Grow. Harvest. Make NOVARA history.**
+
+NOVARA Farming World is an original cozy pixel-art farming adventure built with React, TypeScript, Vite and Phaser 3. Grow your farm one step at a time through planting, watering, harvesting and long-term progression. It uses broad cozy-farming conventions without copying another game's code, art, maps, characters, branding or exact UI.
+
+Public-facing promotional copy and publishing safeguards are maintained in [the NOVARA Farming World Marketing Kit](../../docs/NOVARA_FARMING_MARKETING_KIT.md).
 
 ## External farming-game graphics/code review
 The following public projects were reviewed as technical references. NOVARA does not import their source files, sprite sheets, maps, branding or proprietary presentation.

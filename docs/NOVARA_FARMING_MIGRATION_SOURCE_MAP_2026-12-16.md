@@ -2,7 +2,7 @@
 
 ## Result
 
-<badge>49 / 49 history entries mapped</badge>
+**49 / 49 Staging history entries mapped to distinct source bodies.**
 
 A fresh read-only `list_migrations` query against NOVARA Staging (`hzritlnejleigokmrimy`) returned 49 Farming/Championship history rows. Each row below has one distinct SQL source body in the clean integration branch. The source map normalizes the three known `z`-prefixed source filenames to their Staging history names and explicitly distinguishes the two Animals versions.
 

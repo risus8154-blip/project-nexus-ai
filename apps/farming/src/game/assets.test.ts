@@ -1,0 +1,392 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const publicRoot = resolve(process.cwd(), "public");
+const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
+const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
+const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
+const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
+  .map((match) => match[1]);
+
+function assetPath(url: string): string {
+  return resolve(publicRoot, url.replace(/^\/farming\//, ""));
+}
+
+describe("NOVARA Farming visual assets", () => {
+  it("loads the LDtk map from the configured Farming base path", () => {
+    expect(sceneSource).toContain('`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`');
+    expect(existsSync(resolve(publicRoot, "assets/maps/meadowbrook.ldtk.json"))).toBe(true);
+  });
+
+  it("ships every image referenced by the Phaser preload list", () => {
+    expect(assetUrls.length).toBeGreaterThan(0);
+    for (const url of assetUrls) {
+      expect(url.startsWith("/farming/"), "Unexpected asset URL: " + url).toBe(true);
+      const relativePath = url.replace(/^\/farming\//, "");
+      expect(existsSync(assetPath(url)), "Missing public asset: " + relativePath).toBe(true);
+    }
+  });
+
+  it("contains decodable image headers for every preloaded asset", () => {
+    for (const url of assetUrls) {
+      const file = assetPath(url);
+      const bytes = readFileSync(file);
+      if (url.endsWith(".png")) {
+        expect(bytes.subarray(0, 8).toString("hex"), url).toBe("89504e470d0a1a0a");
+        expect(bytes.readUInt32BE(16), url + " width").toBeGreaterThan(0);
+        expect(bytes.readUInt32BE(20), url + " height").toBeGreaterThan(0);
+      } else if (url.endsWith(".svg")) {
+        const svg = bytes.toString("utf8");
+        expect(svg, url).toMatch(/<svg\b/);
+        expect(svg, url).toMatch(/viewBox=["'][^"']+["']/);
+      } else {
+        throw new Error("Unrecognised Phaser image format: " + url);
+      }
+    }
+  });
+
+  it("kills nested redrawable board tweens before destroying board children", () => {
+    expect(sceneSource).toContain("private clearRedrawableBoard()");
+    expect(sceneSource).toContain("this.tweens.killTweensOf(object)");
+    expect(sceneSource).toContain("if(object instanceof Phaser.GameObjects.Container)");
+    expect(sceneSource).toContain("for(const child of [...this.board.list])dispose(child)");
+    expect(sceneSource).toContain("this.board.removeAll(true)");
+    expect(sceneSource).toContain("this.clearRedrawableBoard();");
+  });
+
+  it("cleans up old seasonal particle tweens before replacing weather", () => {
+    expect(sceneSource).toContain("for(const child of [...this.weatherLayer.list])this.tweens.killTweensOf(child)");
+    expect(sceneSource).toContain("this.weatherLayer.destroy(true)");
+    expect(sceneSource).toContain("this.weatherLayer=undefined");
+  });
+
+  it("keeps the cow's original bounded grazing movement inside the farm pen", () => {
+    expect(sceneSource).toContain("const nextX=414+Math.random()*48,nextY=418+Math.random()*37");
+    expect(sceneSource).toContain("cow.setScale(nextX<cow.x?-1:1,1)");
+    expect(sceneSource).toContain("if(!this.scene.isActive()||this.reducedMotion)return;");
+  });
+
+  it("adds a pulsing gold marker only to visually harvest-ready field crops", () => {
+    expect(sceneSource).toContain("if(p.cropId&&stage===8)");
+    expect(sceneSource).toContain("this.add.star(x+54,y+10,4,2,5,0xffe39a,0.92)");
+    expect(sceneSource).toContain("targets:readyMarker,alpha:0.42,scale:0.9,angle:45");
+    expect(sceneSource).toContain("server harvest eligibility is unchanged");
+  });
+
+  it("keeps pixel-perfect rendering enabled in the Phaser scene", () => {
+    expect(appSource).toContain("pixelArt:true");
+    expect(appSource).toContain("antialias:false");
+    expect(appSource).toContain("roundPixels:true");
+  });
+
+  it("respects the operating system reduced-motion accessibility preference", () => {
+    expect(appSource).toContain("prefers-reduced-motion: reduce");
+    expect(appSource).toContain('document.addEventListener("visibilitychange",syncVisibility)');
+    expect(appSource).toContain("game.loop.sleep()");
+    expect(appSource).toContain("game.loop.wake()");
+    expect(appSource).toContain('removeEventListener("change",syncMotionPreference)');
+    expect(appSource).toContain('document.removeEventListener("visibilitychange",syncVisibility)');
+    expect(sceneSource).toContain("setReducedMotion(reduced:boolean)");
+    expect(sceneSource).toContain("this.tweens.timeScale=reduced?0.35:1");
+    expect(sceneSource).toContain("this.anims.globalTimeScale=reduced?0.35:1");
+    expect(sceneSource).toContain("this.reducedMotion=reduced");
+    expect(sceneSource).toContain("if(this.reducedMotion)return;");
+    // Every recurring ambient character callback must exit before scheduling
+    // a tween while reduced motion is enabled.
+    expect(sceneSource.match(/if\(!this\.scene\.isActive\(\)\|\|this\.reducedMotion\)return;/g)).toHaveLength(10);
+    expect(sceneSource).toContain("if(this.reducedMotion!==reduced)");
+    expect(sceneSource).toContain("this.createSeasonWeather();");
+    expect(sceneSource).toContain("!this.scene.isActive()||this.reducedMotion");
+  });
+
+  it("keeps the third-party pixel pack attribution and CC0 notice beside the assets", () => {
+    const notice = readFileSync(resolve(publicRoot, "assets/novara-pixel/LICENSE.md"), "utf8");
+    expect(notice).toContain("CC0 1.0 Universal");
+    expect(notice).toContain("https://github.com/JaiGod/rpg-pixel-pack");
+  });
+
+  it("releases the Phaser game and all EventBus listeners when the React view unmounts", () => {
+    expect(appSource).toContain('EventBus.on("farm-ready",sync)');
+    expect(appSource).toContain('EventBus.on("farm-state",sync)');
+    expect(appSource).toContain('EventBus.on("plot-selected",selected)');
+    expect(appSource).toContain('EventBus.off("farm-ready",sync)');
+    expect(appSource).toContain('EventBus.off("farm-state",sync)');
+    expect(appSource).toContain('EventBus.off("plot-selected",selected)');
+    expect(appSource).toContain("instance.destroy(true)");
+  });
+
+  it("uses a fit-and-centered game viewport for different mobile screen sizes", () => {
+    expect(appSource).toContain("mode:Phaser.Scale.FIT");
+    expect(appSource).toContain("autoCenter:Phaser.Scale.CENTER_BOTH");
+    expect(appSource).toContain("width:560,height:520");
+  });
+
+  it("keeps shipped PNG textures within a mobile-friendly size budget", () => {
+    for (const url of assetUrls.filter((asset) => asset.endsWith(".png"))) {
+      const file = assetPath(url);
+      const bytes = readFileSync(file);
+      const width = bytes.readUInt32BE(16);
+      const height = bytes.readUInt32BE(20);
+      expect(bytes.byteLength, url + " file size").toBeLessThanOrEqual(512 * 1024);
+      expect(width, url + " width").toBeLessThanOrEqual(1024);
+      expect(height, url + " height").toBeLessThanOrEqual(1024);
+    }
+  });
+
+  it("keeps one coordinated chicken blink animation and layered feather highlights", () => {
+    expect(sceneSource).toContain('delay:2450,loop:true');
+    expect(sceneSource).toContain('targets:blink,alpha:1');
+    expect(sceneSource).toContain('body.lineBetween(-17,-9,-14,-5)');
+    expect(sceneSource).toContain('wing.lineBetween(-6,-3,-2,-1)');
+  });
+
+  it("renders a detailed original four-frame farmer sprite with outfit shading", () => {
+    expect(sceneSource).toContain('createCanvas("novara-farmer-walk",128,32)');
+    expect(sceneSource).toContain('px(13,19,6,4,"#376a9d")');
+    expect(sceneSource).toContain('px(13,9,1,1,"#fff0d3")');
+    expect(sceneSource).toContain('px(13,14,5,2,"#c45e50")');
+    expect(sceneSource).toContain('frameRate:7,repeat:-1');
+  });
+
+  it("gives the delivery courier a periodic eye blink", () => {
+    expect(sceneSource).toContain("const courierBlink=this.add.graphics()");
+    expect(sceneSource).toContain("delay:3350,loop:true");
+    expect(sceneSource).toContain("courier.add([shadow,art,satchel,parcel,boots,eyeGlint,courierBlink,scarf");
+  });
+
+  it("adds a small animated hedgehog visitor to the meadow rim", () => {
+    expect(sceneSource).toContain("private addPathsideHedgehog()");
+    expect(sceneSource).toContain("this.addPathsideHedgehog()");
+    expect(sceneSource).toContain("this.staticLayer.add(hedgehog)");
+    expect(sceneSource).toContain("Individual dark and warm spines");
+    expect(sceneSource).toContain("const nose=this.add.graphics()");
+    expect(sceneSource).toContain("targets:nose,scaleX:1.28");
+  });
+
+  it("supports keyboard navigation across the four-by-four farm plot grid", () => {
+    expect(sceneSource).toContain('keydown-LEFT');
+    expect(sceneSource).toContain('keydown-RIGHT');
+    expect(sceneSource).toContain('keydown-UP');
+    expect(sceneSource).toContain('keydown-DOWN');
+    expect(sceneSource).toContain("private movePlotSelection(dx:number,dy:number)");
+    expect(sceneSource).toContain("Phaser.Math.Clamp(col+dx,0,3)");
+    expect(sceneSource).toContain("Phaser.Math.Clamp(row+dy,0,3)");
+    expect(sceneSource).toContain('EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot())');
+    expect(sceneSource).toContain("if(this.interior)return;");
+  });
+
+  it("visually hides live announcements and shows a visible keyboard focus ring on the farm", () => {
+    expect(cssSource).toContain(".sr-only{");
+    expect(cssSource).toContain("clip:rect(0,0,0,0)");
+    expect(cssSource).toContain("#farm-game:focus-visible");
+    expect(cssSource).toContain("outline:3px solid #e6a93e");
+  });
+
+  it("announces the selected plot number, state and crop to screen readers", () => {
+    expect(appSource).toContain('role="status" aria-live="polite" aria-atomic="true"');
+    expect(appSource).toContain('Selected plot {snapshot.selected+1}:');
+    expect(appSource).toContain('selectedPlot.watered ? "watered" : "needs water"');
+    expect(appSource).toContain('crop.name');
+  });
+
+  it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
+    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"');
+    expect(appSource).toContain('event.key==="Enter"||event.key===" "');
+    expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
+    expect(appSource).toContain('id="farm-actions"');
+    expect(appSource).toContain("Enter/Space moves to actions · Tab to choose");
+  });
+
+  it("clearly explains keyboard movement from the farm to plot actions", () => {
+    expect(appSource).toContain("Enter/Space moves to actions · Tab to choose");
+    expect(appSource).toContain('id="farm-actions" role="group" aria-label={`Actions for plot ${snapshot.selected+1}`}');
+  });
+
+  it("labels the seed picker group and describes how to choose seeds", () => {
+    expect(appSource).toContain('id="seed-pouch-heading"');
+    expect(appSource).toContain('role="group" aria-labelledby="seed-pouch-heading"');
+    expect(appSource).toContain('aria-describedby="seed-picker-help"');
+    expect(appSource).toContain('id="seed-picker-help"');
+    expect(appSource).toContain("Choose a seed for the currently selected plot.");
+  });
+
+  it("explains farm action names and why disabled actions are unavailable", () => {
+    expect(appSource).toContain('Plant ${CROPS.find(item=>item.id===snapshot.selectedSeed)?.name||"selected"} seed in plot');
+    expect(appSource).toContain('unavailable: plot is occupied');
+    expect(appSource).toContain('unavailable: no crop planted');
+    expect(appSource).toContain('unavailable: already watered');
+    expect(appSource).toContain('unavailable: water the crop first');
+    expect(appSource).toContain('unavailable: crop is still growing');
+  });
+
+  it("gives each seed selector an accessible crop name and live stock count", () => {
+    expect(appSource).toContain('aria-label={`Select ${item.name} seed, ${snapshot.seeds[item.id]||0} available`}');
+    expect(appSource).toContain('aria-pressed={snapshot.selectedSeed===item.id}');
+  });
+
+  it("provides accessible labels and age guidance for the Telegram profile form", () => {
+    expect(appSource).toContain('htmlFor="novara-player-name"');
+    expect(appSource).toContain('id="novara-player-name" name="playerName" autoComplete="name"');
+    expect(appSource).toContain('htmlFor="novara-player-age"');
+    expect(appSource).toContain('id="novara-player-age" name="ageYears" type="number" inputMode="numeric" min={18} max={120}');
+    expect(appSource).toContain('aria-describedby="novara-age-help"');
+    expect(appSource).toContain('id="novara-age-help"');
+    expect(appSource).toContain("You must be 18 or older to play.");
+    expect(appSource).toContain('htmlFor="novara-adult-confirm"');
+    expect(appSource).toContain('id="novara-adult-confirm" name="adultAttested" type="checkbox"');
+  });
+
+  it("associates visible keyboard guidance with the interactive farm region", () => {
+    expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
+    expect(appSource).toContain('id="farm-keyboard-help"');
+    expect(appSource).toContain("Tap or use arrow keys · Enter/Space moves to actions · Tab to choose");
+  });
+
+  it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
+    expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
+    expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');
+  });
+
+  it("uses touch-friendly browser input behavior for buttons", () => {
+    expect(cssSource).toContain("button{font:inherit;cursor:pointer;touch-action:manipulation;min-height:44px}");
+    expect(cssSource).toContain(".action-row button,.seed-tile,.market-row button{min-height:44px}");
+  });
+
+  it("respects reduced-motion preferences and mobile safe-area insets", () => {
+    expect(cssSource).toContain("@media(prefers-reduced-motion:reduce)");
+    expect(cssSource).toContain("animation-duration:.01ms!important");
+    expect(cssSource).toContain("transition-duration:.01ms!important");
+    expect(cssSource).toContain("padding-bottom:max(24px,env(safe-area-inset-bottom))");
+    expect(cssSource).toContain("min-height:100dvh");
+    expect(cssSource).toContain("padding-top:env(safe-area-inset-top)");
+    expect(cssSource).toContain("padding-bottom:max(22px,env(safe-area-inset-bottom))");
+  });
+
+  it("prevents accidental text selection and callout on the interactive farm canvas", () => {
+    expect(cssSource).toContain("user-select:none;-webkit-user-select:none;-webkit-touch-callout:none");
+    expect(cssSource).toContain("touch-action:pan-y");
+    expect(cssSource).toContain("overscroll-behavior:contain");
+    expect(cssSource).toContain("-webkit-tap-highlight-color:transparent");
+  });
+  it("keeps the playable farm visible when SVG terrain textures fail to load", () => {
+    expect(sceneSource).toContain("private ensureTerrainTextures()");
+    expect(sceneSource).toContain("this.ensureTerrainTextures();");
+    expect(sceneSource).toContain('make("novara-terrain-atlas",64,16');
+    expect(sceneSource).toContain('make("novara-tile-soil",16,16');
+    expect(sceneSource).toContain('make("novara-tile-cobble",16,16');
+    expect(sceneSource).toContain('make("novara-tile-water",16,16');
+    expect(sceneSource).toContain("texture.refresh()");
+    expect(sceneSource).not.toContain("1+((tx*7+ty*13+Math.floor(tx/4))%4)");
+  });
+
+  it("keeps the seed stall compact and gives farm cards tactile visual feedback", () => {
+    expect(cssSource).toContain("#shop{max-height:540px;overflow-y:auto;overscroll-behavior:contain");
+    expect(cssSource).toContain("#shop .side-heading{position:sticky");
+    expect(cssSource).toContain(".market-row:hover{background:#fbf8e9}");
+    expect(cssSource).toContain(".resource-card:hover{transform:translateY(-2px)");
+    expect(cssSource).toContain("@media(max-width:760px){");
+    expect(cssSource).toContain("@media(prefers-reduced-motion:reduce){");
+  });
+
+  it("keeps animal care, workshop and fruit growing alongside the farm on desktop", () => {
+    const farmColumn = appSource.indexOf('className="farm-column"');
+    const animalYard = appSource.indexOf("<AnimalYard state=");
+    const workshop = appSource.indexOf("<GatheringWorkshop state=");
+    const fruitPatch = appSource.indexOf("<FruitPatch season=");
+    const marketSidebar = appSource.indexOf('<aside className="side-column">');
+    expect(farmColumn).toBeGreaterThanOrEqual(0);
+    expect(animalYard).toBeGreaterThan(farmColumn);
+    expect(workshop).toBeGreaterThan(animalYard);
+    expect(fruitPatch).toBeGreaterThan(workshop);
+    expect(marketSidebar).toBeGreaterThan(fruitPatch);
+  });
+
+  it("renders summer pollen as a distinct slow-drifting weather particle", () => {
+    expect(sceneSource).toContain('"snow"|"leaf"|"rain"|"pollen"');
+    expect(sceneSource).toContain('makeDrifter(i,0xffe6a0,"pollen")');
+    expect(sceneSource).toContain('kind==="pollen"?5900');
+    expect(sceneSource).toContain('kind==="pollen"?25');
+  });
+
+  it("adds season-specific decorative props without gameplay rewards", () => {
+    expect(sceneSource).toContain("private addSeasonalLandmarkDecor()");
+    expect(sceneSource).toContain("this.addSeasonalLandmarkDecor();");
+    expect(sceneSource).toContain('this.seasonName==="Spring"');
+    expect(sceneSource).toContain('this.seasonName==="Summer"');
+    expect(sceneSource).toContain('this.seasonName==="Autumn"');
+    expect(sceneSource).toContain('this.seasonName==="Winter"');
+    expect(sceneSource).toContain("never mint rewards or alter crop timings");
+  });
+
+  it("adds the Meadowbrook village wayfinder as a cosmetic landmark", () => {
+    expect(sceneSource).toContain("private addVillageWayfinder()");
+    expect(sceneSource).toContain("this.addVillageWayfinder();");
+    expect(sceneSource).toContain('"MEADOWBROOK"');
+    expect(sceneSource).toContain('"ORCHARD"');
+    expect(sceneSource).toContain('"POND"');
+    expect(sceneSource).toContain("presentation-only: signs never gate travel or rewards");
+  });
+
+  it("adds dusk-only fireflies without covering crop plots", () => {
+    expect(sceneSource).toContain("Fireflies gather along the meadow edges after dusk");
+    expect(sceneSource).toContain('this.events.on("novara-night-alpha"');
+    expect(sceneSource).toContain("const fireflies:");
+  });
+
+  it("contains long delivery and harvest lists without hiding their contents", () => {
+    expect(cssSource).toContain("#delivery-board{");
+    expect(cssSource).toContain("#bag{");
+    expect(cssSource).toContain("overflow-y:auto");
+    expect(cssSource).toContain("overscroll-behavior:contain");
+  });
+
+  it("makes long inventory panels keyboard reachable and clearly labelled", () => {
+    expect(appSource).toContain('id="shop" role="region" aria-label="Seed stall inventory" tabIndex={0}');
+    expect(appSource).toContain('<NpcDeliveryBoard orders={snapshot.deliveries||[]} inventory={snapshot.inventory}');
+    expect(npcDeliverySource).toContain('id="delivery-board" role="region" aria-label="Daily NPC delivery requests" tabIndex={0}');
+    expect(appSource).toContain('id="bag" role="region" aria-label="Harvest basket inventory" tabIndex={0}');
+    expect(cssSource).toContain("#shop:focus-visible,#delivery-board:focus-visible,#bag:focus-visible");
+  });
+
+
+
+  it("adds an original animated Cloud Sheep companion without changing animal gameplay", () => {
+    expect(sceneSource).toContain("private addSheepCompanion()");
+    expect(sceneSource).toContain("this.addSheepCompanion();");
+    expect(sceneSource).toContain("Cloud Sheep is an original ambient companion");
+    expect(sceneSource).toContain("this.tweens.add({targets:wool");
+    expect(sceneSource).toContain("this.tweens.add({targets:head");
+    expect(sceneSource).toContain("if(!this.scene.isActive()||this.reducedMotion)return;");
+  });
+
+  it("renders distinct mature rhubarb, beetroot and cauliflower crop silhouettes", () => {
+    expect(sceneSource).toContain('if(stage>=6&&id==="rhubarb")');
+    expect(sceneSource).toContain('else if(id==="beetroot")');
+    expect(sceneSource).toContain('if(stage>=6&&id==="cauliflower")');
+    expect(sceneSource).toContain('if(id==="carrot"||id==="parsnip")');
+    expect(sceneSource).toContain('}else if(id==="radish"){');
+    expect(sceneSource).toContain('}else if(id==="potato"){');
+    expect(sceneSource).toContain('}else if(id==="yam"){');
+    expect(sceneSource).toContain('}else if(id==="turnip"){');
+    expect(sceneSource).toContain('id==="cauliflower";');
+    expect(sceneSource).toContain('stage>=7?8:6');
+  });
+
+  it("renders original fruit-specific orchard trees with reduced-motion support", () => {
+    expect(fruitPatchSource).toContain('className={`fruit-tree fruit-tree--${fruit.id}`}');
+    for (const fruit of ["tomato","lemon","blueberry","orange","apple","banana"]) {
+      expect(cssSource).toContain(`.fruit-tree--${fruit}`);
+    }
+    expect(cssSource).toContain("@media(prefers-reduced-motion:reduce){.fruit-tree-canopy{animation:none!important}}");
+  });
+
+  it("keeps the top navigation compact on narrow 320px phones", () => {
+    expect(cssSource).toContain("@media(max-width:360px)");
+    expect(cssSource).toContain(".game-topbar{gap:6px}");
+    expect(cssSource).toContain(".top-nav a{padding:6px 4px;font-size:8px}");
+    expect(cssSource).toContain(".player-chip{gap:3px;padding:4px}");
+  });
+});

@@ -109,7 +109,7 @@ test("readiness workflow inspects deployed Production and Staging Worker binding
   const workflow = fs.readFileSync(".github/workflows/novara-cloudflare-readiness-check.yml", "utf8");
   assert.match(workflow, /secret list --name novara-telegram-mini-game --format json/);
   assert.match(workflow, /secret list --config wrangler\.staging\.jsonc --name novara-staging-mini-game --format json/);
-  assert.match(workflow, /workers\/scripts\/\$\{CLOUDFLARE_ACCOUNT_ID\}\/workers\/settings/);
+  assert.match(workflow, /accounts\/\$\{CLOUDFLARE_ACCOUNT_ID\}\/workers\/scripts\/\$\{worker_name\}\/settings/);
   assert.match(workflow, /scripts\/novara-cloudflare-readiness\.mjs/);
   assert.doesNotMatch(workflow, /preview base-config secret list/);
   assert.doesNotMatch(workflow, /wrangler secret (?:put|delete|bulk)/);

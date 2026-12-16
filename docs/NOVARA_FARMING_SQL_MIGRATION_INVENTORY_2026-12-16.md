@@ -92,3 +92,17 @@ The missing historical SQL source has now been recovered from the canonical Stag
 - This recovered source is consistent with the final Staging function behavior observed read-only. It has not yet been independently replayed as part of the full dependency-ordered 49-entry chain.
 
 The 49 tracked SQL files now match the 49 Staging history-row count numerically. **The duplicate Animals history issue remains unresolved:** two distinct Staging history rows still correspond to one tracked Animals source file. A matching count is not proof of one-to-one source provenance. Full replay remains blocked until the second Animals source is recovered or equivalence is established from authoritative backup evidence. No shared database changes were made.
+
+
+## Recovered migration disposable replay test — 2026-12-16
+
+A dedicated CI workflow and script have been added:
+
+- Workflow: `.github/workflows/novara-farming-xp-cap-recovery.yml`.
+- Script: `scripts/test-novara-farming-xp-cap-recovery.sh`.
+- It starts a disposable PostgreSQL 17.12 service, restores the canonical schema-only Staging snapshot from `integration/novara-farming-main` commit `10abcd66d82de052ef8bbda06e362a6f4da4f4fa`, reapplies the recovered historical migration, and checks the XP-award constraint plus both claim-function contracts.
+- The test explicitly verifies that the obsolete early board-level `xp_daily_cap_reached` return is absent after replay.
+- This is a focused replay/idempotency check against a post-migration schema snapshot. It is **not** the full dependency-ordered replay of all 49 Staging history entries.
+- The workflow was just added and its result is pending; do not report it as passed until GitHub Actions reports a successful run on the current branch head.
+
+The only remaining source-provenance blocker identified in the 49-entry comparison is the second `novara_farming_animals` history version. The XP-cap completion migration source is now recovered and preserved verbatim. No shared Supabase database was modified.

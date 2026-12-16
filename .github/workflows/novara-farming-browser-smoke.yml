@@ -39,8 +39,6 @@ jobs:
           cache-dependency-path: apps/farming/package.json
       - name: Install application dependencies
         run: npm install --no-package-lock --no-audit --no-fund
-      - name: Install pinned Playwright browser runner
-        run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.57.0
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Build production frontend

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { verifyTelegramInitData } from "../worker/index.js";
+import novaraWorker, { verifyTelegramInitData } from "../worker/index.js";
 
 globalThis.crypto ??= webcrypto;
 
@@ -233,3 +233,75 @@ test("rejects correctly signed session payloads that are not valid JSON objects"
   }
 });
 
+
+
+const workerEnv = (FETCH) => ({
+  SUPABASE_URL: "https://novara-test.supabase.co",
+  SUPABASE_AUDIT_URL: "https://novara-audit-test.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "novara-test-service-role-key",
+  SUPABASE_AUDIT_SERVICE_ROLE_KEY: "novara-test-audit-service-role-key",
+  TELEGRAM_BOT_TOKEN: BOT_TOKEN,
+  NOVARA_TURNSTILE_SITE_KEY: "novara-test-site-key",
+  NOVARA_TURNSTILE_SECRET_KEY: "novara-test-turnstile-secret-with-32-characters",
+  NOVARA_SESSION_SECRET: SESSION_SECRET,
+  FETCH
+});
+
+test("protects /api/me against missing, malformed and non-Bearer session credentials", async () => {
+  let upstreamCalls = 0;
+  const env = workerEnv(async () => {
+    upstreamCalls += 1;
+    return Response.json({ ok: true, tokenBalance: 0 });
+  });
+
+  for (const authorization of [null, "Basic abc", "Bearer one.two.three", "Bearer invalid"]) {
+    const headers = authorization ? { authorization } : {};
+    const response = await novaraWorker.fetch(new Request("https://novara.test/api/me", {
+      method: "POST",
+      headers
+    }), env);
+    assert.equal(response.status, 401, String(authorization));
+    assert.equal((await response.json()).ok, false);
+  }
+  assert.equal(upstreamCalls, 0, "unauthenticated requests must not reach Supabase");
+});
+
+test("rejects a validly-shaped session signed with another secret at the API boundary", async () => {
+  let upstreamCalls = 0;
+  const env = workerEnv(async () => {
+    upstreamCalls += 1;
+    return Response.json({ ok: true, tokenBalance: 0 });
+  });
+  const token = await createSessionToken("987654321", SESSION_SECRET + "-different", NOW);
+  const response = await novaraWorker.fetch(new Request("https://novara.test/api/me", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token }
+  }), env);
+
+  assert.equal(response.status, 401);
+  assert.equal(upstreamCalls, 0);
+});
+
+test("uses only the Telegram identity from a verified session when calling the player API", async () => {
+  const calls = [];
+  const env = workerEnv(async (url, options) => {
+    calls.push({ url, options });
+    return Response.json({ ok: true, tokenBalance: 0 });
+  });
+  const token = await createSessionToken("987654321", SESSION_SECRET, NOW);
+  const response = await novaraWorker.fetch(new Request("https://novara.test/api/me", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + token,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ telegramUserId: "111111111", userId: "222222222" })
+  }), env);
+
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/rpc\/novara_get_player_stats$/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    p_telegram_user_id: "987654321"
+  });
+});

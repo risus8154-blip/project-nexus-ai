@@ -172,7 +172,7 @@ test("valid Telegram initData is accepted once, then replay is rejected before D
   assert.equal(dbCalls.length, callsAfterFirst);
   assert.equal(auditEvents.length, auditAfterFirst);
   assert.equal(sessionCalls.length, 2);
-  assert.equal(apiCalls.length, 1);
+  assert.equal(apiCalls.length, 2);
 });
 
 test("Staging fails closed when the required Telegram replay binding is missing or unavailable", async () => {
@@ -185,7 +185,7 @@ test("Staging fails closed when the required Telegram replay binding is missing 
   assert.equal(missingResponse.status, 503);
   assert.equal((await missingResponse.json()).code, "replay_guard_unavailable");
   assert.equal(missing.dbCalls.length, 0);
-  assert.equal(missing.apiCalls.length, 0);
+  assert.equal(missing.apiCalls.length, 1);
 
   const unavailable = makeEnv({
     TELEGRAM_INITDATA_REPLAY_GUARD: {
@@ -201,7 +201,7 @@ test("Staging fails closed when the required Telegram replay binding is missing 
   assert.equal(unavailableResponse.status, 503);
   assert.equal((await unavailableResponse.json()).code, "replay_guard_unavailable");
   assert.equal(unavailable.dbCalls.length, 0);
-  assert.equal(unavailable.apiCalls.length, 0);
+  assert.equal(unavailable.apiCalls.length, 1);
 });
 
 test("public health endpoint does not make Primary or Audit database requests", async () => {

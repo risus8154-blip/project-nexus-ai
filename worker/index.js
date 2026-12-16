@@ -90,7 +90,7 @@ async function claimTelegramInitData(env, initData, authDate) {
 
   const digest = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(initData)));
   const shardName = digest.slice(0, INITDATA_REPLAY_SHARD_HEX_LENGTH);
-  const expiresAt = authDate + TELEGRAM_AUTH_TTL_SECONDS + 1;
+  const expiresAt = authDate + TELEGRAM_AUTH_TTL_SECONDS + 2;
   let response;
   try {
     const objectId = namespace.idFromName(shardName);
@@ -786,7 +786,7 @@ export class TelegramInitDataReplayGuard {
     const now = Math.floor(Date.now() / 1000);
     if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest) ||
         !Number.isSafeInteger(expiresAt) || expiresAt <= now ||
-        expiresAt > now + TELEGRAM_AUTH_TTL_SECONDS + MAX_FUTURE_SKEW_SECONDS + 1) {
+        expiresAt > now + TELEGRAM_AUTH_TTL_SECONDS + MAX_FUTURE_SKEW_SECONDS + 2) {
       return Response.json({ ok: false, error: "Invalid replay-guard payload." }, { status: 400 });
     }
 

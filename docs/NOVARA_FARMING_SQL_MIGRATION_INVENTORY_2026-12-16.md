@@ -4,7 +4,7 @@
 
 The reviewed source branch `feature/novara-farming-quality-integrations` contains **47 Farming/Championship SQL files** under `supabase/changes/`.
 
-The clean integration branch currently has the Farming catalogue, XP/land progression, XP status forward-fix, and cooking SQL source files available for frontend contract tests. The current `main` branch also contains the crop-unlock-levels migration. This is not a complete or runnable migration batch: the source set still has 43 files not imported into this integration branch, and the base Farming schema migration is not present on current `main`.
+All 47 Farming/Championship SQL source files from the reviewed source branch have now been imported into the clean integration branch for review. The existing clean-main crop-unlock-levels migration is preserved as well. The catalogue migration already on the branch retains the reviewed quoting repair. Importing the source files does **not** mean they have been replayed or validated as an executable migration sequence; the base Farming schema migration is not present on current `main`.
 
 ## Critical dependency finding
 
@@ -31,7 +31,7 @@ The migration folder's lexical filename order is **not** a safe execution order.
 ## Explicitly not done
 
 - No migrations were run against either connected Supabase project.
-- No bulk copy or blind replay of all 47 source SQL files was performed.
+- The 47 source SQL files have been imported as review material, but no bulk replay was performed.
 - No shared Staging or Production data/schema was modified.
 - This inventory is a dependency-risk assessment, not a claim that the migration order is fully validated.
 

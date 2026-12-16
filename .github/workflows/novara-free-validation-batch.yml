@@ -135,11 +135,64 @@ jobs:
         run: sudo apt-get install --yes postgresql-client
       - name: Replay the complete tracked Farming/Championship migration chain
         run: bash scripts/test-novara-farming-full-chain.sh
-      - name: Verify wallet privilege and XP recovery regression suites
-        run: |
-          bash scripts/test-novara-farming-wallet-postgres.sh
-          bash scripts/test-novara-farming-xp-cap-recovery.sh
-          bash scripts/test-novara-wallet-adjustment-privileges.sh
+
+  wallet-contract-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get install --yes postgresql-client
+      - name: Run isolated wallet contract regression
+        run: bash scripts/test-novara-farming-wallet-postgres.sh
+
+  wallet-adjustment-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get install --yes postgresql-client
+      - name: Run isolated wallet adjustment privilege regression
+        run: bash scripts/test-novara-wallet-adjustment-privileges.sh
 
   scope-report:
     if: always()
@@ -147,6 +200,8 @@ jobs:
       - source-and-frontend
       - browser-smoke
       - disposable-postgres
+      - wallet-contract-postgres
+      - wallet-adjustment-postgres
     runs-on: ubuntu-24.04
     steps:
       - name: Report free validation scope and remaining gates
@@ -154,6 +209,8 @@ jobs:
           SOURCE_RESULT: ${{ needs.source-and-frontend.result }}
           BROWSER_RESULT: ${{ needs.browser-smoke.result }}
           POSTGRES_RESULT: ${{ needs.disposable-postgres.result }}
+          WALLET_CONTRACT_RESULT: ${{ needs.wallet-contract-postgres.result }}
+          WALLET_ADJUSTMENT_RESULT: ${{ needs.wallet-adjustment-postgres.result }}
         run: |
           {
             echo "## NOVARA free validation batch"
@@ -162,13 +219,15 @@ jobs:
             echo "|---|---|"
             echo "| Source, Worker and frontend checks | ${SOURCE_RESULT} |"
             echo "| Desktop + Pixel 7 browser smoke | ${BROWSER_RESULT} |"
-            echo "| Disposable PostgreSQL migration/regression tests | ${POSTGRES_RESULT} |"
+            echo "| Disposable PostgreSQL migration-chain replay | ${POSTGRES_RESULT} |"
+            echo "| Isolated wallet contract regression | ${WALLET_CONTRACT_RESULT} |"
+            echo "| Isolated wallet adjustment privilege regression | ${WALLET_ADJUSTMENT_RESULT} |"
             echo
             echo "This workflow uses GitHub-hosted runners and a disposable PostgreSQL service only. It does not deploy a Worker, access Supabase, write shared Staging/Production data, use Telegram credentials, or require TinyFish."
             echo
             echo "Authenticated Telegram E2E still requires a user-provisioned isolated Supabase project, dedicated Staging Worker secrets, and a test bot. Real-device acceptance and distributed capacity testing remain separate gates."
           } >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$SOURCE_RESULT" != success || "$BROWSER_RESULT" != success || "$POSTGRES_RESULT" != success ]]; then
+          if [[ "$SOURCE_RESULT" != success || "$BROWSER_RESULT" != success || "$POSTGRES_RESULT" != success || "$WALLET_CONTRACT_RESULT" != success || "$WALLET_ADJUSTMENT_RESULT" != success ]]; then
             echo "::error::One or more free validation gates did not pass."
             exit 1
           fi

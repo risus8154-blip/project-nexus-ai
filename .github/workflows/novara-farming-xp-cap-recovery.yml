@@ -1,0 +1,63 @@
+name: NOVARA Farming XP Cap Migration Recovery Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/changes/20261215171558_novara_farming_xp_cap_claim_completion.sql"
+      - "scripts/test-novara-farming-xp-cap-recovery.sh"
+      - ".github/workflows/novara-farming-xp-cap-recovery.yml"
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - "supabase/changes/20261215171558_novara_farming_xp_cap_claim_completion.sql"
+      - "scripts/test-novara-farming-xp-cap-recovery.sh"
+      - ".github/workflows/novara-farming-xp-cap-recovery.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-farming-xp-cap-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovered-migration-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      SCHEMA_SNAPSHOT: baseline/supabase/bootstrap/novara_staging_schema.sql
+      RECOVERED_MIGRATION: supabase/changes/20261215171558_novara_farming_xp_cap_claim_completion.sql
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Checkout canonical Staging schema snapshot
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 10abcd66d82de052ef8bbda06e362a6f4da4f4fa
+          path: baseline
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Restore canonical schema and replay recovered migration
+        run: bash scripts/test-novara-farming-xp-cap-recovery.sh

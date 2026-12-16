@@ -2,6 +2,7 @@ const MAX_BODY_BYTES = 8 * 1024;
 const TELEGRAM_AUTH_TTL_SECONDS = 300;
 const MAX_FUTURE_SKEW_SECONDS = 30;
 const SESSION_TTL_SECONDS = 600;
+const INITDATA_REPLAY_SHARD_HEX_LENGTH = 3;
 
 
 class RateLimitEnforcementError extends Error {
@@ -73,6 +74,63 @@ function json(body, status = 200, headers = {}) {
 }
 function hex(bytes) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function claimTelegramInitData(env, initData, authDate) {
+  if (env.NOVARA_INITDATA_REPLAY_REQUIRED !== "true") return;
+
+  const namespace = env.TELEGRAM_INITDATA_REPLAY_GUARD;
+  if (!namespace || typeof namespace.idFromName !== "function" || typeof namespace.get !== "function") {
+    throw new RateLimitEnforcementError(
+      503,
+      "replay_guard_unavailable",
+      "NOVARA Telegram replay protection is temporarily unavailable. Please retry later."
+    );
+  }
+
+  const digest = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(initData)));
+  const shardName = digest.slice(0, INITDATA_REPLAY_SHARD_HEX_LENGTH);
+  const expiresAt = authDate + TELEGRAM_AUTH_TTL_SECONDS + 1;
+  let response;
+  try {
+    const objectId = namespace.idFromName(shardName);
+    const stub = namespace.get(objectId);
+    response = await stub.fetch("https://novara-initdata-replay.internal/claim", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ digest, expiresAt })
+    });
+  } catch {
+    throw new RateLimitEnforcementError(
+      503,
+      "replay_guard_unavailable",
+      "NOVARA Telegram replay protection is temporarily unavailable. Please retry later."
+    );
+  }
+
+  if (!response?.ok) {
+    throw new RateLimitEnforcementError(
+      503,
+      "replay_guard_unavailable",
+      "NOVARA Telegram replay protection is temporarily unavailable. Please retry later."
+    );
+  }
+
+  const decision = await response.json().catch(() => null);
+  if (decision?.ok !== true || typeof decision.accepted !== "boolean") {
+    throw new RateLimitEnforcementError(
+      503,
+      "replay_guard_unavailable",
+      "NOVARA Telegram replay protection is temporarily unavailable. Please retry later."
+    );
+  }
+  if (!decision.accepted) {
+    throw new RateLimitEnforcementError(
+      409,
+      "telegram_initdata_replayed",
+      "This Telegram launch data has already been used. Reopen the Mini App to continue."
+    );
+  }
 }
 function base64url(bytes) {
   let binary = "";
@@ -406,48 +464,6 @@ async function handleTelegramBootstrap(request, env) {
   });
 }
 
-async function primaryDatabaseReachable(env) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) return false;
-  try {
-    const request = env.FETCH || fetch;
-    const response = await request(base + "/rest/v1/rpc/novara_get_player_stats", {
-      method: "POST",
-      headers: buildSupabaseHeaders(key, {
-        "content-type": "application/json",
-        "cache-control": "no-store"
-      }),
-      body: JSON.stringify({ p_telegram_user_id: "1" }),
-      signal: AbortSignal.timeout(5000)
-    });
-    if (!response.ok) return false;
-    const result = await response.json().catch(() => null);
-    return result?.ok === true || (result?.ok === false &&
-      ["account_review", "account_binding_required"].includes(result.code));
-  } catch {
-    return false;
-  }
-}
-async function auditDatabaseReachable(env) {
-  const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
-  const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) || !key) return false;
-  try {
-    const request = env.FETCH || fetch;
-    const response = await request(base + "/rest/v1/novara_security_events?select=id&limit=0", {
-      method: "GET",
-      headers: buildSupabaseHeaders(key, {
-        "cache-control": "no-store"
-      }),
-      signal: AbortSignal.timeout(5000)
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
 async function auditEvent(env, event) {
   const base = String(env.SUPABASE_AUDIT_URL || "").replace(/\/$/, "");
   const key = String(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY || "");
@@ -524,7 +540,9 @@ async function supabaseRpc(env, functionName, payload) {
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
-  await enforceAuthenticatedRateLimits(env, telegram.userId, { session: true });
+  await consumeRateLimit(env, "NOVARA_SESSION_RATE_LIMITER", telegram.userId);
+  await claimTelegramInitData(env, body.initData, telegram.authDate);
+  await consumeRateLimit(env, "NOVARA_USER_API_LIMITER", telegram.userId);
   // Use the server-verified Telegram account as the sole identity.
   const referralCode = /^ref_[a-f0-9]{16}$/i.test(telegram.startParam)
     ? telegram.startParam.toLowerCase()
@@ -698,16 +716,12 @@ export default {
       }
       try {
         if ((url.pathname === "/api/health" || url.pathname === "/health") && request.method === "GET") {
-          const [primaryReachable, auditReachable] = await Promise.all([
-            primaryDatabaseReachable(env),
-            auditDatabaseReachable(env)
-          ]);
+          // Public health is intentionally configuration-only. Database connectivity is
+          // verified by the protected deployment preflight, not on every public probe.
           return json({
             ok: true,
             configured: configured(env),
             auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
-            primaryReachable,
-            auditReachable,
             turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
             product: "NOVARA Telegram Mini Game"
           });
@@ -741,4 +755,57 @@ export default {
     return securityHeaders(asset);
   }
 };
+
+export class TelegramInitDataReplayGuard {
+  constructor(state) {
+    this.state = state;
+    this.sql = state.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS telegram_initdata_replay (
+        digest TEXT PRIMARY KEY NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS telegram_initdata_replay_expiry_idx
+        ON telegram_initdata_replay (expires_at);
+    `);
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return Response.json({ ok: false, error: "Method not allowed." }, { status: 405 });
+    }
+
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return Response.json({ ok: false, error: "Invalid replay-guard request." }, { status: 400 });
+    }
+
+    const digest = payload?.digest;
+    const expiresAt = payload?.expiresAt;
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest) ||
+        !Number.isSafeInteger(expiresAt) || expiresAt <= now ||
+        expiresAt > now + TELEGRAM_AUTH_TTL_SECONDS + MAX_FUTURE_SKEW_SECONDS + 1) {
+      return Response.json({ ok: false, error: "Invalid replay-guard payload." }, { status: 400 });
+    }
+
+    try {
+      const accepted = this.state.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM telegram_initdata_replay WHERE expires_at <= ?", now);
+        const inserted = this.sql.exec(
+          "INSERT INTO telegram_initdata_replay (digest, expires_at) VALUES (?, ?) ON CONFLICT(digest) DO NOTHING RETURNING digest",
+          digest,
+          expiresAt
+        ).toArray();
+        return inserted.length === 1;
+      });
+      return Response.json({ ok: true, accepted });
+    } catch {
+      return Response.json({ ok: false, error: "Replay guard storage is unavailable." }, { status: 503 });
+    }
+  }
+}
+
 export { buildSupabaseHeaders, createSessionToken, verifySessionToken, verifyTurnstileToken };

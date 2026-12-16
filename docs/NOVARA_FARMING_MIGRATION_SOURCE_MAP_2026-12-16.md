@@ -51,7 +51,7 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 | `20261214070713` | `novara_farming_economy_verification_gate` | `supabase/changes/20261214_novara_farming_economy_verification_gate.sql` |
 | `20261214071338` | `novara_farming_season_aware_delivery_board` | `supabase/changes/20261214_novara_farming_season_aware_delivery_board.sql` |
 | `20261214074100` | `novara_farming_plant_xp_unlock_guard` | `supabase/changes/20261214_novara_farming_plant_xp_unlock_guard.sql` |
-| `20261214075401` | `novara_farming_timing_sale_cap_guard` | `supabase/changes/20261214_novara_farming_timing_sale_cap_guard.sql` |
+| `20261214075401` | `novara_farming_timing_sale_cap_guard` | `supabase/recovered/staging/20261214075401_novara_farming_timing_sale_cap_guard.sql` |
 | `20261214080028` | `novara_farming_growth_time_plus_30_percent` | `supabase/changes/20261214_novara_farming_growth_time_plus_30_percent.sql` |
 | `20261214080336` | `novara_farming_fruit_timing_guard_order` | `supabase/changes/20261214_novara_farming_fruit_timing_guard_order.sql` |
 | `20261214081025` | `novara_farming_sale_ledger_classification` | `supabase/changes/20261214_novara_farming_sale_ledger_classification.sql` |
@@ -82,3 +82,6 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 
 
 - **Gathering/crafting historical body:** Staging version `20261213065935` maps to commit `629d30189910ff606992f57be4823cf84144595c` (2026-12-13 06:58:24 UTC), archived at `supabase/recovered/staging/20261213065935_novara_farming_gathering_crafting.sql`. The later current file was modified on 2026-12-13 07:01:44 to report the actual XP award; the separate Staging migration `20261213070153_novara_farming_gathering_xp_award_fix` performs that change. The original version is required for historical replay.
+
+
+- **Timing/sale-cap historical body:** Staging version `20261214075401` maps to commit `56cbe240a24ea53274c683a7cfd334e922e8c1cc` (2026-12-14 07:53:35 UTC), archived at `supabase/recovered/staging/20261214075401_novara_farming_timing_sale_cap_guard.sql`. The current tracked file was subsequently changed on 2026-12-14 at 10:04:43 to count `farm_shop_sale` directly; the Staging-era version intentionally used `farm_market_sale`, which the later `sale_ledger_classification` migration renames in both locations.

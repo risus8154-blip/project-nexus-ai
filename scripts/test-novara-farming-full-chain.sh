@@ -64,7 +64,7 @@ migrations=(
   "$SQL/20261214_novara_farming_economy_verification_gate.sql"
   "$SQL/20261214_novara_farming_season_aware_delivery_board.sql"
   "$SQL/20261214_novara_farming_plant_xp_unlock_guard.sql"
-  "$SQL/20261214_novara_farming_timing_sale_cap_guard.sql"
+  "$ROOT/supabase/recovered/staging/20261214075401_novara_farming_timing_sale_cap_guard.sql"
   "$SQL/20261214_novara_farming_growth_time_plus_30_percent.sql"
   "$SQL/20261214_novara_farming_fruit_timing_guard_order.sql"
   "$SQL/20261214_novara_farming_sale_ledger_classification.sql"

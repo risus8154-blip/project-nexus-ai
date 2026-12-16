@@ -80,6 +80,28 @@ test("rejects expired Telegram initData", async () => {
   );
 });
 
+test("accepts Telegram initData exactly at the 300-second expiry boundary", async () => {
+  const initData = await signedInitData({ authDate: NOW - 300 });
+  const result = await verifyTelegramInitData(initData, BOT_TOKEN, NOW);
+  assert.equal(result.userId, "987654321");
+});
+
+test("accepts Telegram initData exactly at the 30-second future-skew boundary", async () => {
+  const initData = await signedInitData({ authDate: NOW + 30 });
+  const result = await verifyTelegramInitData(initData, BOT_TOKEN, NOW);
+  assert.equal(result.authDate, NOW + 30);
+});
+
+test("rejects signed Telegram initData with non-numeric or fractional auth_date", async () => {
+  for (const authDate of ["not-a-timestamp", "1800000000.5", "0"]) {
+    const initData = await signedInitData({ authDate });
+    await assert.rejects(
+      verifyTelegramInitData(initData, BOT_TOKEN, NOW),
+      /timestamp is invalid|expired/
+    );
+  }
+});
+
 test("rejects Telegram initData timestamp beyond the allowed future skew", async () => {
   const initData = await signedInitData({ authDate: NOW + 31 });
   await assert.rejects(

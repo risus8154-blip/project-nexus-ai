@@ -39,11 +39,50 @@ function requireWorkerSecrets(config, foundNames, label, errors) {
   }
 }
 
+function readBindings(payload, label, errors) {
+  if (payload?.success !== true || !Array.isArray(payload?.result?.bindings)) {
+    errors.push(label + " Cloudflare Worker settings did not return a readable bindings array.");
+    return [];
+  }
+  return payload.result.bindings;
+}
+
+function compareRateLimitBindings(actualBindings, expectedBindings, label, errors) {
+  const actual = actualBindings.filter((binding) => binding?.type === "ratelimit");
+  if (actual.length !== expectedBindings.length) {
+    errors.push(label + " deployed Worker has " + actual.length +
+      " Rate Limiting bindings; expected " + expectedBindings.length + ".");
+  }
+
+  const actualByName = new Map(actual.map((binding) => [binding.name, binding]));
+  for (const expected of expectedBindings) {
+    const deployed = actualByName.get(expected.name);
+    if (!deployed) {
+      errors.push(label + " deployed Worker is missing Rate Limiting binding: " + expected.name);
+      continue;
+    }
+    if (String(deployed.namespace_id) !== String(expected.namespace_id)) {
+      errors.push(label + " deployed namespace_id does not match Wrangler config for " + expected.name + ".");
+    }
+    if (deployed.simple?.limit !== expected.simple?.limit ||
+        deployed.simple?.period !== expected.simple?.period) {
+      errors.push(label + " deployed threshold does not match Wrangler config for " + expected.name + ".");
+    }
+  }
+  for (const binding of actual) {
+    if (!expectedBindings.some((expected) => expected.name === binding.name)) {
+      errors.push(label + " deployed Worker has an unapproved Rate Limiting binding: " + String(binding.name));
+    }
+  }
+}
+
 export function validateCloudflareReadiness({
   productionConfig,
   stagingConfig,
   productionSecretList,
-  stagingSecretList
+  stagingSecretList,
+  productionSettings,
+  stagingSettings
 }) {
   const errors = [];
   const productionSecrets = secretNameSet(productionSecretList, "Production", errors);
@@ -68,15 +107,15 @@ export function validateCloudflareReadiness({
     errors.push("Staging config must set NOVARA_RATE_LIMITING_REQUIRED to true.");
   }
 
-  const bindings = stagingConfig?.ratelimits;
-  if (!Array.isArray(bindings) || bindings.length !== Object.keys(EXPECTED_LIMITS).length) {
+  const expectedBindings = stagingConfig?.ratelimits;
+  if (!Array.isArray(expectedBindings) || expectedBindings.length !== Object.keys(EXPECTED_LIMITS).length) {
     errors.push("Staging config must contain exactly the two approved Rate Limiting bindings.");
   } else {
-    const names = bindings.map((binding) => binding?.name);
+    const names = expectedBindings.map((binding) => binding?.name);
     if (new Set(names).size !== names.length) {
       errors.push("Staging Rate Limiting binding names must be unique.");
     }
-    const namespaceIds = bindings.map((binding) => String(binding?.namespace_id ?? ""));
+    const namespaceIds = expectedBindings.map((binding) => String(binding?.namespace_id ?? ""));
     if (namespaceIds.some((id) => !/^[1-9][0-9]*$/.test(id))) {
       errors.push("Every Staging Rate Limiting namespace_id must be a positive integer string.");
     }
@@ -84,7 +123,7 @@ export function validateCloudflareReadiness({
       errors.push("Staging Rate Limiting namespace IDs must be unique within the config.");
     }
     for (const [name, expected] of Object.entries(EXPECTED_LIMITS)) {
-      const binding = bindings.find((item) => item?.name === name);
+      const binding = expectedBindings.find((item) => item?.name === name);
       if (!binding) {
         errors.push("Staging Rate Limiting binding is missing: " + name);
         continue;
@@ -104,11 +143,9 @@ export function validateCloudflareReadiness({
   const stagingAudit = stagingConfig?.vars?.SUPABASE_AUDIT_URL;
   if (!productionPrimary || !productionAudit || !stagingPrimary || !stagingAudit) {
     errors.push("Production and Staging configs must declare both Supabase project URLs.");
-  } else {
-    if (productionPrimary === stagingPrimary || productionPrimary === stagingAudit ||
-        productionAudit === stagingPrimary || productionAudit === stagingAudit) {
-      errors.push("Production and Staging Supabase projects must remain isolated.");
-    }
+  } else if (productionPrimary === stagingPrimary || productionPrimary === stagingAudit ||
+      productionAudit === stagingPrimary || productionAudit === stagingAudit) {
+    errors.push("Production and Staging Supabase projects must remain isolated.");
   }
 
   if (productionConfig?.vars?.NOVARA_MINIAPP_URL !==
@@ -120,6 +157,16 @@ export function validateCloudflareReadiness({
     errors.push("Staging Mini App URL does not match the isolated NOVARA Staging Worker.");
   }
 
+  const deployedProductionBindings = readBindings(productionSettings, "Production", errors);
+  const deployedStagingBindings = readBindings(stagingSettings, "Staging", errors);
+  if (productionSettings?.success === true && Array.isArray(productionSettings?.result?.bindings)) {
+    compareRateLimitBindings(deployedProductionBindings, [], "Production", errors);
+  }
+  if (stagingSettings?.success === true && Array.isArray(stagingSettings?.result?.bindings) &&
+      Array.isArray(expectedBindings)) {
+    compareRateLimitBindings(deployedStagingBindings, expectedBindings, "Staging", errors);
+  }
+
   requireWorkerSecrets(productionConfig, productionSecrets, "Production", errors);
   requireWorkerSecrets(stagingConfig, stagingSecrets, "Staging", errors);
 
@@ -129,12 +176,12 @@ export function validateCloudflareReadiness({
     productionSecretCount: productionSecrets.size,
     stagingSecretCount: stagingSecrets.size,
     requiredSecretCount: REQUIRED_WORKER_SECRETS.length,
-    rateLimitBindingCount: Array.isArray(bindings) ? bindings.length : 0
+    stagingRateLimitBindingCount: Array.isArray(expectedBindings) ? expectedBindings.length : 0
   };
 }
 
 function readJson(filePath, label) {
-  if (!filePath) throw new Error(label + " secret-list JSON path was not supplied.");
+  if (!filePath) throw new Error(label + " JSON path was not supplied.");
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
@@ -144,13 +191,13 @@ if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
     const root = process.cwd();
     const productionConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
     const stagingConfig = JSON.parse(fs.readFileSync(path.join(root, "wrangler.staging.jsonc"), "utf8"));
-    const productionSecretList = readJson(process.argv[2], "Production");
-    const stagingSecretList = readJson(process.argv[3], "Staging");
     const result = validateCloudflareReadiness({
       productionConfig,
       stagingConfig,
-      productionSecretList,
-      stagingSecretList
+      productionSecretList: readJson(process.argv[2], "Production secret list"),
+      stagingSecretList: readJson(process.argv[3], "Staging secret list"),
+      productionSettings: readJson(process.argv[4], "Production Worker settings"),
+      stagingSettings: readJson(process.argv[5], "Staging Worker settings")
     });
 
     console.log("Production Worker: " + productionConfig.name);
@@ -158,7 +205,7 @@ if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
     console.log("Required secrets: " + result.requiredSecretCount);
     console.log("Production secrets found: " + result.productionSecretCount);
     console.log("Staging secrets found: " + result.stagingSecretCount);
-    console.log("Staging rate-limit bindings: " + result.rateLimitBindingCount);
+    console.log("Staging Rate Limiting bindings: " + result.stagingRateLimitBindingCount);
     if (!result.ok) {
       for (const error of result.errors) console.error("FAIL: " + error);
       process.exitCode = 1;

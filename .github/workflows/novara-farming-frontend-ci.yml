@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "apps/farming/**"
+      - "supabase/changes/**"
+      - "worker/index.js"
       - ".github/workflows/novara-farming-frontend-ci.yml"
   push:
     branches:

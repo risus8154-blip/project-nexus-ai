@@ -91,7 +91,7 @@ The missing historical SQL source has now been recovered from the canonical Stag
 - The recovered body replaces `novara_farm_claim_chore` and `novara_farm_claim_delivery`, removes the early board-level XP-cap rejection, keeps the XP award function authoritative for actual XP awarded, serializes action UUIDs, rejects cross-account action-ID reuse, and enforces one-item delivery rows. The chore claim constraint is widened to allow zero XP awarded when the cap has already been reached.
 - This recovered source is consistent with the final Staging function behavior observed read-only. It has not yet been independently replayed as part of the full dependency-ordered 49-entry chain.
 
-The repository now preserves both Animals source versions and the XP-cap claim-completion source. There are 49 SQL files under `supabase/changes/` plus the archived first Animals version; the 49 Staging history entries now have distinct source bodies, while the daily-token claim SQL remains an extra tracked helper with no separate history row. The source-provenance blocker is closed. Full replay remains pending dependency-order verification and a disposable end-to-end migration-chain run. No shared database changes were made.
+The repository now preserves both Animals source versions and the XP-cap claim-completion source. There are 49 SQL files under `supabase/changes/` plus the archived first Animals version; the 49 Staging history entries now have distinct source bodies, while the daily-token claim SQL remains an extra tracked helper with no separate history row. The source-provenance blocker is closed: a fresh read-only Staging history query and integration-branch tree audit map **49 of 49** history rows to 49 distinct source bodies. The complete dependency-ordered replay remains pending. No shared database changes were made.
 
 
 ## Recovered migration disposable replay test — 2026-12-16
@@ -103,7 +103,7 @@ A dedicated CI workflow and script have been added:
 - It starts a disposable PostgreSQL 17.12 service, restores the canonical schema-only Staging snapshot from `integration/novara-farming-main` commit `10abcd66d82de052ef8bbda06e362a6f4da4f4fa`, reapplies the recovered historical migration, and checks the XP-award constraint plus both claim-function contracts.
 - The test explicitly verifies that the obsolete early board-level `xp_daily_cap_reached` return is absent after replay.
 - This is a focused replay/idempotency check against a post-migration schema snapshot. It is **not** the full dependency-ordered replay of all 49 Staging history entries.
-- The workflow was just added and its result is pending; do not report it as passed until GitHub Actions reports a successful run on the current branch head.
+- The focused replay workflow passed on commit `939b9ee797bc5fb64b906eca6146bec0cc31b9b4` (run `49697204106`). The snapshot restore, recovered migration replay, constraint check, and claim-function contract assertions all succeeded. This does not validate the full 49-entry chain.
 
 At the time this earlier note was written, the second `novara_farming_animals` history version was the remaining source-provenance blocker. It has since been recovered from Git file history and mapped to the Staging history timestamp. No shared Supabase database was modified.
 
@@ -124,3 +124,12 @@ Evidence:
 - The earlier source blob `0828221c198f583bc3854ef2f86c662829e30d22` is archived with provenance comments at `supabase/recovered/staging/20261213070539_novara_farming_animals.sql`.
 
 Together with the recovered XP-cap claim-completion migration, the two previously missing historical source bodies are now preserved. This closes the source-provenance gap; it does **not** mean the complete migration chain has been replayed or approved for shared Staging/Production.
+
+
+## Final read-only 49-entry source coverage audit — 2026-12-16
+
+A fresh `mcp__Supabase list_migrations` read against NOVARA Staging and a recursive Git tree audit of the integration branch now confirm **49/49 Farming/Championship history entries map to 49 distinct SQL source bodies**. No history row remains unmapped. The complete row-by-row mapping, including normalized `z`-prefixed filenames and both distinct Animals versions, is recorded in [NOVARA Farming Migration Source Map](NOVARA_FARMING_MIGRATION_SOURCE_MAP_2026-12-16.md).
+
+The one additional tracked helper, `supabase/changes/20261214_novara_farming_daily_token_reward_claim.sql`, has no separate Staging history row; its RPC exists on Staging. This is documented as an extra source helper, not a missing migration.
+
+**Current migration status:** source recovery is complete; focused XP-cap migration replay passes on disposable PostgreSQL 17.12; full dependency-ordered replay of all 49 history entries is not yet run. No shared Staging or Production changes have been made.

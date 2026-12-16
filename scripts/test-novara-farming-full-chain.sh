@@ -27,7 +27,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_token_ledger_so
 migrations=(
   "$SQL/20261213_novara_farming_token_economy.sql"
   "$SQL/20261213_novara_farming_market_hardening.sql"
-  "$SQL/20261213_novara_farming_xp_land_progression.sql"
+  "$ROOT/supabase/recovered/staging/20261213045200_novara_farming_xp_land_progression.sql"
   "$SQL/20261213_novara_farming_land_price_precision.sql"
   "$SQL/20261213_novara_farming_daily_xp_cap.sql"
   "$SQL/20261213_novara_farming_market_cancel_ui.sql"

@@ -140,3 +140,10 @@ The one additional tracked helper, `supabase/changes/20261214_novara_farming_dai
 The first full disposable replay exposed a real historical-version mismatch: applying the current `supabase/changes/20261213_novara_farming_xp_land_progression.sql` made the next historical `novara_farming_daily_xp_cap` migration abort because its exact plant/water XP statements had already been rewritten. Git history identifies the Staging-era source: commit `000efb8795458d0874277af6d3820d755245db53` at 2026-12-13 04:51:49 UTC, immediately before history version `20261213045200`. The current file was modified on 2026-12-14 by commit `b10245554111b8ff6e2cf469458fa73ea127b968`, after Staging had applied the original version.
 
 The original SQL body is now archived verbatim at `supabase/recovered/staging/20261213045200_novara_farming_xp_land_progression.sql`, and the disposable 49-entry replay script now uses that historical body. This demonstrates why current filenames alone do not prove historical migration-body identity. The next replay is pending; do not claim the full chain passes until it completes.
+
+
+## Historical gathering/crafting source correction — 2026-12-16
+
+The second full disposable replay reached the Staging migration `20261213070153_novara_farming_gathering_xp_award_fix` and failed because the current tracked gathering/crafting source already contained the later XP-award assignment that this forward patch expects to introduce. Git history shows the Staging-era source commit `629d30189910ff606992f57be4823cf84144595c` at 2026-12-13 06:58:24 UTC, before history version `20261213065935`. A later commit `123125533d896e26e7e1c6e8323322154945ad46` at 07:01:44 added the actual-award response behavior, followed by the recorded XP award fix at 07:01:53.
+
+The earlier SQL body is now archived verbatim at `supabase/recovered/staging/20261213065935_novara_farming_gathering_crafting.sql`, and the full-chain disposable replay script now uses it. This is another example where a current source filename had drifted from the SQL body applied at its Staging history timestamp. The next replay is pending; no shared database was changed.

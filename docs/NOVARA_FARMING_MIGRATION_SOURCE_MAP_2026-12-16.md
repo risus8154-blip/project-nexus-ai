@@ -28,7 +28,7 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 | `20261213061633` | `novara_farming_complete_field_catalogue` | `supabase/changes/20261213_novara_farming_complete_field_catalogue.sql` |
 | `20261213062153` | `novara_farming_live_season_calendar` | `supabase/changes/20261213_novara_farming_live_season_calendar.sql` |
 | `20261213064502` | `novara_farming_fruit_patch` | `supabase/changes/20261213_novara_farming_zz_fruit_patch.sql` |
-| `20261213065935` | `novara_farming_gathering_crafting` | `supabase/changes/20261213_novara_farming_gathering_crafting.sql` |
+| `20261213065935` | `novara_farming_gathering_crafting` | `supabase/recovered/staging/20261213065935_novara_farming_gathering_crafting.sql` |
 | `20261213070153` | `novara_farming_gathering_xp_award_fix` | `supabase/changes/20261213_novara_farming_gathering_xp_award_fix.sql` |
 | `20261213070539` | `novara_farming_animals` | `supabase/recovered/staging/20261213070539_novara_farming_animals.sql` |
 | `20261213070716` | `novara_farming_animals` | `supabase/changes/20261213_novara_farming_animals.sql` |
@@ -79,3 +79,6 @@ This is a **source-provenance map only**. It does not claim that all 49 SQL bodi
 
 
 - **XP/land progression historical body:** Staging version `20261213045200` maps to commit `000efb8795458d0874277af6d3820d755245db53` (2026-12-13 04:51:49 UTC), archived at `supabase/recovered/staging/20261213045200_novara_farming_xp_land_progression.sql`. The later current file was modified on 2026-12-14 to route plant/water XP through the daily cap and is not the original body expected by the next Staging migration.
+
+
+- **Gathering/crafting historical body:** Staging version `20261213065935` maps to commit `629d30189910ff606992f57be4823cf84144595c` (2026-12-13 06:58:24 UTC), archived at `supabase/recovered/staging/20261213065935_novara_farming_gathering_crafting.sql`. The later current file was modified on 2026-12-13 07:01:44 to report the actual XP award; the separate Staging migration `20261213070153_novara_farming_gathering_xp_award_fix` performs that change. The original version is required for historical replay.

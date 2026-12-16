@@ -41,7 +41,7 @@ migrations=(
   "$SQL/20261213_novara_farming_complete_field_catalogue.sql"
   "$SQL/20261213_novara_farming_live_season_calendar.sql"
   "$SQL/20261213_novara_farming_zz_fruit_patch.sql"
-  "$SQL/20261213_novara_farming_gathering_crafting.sql"
+  "$ROOT/supabase/recovered/staging/20261213065935_novara_farming_gathering_crafting.sql"
   "$SQL/20261213_novara_farming_gathering_xp_award_fix.sql"
   "$ROOT/supabase/recovered/staging/20261213070539_novara_farming_animals.sql"
   "$SQL/20261213_novara_farming_animals.sql"

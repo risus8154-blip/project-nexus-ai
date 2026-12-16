@@ -110,7 +110,7 @@ grant execute on function public.novara_wallet_balance_adjustment(bigint) to ser
 
 create or replace function public.novara_farm_wallet_adjustment(p_telegram_user_id bigint)
 returns numeric language sql security definer set search_path=''
-as $
+as $function$
   select coalesce(sum(delta),0)::numeric
        + public.novara_wallet_balance_adjustment(p_telegram_user_id)
   from public.novara_farm_token_ledger

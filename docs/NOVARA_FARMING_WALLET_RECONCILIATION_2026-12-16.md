@@ -55,3 +55,17 @@ Staging has **49 applied Farming/Championship migration-history entries**, while
 A GitHub Actions job now starts a throwaway PostgreSQL 17.12 service, creates only the minimal NOVARA core tables/roles required by the Farming base migration, replays `20261213_novara_farming_token_economy.sql`, and verifies the wallet arithmetic, RLS, function grants, and service-role structural privilege boundary. The job passed on 2026-12-16. This is a real disposable PostgreSQL replay of the Farming base migration and wallet contract, **not** a full replay of all 49 historical Staging migrations.
 
 The local execution environment has no Supabase CLI, `psql`, or PostgreSQL server. A paid Supabase development branch was not created. Staging and Production were inspected read-only; no shared database was changed.
+
+
+## Prepared Staging wallet privilege remediation — 2026-12-16
+
+A fresh read-only catalog query confirmed the existing Staging table is owned by `postgres`, has RLS enabled, and currently grants `service_role` the full table ACL (`arwdDxtm`), including `TRUNCATE`, `REFERENCES`, `TRIGGER`, and PostgreSQL 17 `MAINTAIN`. The identity sequence is `public.novara_wallet_balance_adjustments_id_seq`; `service_role` currently has the expected `USAGE, SELECT` sequence privileges.
+
+Prepared forward-only patch:
+- `supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql`
+- It does not recreate, truncate, or rewrite wallet rows.
+- It retains `service_role` SELECT/INSERT/UPDATE/DELETE, revokes structural/maintenance privileges, withholds table access from PUBLIC/anon/authenticated, and preserves service_role identity-sequence USAGE/SELECT.
+
+A disposable PostgreSQL 17.12 test was added at `scripts/test-novara-wallet-adjustment-privileges.sh` with workflow `.github/workflows/novara-wallet-adjustment-privileges.yml`. It seeds an existing wallet row, simulates the broad ACL, applies the patch, and verifies row preservation, RLS, least-privilege table grants, and sequence grants.
+
+**Not applied to Staging or Production.** The Supabase CLI is not installed in the current execution environment, so this is a prepared SQL change under the repository's existing `supabase/changes` convention, not a CLI-generated/applied migration. Wait for its disposable test to pass and a separate explicit release approval before applying to Staging.

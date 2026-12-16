@@ -32,3 +32,10 @@ Commit: `c44397a40972b65f048ded9b292f0b4c965d2ae8`
 - No Cloudflare deploy.
 - No write to shared Staging or Production Supabase.
 - No claim that SQL runtime verification has passed.
+
+
+## Verification update — 2026-12-16
+
+The numbered items above record the initial review's then-pending checks. The follow-up full-chain disposable PostgreSQL job subsequently passed: all **49 Staging Farming/Championship migration history entries** were replayed in dependency order in isolated CI run [49702440021](https://github.com/risus8154-blip/project-nexus-ai/actions/runs/49702440021). This verifies the replay fixture and SQL chain in disposable PostgreSQL; it does not apply migrations to either shared Supabase project.
+
+The same PR head also passed Farming frontend build + 126 tests, wallet PostgreSQL contract, wallet privilege-remediation SQL, XP-cap recovery, CodeQL, Security CI, supply-chain analysis, secret scan, and retired-multiplayer cleanup SQL. The Worker Staging E2E deployment job remains skipped by the PR safety guard, so live Worker/RPC and browser gameplay integration are still unverified. The correction remains on the integration branch only; no merge, shared Staging/Production write, or deployment occurred.

@@ -4,7 +4,7 @@
 
 - The connected Primary account contains the NOVARA Staging project on PostgreSQL 17.12.
 - The connected RISUS1 account contains NOVARA Production and the separate audit project, also on PostgreSQL 17.12.
-- Staging reports **48 applied Farming/Championship migration-history entries** and **27 `novara_farm*` tables**. Every returned Farming table has RLS enabled.
+- Staging reports **49 applied Farming/Championship migration-history entries** and **27 `novara_farm*` tables**. Every returned Farming table has RLS enabled.
 - Production reports **zero Farming/Championship migration-history entries** and **zero Farming tables**. Its current schema is not ready for the Farming Worker routes.
 - No migration, DDL, data write, branch creation, merge, or deployment was performed during this inspection.
 
@@ -40,7 +40,7 @@ The actual Staging table uses an ALWAYS identity column and the expected sequenc
 
 ## Migration source completeness gap
 
-Staging has 48 applied Farming/Championship migration-history entries, while the integration branch currently tracks 47 relevant SQL source files. The Staging history includes `20261215171558_novara_farming_xp_cap_claim_completion`, which is not present in the repository branches inspected. Staging also records two historical `novara_farming_animals` entries but only one corresponding source file is tracked. The missing historical SQL must be recovered or its effects explicitly reconstructed and reviewed before a full-chain replay can be claimed.
+Staging has **49 applied Farming/Championship migration-history entries**, while the integration branch tracks **48 relevant SQL source files**. The Staging history includes `20261215171558_novara_farming_xp_cap_claim_completion`, for which no source file exists in the inspected Git branches, and records two `novara_farming_animals` history entries while the repository contains one corresponding source file. Three tracked filenames use `z` ordering prefixes absent from the recorded history names; these are naming mismatches, not evidence of missing live functions. The tracked `novara_farming_daily_token_reward_claim` file has no separate history row, but its RPC exists on Staging. The missing XP-cap completion migration and duplicate animals history entry must be recovered/reconstructed and reviewed before a full-chain replay can be claimed.
 
 ## Release and replay gates
 
@@ -52,6 +52,6 @@ Staging has 48 applied Farming/Championship migration-history entries, while the
 
 ## Disposable PostgreSQL verification
 
-A GitHub Actions job now starts a throwaway PostgreSQL 17.12 service, creates only the minimal NOVARA core tables/roles required by the Farming base migration, replays `20261213_novara_farming_token_economy.sql`, and verifies the wallet arithmetic, RLS, function grants, and service-role structural privilege boundary. The job passed on 2026-12-16. This is a real disposable PostgreSQL replay of the Farming base migration and wallet contract, **not** a full replay of all 48 historical Staging migrations.
+A GitHub Actions job now starts a throwaway PostgreSQL 17.12 service, creates only the minimal NOVARA core tables/roles required by the Farming base migration, replays `20261213_novara_farming_token_economy.sql`, and verifies the wallet arithmetic, RLS, function grants, and service-role structural privilege boundary. The job passed on 2026-12-16. This is a real disposable PostgreSQL replay of the Farming base migration and wallet contract, **not** a full replay of all 49 historical Staging migrations.
 
 The local execution environment has no Supabase CLI, `psql`, or PostgreSQL server. A paid Supabase development branch was not created. Staging and Production were inspected read-only; no shared database was changed.

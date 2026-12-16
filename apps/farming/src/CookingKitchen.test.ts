@@ -4,11 +4,12 @@ import { join } from "node:path";
 
 describe("cooking endpoint and server recipe rules", () => {
  const worker=readFileSync(join(process.cwd(),"../../worker/index.js"),"utf8");
+ const farmingRoutes=readFileSync(join(process.cwd(),"../../worker/farming-routes.js"),"utf8");
  const migration=readFileSync(join(process.cwd(),"../../supabase/changes/20261214_novara_farming_cooking.sql"),"utf8");
  it("routes cooking through a signed-session RPC and ignores client identity",()=>{
   expect(worker).toContain('"/api/farming/cook"');
-  expect(worker).toContain('"novara_farm_cook"');
-  expect(worker).toContain("p_telegram_user_id: session.userId");
+  expect(farmingRoutes).toContain('"novara_farm_cook"');
+  expect(farmingRoutes).toContain("p_telegram_user_id: session.userId");
  });
  it("keeps recipe, quantity, eligibility and ingredient validation on the server",()=>{
   expect(migration).toContain("p_quantity not between 1 and 5");

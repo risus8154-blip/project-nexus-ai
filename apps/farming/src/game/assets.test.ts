@@ -115,12 +115,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('EventBus.off("farm-ready",sync)');
     expect(appSource).toContain('EventBus.off("farm-state",sync)');
     expect(appSource).toContain('EventBus.off("plot-selected",selected)');
-    expect(appSource).toContain("instance.destroy(true)");
+    expect(appSource).toContain("instance?.destroy(true)");
   });
 
   it("uses a fit-and-centered game viewport for different mobile screen sizes", () => {
-    expect(appSource).toContain("mode:Phaser.Scale.FIT");
-    expect(appSource).toContain("autoCenter:Phaser.Scale.CENTER_BOTH");
+    expect(appSource).toContain("import(\"phaser\")");
+    expect(appSource).toContain("mode:PhaserRuntime.Scale.FIT");
+    expect(appSource).toContain("autoCenter:PhaserRuntime.Scale.CENTER_BOTH");
     expect(appSource).toContain("width:560,height:520");
   });
 

@@ -4,6 +4,57 @@ const MAX_FUTURE_SKEW_SECONDS = 30;
 const SESSION_TTL_SECONDS = 600;
 
 
+class ReplayProtectionError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = "ReplayProtectionError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export class NovaraInitDataReplayStore {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS telegram_initdata_replays (
+        digest TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+      )
+    `);
+    this.ctx.storage.sql.exec(
+      "CREATE INDEX IF NOT EXISTS telegram_initdata_replays_expiry_idx ON telegram_initdata_replays(expires_at)"
+    );
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return Response.json({ ok: false, error: "Method not allowed." }, { status: 405 });
+    }
+    let body;
+    try { body = await request.json(); }
+    catch { return Response.json({ ok: false, error: "Invalid replay record." }, { status: 400 }); }
+    const digest = body?.digest;
+    const expiresAt = body?.expiresAt;
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest) ||
+        !Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + TELEGRAM_AUTH_TTL_SECONDS + MAX_FUTURE_SKEW_SECONDS) {
+      return Response.json({ ok: false, error: "Invalid replay record." }, { status: 400 });
+    }
+
+    // Synchronous SQLite statements with no await between them make the
+    // unique-key insert an atomic one-time-use gate for concurrent requests.
+    this.ctx.storage.sql.exec("DELETE FROM telegram_initdata_replays WHERE expires_at <= ?", now);
+    this.ctx.storage.sql.exec(
+      "INSERT OR IGNORE INTO telegram_initdata_replays (digest, expires_at) VALUES (?, ?)",
+      digest,
+      expiresAt
+    );
+    const inserted = this.ctx.storage.sql.exec("SELECT changes() AS inserted").toArray()[0]?.inserted === 1;
+    return Response.json({ ok: true, accepted: inserted }, { status: inserted ? 200 : 409 });
+  }
+}
+
 class RateLimitEnforcementError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -521,10 +572,44 @@ async function supabaseRpc(env, functionName, payload) {
   }
   return data;
 }
+async function enforceInitDataReplayProtection(env, initData, telegram) {
+  if (env.NOVARA_INITDATA_REPLAY_REQUIRED !== "true") return;
+  const namespace = env.NOVARA_INITDATA_REPLAY_STORE;
+  if (!namespace || typeof namespace.idFromName !== "function" || typeof namespace.get !== "function") {
+    throw new ReplayProtectionError(503, "initdata_replay_protection_unavailable",
+      "NOVARA session replay protection is temporarily unavailable. Please retry.");
+  }
+  try {
+    // The verified Telegram signature hash is independent of query-string ordering.
+    const signature = new URLSearchParams(initData).get("hash")?.toLowerCase() || "";
+    if (!/^[a-f0-9]{64}$/.test(signature)) throw new Error("Verified Telegram signature hash is missing.");
+    const digest = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signature)));
+    const id = namespace.idFromName("telegram-initdata-replay:" + digest.slice(0, 2));
+    const stub = namespace.get(id);
+    const response = await stub.fetch("https://novara-replay.internal/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ digest, expiresAt: telegram.authDate + TELEGRAM_AUTH_TTL_SECONDS })
+    });
+    if (response.status === 409) {
+      throw new ReplayProtectionError(409, "telegram_initdata_replayed",
+        "This Telegram login request has already been used. Reopen NOVARA from Telegram.");
+    }
+    if (!response.ok) throw new Error("Replay store rejected the verification request.");
+    const result = await response.json();
+    if (result?.ok !== true || result?.accepted !== true) throw new Error("Replay store did not accept the verification request.");
+  } catch (error) {
+    if (error instanceof ReplayProtectionError) throw error;
+    throw new ReplayProtectionError(503, "initdata_replay_protection_unavailable",
+      "NOVARA session replay protection is temporarily unavailable. Please retry.");
+  }
+}
+
 async function handleSession(request, env) {
   const body = await parseJson(request);
   const telegram = await verifyTelegramInitData(body.initData, env.TELEGRAM_BOT_TOKEN);
   await enforceAuthenticatedRateLimits(env, telegram.userId, { session: true });
+  await enforceInitDataReplayProtection(env, body.initData, telegram);
   // Use the server-verified Telegram account as the sole identity.
   const referralCode = /^ref_[a-f0-9]{16}$/i.test(telegram.startParam)
     ? telegram.startParam.toLowerCase()
@@ -633,6 +718,38 @@ async function handleMining(request, env) {
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
 }
+async function handleHealth(request, env) {
+  const cache = env.NOVARA_HEALTH_CACHE || globalThis.caches?.default;
+  const cacheKey = new Request(new URL("/__novara_internal_health_cache__", request.url).toString(), { method: "GET" });
+  if (cache && typeof cache.match === "function" && typeof cache.put === "function") {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) return securityHeaders(cached);
+    } catch {
+      // Health remains available if the optional edge cache is unavailable.
+    }
+  }
+  const [primaryReachable, auditReachable] = await Promise.all([
+    primaryDatabaseReachable(env),
+    auditDatabaseReachable(env)
+  ]);
+  const payload = {
+    ok: true,
+    configured: configured(env),
+    auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\\.supabase\\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
+    primaryReachable,
+    auditReachable,
+    turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
+    product: "NOVARA Telegram Mini Game"
+  };
+  const response = json(payload, 200, { "cache-control": "public, max-age=15, stale-while-revalidate=15" });
+  if (cache && typeof cache.put === "function") {
+    try { await cache.put(cacheKey, response.clone()); }
+    catch { /* Optional cache failure must not make health unavailable. */ }
+  }
+  return response;
+}
+
 async function handlePublicStats(env) {
   const result = await supabaseRpc(env, "novara_get_public_tokenomics", {});
   if (!result?.ok) return json({ ok: false, error: "Public NOVARA statistics are temporarily unavailable." }, 503);
@@ -698,19 +815,7 @@ export default {
       }
       try {
         if ((url.pathname === "/api/health" || url.pathname === "/health") && request.method === "GET") {
-          const [primaryReachable, auditReachable] = await Promise.all([
-            primaryDatabaseReachable(env),
-            auditDatabaseReachable(env)
-          ]);
-          return json({
-            ok: true,
-            configured: configured(env),
-            auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
-            primaryReachable,
-            auditReachable,
-            turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
-            product: "NOVARA Telegram Mini Game"
-          });
+          return await handleHealth(request, env);
         }
         if (url.pathname === "/api/config" && request.method === "GET") {
           const siteKey = String(env.NOVARA_TURNSTILE_SITE_KEY || "");
@@ -730,6 +835,9 @@ export default {
         if (error instanceof RateLimitEnforcementError) {
           const headers = error.status === 429 ? { "retry-after": "60" } : {};
           return json({ ok: false, code: error.code, error: error.message }, error.status, headers);
+        }
+        if (error instanceof ReplayProtectionError) {
+          return json({ ok: false, code: error.code, error: error.message }, error.status);
         }
         const message = error instanceof Error ? error.message : "Request failed.";
         const status = /expired|signature|telegram session|session token.*invalid/i.test(message) ? 401

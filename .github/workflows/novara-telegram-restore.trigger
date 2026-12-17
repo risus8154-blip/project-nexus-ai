@@ -1,1 +1,1 @@
-Reserved gated trigger for an explicitly approved Telegram webhook and Mini App menu restoration to Production. No credentials are stored here.
+Approved restoration of the single @NovaraTapGameBot webhook and Mini App menu to the NOVARA Production Worker. No credentials are stored in this file.

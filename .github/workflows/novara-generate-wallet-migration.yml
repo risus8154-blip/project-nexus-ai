@@ -1,0 +1,52 @@
+name: NOVARA Generate Wallet Privilege Migration
+
+on:
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - ".github/workflows/novara-generate-wallet-migration.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novara-generate-wallet-migration
+  cancel-in-progress: false
+
+jobs:
+  generate-migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: true
+      - name: Install Supabase CLI v2 maintenance line
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: v2.stable
+      - name: Generate timestamped migration using Supabase CLI
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new novara_wallet_adjustment_privilege_remediation
+      - name: Populate generated migration and commit it
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t generated < <(find supabase/migrations -maxdepth 1 -type f -name '*_novara_wallet_adjustment_privilege_remediation.sql' -print)
+          if [[ "${#generated[@]}" -ne 1 ]]; then
+            echo "Expected exactly one CLI-generated migration; found ${#generated[@]}" >&2
+            exit 1
+          fi
+          cp supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql "${generated[0]}"
+          grep -q "set local lock_timeout = '5s'" "${generated[0]}"
+          grep -q "revoke all on table public.novara_wallet_balance_adjustments from service_role" "${generated[0]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${generated[0]}"
+          git commit -m "db(novara): add CLI-generated wallet privilege migration"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

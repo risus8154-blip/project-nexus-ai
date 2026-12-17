@@ -1,0 +1,56 @@
+name: NOVARA Wallet Adjustment Privilege Remediation Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql"
+      - "supabase/migrations/*_novara_wallet_adjustment_privilege_remediation.sql"
+      - "scripts/test-novara-wallet-adjustment-privileges.sh"
+      - ".github/workflows/novara-wallet-adjustment-privileges.yml"
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - "supabase/changes/20261216_novara_wallet_adjustment_privilege_remediation.sql"
+      - "scripts/test-novara-wallet-adjustment-privileges.sh"
+      - ".github/workflows/novara-wallet-adjustment-privileges.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-wallet-adjustment-privileges-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  privilege-remediation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          # Use the runner's cached Ubuntu package indexes; avoid the external Microsoft repo that can return 403.
+          sudo apt-get install --yes postgresql-client
+      - name: Verify forward-only privilege remediation
+        run: bash scripts/test-novara-wallet-adjustment-privileges.sh

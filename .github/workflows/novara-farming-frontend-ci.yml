@@ -1,0 +1,50 @@
+name: NOVARA Farming Frontend CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/farming/**"
+      - "supabase/changes/**"
+      - "worker/index.js"
+      - "worker/farming-routes.js"
+      - ".github/workflows/novara-farming-frontend-ci.yml"
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - "apps/farming/**"
+      - "worker/index.js"
+      - "worker/farming-routes.js"
+      - ".github/workflows/novara-farming-frontend-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-farming-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/farming
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/farming/package.json
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: TypeScript and production build
+        run: npm run build
+      - name: Unit tests
+        run: npm test

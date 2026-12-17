@@ -1,0 +1,57 @@
+name: NOVARA Farming Full Migration Chain Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/changes/**"
+      - "supabase/recovered/staging/**"
+      - "scripts/test-novara-farming-full-chain.sh"
+      - ".github/workflows/novara-farming-full-chain.yml"
+  push:
+    branches:
+      - "integration/novara-farming-clean-main"
+    paths:
+      - "supabase/changes/**"
+      - "supabase/recovered/staging/**"
+      - "scripts/test-novara-farming-full-chain.sh"
+      - ".github/workflows/novara-farming-full-chain.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-farming-full-chain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  farming-chain-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: |
+          # Use the runner's cached Ubuntu package indexes; avoid the external Microsoft repo that can return 403.
+          sudo apt-get install --yes postgresql-client
+      - name: Replay the 49 Staging Farming/Championship migrations
+        run: bash scripts/test-novara-farming-full-chain.sh

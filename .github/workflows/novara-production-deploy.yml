@@ -315,6 +315,13 @@ jobs:
           chmodSync(path, 0o600);
           console.log('Protected Production secrets file prepared; secret values were not printed.');
           NODE
+      - name: Build NOVARA Farming static app
+        working-directory: apps/farming
+        run: |
+          set -euo pipefail
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Deploy NOVARA Worker to Cloudflare Production
         id: deploy-worker
         env:

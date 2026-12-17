@@ -1,3 +1,4 @@
+import { createFarmingRouter } from "./farming-routes.js";
 const MAX_BODY_BYTES = 8 * 1024;
 const TELEGRAM_AUTH_TTL_SECONDS = 300;
 const MAX_FUTURE_SKEW_SECONDS = 30;
@@ -642,9 +643,36 @@ async function sessionFromRequest(request, env) {
   await enforceAuthenticatedRateLimits(env, session.userId);
   return session;
 }
-async function addWalletBalanceAdjustments(env, userId, stats) {
+async function championshipIpDigest(ipAddress, secret) {
+  if (typeof ipAddress !== "string" || !ipAddress || ipAddress.length > 64 ||
+      typeof secret !== "string" || secret.length < 32) return null;
+  return hex(await hmac(new TextEncoder().encode(secret), "NOVARA_CHAMPIONSHIP_IP_V1:" + ipAddress));
+}
+async function handleChampionshipEligibility(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const clientIp = request.headers.get("cf-connecting-ip") || "";
+  const ipDigest = await championshipIpDigest(clientIp, env.NOVARA_CHAMPIONSHIP_IP_SECRET);
+  if (!ipDigest) return json({ ok: true, eligible: false, code: "ip_verification_unavailable" });
+  try {
+    const claim = await supabaseRpc(env, "novara_championship_claim_ip", {
+      p_telegram_user_id: session.userId,
+      p_ip_digest: ipDigest
+    });
+    return json({
+      ok: claim?.ok === true,
+      eligible: claim?.ok === true && claim?.eligible === true,
+      code: String(claim?.code || "ip_verification_unavailable").slice(0, 64)
+    }, claim?.ok === true ? 200 : 403);
+  } catch {
+    return json({ ok: true, eligible: false, code: "ip_verification_unavailable" });
+  }
+}
+
+const handleFarmingRoute = createFarmingRouter({ json, parseJson, supabaseRpc, sessionFromRequest });
+
+async function addSharedWalletBalanceAdjustments(env, userId, stats) {
   if (!stats || typeof stats !== "object" || stats.tokenBalance === undefined) return stats;
-  const adjustment = await supabaseRpc(env, "novara_wallet_balance_adjustment", {
+  const adjustment = await supabaseRpc(env, "novara_farm_wallet_adjustment", {
     p_telegram_user_id: userId
   });
   const balance = Number(stats.tokenBalance || 0) + Number(adjustment || 0);
@@ -658,7 +686,7 @@ async function handleMe(request, env) {
     p_telegram_user_id: session.userId
   });
   if (!result?.ok) return json({ ok: false, error: "Telegram account is not active or bound." }, 403);
-  return json(await addWalletBalanceAdjustments(env, session.userId, result));
+  return json(await addSharedWalletBalanceAdjustments(env, session.userId, result));
 }
 async function handlePlayerProfile(request, env) {
   const session = await sessionFromRequest(request, env);
@@ -713,7 +741,7 @@ async function handleMining(request, env) {
     });
   }
   if (result?.tokenBalance !== undefined) {
-    await addWalletBalanceAdjustments(env, session.userId, result);
+    await addSharedWalletBalanceAdjustments(env, session.userId, result);
   }
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
@@ -902,6 +930,11 @@ export default {
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);
+        if (url.pathname === "/api/championship/eligibility" && request.method === "POST") return await handleChampionshipEligibility(request, env);
+        if (url.pathname.startsWith("/api/farming/")) {
+          if (request.method !== "POST") return json({ ok: false, error: "Method not allowed." }, 405, { allow: "POST" });
+          return await handleFarmingRoute(request, url.pathname, env);
+        }
         return json({ ok: false, error: "Not found." }, 404);
       } catch (error) {
         if (error instanceof RateLimitEnforcementError) {

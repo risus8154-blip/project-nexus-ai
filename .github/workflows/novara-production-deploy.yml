@@ -23,6 +23,8 @@ jobs:
   production-preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment:
+      name: novara-staging
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
       source_sha: ${{ steps.gate.outputs.source_sha }}
@@ -37,7 +39,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CONFIRM_DEPLOY: ${{ inputs.confirm_production_deploy || 'NO' }}
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
-          PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          PROD_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
           PROD_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
           PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
           PROD_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
@@ -134,7 +136,7 @@ jobs:
           fi
 
           missing=()
-          [[ -n "$PROD_TELEGRAM_BOT_TOKEN" ]] || missing+=(NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN)
+          [[ -n "$PROD_TELEGRAM_BOT_TOKEN" ]] || missing+=(NOVARA_STAGING_TELEGRAM_BOT_TOKEN)
           [[ -n "$PROD_SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=(NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY)
           [[ -n "$PROD_SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] || missing+=(NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY)
           [[ -n "$PROD_SESSION_SECRET" ]] || missing+=(NOVARA_PRODUCTION_SESSION_SECRET)
@@ -189,7 +191,7 @@ jobs:
           telegram_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/production-telegram-me.json" --write-out '%{http_code}' "https://api.telegram.org/bot${PROD_TELEGRAM_BOT_TOKEN}/getMe" || true)"
           if [[ "$telegram_status" != '200' ]]; then
             description="$(node --input-type=module -e 'import {readFileSync} from "node:fs"; try { const x=JSON.parse(readFileSync(process.argv[1],"utf8")); console.log(String(x.description || "Telegram rejected the bot token.")); } catch { console.log("Telegram returned a non-JSON error."); }' "$RUNNER_TEMP/production-telegram-me.json")"
-            echo "::error::Production Telegram getMe returned HTTP ${telegram_status}: ${description}. Check NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN without sharing the token."
+            echo "::error::Production Telegram getMe returned HTTP ${telegram_status}: ${description}. Check the novara-staging Environment token without sharing its value."
             exit 1
           fi
           node --input-type=module -e '
@@ -282,7 +284,7 @@ jobs:
 
       - name: Prepare protected Production Worker secrets file
         env:
-          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+
           NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_SESSION_SECRET: ${{ secrets.NOVARA_PRODUCTION_SESSION_SECRET }}
@@ -291,9 +293,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN="$(printf '%s' "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
-          export NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN
-          for name in NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SESSION_SECRET NOVARA_PRODUCTION_TURNSTILE_SITE_KEY NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY; do
+          for name in NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SESSION_SECRET NOVARA_PRODUCTION_TURNSTILE_SITE_KEY NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Required Production secret ${name} is missing."
               exit 1
@@ -303,7 +303,8 @@ jobs:
           node --input-type=module <<'NODE'
           import { chmodSync, writeFileSync } from 'node:fs';
           const values = {
-            TELEGRAM_BOT_TOKEN: process.env.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN,
+            // TELEGRAM_BOT_TOKEN is managed by the guarded Telegram setup workflow.
+            // Wrangler preserves secrets omitted from --secrets-file across deployments.
             SUPABASE_SERVICE_ROLE_KEY: process.env.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY,
             SUPABASE_AUDIT_SERVICE_ROLE_KEY: process.env.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY,
             NOVARA_SESSION_SECRET: process.env.NOVARA_PRODUCTION_SESSION_SECRET,

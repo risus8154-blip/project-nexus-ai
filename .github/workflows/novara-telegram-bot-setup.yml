@@ -36,6 +36,8 @@ jobs:
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    environment:
+      name: novara-staging
     steps:
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,17 +53,34 @@ jobs:
         shell: bash
         env:
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
-          NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
         run: |
           set -euo pipefail
           if [[ "$NOVARA_PRODUCTION_READY" != "true" ]]; then
             echo "::error::Telegram Production setup blocked: NOVARA_PRODUCTION_READY is not true."
             exit 1
           fi
-          if [[ ! "$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]]; then
-            echo "::error::Add the newly rotated BotFather token as NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN. Do not reuse the token previously pasted in chat."
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN="$(printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          export NOVARA_STAGING_TELEGRAM_BOT_TOKEN
+          if [[ ! "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]]; then
+            echo "::error::Current BotFather token is missing or malformed in the novara-staging Environment."
             exit 1
           fi
+          echo "::add-mask::$NOVARA_STAGING_TELEGRAM_BOT_TOKEN"
+          telegram_status="$(curl --silent --show-error --max-time 15 --output "$RUNNER_TEMP/novara-current-telegram-me.json" --write-out '%{http_code}' "https://api.telegram.org/bot${NOVARA_STAGING_TELEGRAM_BOT_TOKEN}/getMe" || true)"
+          if [[ "$telegram_status" != "200" ]]; then
+            echo "::error::Current Telegram token failed getMe with HTTP $telegram_status. Production configuration was not changed."
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-current-telegram-me.json", "utf8"));
+          const username = String(result?.result?.username || "").replace(/^@/, "").toLowerCase();
+          if (result?.ok !== true || result?.result?.is_bot !== true || username !== "novaratapgamebot") {
+            throw new Error("Current Telegram token does not resolve to @NovaraTapGameBot. Production configuration was not changed.");
+          }
+          console.log("Current BotFather token identity verified: @NovaraTapGameBot.");
+          NODE
           response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 https://novara-telegram-mini-game.risus8154.workers.dev/api/health)"
           echo "$response" | node --input-type=module -e '
             let body = "";
@@ -82,10 +101,28 @@ jobs:
           npm run test:novara
           npm run check:worker
           npm run check:html
+      - name: Update Production Worker Telegram token secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4.170.0 secret put TELEGRAM_BOT_TOKEN --name novara-telegram-mini-game --config wrangler.jsonc
+          npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --config wrangler.jsonc --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const names = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-production-secret-names.json", "utf8"));
+          if (!Array.isArray(names) || !names.some((item) => item?.name === "TELEGRAM_BOT_TOKEN")) {
+            throw new Error("Production Worker TELEGRAM_BOT_TOKEN secret is not present after the update.");
+          }
+          console.log("Production Worker Telegram bot token secret updated and name verified; token value was not printed.");
+          NODE
 
       - name: Configure Production webhook and Mini App menu
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
           NOVARA_EXPECTED_TELEGRAM_BOT_USERNAME: NovaraTapGameBot
           NOVARA_WEBHOOK_URL: https://novara-telegram-mini-game.risus8154.workers.dev/api/telegram-webhook
           NOVARA_MINIAPP_URL: https://novara-telegram-mini-game.risus8154.workers.dev

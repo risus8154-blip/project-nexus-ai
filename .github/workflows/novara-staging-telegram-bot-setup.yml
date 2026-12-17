@@ -115,7 +115,7 @@ jobs:
           cleanup() {
             local original_status=$?
             trap - EXIT
-            if ! npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc --force >/dev/null 2>&1; then
+            if ! npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc >/dev/null 2>&1; then
               echo "::error::Temporary Staging setup secret cleanup failed."
               exit 1
             fi

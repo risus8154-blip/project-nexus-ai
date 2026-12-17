@@ -181,3 +181,26 @@ test("retired multiplayer module is absent and historical balances use the neutr
   assert.ok(migration.includes("drop table if exists"));
   assert.equal(JSON.stringify(roadmap).toLowerCase().includes("ludo"), false);
 });
+
+
+test("Telegram initData replay protection is enabled only in dedicated Staging", () => {
+  const production = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+  const staging = JSON.parse(fs.readFileSync("wrangler.staging.jsonc", "utf8"));
+  const preview = JSON.parse(fs.readFileSync("wrangler.preview.jsonc", "utf8"));
+  const worker = fs.readFileSync("worker/index.js", "utf8");
+
+  assert.equal(production.vars.NOVARA_INITDATA_REPLAY_REQUIRED, undefined);
+  assert.equal((production.durable_objects?.bindings || []).some(binding => binding.name === "NOVARA_INITDATA_REPLAY_STORE"), false);
+  assert.equal(staging.vars.NOVARA_INITDATA_REPLAY_REQUIRED, "true");
+  assert.deepEqual(staging.durable_objects?.bindings, [{
+    name: "NOVARA_INITDATA_REPLAY_STORE",
+    class_name: "NovaraInitDataReplayStore"
+  }]);
+  assert.ok(staging.migrations?.some(migration => migration.new_sqlite_classes?.includes("NovaraInitDataReplayStore")));
+  assert.equal(preview.vars.NOVARA_INITDATA_REPLAY_REQUIRED, undefined);
+  assert.equal((preview.durable_objects?.bindings || []).some(binding => binding.name === "NOVARA_INITDATA_REPLAY_STORE"), false);
+  assert.match(worker, /telegram_initdata_replayed/);
+  assert.match(worker, /INSERT OR IGNORE INTO telegram_initdata_replays/);
+  assert.match(worker, /NOVARA_INITDATA_REPLAY_REQUIRED/);
+  assert.doesNotMatch(worker, /fingerprint|biometric/i);
+});

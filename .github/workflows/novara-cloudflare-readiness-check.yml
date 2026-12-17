@@ -53,6 +53,14 @@ jobs:
           npm run check:worker
           npm run check:html
 
+      - name: Compile Staging Worker and Durable Object without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.170.0 deploy --dry-run --config wrangler.staging.jsonc --outdir "$RUNNER_TEMP/novara-staging-dry-run"
+          test -s "$RUNNER_TEMP/novara-staging-dry-run/index.js" || test -s "$RUNNER_TEMP/novara-staging-dry-run/worker.js"
+          echo 'Wrangler Staging Worker and SQLite Durable Object compiled successfully; no deployment was performed.'
+
       - name: Verify environment and rate-limit configuration invariants
         shell: bash
         run: |

@@ -9,6 +9,7 @@ on:
       - "wrangler.preview.jsonc"
       - "wrangler.staging.jsonc"
       - "worker/**"
+      - "tests/**"
       - "package.json"
   push:
     branches: [main]
@@ -53,6 +54,14 @@ jobs:
           npm run check:worker
           npm run check:html
 
+      - name: Compile Production Worker without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.170.0 deploy --dry-run --config wrangler.jsonc --outdir "$RUNNER_TEMP/novara-production-dry-run"
+          find "$RUNNER_TEMP/novara-production-dry-run" -type f -size +0c -print -quit | grep -q .
+          echo 'Wrangler Production Worker compiled successfully; no deployment was performed.'
+
       - name: Compile Staging Worker and Durable Object without deployment
         shell: bash
         run: |
@@ -82,10 +91,11 @@ jobs:
           if (staging.name !== 'novara-staging-mini-game') fail('Dedicated Staging Worker name changed unexpectedly.');
           if (production.main !== 'worker/index.js' || staging.main !== 'worker/index.js') fail('Production/Staging Worker entry point mismatch.');
 
-          if (production.ratelimits !== undefined) fail('Production config must not contain rate-limit bindings.');
-          if (production.vars?.NOVARA_RATE_LIMITING_REQUIRED !== undefined) fail('Production rate limiting must remain disabled.');
           if (previewText.includes('"ratelimits"') || previewText.includes('NOVARA_RATE_LIMITING_REQUIRED')) {
-            fail('Preview config must not enable the Staging-only rate limiter.');
+            fail('Preview config must not enable rate limiting.');
+          }
+          if (previewText.includes('NOVARA_INITDATA_REPLAY_REQUIRED') || previewText.includes('NOVARA_INITDATA_REPLAY_STORE')) {
+            fail('Preview config must not enable Telegram initData replay protection.');
           }
 
           if (staging.vars?.NOVARA_RATE_LIMITING_REQUIRED !== 'true') fail('Dedicated Staging rate limiting must be required.');
@@ -97,9 +107,60 @@ jobs:
           if (production.vars?.SUPABASE_AUDIT_URL !== 'https://pnhdychwvhbbdcrfxvny.supabase.co') fail('Production Audit Supabase URL mismatch.');
           if (production.vars?.NOVARA_MINIAPP_URL !== 'https://novara-telegram-mini-game.risus8154.workers.dev') fail('Production Mini App URL mismatch.');
 
+          const productionRateLimitRequired = production.vars?.NOVARA_RATE_LIMITING_REQUIRED === 'true';
+          const productionReplayRequired = production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED === 'true';
+          const productionRateLimits = production.ratelimits || [];
           const productionDoBindings = production.durable_objects?.bindings || [];
-          if (productionDoBindings.some(binding => binding.name === 'NOVARA_INITDATA_REPLAY_STORE')) fail('Production must not enable the Staging-only replay Durable Object in this change.');
-          if (production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== undefined) fail('Production must not require the Staging-only replay protection binding in this change.');
+          const productionHasReplayMigration = (production.migrations || []).some(migration =>
+            migration.new_sqlite_classes?.includes('NovaraInitDataReplayStore')
+          );
+          const productionHasSecurityConfig = productionRateLimits.length > 0 ||
+            productionDoBindings.some(binding => binding.name === 'NOVARA_INITDATA_REPLAY_STORE') ||
+            productionHasReplayMigration ||
+            production.vars?.NOVARA_RATE_LIMITING_REQUIRED !== undefined ||
+            production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== undefined;
+
+          if (productionHasSecurityConfig && (!productionRateLimitRequired || !productionReplayRequired)) {
+            fail('Production security rollout must enable rate limiting and replay protection together.');
+          }
+          if (!productionHasSecurityConfig && (productionRateLimitRequired || productionReplayRequired)) {
+            fail('Production security flags cannot be enabled without their complete Cloudflare bindings.');
+          }
+          if (productionHasSecurityConfig) {
+            const productionExpected = new Map([
+              ['NOVARA_USER_API_LIMITER', { limit: 60, period: 60 }],
+              ['NOVARA_SESSION_RATE_LIMITER', { limit: 10, period: 60 }]
+            ]);
+            if (productionRateLimits.length !== productionExpected.size) {
+              fail('Production rollout requires exactly the two approved rate-limit bindings.');
+            }
+            const stagingNamespaceIds = new Set((staging.ratelimits || []).map(binding => binding.namespace_id));
+            const productionNamespaceIds = new Set();
+            for (const binding of productionRateLimits) {
+              const wanted = productionExpected.get(binding.name);
+              if (!wanted) fail('Unexpected Production rate-limit binding: ' + String(binding.name));
+              if (!/^\\d{10}$/.test(String(binding.namespace_id || ''))) {
+                fail('Production rate-limit namespace IDs must be provisioned 10-digit Cloudflare IDs.');
+              }
+              if (stagingNamespaceIds.has(binding.namespace_id)) fail('Production must use namespace IDs separate from Staging.');
+              if (productionNamespaceIds.has(binding.namespace_id)) fail('Production rate-limit namespace IDs must be unique.');
+              productionNamespaceIds.add(binding.namespace_id);
+              if (binding.simple?.limit !== wanted.limit || binding.simple?.period !== wanted.period) {
+                fail('Unexpected Production rate/period for ' + binding.name + '.');
+              }
+            }
+            if (productionDoBindings.length !== 1 ||
+                productionDoBindings[0]?.name !== 'NOVARA_INITDATA_REPLAY_STORE' ||
+                productionDoBindings[0]?.class_name !== 'NovaraInitDataReplayStore') {
+              fail('Production rollout requires the SQLite-backed replay Durable Object binding.');
+            }
+            if (!productionHasReplayMigration) {
+              fail('Production rollout requires the SQLite replay Durable Object migration.');
+            }
+          } else if (productionDoBindings.some(binding => binding.name === 'NOVARA_INITDATA_REPLAY_STORE')) {
+            fail('Production replay binding cannot exist while security enforcement is disabled.');
+          }
+
           if (staging.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== 'true') fail('Dedicated Staging must require Telegram initData replay protection.');
           const replayBindings = staging.durable_objects?.bindings || [];
           if (replayBindings.length !== 1 || replayBindings[0]?.name !== 'NOVARA_INITDATA_REPLAY_STORE' || replayBindings[0]?.class_name !== 'NovaraInitDataReplayStore') {
@@ -146,9 +207,13 @@ jobs:
             if (missing.length) fail(environment + ' config omits required secret names: ' + missing.join(', '));
           }
 
-          console.log('Production configuration remains rate-limit-free and points only to Production services.');
-          console.log('Preview configuration remains without Staging-only rate-limit or replay-protection bindings.');
-          console.log('Dedicated Staging has the required SQLite-backed Telegram initData replay Durable Object; Production remains unchanged.');
+          if (productionHasSecurityConfig) {
+            console.log('Production rate limiting and Telegram replay protection are fully configured with separate namespace IDs and a SQLite Durable Object migration.');
+          } else {
+            console.log('Production security rollout is safely disabled until all required Cloudflare bindings and migrations are provisioned.');
+          }
+          console.log('Preview configuration remains without rate-limit or Telegram replay-protection bindings.');
+          console.log('Dedicated Staging has the required SQLite-backed Telegram initData replay Durable Object.');
           console.log('Dedicated Staging configuration has the expected Worker, database targets, two unique namespaces and thresholds.');
           console.log('Production and Staging required secret declarations are complete.');
           NODE

@@ -54,7 +54,7 @@ test("public stats cache avoids repeat Supabase RPC calls", async () => {
 
   const second = await publicStats(env);
   assert.equal(second.status, 200);
-  assert.equal(second.headers.get("x-novara-cache-status"), "miss");
+  assert.equal(second.headers.get("x-novara-cache-status"), "hit");
   assert.equal(calls.length, 1);
 });
 

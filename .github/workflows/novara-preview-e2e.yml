@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/novara-preview-e2e.yml
       - .github/workflows/novara-production-deploy.yml
+      - .github/workflows/novara-staging-telegram-bot-setup.yml
       - worker/**
       - wrangler.jsonc
       - wrangler.preview.jsonc

@@ -89,6 +89,21 @@ jobs:
           if (production.vars?.SUPABASE_AUDIT_URL !== 'https://pnhdychwvhbbdcrfxvny.supabase.co') fail('Production Audit Supabase URL mismatch.');
           if (production.vars?.NOVARA_MINIAPP_URL !== 'https://novara-telegram-mini-game.risus8154.workers.dev') fail('Production Mini App URL mismatch.');
 
+          const productionDoBindings = production.durable_objects?.bindings || [];
+          if (productionDoBindings.some(binding => binding.name === 'NOVARA_INITDATA_REPLAY_STORE')) fail('Production must not enable the Staging-only replay Durable Object in this change.');
+          if (production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== undefined) fail('Production must not require the Staging-only replay protection binding in this change.');
+          if (staging.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== 'true') fail('Dedicated Staging must require Telegram initData replay protection.');
+          const replayBindings = staging.durable_objects?.bindings || [];
+          if (replayBindings.length !== 1 || replayBindings[0]?.name !== 'NOVARA_INITDATA_REPLAY_STORE' || replayBindings[0]?.class_name !== 'NovaraInitDataReplayStore') {
+            fail('Dedicated Staging must contain exactly the approved replay-protection Durable Object binding.');
+          }
+          if (!staging.migrations?.some(migration => migration.new_sqlite_classes?.includes('NovaraInitDataReplayStore'))) {
+            fail('Dedicated Staging must provision the SQLite-backed replay-protection Durable Object.');
+          }
+          if (previewText.includes('NOVARA_INITDATA_REPLAY_REQUIRED') || previewText.includes('NOVARA_INITDATA_REPLAY_STORE')) {
+            fail('Preview config must not enable the Staging-only replay protection binding.');
+          }
+
           const expected = new Map([
             ['NOVARA_USER_API_LIMITER', { namespace_id: '2026121601', limit: 60, period: 60 }],
             ['NOVARA_SESSION_RATE_LIMITER', { namespace_id: '2026121602', limit: 10, period: 60 }]
@@ -124,7 +139,8 @@ jobs:
           }
 
           console.log('Production configuration remains rate-limit-free and points only to Production services.');
-          console.log('Preview configuration remains without Staging-only rate-limit bindings.');
+          console.log('Preview configuration remains without Staging-only rate-limit or replay-protection bindings.');
+          console.log('Dedicated Staging has the required SQLite-backed Telegram initData replay Durable Object; Production remains unchanged.');
           console.log('Dedicated Staging configuration has the expected Worker, database targets, two unique namespaces and thresholds.');
           console.log('Production and Staging required secret declarations are complete.');
           NODE

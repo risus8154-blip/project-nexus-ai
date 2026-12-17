@@ -31,8 +31,6 @@ describe("NOVARA Farming Phaser startup lifecycle", () => {
     expect(app).toContain('EventBus.off("plot-selected",selected)');
     expect(app).toContain("instance?.destroy(true);");
   });
-});
-
   it("shows a diagnostic error instead of waiting forever for Phaser scene startup", () => {
     expect(app).toContain("FARM_SCENE_START_TIMEOUT");
     expect(app).toContain("window.setTimeout");
@@ -47,3 +45,4 @@ describe("NOVARA Farming Phaser startup lifecycle", () => {
     expect(app).toContain("FARM_WEBVIEW_RUNTIME");
     expect(app).toContain("FARM_WEBVIEW_REJECTION");
   });
+});

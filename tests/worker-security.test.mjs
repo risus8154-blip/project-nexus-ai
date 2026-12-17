@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import worker, { buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken, verifyTurnstileToken } from "../worker/index.js";
+import worker, { NovaraInitDataReplayStore, buildSupabaseHeaders, verifyTelegramInitData, createSessionToken, verifySessionToken, verifyTurnstileToken } from "../worker/index.js";
 import { configureTelegramBot } from "../scripts/configure-telegram-bot.mjs";
 
 globalThis.crypto ??= webcrypto;
@@ -981,3 +981,85 @@ test("Turnstile challenge solve uses the signed session identity and fixed serve
   });
 });
 
+
+
+test("Durable Object replay store atomically accepts initData once and rejects reuse", async () => {
+  const rows = new Map();
+  let lastChanges = 0;
+  const sql = {
+    exec(statement, ...params) {
+      if (/^CREATE TABLE|^CREATE INDEX/.test(statement.trim())) return { toArray: () => [] };
+      if (statement.startsWith("DELETE FROM telegram_initdata_replays")) {
+        const now = params[0];
+        for (const [digest, expiresAt] of rows) if (expiresAt <= now) rows.delete(digest);
+        return { toArray: () => [] };
+      }
+      if (statement.startsWith("INSERT OR IGNORE INTO telegram_initdata_replays")) {
+        const [digest, expiresAt] = params;
+        lastChanges = rows.has(digest) ? 0 : 1;
+        if (lastChanges) rows.set(digest, expiresAt);
+        return { toArray: () => [] };
+      }
+      if (statement.startsWith("SELECT changes()")) return { toArray: () => [{ inserted: lastChanges }] };
+      throw new Error("Unexpected Durable Object SQL: " + statement);
+    }
+  };
+  const store = new NovaraInitDataReplayStore({ storage: { sql } });
+  const digest = "a".repeat(64);
+  const expiresAt = Math.floor(Date.now() / 1000) + 120;
+  const makeRequest = () => new Request("https://novara-replay.internal/check", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ digest, expiresAt })
+  });
+  const first = await store.fetch(makeRequest());
+  assert.equal(first.status, 200);
+  assert.deepEqual(await first.json(), { ok: true, accepted: true });
+  const replay = await store.fetch(makeRequest());
+  assert.equal(replay.status, 409);
+  assert.deepEqual(await replay.json(), { ok: true, accepted: false });
+});
+
+test("session creation fails closed when required replay protection binding is absent", async () => {
+  const botToken = "123456:unit-test-bot-token";
+  const initData = await telegramFixture(botToken);
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: botToken,
+    NOVARA_SESSION_SECRET: "test-session-secret-that-is-at-least-32-characters",
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    NOVARA_INITDATA_REPLAY_REQUIRED: "true",
+    FETCH: async () => { throw new Error("Replay failure must stop before database binding."); }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/session", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ initData })
+  }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "initdata_replay_protection_unavailable");
+});
+
+test("authenticated requests fail closed when required rate-limit bindings are absent", async () => {
+  const secret = "test-session-secret-that-is-at-least-32-characters";
+  const token = await createSessionToken("123456789", secret);
+  const env = {
+    SUPABASE_URL: "https://primary.supabase.co",
+    SUPABASE_AUDIT_URL: "https://audit.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "primary-test-key",
+    SUPABASE_AUDIT_SERVICE_ROLE_KEY: "audit-test-key",
+    TELEGRAM_BOT_TOKEN: "123456:unit-test-bot-token",
+    NOVARA_SESSION_SECRET: secret,
+    NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
+    NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
+    NOVARA_RATE_LIMITING_REQUIRED: "true",
+    FETCH: async () => { throw new Error("Rate limit failure must stop before database access."); }
+  };
+  const response = await worker.fetch(new Request("https://novara.example/api/me", {
+    method: "POST", headers: { authorization: "Bearer " + token }
+  }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "rate_limiter_unavailable");
+});

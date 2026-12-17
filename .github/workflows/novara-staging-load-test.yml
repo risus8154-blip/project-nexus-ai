@@ -1,0 +1,65 @@
+name: NOVARA Staging Progressive Load Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_vus:
+        description: "Maximum virtual users (progressive ladder; hard cap 300)"
+        required: true
+        type: choice
+        options:
+          - "25"
+          - "50"
+          - "100"
+          - "200"
+          - "300"
+        default: "100"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-staging-progressive-load
+  cancel-in-progress: false
+
+jobs:
+  staging-load-test:
+    name: Progressive read-only load test (Staging only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Confirm fixed Staging target and selected cap
+        env:
+          MAX_VUS: ${{ inputs.max_vus }}
+        run: |
+          set -euo pipefail
+          case "$MAX_VUS" in 25|50|100|200|300) ;; *) echo "::error::Invalid VU cap"; exit 1 ;; esac
+          echo "Target is hard-coded in the k6 script to the dedicated NOVARA Staging Worker."
+          echo "Maximum virtual users: $MAX_VUS"
+          echo "Only GET /api/health and GET /api/public-stats are requested."
+          echo "Production URL is not accepted as an input."
+
+      - name: Run bounded k6 progressive test
+        env:
+          MAX_VUS: ${{ inputs.max_vus }}
+        run: |
+          set -euo pipefail
+          docker pull grafana/k6:0.55.0
+          docker run --rm \
+            --env MAX_VUS="$MAX_VUS" \
+            --volume "$PWD:/work:ro" \
+            --workdir /work \
+            grafana/k6:0.55.0 run tests/load/novara-staging.k6.js
+
+      - name: Report safety scope
+        if: always()
+        run: |
+          echo "Scope: dedicated Staging Worker only."
+          echo "Methods: GET only; routes: /api/health and /api/public-stats."
+          echo "No production deployment, secret changes, database migrations, or game-state writes."
+          echo "The run stops early if HTTP failures reach 2% or p95 latency reaches 4 seconds.";

@@ -150,7 +150,9 @@ jobs:
             import { readFileSync } from "node:fs";
             const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/staging-telegram-me.json", "utf8"));
             if (value?.ok !== true || value?.result?.is_bot !== true) throw new Error("Staging Telegram token does not resolve to a bot.");
-            console.log("Staging Telegram bot token preflight PASS.");
+            const username = String(value?.result?.username || "").replace(/^@/, "").toLowerCase();
+            if (username !== "novaratapgamebot") throw new Error("Staging Telegram token belongs to @" + (username || "unknown") + "; expected @NovaraTapGameBot. Update GitHub secret NOVARA_STAGING_TELEGRAM_BOT_TOKEN without printing or sharing its value.");
+            console.log("Staging Telegram bot identity PASS: @NovaraTapGameBot.");
           '
 
           export NOVARA_STAGING_HOST='novara-staging-mini-game.risus8154.workers.dev'
@@ -227,6 +229,28 @@ jobs:
           set -euo pipefail
           npx --yes wrangler@4.170.0 deploy --config wrangler.staging.jsonc --name novara-staging-mini-game --secrets-file "$RUNNER_TEMP/novara-staging-secrets.json" --message "NOVARA Staging ${GITHUB_SHA}"
           echo 'Staging Worker deployed with Staging-only resources and protected secrets.'
+
+      - name: Verify deployed dashboard Farm World navigation and Farming app shell
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://novara-staging-mini-game.risus8154.workers.dev'
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/" -o "$RUNNER_TEMP/novara-staging-dashboard.html"
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 "$base/farming/" -o "$RUNNER_TEMP/novara-staging-farming.html"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const dashboard = readFileSync(process.env.RUNNER_TEMP + '/novara-staging-dashboard.html', 'utf8');
+          const farm = readFileSync(process.env.RUNNER_TEMP + '/novara-staging-farming.html', 'utf8');
+          const nav = dashboard.match(/<nav class="tabs"[^>]*>[\\s\\S]*?<\\/nav>/i)?.[0] || '';
+          if (!nav.includes('href="/farming/"') || !/Farm World/i.test(nav)) throw new Error('Deployed dashboard is missing the Farm World navigation link.');
+          const labels = [...nav.matchAll(/<(?:button|a)\\b[^>]*class="tab(?:\\s[^"]*)?"[^>]*>([^<]+)<\\/(?:button|a)>/gi)].map(x => x[1].trim());
+          if (labels.join('|') !== 'Mining|Farm World|Referral|Supply') throw new Error('Unexpected dashboard tab order: ' + labels.join('|'));
+          if (!/<title>NOVARA Farming<\\/title>/i.test(farm) || !farm.includes('telegram.org/js/telegram-web-app.js') || !/src="\\/farming\\/assets\\/[^"]+\\.js"/i.test(farm)) {
+            throw new Error('Deployed Farming app shell or Telegram WebApp SDK bundle is missing.');
+          }
+          console.log('Staging dashboard navigation PASS: Mining → Farm World → Referral → Supply.');
+          console.log('Staging Farming app shell PASS: built JavaScript bundle and Telegram WebApp SDK are present.');
+          NODE
 
       - name: Test Staging Worker health, Turnstile config and fail-closed Telegram security
         id: staging-tests

@@ -35,3 +35,12 @@ regexTarget = "secret"
 commits = ["cdedb78c2282ab2f2de1657281f263933cb09f80", "0f0f930d55551f1ffa142f59edb8dc60fda8ecd7"]
 paths = ["^tests/sql/retired-multiplayer-cleanup\\.sql$"]
 regexes = ['''^historical_wallet_reconciliation_v1$''']
+
+[[allowlists]]
+description = "Exact synthetic Turnstile test fixture in historical commit fe689959; scoped to that commit, file, rule, and literal dummy value."
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+commits = ["fe689959abdc3685650516fe373ebf7b4c2d9989"]
+paths = ["^tests/novara-telegram-auth\\.test\\.mjs$"]
+regexes = ['''^novara-test-turnstile-secret-with-32-characters$''']

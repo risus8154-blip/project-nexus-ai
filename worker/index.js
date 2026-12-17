@@ -760,7 +760,15 @@ async function handlePublicStats(request, env) {
   if (cache && typeof cache.match === "function" && typeof cache.put === "function") {
     try {
       const cached = await cache.match(freshKey);
-      if (cached) return securityHeaders(cached);
+      if (cached) {
+        const headers = new Headers(cached.headers);
+        headers.set("x-novara-cache-status", "hit");
+        return securityHeaders(new Response(cached.body, {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers
+        }));
+      }
     } catch {
       // A cache outage must never prevent the live database fallback.
     }

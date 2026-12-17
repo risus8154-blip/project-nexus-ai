@@ -16,7 +16,7 @@ function makeCache() {
   };
 }
 
-function makeEnv(cache, calls) {
+function makeEnv(cache, calls, fetchImpl) {
   return {
     SUPABASE_URL: "https://primary.supabase.co",
     SUPABASE_AUDIT_URL: "https://audit.supabase.co",
@@ -26,55 +26,81 @@ function makeEnv(cache, calls) {
     NOVARA_SESSION_SECRET: "S".repeat(64),
     NOVARA_TURNSTILE_SITE_KEY: "test-site-key",
     NOVARA_TURNSTILE_SECRET_KEY: "T".repeat(40),
-    NOVARA_HEALTH_CACHE: cache,
-    FETCH: async (url) => {
+    NOVARA_PUBLIC_STATS_CACHE: cache,
+    FETCH: fetchImpl || (async (url) => {
       calls.push(String(url));
-      if (String(url).includes("/rpc/novara_get_player_stats")) return Response.json({ ok: false, code: "account_review" });
-      if (String(url).includes("/novara_security_events?")) return Response.json([]);
+      if (String(url).includes("/rpc/novara_get_public_tokenomics")) {
+        return Response.json({ ok: true, totalSupply: 10_000_000_000, mineableSupply: 3_000_000_000 });
+      }
       return new Response("unexpected request", { status: 404 });
-    }
+    })
   };
 }
 
-test("health endpoint caches the database reachability snapshot and avoids repeat Supabase calls", async () => {
+async function publicStats(env, origin = "https://novara-staging.example") {
+  return worker.fetch(new Request(origin + "/api/public-stats"), env);
+}
+
+test("public stats cache avoids repeat Supabase RPC calls", async () => {
   const cache = makeCache();
   const calls = [];
   const env = makeEnv(cache, calls);
-  const first = await worker.fetch(new Request("https://novara-staging.example/api/health"), env);
+  const first = await publicStats(env);
   assert.equal(first.status, 200);
-  const firstBody = await first.json();
-  assert.equal(firstBody.primaryReachable, true);
-  assert.equal(firstBody.auditReachable, true);
-  assert.match(first.headers.get("cache-control") || "", /max-age=15/);
-  assert.equal(calls.length, 2);
+  assert.equal((await first.json()).mineableSupply, 3_000_000_000);
+  assert.equal(first.headers.get("x-novara-cache-status"), "miss");
+  assert.equal(calls.length, 1);
+  assert.equal(cache.entries.size, 2);
 
-  const second = await worker.fetch(new Request("https://novara-staging.example/api/health"), env);
+  const second = await publicStats(env);
   assert.equal(second.status, 200);
-  assert.deepEqual(await second.json(), firstBody);
-  assert.equal(calls.length, 2);
+  assert.equal(second.headers.get("x-novara-cache-status"), "miss");
+  assert.equal(calls.length, 1);
 });
 
-test("health cache is isolated by Worker origin", async () => {
+test("public stats cache is isolated by Worker origin", async () => {
   const cache = makeCache();
   const calls = [];
   const env = makeEnv(cache, calls);
-  await worker.fetch(new Request("https://staging-one.example/health"), env);
-  await worker.fetch(new Request("https://staging-two.example/health"), env);
-  assert.equal(calls.length, 4);
-  assert.equal(cache.entries.size, 2);
+  await publicStats(env, "https://staging-one.example");
+  await publicStats(env, "https://staging-two.example");
+  assert.equal(calls.length, 2);
+  assert.equal(cache.entries.size, 4);
 });
 
-test("health endpoint remains available when the optional cache fails", async () => {
+test("public stats returns a recent stale snapshot when Supabase is unavailable", async () => {
+  const cache = makeCache();
+  const calls = [];
+  const env = makeEnv(cache, calls);
+  await publicStats(env);
+  cache.entries.delete("https://novara-staging.example/__novara_internal_public_stats_cache__");
+  env.FETCH = async () => { throw new Error("Supabase unavailable"); };
+
+  const response = await publicStats(env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-novara-cache-status"), "stale-fallback");
+  assert.equal((await response.json()).mineableSupply, 3_000_000_000);
+});
+
+test("public stats remains available when optional cache operations fail", async () => {
   const calls = [];
   const cache = {
     async match() { throw new Error("cache unavailable"); },
     async put() { throw new Error("cache unavailable"); }
   };
-  const response = await worker.fetch(
-    new Request("https://novara-staging.example/health"),
-    makeEnv(cache, calls)
-  );
+  const response = await publicStats(makeEnv(cache, calls));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).ok, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
+});
+
+test("public stats fails closed when Supabase fails and no recent stale snapshot exists", async () => {
+  const calls = [];
+  const env = makeEnv(makeCache(), calls, async () => {
+    calls.push("failed");
+    throw new Error("Supabase unavailable");
+  });
+  const response = await publicStats(env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).ok, false);
 });

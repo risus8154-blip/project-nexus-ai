@@ -243,8 +243,16 @@ jobs:
           NODE
           )"
           if [[ "$stale_setup_secret" == "yes" ]]; then
-            npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc
-            echo 'Removed stale temporary Telegram bootstrap secret from Staging.'
+            cleanup_file="$RUNNER_TEMP/novara-staging-delete-bootstrap-secret.json"
+            printf '%s' '{"NOVARA_WEBHOOK_SETUP_SECRET":null}' > "$cleanup_file"
+            chmod 600 "$cleanup_file"
+            if ! npx --yes wrangler@4.170.0 secret bulk "$cleanup_file" --name novara-staging-mini-game --config wrangler.staging.jsonc; then
+              rm -f "$cleanup_file"
+              echo '::error::Could not remove the stale temporary Telegram bootstrap secret from Staging.'
+              exit 1
+            fi
+            rm -f "$cleanup_file"
+            echo 'Removed stale temporary Telegram bootstrap secret from Staging using non-interactive secret bulk.'
           elif [[ "$stale_setup_secret" == "no" ]]; then
             echo 'No stale temporary Telegram bootstrap secret exists in Staging.'
           else

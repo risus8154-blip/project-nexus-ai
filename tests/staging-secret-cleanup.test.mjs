@@ -7,21 +7,29 @@ const workflows = [
   ".github/workflows/novara-staging-telegram-bot-setup.yml"
 ];
 
-test("Staging Telegram bootstrap secret cleanup uses supported Wrangler CLI syntax", () => {
+test("Staging Telegram bootstrap cleanup uses non-interactive Wrangler secret bulk deletion", () => {
   for (const path of workflows) {
     const source = readFileSync(new URL("../" + path, import.meta.url), "utf8");
     const commands = source.split("\n").filter((line) =>
-      line.includes("wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET")
+      line.includes("wrangler@4.170.0 secret bulk")
     );
 
-    assert.equal(commands.length, 1, path + " must contain exactly one cleanup command");
+    assert.equal(commands.length, 1, path + " must contain exactly one non-interactive cleanup command");
     assert.ok(
-      commands[0].includes("--name novara-staging-mini-game --config wrangler.staging.jsonc"),
+      commands[0].includes("secret bulk \"$cleanup_file\" --name novara-staging-mini-game --config wrangler.staging.jsonc"),
       path + " must target only the dedicated Staging Worker"
     );
     assert.ok(
-      !commands[0].includes("--force") && !commands[0].includes("--skip-confirmation"),
-      path + " must not pass unsupported confirmation flags to wrangler secret delete"
+      source.includes('{"NOVARA_WEBHOOK_SETUP_SECRET":null}'),
+      path + " must delete only the temporary setup secret using JSON null"
+    );
+    assert.ok(
+      !source.includes("wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET"),
+      path + " must not use the interactive secret delete command in CI"
+    );
+    assert.ok(
+      source.includes("secret-names-after-cleanup.json"),
+      path + " must verify that the temporary secret is absent after cleanup"
     );
   }
 });

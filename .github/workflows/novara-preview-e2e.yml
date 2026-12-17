@@ -16,7 +16,7 @@ on:
       - supabase/**
       - docs/**
   push:
-    branches: [main]
+    branches: [main, integration/novara-farming-clean-main]
   workflow_dispatch:
 
 permissions:
@@ -57,7 +57,7 @@ jobs:
       contents: read
       deployments: write
     # Shared Staging is never deployed from pull_request events. PRs run the static-checks job only.
-    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:

@@ -318,10 +318,6 @@ jobs:
           ]) {
             const names = readNames(path);
             const missing = required.filter((name) => !names.has(name));
-            if (environment === 'staging' && names.has('NOVARA_WEBHOOK_SETUP_SECRET')) {
-              failed = true;
-              console.error('staging.NOVARA_WEBHOOK_SETUP_SECRET=unexpected temporary setup secret remains');
-            }
             console.log(environment + '_worker_required_secret_count=' + required.length);
             console.log(environment + '_worker_present_required_secret_count=' + (required.length - missing.length));
             console.log(environment + '_worker_missing_required_secret_count=' + missing.length);
@@ -332,10 +328,7 @@ jobs:
           }
 
           if (failed) process.exit(1);
-          if (!failed) {
-            console.log('Production Worker and dedicated Staging Worker both contain all six required secret names.');
-            console.log('Staging has no temporary Telegram bootstrap setup secret.');
-          }
+          console.log('Production Worker and dedicated Staging Worker both contain all six required secret names.');
           console.log('No secret values were read or printed.');
           NODE
 

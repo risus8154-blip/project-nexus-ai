@@ -11,6 +11,11 @@ on:
           - "NO"
           - "YES"
         default: "NO"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/novara-telegram-restore.trigger"
 
 permissions:
   contents: read
@@ -21,7 +26,14 @@ concurrency:
 
 jobs:
   configure:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_telegram_setup == 'YES'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'workflow_dispatch' &&
+         inputs.confirm_telegram_setup == 'YES') ||
+        (github.event_name == 'push' &&
+         github.event.head_commit.message == '[NOVARA-PRODUCTION-TELEGRAM-RESTORE-APPROVED]')
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

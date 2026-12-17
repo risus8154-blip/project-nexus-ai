@@ -1,12 +1,25 @@
 name: NOVARA Cloudflare Readiness Check
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/novara-cloudflare-readiness-check.yml"
+      - "wrangler.jsonc"
+      - "wrangler.preview.jsonc"
+      - "wrangler.staging.jsonc"
+      - "worker/**"
+      - "tests/**"
+      - "package.json"
   push:
     branches: [main]
     paths:
       - ".github/workflows/novara-cloudflare-readiness-check.yml"
       - "wrangler.jsonc"
+      - "wrangler.preview.jsonc"
+      - "wrangler.staging.jsonc"
       - "worker/**"
+      - "package.json"
   workflow_dispatch:
 
 permissions:
@@ -14,13 +27,13 @@ permissions:
 
 concurrency:
   group: novara-cloudflare-readiness-check
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  inspect-production:
-    name: Inspect Cloudflare credentials and Worker secret names (read-only)
+  validate-configs:
+    name: Validate Production, Preview and dedicated Staging separation
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,16 +45,208 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify Cloudflare credentials and list required secret names only
-        id: inspect
+      - name: Run NOVARA policy, unit, syntax and HTML checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:novara
+          npm run test:novara
+          npm run check:worker
+          npm run check:html
+
+      - name: Compile Production Worker without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.170.0 deploy --dry-run --config wrangler.jsonc --outdir "$RUNNER_TEMP/novara-production-dry-run"
+          find "$RUNNER_TEMP/novara-production-dry-run" -type f -size +0c -print -quit | grep -q .
+          echo 'Wrangler Production Worker compiled successfully; no deployment was performed.'
+
+      - name: Compile Staging Worker and Durable Object without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.170.0 deploy --dry-run --config wrangler.staging.jsonc --outdir "$RUNNER_TEMP/novara-staging-dry-run"
+          find "$RUNNER_TEMP/novara-staging-dry-run" -type f -size +0c -print -quit | grep -q .
+          echo 'Wrangler Staging Worker and SQLite Durable Object compiled successfully; no deployment was performed.'
+
+      - name: Verify environment and rate-limit configuration invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+          const production = readJson('wrangler.jsonc');
+          const staging = readJson('wrangler.staging.jsonc');
+          const previewText = readFileSync('wrangler.preview.jsonc', 'utf8');
+
+          const fail = (message) => {
+            console.error('::error::' + message);
+            process.exit(1);
+          };
+
+          if (production.name !== 'novara-telegram-mini-game') fail('Production Worker name changed unexpectedly.');
+          if (staging.name !== 'novara-staging-mini-game') fail('Dedicated Staging Worker name changed unexpectedly.');
+          if (production.main !== 'worker/index.js' || staging.main !== 'worker/index.js') fail('Production/Staging Worker entry point mismatch.');
+
+          if (previewText.includes('"ratelimits"') || previewText.includes('NOVARA_RATE_LIMITING_REQUIRED')) {
+            fail('Preview config must not enable rate limiting.');
+          }
+          if (previewText.includes('NOVARA_INITDATA_REPLAY_REQUIRED') || previewText.includes('NOVARA_INITDATA_REPLAY_STORE')) {
+            fail('Preview config must not enable Telegram initData replay protection.');
+          }
+
+          if (staging.vars?.NOVARA_RATE_LIMITING_REQUIRED !== 'true') fail('Dedicated Staging rate limiting must be required.');
+          if (staging.vars?.SUPABASE_URL !== 'https://hzritlnejleigokmrimy.supabase.co') fail('Staging Primary Supabase URL mismatch.');
+          if (staging.vars?.SUPABASE_AUDIT_URL !== 'https://hzritlnejleigokmrimy.supabase.co') fail('Staging Audit Supabase URL mismatch.');
+          if (staging.vars?.NOVARA_MINIAPP_URL !== 'https://novara-staging-mini-game.risus8154.workers.dev') fail('Staging Mini App URL mismatch.');
+
+          if (production.vars?.SUPABASE_URL !== 'https://elsgnfjsvrbrkbakojno.supabase.co') fail('Production Primary Supabase URL mismatch.');
+          if (production.vars?.SUPABASE_AUDIT_URL !== 'https://pnhdychwvhbbdcrfxvny.supabase.co') fail('Production Audit Supabase URL mismatch.');
+          if (production.vars?.NOVARA_MINIAPP_URL !== 'https://novara-telegram-mini-game.risus8154.workers.dev') fail('Production Mini App URL mismatch.');
+
+          const productionRateLimitRequired = production.vars?.NOVARA_RATE_LIMITING_REQUIRED === 'true';
+          const productionReplayRequired = production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED === 'true';
+          const productionRateLimits = production.ratelimits || [];
+          const productionDoBindings = production.durable_objects?.bindings || [];
+          const productionHasReplayMigration = (production.migrations || []).some(migration =>
+            migration.new_sqlite_classes?.includes('NovaraInitDataReplayStore')
+          );
+          const productionHasSecurityConfig = productionRateLimits.length > 0 ||
+            productionDoBindings.some(binding => binding.name === 'NOVARA_INITDATA_REPLAY_STORE') ||
+            productionHasReplayMigration ||
+            production.vars?.NOVARA_RATE_LIMITING_REQUIRED !== undefined ||
+            production.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== undefined;
+
+          if (productionHasSecurityConfig && (!productionRateLimitRequired || !productionReplayRequired)) {
+            fail('Production security rollout must enable rate limiting and replay protection together.');
+          }
+          if (!productionHasSecurityConfig && (productionRateLimitRequired || productionReplayRequired)) {
+            fail('Production security flags cannot be enabled without their complete Cloudflare bindings.');
+          }
+          if (productionHasSecurityConfig) {
+            const productionExpected = new Map([
+              ['NOVARA_USER_API_LIMITER', { limit: 60, period: 60 }],
+              ['NOVARA_SESSION_RATE_LIMITER', { limit: 10, period: 60 }]
+            ]);
+            if (productionRateLimits.length !== productionExpected.size) {
+              fail('Production rollout requires exactly the two approved rate-limit bindings.');
+            }
+            const stagingNamespaceIds = new Set((staging.ratelimits || []).map(binding => binding.namespace_id));
+            const productionNamespaceIds = new Set();
+            for (const binding of productionRateLimits) {
+              const wanted = productionExpected.get(binding.name);
+              if (!wanted) fail('Unexpected Production rate-limit binding: ' + String(binding.name));
+              if (!/^[0-9]{10}$/.test(String(binding.namespace_id || ''))) {
+                fail('Production rate-limit namespace IDs must be provisioned 10-digit Cloudflare IDs.');
+              }
+              if (stagingNamespaceIds.has(binding.namespace_id)) fail('Production must use namespace IDs separate from Staging.');
+              if (productionNamespaceIds.has(binding.namespace_id)) fail('Production rate-limit namespace IDs must be unique.');
+              productionNamespaceIds.add(binding.namespace_id);
+              if (binding.simple?.limit !== wanted.limit || binding.simple?.period !== wanted.period) {
+                fail('Unexpected Production rate/period for ' + binding.name + '.');
+              }
+            }
+            if (productionDoBindings.length !== 1 ||
+                productionDoBindings[0]?.name !== 'NOVARA_INITDATA_REPLAY_STORE' ||
+                productionDoBindings[0]?.class_name !== 'NovaraInitDataReplayStore') {
+              fail('Production rollout requires the SQLite-backed replay Durable Object binding.');
+            }
+            if (!productionHasReplayMigration) {
+              fail('Production rollout requires the SQLite replay Durable Object migration.');
+            }
+          } else if (productionDoBindings.some(binding => binding.name === 'NOVARA_INITDATA_REPLAY_STORE')) {
+            fail('Production replay binding cannot exist while security enforcement is disabled.');
+          }
+
+          if (staging.vars?.NOVARA_INITDATA_REPLAY_REQUIRED !== 'true') fail('Dedicated Staging must require Telegram initData replay protection.');
+          const replayBindings = staging.durable_objects?.bindings || [];
+          if (replayBindings.length !== 1 || replayBindings[0]?.name !== 'NOVARA_INITDATA_REPLAY_STORE' || replayBindings[0]?.class_name !== 'NovaraInitDataReplayStore') {
+            fail('Dedicated Staging must contain exactly the approved replay-protection Durable Object binding.');
+          }
+          if (!staging.migrations?.some(migration => migration.new_sqlite_classes?.includes('NovaraInitDataReplayStore'))) {
+            fail('Dedicated Staging must provision the SQLite-backed replay-protection Durable Object.');
+          }
+          if (previewText.includes('NOVARA_INITDATA_REPLAY_REQUIRED') || previewText.includes('NOVARA_INITDATA_REPLAY_STORE')) {
+            fail('Preview config must not enable the Staging-only replay protection binding.');
+          }
+
+          const expected = new Map([
+            ['NOVARA_USER_API_LIMITER', { namespace_id: '2026121601', limit: 60, period: 60 }],
+            ['NOVARA_SESSION_RATE_LIMITER', { namespace_id: '2026121602', limit: 10, period: 60 }]
+          ]);
+          if (!Array.isArray(staging.ratelimits) || staging.ratelimits.length !== expected.size) {
+            fail('Staging must contain exactly the two approved rate-limit bindings.');
+          }
+
+          const seenNamespaces = new Set();
+          for (const binding of staging.ratelimits) {
+            const wanted = expected.get(binding.name);
+            if (!wanted) fail('Unexpected Staging rate-limit binding: ' + String(binding.name));
+            if (binding.namespace_id !== wanted.namespace_id) fail('Unexpected namespace ID for ' + binding.name + '.');
+            if (binding.simple?.limit !== wanted.limit || binding.simple?.period !== wanted.period) {
+              fail('Unexpected limit/period for ' + binding.name + '.');
+            }
+            if (seenNamespaces.has(binding.namespace_id)) fail('Duplicate Staging namespace IDs.');
+            seenNamespaces.add(binding.namespace_id);
+          }
+
+          const requiredSecrets = [
+            'TELEGRAM_BOT_TOKEN',
+            'SUPABASE_SERVICE_ROLE_KEY',
+            'SUPABASE_AUDIT_SERVICE_ROLE_KEY',
+            'NOVARA_SESSION_SECRET',
+            'NOVARA_TURNSTILE_SITE_KEY',
+            'NOVARA_TURNSTILE_SECRET_KEY'
+          ];
+          for (const [environment, config] of [['Production', production], ['Staging', staging]]) {
+            const declared = new Set(config.secrets?.required || []);
+            const missing = requiredSecrets.filter((name) => !declared.has(name));
+            if (missing.length) fail(environment + ' config omits required secret names: ' + missing.join(', '));
+          }
+
+          if (productionHasSecurityConfig) {
+            console.log('Production rate limiting and Telegram replay protection are fully configured with separate namespace IDs and a SQLite Durable Object migration.');
+          } else {
+            console.log('Production security rollout is safely disabled until all required Cloudflare bindings and migrations are provisioned.');
+          }
+          console.log('Preview configuration remains without rate-limit or Telegram replay-protection bindings.');
+          console.log('Dedicated Staging has the required SQLite-backed Telegram initData replay Durable Object.');
+          console.log('Dedicated Staging configuration has the expected Worker, database targets, two unique namespaces and thresholds.');
+          console.log('Production and Staging required secret declarations are complete.');
+          NODE
+
+  inspect-live-workers:
+    name: Inspect Production and dedicated Staging Worker secret names (read-only)
+    if: github.event_name != 'pull_request'
+    needs: validate-configs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: novara-staging
+      url: https://novara-staging-mini-game.risus8154.workers.dev
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Verify Cloudflare and GitHub secret presence without exposing values
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_TURNSTILE_API_TOKEN: ${{ secrets.CLOUDFLARE_TURNSTILE_API_TOKEN }}
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_STAGING_TELEGRAM_BOT_TOKEN }}
           NOVARA_PRODUCTION_READY: ${{ vars.NOVARA_PRODUCTION_READY }}
-          SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN: ${{ secrets.NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN }}
           NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
           NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY: ${{ secrets.NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY }}
@@ -50,87 +255,85 @@ jobs:
           NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY: ${{ secrets.NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
-          cloudflare_token_present="$([[ -n "$CLOUDFLARE_API_TOKEN" ]] && echo true || echo false)"
-          cloudflare_account_present="$([[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] && echo true || echo false)"
-          production_ready_flag="$([[ "$NOVARA_PRODUCTION_READY" == "true" ]] && echo true || echo false)"
-          echo "cloudflare_token_present=$cloudflare_token_present"
-          echo "cloudflare_account_present=$cloudflare_account_present"
-          echo "production_ready_flag=$production_ready_flag"
-          echo "cloudflare_token_present=$cloudflare_token_present" >> "$GITHUB_OUTPUT"
-          echo "cloudflare_account_present=$cloudflare_account_present" >> "$GITHUB_OUTPUT"
-          echo "production_ready_flag=$production_ready_flag" >> "$GITHUB_OUTPUT"
-          echo "github_turnstile_api_token_present=$([[ -n "$CLOUDFLARE_TURNSTILE_API_TOKEN" ]] && echo true || echo false)"
-          echo "github_preview_service_key_present=$([[ -n "$SUPABASE_PREVIEW_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
-          echo "github_audit_supabase_key_present=$([[ -n "$SUPABASE_AUDIT_SERVICE_ROLE_KEY" ]] && echo true || echo false)"
 
-          production_secret_missing_count=0
-          for entry in \
-            "NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN:$NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN" \
-            "NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY:$NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY" \
-            "NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY:$NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY" \
-            "NOVARA_PRODUCTION_SESSION_SECRET:$NOVARA_PRODUCTION_SESSION_SECRET" \
-            "NOVARA_PRODUCTION_TURNSTILE_SITE_KEY:$NOVARA_PRODUCTION_TURNSTILE_SITE_KEY" \
-            "NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY:$NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY"; do
-            secret_name="${entry%%:*}"
-            secret_value="${entry#*:}"
-            if [[ -n "$secret_value" ]]; then
-              echo "github.$secret_name=present"
+          missing=()
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_TURNSTILE_API_TOKEN SUPABASE_PREVIEW_SERVICE_ROLE_KEY NOVARA_STAGING_TELEGRAM_BOT_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "github.$name=missing"
+              missing+=("$name")
             else
-              echo "github.$secret_name=missing"
-              production_secret_missing_count=$((production_secret_missing_count + 1))
+              echo "github.$name=present"
             fi
           done
-          echo "github_production_secret_missing_count=$production_secret_missing_count"
 
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::warning::Cloudflare API credentials are missing from GitHub Actions secrets. No Cloudflare request was made."
-            exit 0
+          for name in NOVARA_PRODUCTION_TELEGRAM_BOT_TOKEN NOVARA_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SUPABASE_AUDIT_SERVICE_ROLE_KEY NOVARA_PRODUCTION_SESSION_SECRET NOVARA_PRODUCTION_TURNSTILE_SITE_KEY NOVARA_PRODUCTION_TURNSTILE_SECRET_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "github.$name=missing"
+              missing+=("$name")
+            else
+              echo "github.$name=present"
+            fi
+          done
+
+          echo "NOVARA_PRODUCTION_READY=${NOVARA_PRODUCTION_READY:-unset}"
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Missing required GitHub secret(s): %s\n' "${missing[*]}"
+            exit 1
           fi
 
+      - name: Read Production and Staging Worker secret names only
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 
-          # The isolated NOVARA Production Worker is defined by wrangler.jsonc.
-          # Check that exact Worker; never fall back to the unrelated NEXUS Worker.
-          if ! npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"; then
-            echo "production_worker_exists=false"
-            echo "::warning::The isolated NOVARA Production Worker (novara-telegram-mini-game) does not exist yet. Production remains blocked. This read-only check will not create or deploy it."
-            exit 0
-          fi
-          echo "production_worker_exists=true"
-
-          # Staging Preview intentionally runs on the isolated novara-telegram-mini-game Preview Worker.
-          npx --yes wrangler@4.170.0 preview base-config secret list --worker-name novara-telegram-mini-game --json > "$RUNNER_TEMP/novara-preview-secret-names.json"
+          npx --yes wrangler@4.170.0 secret list --name novara-telegram-mini-game --format json > "$RUNNER_TEMP/novara-production-secret-names.json"
+          npx --yes wrangler@4.170.0 secret list --name novara-staging-mini-game --format json > "$RUNNER_TEMP/novara-staging-secret-names.json"
 
           node --input-type=module <<'NODE'
-          import { readFileSync } from "node:fs";
-          const readNames = (path) => new Set(JSON.parse(readFileSync(path, "utf8")).map((item) => item.name));
+          import { readFileSync } from 'node:fs';
+
+          const readNames = (path) => {
+            const data = JSON.parse(readFileSync(path, 'utf8'));
+            if (!Array.isArray(data)) throw new Error('Cloudflare secret-list response was not a JSON array.');
+            return new Set(data.map((item) => item.name).filter((name) => typeof name === 'string'));
+          };
+
           const required = [
-            "TELEGRAM_BOT_TOKEN",
-            "SUPABASE_SERVICE_ROLE_KEY",
-            "SUPABASE_AUDIT_SERVICE_ROLE_KEY",
-            "NOVARA_SESSION_SECRET",
-            "NOVARA_TURNSTILE_SITE_KEY",
-            "NOVARA_TURNSTILE_SECRET_KEY"
+            'TELEGRAM_BOT_TOKEN',
+            'SUPABASE_SERVICE_ROLE_KEY',
+            'SUPABASE_AUDIT_SERVICE_ROLE_KEY',
+            'NOVARA_SESSION_SECRET',
+            'NOVARA_TURNSTILE_SITE_KEY',
+            'NOVARA_TURNSTILE_SECRET_KEY'
           ];
-          let totalMissing = 0;
-          for (const [environment, file] of [
-            ["production", process.env.RUNNER_TEMP + "/novara-production-secret-names.json"],
-            ["preview", process.env.RUNNER_TEMP + "/novara-preview-secret-names.json"]
+
+          let failed = false;
+          for (const [environment, path] of [
+            ['production', process.env.RUNNER_TEMP + '/novara-production-secret-names.json'],
+            ['staging', process.env.RUNNER_TEMP + '/novara-staging-secret-names.json']
           ]) {
-            const names = readNames(file);
+            const names = readNames(path);
             const missing = required.filter((name) => !names.has(name));
-            console.log(environment + "_required_secret_count=" + required.length);
-            for (const name of required) {
-              console.log(environment + "." + name + "=" + (names.has(name) ? "present" : "missing"));
+            console.log(environment + '_worker_required_secret_count=' + required.length);
+            console.log(environment + '_worker_present_required_secret_count=' + (required.length - missing.length));
+            console.log(environment + '_worker_missing_required_secret_count=' + missing.length);
+            if (missing.length) {
+              failed = true;
+              for (const name of missing) console.error(environment + '.' + name + '=missing');
             }
-            console.log(environment + "_missing_required_secret_count=" + missing.length);
-            totalMissing += missing.length;
           }
-          if (totalMissing) process.exitCode = 2;
+
+          if (failed) process.exit(1);
+          console.log('Production Worker and dedicated Staging Worker both contain all six required secret names.');
+          console.log('No secret values were read or printed.');
           NODE
 
-      - name: Report safe readiness summary
+      - name: Report read-only scope
         if: always()
-        shell: bash
         run: |
-          echo "This workflow is read-only. It does not reveal secret values or change Worker versions."
+          echo 'This workflow only reads Worker secret names and validates configuration.'
+          echo 'It does not deploy, change secrets, create Turnstile widgets, or modify Production.'

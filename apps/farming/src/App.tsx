@@ -56,6 +56,7 @@ export default function App() {
   const [displayName,setDisplayName] = useState("Little Farmer");
   const [message,setMessage] = useState("A sunny new day! Choose a plot and plant your first seed.");
   const [game,setGame] = useState<Phaser.Game | null>(null);
+  const [farmSceneReady,setFarmSceneReady] = useState(false);
   const refreshChampionshipEligibility=async(token:string)=>{
     try{
       const status=await getChampionshipEligibility(token);
@@ -153,16 +154,31 @@ export default function App() {
     let instance:Phaser.Game|null=null;
     const sync = (state:Snapshot)=>setSnapshot(state);
     const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
+    // Phaser's constructor boots asynchronously. Do not touch the scene until
+    // its create() method has built the world and emitted farm-ready.
+    const onReady = (state:Snapshot)=>{
+      if(disposed)return;
+      sync(state);
+      setFarmSceneReady(true);
+    };
+    setFarmSceneReady(false);
+    EventBus.on("farm-ready",onReady);
+    EventBus.on("farm-state",sync);
+    EventBus.on("plot-selected",selected);
     Promise.all([
       import("phaser"),
       import("phaser3-rex-plugins/templates/ui/ui-plugin.js"),
       import("./game/FarmScene")
     ]).then(([phaserModule,rexModule,sceneModule])=>{
       if(disposed)return;
-      const PhaserRuntime=phaserModule.default;
-      instance = new PhaserRuntime.Game({ type: PhaserRuntime.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:PhaserRuntime.Scale.FIT,autoCenter:PhaserRuntime.Scale.CENTER_BOTH,width:560,height:520}, scene:[sceneModule.FarmScene], plugins:{scene:[{key:"rexUI",plugin:rexModule.default,mapping:"rexUI"}]} });
-      setGame(instance);
-      EventBus.on("farm-ready",sync); EventBus.on("farm-state",sync); EventBus.on("plot-selected",selected);
+      try {
+        const PhaserRuntime=phaserModule.default;
+        instance = new PhaserRuntime.Game({ type: PhaserRuntime.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:PhaserRuntime.Scale.FIT,autoCenter:PhaserRuntime.Scale.CENTER_BOTH,width:560,height:520}, scene:[sceneModule.FarmScene], plugins:{scene:[{key:"rexUI",plugin:rexModule.default,mapping:"rexUI"}]} });
+        setGame(instance);
+      } catch(error) {
+        setAuthError(error instanceof Error?error.message:"Farm graphics could not be started.");
+        setAuthState("error");
+      }
     }).catch((error:unknown)=>{
       if(disposed)return;
       setAuthError(error instanceof Error?error.message:"Farm graphics could not be loaded.");
@@ -170,15 +186,18 @@ export default function App() {
     });
     return ()=>{
       disposed=true;
-      EventBus.off("farm-ready",sync); EventBus.off("farm-state",sync); EventBus.off("plot-selected",selected);
+      EventBus.off("farm-ready",onReady);
+      EventBus.off("farm-state",sync);
+      EventBus.off("plot-selected",selected);
       instance?.destroy(true);
       setGame(null);
+      setFarmSceneReady(false);
     };
   },[authState,farmLoaded]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
-  useEffect(()=>{if(game)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,snapshot.season?.name]);
+  useEffect(()=>{if(game&&farmSceneReady)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,farmSceneReady,snapshot.season?.name]);
   useEffect(()=>{
-    if(!game)return;
+    if(!game||!farmSceneReady)return;
     const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotionPreference=()=>scene()?.setReducedMotion(preference.matches);
     const syncVisibility=()=>{if(document.hidden)game.loop.sleep();else game.loop.wake();};
@@ -191,8 +210,8 @@ export default function App() {
       document.removeEventListener("visibilitychange",syncVisibility);
     };
   },[game]);
-  useEffect(()=>{if(!game)return;const serverTime=snapshot.season?Date.parse(snapshot.season.serverTime)+(clockNow-snapshot.season.receivedAtMs):clockNow;scene()?.setWorldTime(new Date(serverTime).getUTCHours()+new Date(serverTime).getUTCMinutes()/60);},[game,clockNow,snapshot.season?.serverTime,snapshot.season?.receivedAtMs]);
-  useEffect(()=>{if(game&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,serverSnapshot]);
+  useEffect(()=>{if(!game||!farmSceneReady)return;const serverTime=snapshot.season?Date.parse(snapshot.season.serverTime)+(clockNow-snapshot.season.receivedAtMs):clockNow;scene()?.setWorldTime(new Date(serverTime).getUTCHours()+new Date(serverTime).getUTCMinutes()/60);},[game,farmSceneReady,clockNow,snapshot.season?.serverTime,snapshot.season?.receivedAtMs]);
+  useEffect(()=>{if(game&&farmSceneReady&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,farmSceneReady,serverSnapshot]);
   const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{
     const data=await submitFarmingAction(sessionToken,action,plotIndex,cropId);
     if(!await applyFarmingActionResponse(data))return;

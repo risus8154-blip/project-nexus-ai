@@ -139,7 +139,7 @@ jobs:
             for (const binding of productionRateLimits) {
               const wanted = productionExpected.get(binding.name);
               if (!wanted) fail('Unexpected Production rate-limit binding: ' + String(binding.name));
-              if (!/^\\d{10}$/.test(String(binding.namespace_id || ''))) {
+              if (!/^[0-9]{10}$/.test(String(binding.namespace_id || ''))) {
                 fail('Production rate-limit namespace IDs must be provisioned 10-digit Cloudflare IDs.');
               }
               if (stagingNamespaceIds.has(binding.namespace_id)) fail('Production must use namespace IDs separate from Staging.');

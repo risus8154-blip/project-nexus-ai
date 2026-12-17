@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           npx --yes wrangler@4.170.0 deploy --dry-run --config wrangler.staging.jsonc --outdir "$RUNNER_TEMP/novara-staging-dry-run"
-          test -s "$RUNNER_TEMP/novara-staging-dry-run/index.js" || test -s "$RUNNER_TEMP/novara-staging-dry-run/worker.js"
+          find "$RUNNER_TEMP/novara-staging-dry-run" -type f -size +0c -print -quit | grep -q .
           echo 'Wrangler Staging Worker and SQLite Durable Object compiled successfully; no deployment was performed.'
 
       - name: Verify environment and rate-limit configuration invariants

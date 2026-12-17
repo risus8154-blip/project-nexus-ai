@@ -245,7 +245,7 @@ jobs:
           const navEnd = dashboard.indexOf('</nav>', navStart);
           const nav = navStart >= 0 && navEnd >= 0 ? dashboard.slice(navStart, navEnd + 6) : '';
           if (!nav.includes('href="/farming/"') || !nav.includes('Farm World')) throw new Error('Deployed dashboard is missing the Farm World navigation link.');
-          const labels = [...nav.matchAll(/class="tab[^"]*"[^>]*>([^<]+)</g)].map(x => x[1].trim());
+          const labels = [...nav.matchAll(/class="tab[^"]*"[^>]*>([^<]*)</g)].map(x => x[1].trim()).filter(Boolean);
           if (labels.join('|') !== 'Mining|Farm World|Referral|Supply') throw new Error('Unexpected dashboard tab order: ' + labels.join('|'));
           if (!farm.includes('<title>NOVARA Farming</title>') || !farm.includes('telegram.org/js/telegram-web-app.js') || !farm.includes('src="/farming/assets/') || !farm.includes('.js"')) {
             throw new Error('Deployed Farming app shell or Telegram WebApp SDK bundle is missing.');

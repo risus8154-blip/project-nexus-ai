@@ -229,6 +229,40 @@ jobs:
         run: |
           set -euo pipefail
           npx --yes wrangler@4.170.0 deploy --config wrangler.staging.jsonc --name novara-staging-mini-game --secrets-file "$RUNNER_TEMP/novara-staging-secrets.json" --message "NOVARA Staging ${GITHUB_SHA}"
+
+          # A previous interrupted setup can leave its temporary bootstrap credential behind.
+          # Remove that credential before public Staging checks; a normal app deployment must
+          # never leave the privileged Telegram webhook bootstrap endpoint enabled.
+          npx --yes wrangler@4.170.0 secret list --name novara-staging-mini-game --config wrangler.staging.jsonc --format json > "$RUNNER_TEMP/novara-staging-secret-names-after-deploy.json"
+          stale_setup_secret="$(node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const path = process.env.RUNNER_TEMP + "/novara-staging-secret-names-after-deploy.json";
+          const secrets = JSON.parse(readFileSync(path, "utf8"));
+          if (!Array.isArray(secrets)) throw new Error("Cloudflare Staging secret-list response was not an array.");
+          console.log(secrets.some((item) => item?.name === "NOVARA_WEBHOOK_SETUP_SECRET") ? "yes" : "no");
+          NODE
+          )"
+          if [[ "$stale_setup_secret" == "yes" ]]; then
+            npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc --force
+            echo 'Removed stale temporary Telegram bootstrap secret from Staging.'
+          elif [[ "$stale_setup_secret" == "no" ]]; then
+            echo 'No stale temporary Telegram bootstrap secret exists in Staging.'
+          else
+            echo '::error::Could not determine Staging temporary secret state.'
+            exit 1
+          fi
+
+          # Confirm the privileged bootstrap credential is absent before running unauthenticated probes.
+          npx --yes wrangler@4.170.0 secret list --name novara-staging-mini-game --config wrangler.staging.jsonc --format json > "$RUNNER_TEMP/novara-staging-secret-names-after-cleanup.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const secrets = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-staging-secret-names-after-cleanup.json", "utf8"));
+          if (!Array.isArray(secrets)) throw new Error("Cloudflare Staging secret-list response was not an array.");
+          if (secrets.some((item) => item?.name === "NOVARA_WEBHOOK_SETUP_SECRET")) {
+            throw new Error("Temporary Staging Telegram setup secret remains present after cleanup.");
+          }
+          console.log("Staging temporary Telegram bootstrap secret absence verified.");
+          NODE
           echo 'Staging Worker deployed with Staging-only resources and protected secrets.'
 
       - name: Verify deployed dashboard Farm World navigation and Farming app shell

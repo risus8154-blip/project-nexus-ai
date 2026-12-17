@@ -113,7 +113,24 @@ jobs:
           echo "::add-mask::$setup_secret"
 
           cleanup() {
-            npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc --force >/dev/null 2>&1 || echo "::warning::Temporary Staging setup secret cleanup did not complete."
+            local original_status=$?
+            trap - EXIT
+            if ! npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc --force >/dev/null 2>&1; then
+              echo "::error::Temporary Staging setup secret cleanup failed."
+              exit 1
+            fi
+            npx --yes wrangler@4.170.0 secret list --name novara-staging-mini-game --config wrangler.staging.jsonc --format json > "$RUNNER_TEMP/novara-staging-secret-names-after-cleanup.json"
+            node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const path = process.env.RUNNER_TEMP + "/novara-staging-secret-names-after-cleanup.json";
+          const secrets = JSON.parse(readFileSync(path, "utf8"));
+          if (!Array.isArray(secrets)) throw new Error("Cloudflare Staging secret-list response was not an array.");
+          if (secrets.some((item) => item?.name === "NOVARA_WEBHOOK_SETUP_SECRET")) {
+            throw new Error("Temporary Staging Telegram setup secret is still present after cleanup.");
+          }
+          console.log("Temporary Telegram bootstrap secret removal verified.");
+          NODE
+            exit "$original_status"
           }
           trap cleanup EXIT
 

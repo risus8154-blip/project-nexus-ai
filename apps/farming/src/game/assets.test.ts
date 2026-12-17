@@ -109,10 +109,10 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("releases the Phaser game and all EventBus listeners when the React view unmounts", () => {
-    expect(appSource).toContain('EventBus.on("farm-ready",sync)');
+    expect(appSource).toContain('EventBus.on("farm-ready",onReady)');
     expect(appSource).toContain('EventBus.on("farm-state",sync)');
     expect(appSource).toContain('EventBus.on("plot-selected",selected)');
-    expect(appSource).toContain('EventBus.off("farm-ready",sync)');
+    expect(appSource).toContain('EventBus.off("farm-ready",onReady)');
     expect(appSource).toContain('EventBus.off("farm-state",sync)');
     expect(appSource).toContain('EventBus.off("plot-selected",selected)');
     expect(appSource).toContain("instance?.destroy(true)");

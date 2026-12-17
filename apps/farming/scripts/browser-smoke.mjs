@@ -4,10 +4,56 @@ import { mkdir } from "node:fs/promises";
 const output = "/tmp/novara-farming-browser";
 await mkdir(output, { recursive: true });
 
-async function capture(name, options = {}) {
+async function capture(name, options = {}, authenticatedTelegram = false) {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext(options);
   const page = await context.newPage();
+  if (authenticatedTelegram) {
+    // Exercise the same ready-profile/server-snapshot path used by real Telegram
+    // users, while keeping this test fully isolated from Production services.
+    await page.route("https://telegram.org/js/telegram-web-app.js", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "window.Telegram = window.Telegram || {};" })
+    );
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "Telegram", {
+        configurable: true,
+        value: { WebApp: { initData: "browser-smoke-signed-init-data", ready() {}, expand() {} } }
+      });
+    });
+    const seasonStart = new Date().toISOString();
+    const nextSeason = new Date(Date.now() + 7 * 86400 * 1000).toISOString();
+    const farmState = {
+      ok: true, tokens: 42, xp: 0, xpLevel: 1, xpIntoLevel: 0, xpToNextLevel: 1206,
+      xpDailyCap: 25, xpEarnedToday: 0, xpRemainingToday: 25,
+      landLevel: 1, nextLandLevel: 2, landUpgradeEligible: false,
+      landUpgradeConfigured: false, landUpgradeCost: null, dailyTokenRewardConfigured: false,
+      plots: Array.from({ length: 16 }, (_, plotIndex) => ({
+        plotIndex, cropId: null, plantedAt: null, watered: false
+      })),
+      fruitPlots: [], seeds: { sunflower: 4, potato: 3, rhubarb: 1 }, inventory: {}, market: [],
+      taskDay: "browser-smoke", deliveryOrderCount: 2, deliveries: [], chores: [],
+      gathering: { tools: [], daily: { wood: 0, stone: 0, fiber: 0, limit: 0, resetsAt: nextSeason } },
+      animals: [], maxAnimals: 10, barnLevel: 1, animalBuildings: {},
+      season: { name: "Spring", day: 1, week: 1, timezone: "UTC", serverTime: seasonStart,
+        startsAt: seasonStart, nextSeason: "Summer", nextSeasonAt: nextSeason }
+    };
+    await page.route("**/api/**", async route => {
+      const path = new URL(route.request().url()).pathname;
+      const payloads = {
+        "/api/session": { ok: true, sessionToken: "browser-smoke-session" },
+        "/api/me": { ok: true, profileComplete: true, playerName: "Browser Farmer" },
+        "/api/championship/eligibility": { ok: true, eligible: false, code: "player_not_eligible" },
+        "/api/farming/state": farmState,
+        "/api/farming/fishing": { ok: true, fishing: { rodOwned: false, rodDurability: 0, rodMaxDurability: 30, bait: 0, activeCast: null, habitats: ["pond", "river", "woodland-water"] } }
+      };
+      const payload = payloads[path];
+      if (!payload) {
+        await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ ok: false, code: "unexpected_browser_smoke_api_request" }) });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+    });
+  }
   const pageErrors = [];
   const consoleErrors = [];
   const failedRequests = [];
@@ -43,6 +89,9 @@ async function capture(name, options = {}) {
     const metrics = await page.evaluate(() => ({
       title: document.title,
       text: document.body.innerText.slice(0, 280),
+      playerName: document.querySelector(".player-chip")?.innerText || "",
+      tokenCount: document.querySelector(".resource-card.coin b")?.innerText || "",
+      telegramInitDataPresent: Boolean(window.Telegram?.WebApp?.initData),
       bodyHeight: document.body.scrollHeight,
       bodyWidth: document.body.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
@@ -52,6 +101,9 @@ async function capture(name, options = {}) {
       bodyColor: getComputedStyle(document.body).backgroundColor
     }));
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
+    if (authenticatedTelegram && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42")) {
+      throw new Error(`[${name}] Telegram-authenticated server snapshot did not reach the farm UI: ${JSON.stringify(metrics)}`);
+    }
     if (metrics.bodyWidth > metrics.viewportWidth + 1) {
       throw new Error(`[${name}] horizontal overflow: page ${metrics.bodyWidth}px, viewport ${metrics.viewportWidth}px`);
     }
@@ -77,3 +129,4 @@ async function capture(name, options = {}) {
 
 await capture("desktop", { viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 await capture("mobile-pixel7", { ...devices["Pixel 7"] });
+await capture("telegram-authenticated-startup", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }, true);

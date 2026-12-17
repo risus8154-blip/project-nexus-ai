@@ -4,6 +4,7 @@ const TELEGRAM_AUTH_TTL_SECONDS = 300;
 const MAX_FUTURE_SKEW_SECONDS = 30;
 const SESSION_TTL_SECONDS = 600;
 
+
 class ReplayProtectionError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -745,10 +746,114 @@ async function handleMining(request, env) {
   const expectedGameplayState = ["cooldown", "daily_limit", "challenge_required", "pool_exhausted"].includes(result?.code);
   return json(result, result?.ok || expectedGameplayState ? 200 : 403);
 }
-async function handlePublicStats(env) {
-  const result = await supabaseRpc(env, "novara_get_public_tokenomics", {});
-  if (!result?.ok) return json({ ok: false, error: "Public NOVARA statistics are temporarily unavailable." }, 503);
-  return json(result, 200, { "cache-control": "public, max-age=60, stale-while-revalidate=60" });
+async function handleHealth(request, env) {
+  const cache = env.NOVARA_HEALTH_CACHE || globalThis.caches?.default;
+  const cacheKey = new Request(new URL("/__novara_internal_health_cache__", request.url).toString(), { method: "GET" });
+  if (cache && typeof cache.match === "function" && typeof cache.put === "function") {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) return securityHeaders(cached);
+    } catch {
+      // Health remains available if the optional edge cache is unavailable.
+    }
+  }
+  const [primaryReachable, auditReachable] = await Promise.all([
+    primaryDatabaseReachable(env),
+    auditDatabaseReachable(env)
+  ]);
+  const payload = {
+    ok: true,
+    configured: configured(env),
+    auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && String(env.SUPABASE_AUDIT_URL || "").startsWith("https://") && String(env.SUPABASE_AUDIT_URL || "").endsWith(".supabase.co")),
+    primaryReachable,
+    auditReachable,
+    turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
+    product: "NOVARA Telegram Mini Game"
+  };
+  const response = json(payload, 200, { "cache-control": "public, max-age=15, stale-while-revalidate=15" });
+  if (cache && typeof cache.put === "function") {
+    try { await cache.put(cacheKey, response.clone()); }
+    catch { /* Optional cache failure must not make health unavailable. */ }
+  }
+  return response;
+}
+
+async function handlePublicStats(request, env) {
+  const cache = env.NOVARA_PUBLIC_STATS_CACHE || globalThis.caches?.default;
+  const origin = new URL(request.url).origin;
+  const freshKey = new Request(new URL("/__novara_internal_public_stats_cache__", origin).toString(), { method: "GET" });
+  const staleKey = new Request(new URL("/__novara_internal_public_stats_stale_cache__", origin).toString(), { method: "GET" });
+  let staleResponse = null;
+
+  if (cache && typeof cache.match === "function" && typeof cache.put === "function") {
+    try {
+      const cached = await cache.match(freshKey);
+      if (cached) {
+        const headers = new Headers(cached.headers);
+        headers.set("x-novara-cache-status", "hit");
+        return securityHeaders(new Response(cached.body, {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers
+        }));
+      }
+    } catch {
+      // A cache outage must never prevent the live database fallback.
+    }
+    try {
+      const candidate = await cache.match(staleKey);
+      const generatedAt = Number(candidate?.headers.get("x-novara-cache-generated-at"));
+      if (candidate && candidate.status === 200 && Number.isFinite(generatedAt) &&
+          Date.now() - generatedAt >= 0 && Date.now() - generatedAt <= 300_000) {
+        staleResponse = candidate;
+      }
+    } catch {
+      // Stale data is optional; continue with the live database request.
+    }
+  }
+
+  let result;
+  try {
+    result = await supabaseRpc(env, "novara_get_public_tokenomics", {});
+  } catch {
+    result = null;
+  }
+  if (!result?.ok) {
+    if (staleResponse) {
+      const headers = new Headers(staleResponse.headers);
+      headers.set("cache-control", "public, max-age=10, stale-while-revalidate=30");
+      headers.set("x-novara-cache-status", "stale-fallback");
+      return securityHeaders(new Response(staleResponse.body, {
+        status: 200,
+        headers
+      }));
+    }
+    return json({ ok: false, error: "Public NOVARA statistics are temporarily unavailable." }, 503);
+  }
+
+  const generatedAt = String(Date.now());
+  const response = json(result, 200, {
+    "cache-control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
+    "x-novara-cache-generated-at": generatedAt,
+    "x-novara-cache-status": "miss"
+  });
+
+  if (cache && typeof cache.put === "function") {
+    const makeCacheCopy = (maxAge) => {
+      const headers = new Headers(response.headers);
+      headers.set("cache-control", "public, max-age=" + maxAge);
+      return new Response(response.clone().body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
+    };
+    try { await cache.put(freshKey, makeCacheCopy(60)); }
+    catch { /* Cache writes are best-effort; the live response remains valid. */ }
+    try { await cache.put(staleKey, makeCacheCopy(300)); }
+    catch { /* Stale fallback is optional when the cache is unavailable. */ }
+  }
+  return response;
 }
 
 async function handleChallengeSolve(request, env, hostname) {
@@ -810,19 +915,7 @@ export default {
       }
       try {
         if ((url.pathname === "/api/health" || url.pathname === "/health") && request.method === "GET") {
-          const [primaryReachable, auditReachable] = await Promise.all([
-            primaryDatabaseReachable(env),
-            auditDatabaseReachable(env)
-          ]);
-          return json({
-            ok: true,
-            configured: configured(env),
-            auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
-            primaryReachable,
-            auditReachable,
-            turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),
-            product: "NOVARA Telegram Mini Game"
-          });
+          return await handleHealth(request, env);
         }
         if (url.pathname === "/api/config" && request.method === "GET") {
           const siteKey = String(env.NOVARA_TURNSTILE_SITE_KEY || "");
@@ -830,7 +923,7 @@ export default {
           return json({ ok: true, turnstileSiteKey: siteKey });
         }
         if (!configured(env)) return json({ ok: false, error: "NOVARA backend secrets are not configured." }, 503);
-        if (url.pathname === "/api/public-stats" && request.method === "GET") return await handlePublicStats(env);
+        if (url.pathname === "/api/public-stats" && request.method === "GET") return await handlePublicStats(request, env);
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
         if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);

@@ -24,7 +24,7 @@ async function telegramApi(token, method, payload, fetchImpl) {
   if (!response.ok || result?.ok !== true) {
     const apiCode = Number.isInteger(result?.error_code) ? ", Telegram code " + result.error_code : "";
     const description = typeof result?.description === "string"
-      ? result.description.replace(/[\\r\\n\\t]+/g, " ").slice(0, 180)
+      ? result.description.replace(/[\r\n\t]+/g, " ").slice(0, 180)
       : "No safe diagnostic returned.";
     throw new Error("Telegram Bot API rejected " + method + " (HTTP " + response.status + apiCode + "): " + description);
   }
@@ -106,8 +106,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     // Surface only sanitized method/status diagnostics; never log the bot token or request URL.
     const message = error instanceof Error ? error.message : "Unknown Telegram setup failure.";
     const safeMessage = message
-      .replace(/https:\\/\\/api\\.telegram\\.org\\/bot[^/\\s]+/g, "https://api.telegram.org/bot[REDACTED]")
-      .replace(/[\\r\\n\\t]+/g, " ")
+      .replace(/https:\/\/api\.telegram\.org\/bot[^/\s]+/g, "https://api.telegram.org/bot[REDACTED]")
+      .replace(/[\r\n\t]+/g, " ")
       .slice(0, 320);
     console.error("NOVARA Telegram setup failed:", safeMessage);
     process.exitCode = 1;

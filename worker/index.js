@@ -736,7 +736,7 @@ async function handleHealth(request, env) {
   const payload = {
     ok: true,
     configured: configured(env),
-    auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && /^https:\/\/[a-z0-9-]+\\.supabase\\.co$/i.test(String(env.SUPABASE_AUDIT_URL || ""))),
+    auditConfigured: Boolean(env.SUPABASE_AUDIT_SERVICE_ROLE_KEY && String(env.SUPABASE_AUDIT_URL || "").startsWith("https://") && String(env.SUPABASE_AUDIT_URL || "").endsWith(".supabase.co")),
     primaryReachable,
     auditReachable,
     turnstileConfigured: Boolean(env.NOVARA_TURNSTILE_SITE_KEY && String(env.NOVARA_TURNSTILE_SECRET_KEY || "").length >= 32),

@@ -136,19 +136,19 @@ test("replay store rejects invalid methods and malformed records", async () => {
     storage: {
       sql: {
         exec(statement, ...args) {
-          if (statement.startsWith("CREATE ")) return { toArray: () => [] };
-          if (statement.startsWith("DELETE ")) {
+          if (statement.trimStart().startsWith("CREATE ")) return { toArray: () => [] };
+          if (statement.trimStart().startsWith("DELETE ")) {
             const now = args[0];
             for (const [key, value] of rows) if (value <= now) rows.delete(key);
             return { toArray: () => [] };
           }
-          if (statement.startsWith("INSERT OR IGNORE")) {
+          if (statement.trimStart().startsWith("INSERT OR IGNORE")) {
             const [digest, expiresAt] = args;
             changes = rows.has(digest) ? 0 : 1;
             if (changes) rows.set(digest, expiresAt);
             return { toArray: () => [] };
           }
-          if (statement.startsWith("SELECT changes()")) return { toArray: () => [{ inserted: changes }] };
+          if (statement.trimStart().startsWith("SELECT changes()")) return { toArray: () => [{ inserted: changes }] };
           throw new Error("Unexpected SQL statement: " + statement);
         }
       }
@@ -172,19 +172,19 @@ test("replay store atomically accepts only one of two concurrent identical reque
     storage: {
       sql: {
         exec(statement, ...args) {
-          if (statement.startsWith("CREATE ")) return { toArray: () => [] };
-          if (statement.startsWith("DELETE ")) {
+          if (statement.trimStart().startsWith("CREATE ")) return { toArray: () => [] };
+          if (statement.trimStart().startsWith("DELETE ")) {
             const now = args[0];
             for (const [key, value] of rows) if (value <= now) rows.delete(key);
             return { toArray: () => [] };
           }
-          if (statement.startsWith("INSERT OR IGNORE")) {
+          if (statement.trimStart().startsWith("INSERT OR IGNORE")) {
             const [digest, expiresAt] = args;
             changes = rows.has(digest) ? 0 : 1;
             if (changes) rows.set(digest, expiresAt);
             return { toArray: () => [] };
           }
-          if (statement.startsWith("SELECT changes()")) return { toArray: () => [{ inserted: changes }] };
+          if (statement.trimStart().startsWith("SELECT changes()")) return { toArray: () => [{ inserted: changes }] };
           throw new Error("Unexpected SQL statement: " + statement);
         }
       }

@@ -1,1 +1,1 @@
-Approved restoration of the single @NovaraTapGameBot webhook and Mini App menu to the NOVARA Production Worker. No credentials are stored in this file.
+Retry approved Production Telegram webhook/menu restoration with sanitized Bot API diagnostics. No credentials are stored in this file.

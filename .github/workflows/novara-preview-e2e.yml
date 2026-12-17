@@ -210,6 +210,13 @@ jobs:
           console.log('Staging Turnstile host and key pair verified.');
           NODE
 
+      - name: Build NOVARA Farming static app
+        working-directory: apps/farming
+        run: |
+          set -euo pipefail
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Deploy isolated NOVARA Staging Worker
         id: deploy-staging-worker
         env:

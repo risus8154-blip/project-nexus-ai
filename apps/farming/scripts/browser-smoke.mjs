@@ -43,7 +43,8 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         "/api/session": { ok: true, sessionToken: "browser-smoke-session" },
         "/api/me": { ok: true, profileComplete: true, playerName: "Browser Farmer" },
         "/api/championship/eligibility": { ok: true, eligible: false, code: "player_not_eligible" },
-        "/api/farming/state": farmState
+        "/api/farming/state": farmState,
+        "/api/farming/fishing": { ok: true, fishing: { rodOwned: false, rodDurability: 0, rodMaxDurability: 30, bait: 0, activeCast: null, habitats: ["pond", "river", "woodland-water"] } }
       };
       const payload = payloads[path];
       if (!payload) {

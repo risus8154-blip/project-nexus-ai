@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_staging_telegram_setup:
-        description: "YES registers @NovaraTapGameBot to the NOVARA stable Staging Worker only"
+        description: "YES temporarily switches @NovaraTapGameBot from Production to the NOVARA Staging Worker; Production bot entry stops opening Production until switched back."
         required: true
         type: choice
         options:
@@ -36,6 +36,9 @@ jobs:
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    environment:
+      name: novara-staging
+      url: https://novara-staging-mini-game.risus8154.workers.dev
     steps:
       - name: Checkout the NOVARA release candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +75,39 @@ jobs:
             echo "::error::Add the fresh BotFather token as the GitHub Actions secret NOVARA_STAGING_TELEGRAM_BOT_TOKEN, then rerun this Staging-only setup."
             exit 1
           fi
+          NOVARA_STAGING_TELEGRAM_BOT_TOKEN="$(printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          export NOVARA_STAGING_TELEGRAM_BOT_TOKEN
+          if [[ ! "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]]; then
+            echo "::error::NOVARA_STAGING_TELEGRAM_BOT_TOKEN does not match the expected BotFather token format."
+            exit 1
+          fi
           echo "::add-mask::$NOVARA_STAGING_TELEGRAM_BOT_TOKEN"
+
+          # Verify the token belongs to the exact bot before replacing the Staging Worker secret.
+          telegram_status="$(curl --silent --show-error --max-time 15 \
+            --output "$RUNNER_TEMP/novara-staging-telegram-me.json" \
+            --write-out "%{http_code}" \
+            "https://api.telegram.org/bot${NOVARA_STAGING_TELEGRAM_BOT_TOKEN}/getMe" || true)"
+          if [[ "$telegram_status" != "200" ]]; then
+            description="$(node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              try {
+                const value = JSON.parse(readFileSync(process.argv[1], "utf8"));
+                console.log(String(value.description || "Telegram rejected the token."));
+              } catch { console.log("Telegram returned a non-JSON error."); }
+            ' "$RUNNER_TEMP/novara-staging-telegram-me.json")"
+            echo "::error::Staging Telegram getMe returned HTTP ${telegram_status}: ${description}. Check the novara-staging Environment secret without sharing its value."
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const value = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-staging-telegram-me.json", "utf8"));
+          const username = String(value?.result?.username || "").replace(/^@/, "").toLowerCase();
+          if (value?.ok !== true || value?.result?.is_bot !== true || username !== "novaratapgamebot") {
+            throw new Error("Staging token must resolve to @NovaraTapGameBot before the Worker secret is changed.");
+          }
+          console.log("Staging Telegram bot identity PASS: @NovaraTapGameBot.");
+          NODE
 
           setup_secret="$(openssl rand -hex 32)"
           echo "::add-mask::$setup_secret"
@@ -175,5 +210,6 @@ jobs:
       - name: Report environment scope
         if: always()
         run: |
-          echo "This action targets only the NOVARA stable Staging Worker and Telegram bot menu."
+          echo "This action targets the NOVARA stable Staging Worker."
+          echo "It switches the single @NovaraTapGameBot webhook and menu to Staging; Production bot entry remains unavailable until the Production Telegram setup workflow switches it back."
           echo "It does not deploy or change the Production Worker or Production databases."

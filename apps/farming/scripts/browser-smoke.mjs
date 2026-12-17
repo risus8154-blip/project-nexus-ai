@@ -89,6 +89,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       title: document.title,
       text: document.body.innerText.slice(0, 280),
       playerName: document.querySelector(".player-chip")?.innerText || "",
+      tokenCount: document.querySelector(".resource-card.coin b")?.innerText || "",
       telegramInitDataPresent: Boolean(window.Telegram?.WebApp?.initData),
       bodyHeight: document.body.scrollHeight,
       bodyWidth: document.body.scrollWidth,
@@ -99,7 +100,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       bodyColor: getComputedStyle(document.body).backgroundColor
     }));
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
-    if (authenticatedTelegram && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || !metrics.text.includes("42"))) {
+    if (authenticatedTelegram && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42")) {
       throw new Error(`[${name}] Telegram-authenticated server snapshot did not reach the farm UI: ${JSON.stringify(metrics)}`);
     }
     if (metrics.bodyWidth > metrics.viewportWidth + 1) {

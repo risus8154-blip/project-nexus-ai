@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_staging_telegram_setup:
-        description: "YES registers @NovaraTapGameBot to the NOVARA Staging Preview only"
+        description: "YES registers @NovaraTapGameBot to the NOVARA stable Staging Worker only"
         required: true
         type: choice
         options:
@@ -78,33 +78,33 @@ jobs:
           echo "::add-mask::$setup_secret"
 
           cleanup() {
-            printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc --skip-confirmation >/dev/null 2>&1 || true
-            npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-staging-bootstrap-cleanup-preview.json" || echo "::warning::The final Staging Preview refresh after setup-secret cleanup did not complete."
+            printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 secret delete NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc --force >/dev/null 2>&1 || true
+            npx --yes wrangler@4.170.0 deploy --config wrangler.staging.jsonc --name novara-staging-mini-game --outdir . > "$RUNNER_TEMP/novara-staging-bootstrap-cleanup-preview.json" || echo "::warning::The final stable Staging Worker refresh after setup-secret cleanup did not complete."
           }
           trap cleanup EXIT
 
           # Replace the invalid Staging token with the fresh, masked GitHub Actions secret.
-          printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4.170.0 preview secret put TELEGRAM_BOT_TOKEN --name novara-staging-e2e --config wrangler.preview.jsonc
-          printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 preview secret put NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-e2e --config wrangler.preview.jsonc
+          printf '%s' "$NOVARA_STAGING_TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4.170.0 secret put TELEGRAM_BOT_TOKEN --name novara-staging-mini-game --config wrangler.staging.jsonc
+          printf '%s' "$setup_secret" | npx --yes wrangler@4.170.0 secret put NOVARA_WEBHOOK_SETUP_SECRET --name novara-staging-mini-game --config wrangler.staging.jsonc
 
           # Deploy the freshly checked-out NOVARA source with the temporary setup secret.
-          npx --yes wrangler@4.170.0 preview --config wrangler.preview.jsonc --name novara-staging-e2e --json > "$RUNNER_TEMP/novara-staging-preview-deployment.json"
+          npx --yes wrangler@4.170.0 deploy --config wrangler.staging.jsonc --name novara-staging-mini-game --outdir . > "$RUNNER_TEMP/novara-staging-preview-deployment.json"
 
           # Confirm the Preview already has its bot token without ever printing the value.
-          npx --yes wrangler@4.170.0 preview secret list --name novara-staging-e2e --config wrangler.preview.jsonc --json > "$RUNNER_TEMP/novara-staging-preview-secret-names.json"
+          npx --yes wrangler@4.170.0 secret list --name novara-staging-mini-game --config wrangler.staging.jsonc > "$RUNNER_TEMP/novara-staging-preview-secret-names.json"
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const secrets = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-staging-preview-secret-names.json", "utf8"));
           const names = Array.isArray(secrets) ? secrets.map((item) => item?.name).filter(Boolean) : [];
           const missing = ["TELEGRAM_BOT_TOKEN"].filter((name) => !names.includes(name));
           if (missing.length) {
-            throw new Error("Staging Preview is missing required secret names: " + missing.join(", ") + ". Add the token to the Cloudflare NOVARA Staging Preview secrets; do not put it in GitHub code.");
+            throw new Error("stable Staging Worker is missing required secret names: " + missing.join(", ") + ". Add the token to the Cloudflare NOVARA stable Staging Worker secrets; do not put it in GitHub code.");
           }
-          console.log("Required Telegram bot secret is present in the Staging Preview.");
+          console.log("Required Telegram bot secret is present in the stable Staging Worker.");
           NODE
 
-          # Use the stable Staging Preview host, not a per-deployment preview URL.
-          preview_url="https://novara-staging-e2e-novara-telegram-mini-game.risus8154.workers.dev"
+          # Use the stable stable Staging Worker host, not a per-deployment preview URL.
+          preview_url="https://novara-staging-mini-game-novara-telegram-mini-game.risus8154.workers.dev"
           health_ready=false
           for attempt in $(seq 1 15); do
             if curl --fail --silent --show-error --max-time 10 "$preview_url/api/health" > "$RUNNER_TEMP/novara-staging-health.json"; then
@@ -114,7 +114,7 @@ jobs:
           if (health?.ok === true && health?.configured === true &&
               health?.auditConfigured === true && health?.primaryReachable === true &&
               health?.auditReachable === true && health?.turnstileConfigured === true) {
-            console.log("Staging Preview health and required bindings verified.");
+            console.log("stable Staging Worker health and required bindings verified.");
             process.exit(0);
           }
           process.exit(1);
@@ -127,7 +127,7 @@ jobs:
             sleep 2
           done
           if [[ "$health_ready" != "true" ]]; then
-            echo "::error::Staging Preview health check did not become fully ready; Telegram setup was not attempted."
+            echo "::error::stable Staging Worker health check did not become fully ready; Telegram setup was not attempted."
             exit 1
           fi
 
@@ -160,7 +160,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const result = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/novara-telegram-bootstrap-result.json", "utf8"));
-          const expectedAppUrl = "https://novara-staging-e2e-novara-telegram-mini-game.risus8154.workers.dev";
+          const expectedAppUrl = "https://novara-staging-mini-game-novara-telegram-mini-game.risus8154.workers.dev";
           if (result?.ok !== true || result?.webhookVerified !== true || result?.messageUpdatesEnabled !== true) {
             throw new Error("Telegram did not confirm the Staging webhook and Mini App menu.");
           }
@@ -176,5 +176,5 @@ jobs:
       - name: Report environment scope
         if: always()
         run: |
-          echo "This action targets only the NOVARA Staging Preview and Telegram bot menu."
+          echo "This action targets only the NOVARA stable Staging Worker and Telegram bot menu."
           echo "It does not deploy or change the Production Worker or Production databases."

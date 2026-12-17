@@ -15,8 +15,28 @@
   "vars": {
     "SUPABASE_URL": "https://hzritlnejleigokmrimy.supabase.co",
     "SUPABASE_AUDIT_URL": "https://hzritlnejleigokmrimy.supabase.co",
-    "NOVARA_MINIAPP_URL": "https://novara-staging-mini-game.risus8154.workers.dev"
+    "NOVARA_MINIAPP_URL": "https://novara-staging-mini-game.risus8154.workers.dev",
+    "NOVARA_RATE_LIMITING_REQUIRED": "true",
+    "NOVARA_INITDATA_REPLAY_REQUIRED": "true"
   },
+  "ratelimits": [
+    {
+      "name": "NOVARA_USER_API_LIMITER",
+      "namespace_id": "2026121601",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    },
+    {
+      "name": "NOVARA_SESSION_RATE_LIMITER",
+      "namespace_id": "2026121602",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
   "ai": {
     "binding": "AI"
   },
@@ -29,5 +49,21 @@
       "NOVARA_TURNSTILE_SITE_KEY",
       "NOVARA_TURNSTILE_SECRET_KEY"
     ]
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NOVARA_INITDATA_REPLAY_STORE",
+        "class_name": "NovaraInitDataReplayStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "NovaraInitDataReplayStore"
+      ]
+    }
+  ]
 }

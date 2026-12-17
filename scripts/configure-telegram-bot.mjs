@@ -22,7 +22,11 @@ async function telegramApi(token, method, payload, fetchImpl) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || result?.ok !== true) {
-    throw new Error("Telegram Bot API rejected " + method + " (HTTP " + response.status + ").");
+    const apiCode = Number.isInteger(result?.error_code) ? ", Telegram code " + result.error_code : "";
+    const description = typeof result?.description === "string"
+      ? result.description.replace(/[\\r\\n\\t]+/g, " ").slice(0, 180)
+      : "No safe diagnostic returned.";
+    throw new Error("Telegram Bot API rejected " + method + " (HTTP " + response.status + apiCode + "): " + description);
   }
   return result.result;
 }
@@ -98,9 +102,14 @@ async function main() {
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  main().catch(() => {
-    // Never write Bot API response text or environment-derived values to workflow logs.
-    console.error("NOVARA Telegram setup failed. Check the protected workflow diagnostics.");
+  main().catch((error) => {
+    // Surface only sanitized method/status diagnostics; never log the bot token or request URL.
+    const message = error instanceof Error ? error.message : "Unknown Telegram setup failure.";
+    const safeMessage = message
+      .replace(/https:\\/\\/api\\.telegram\\.org\\/bot[^/\\s]+/g, "https://api.telegram.org/bot[REDACTED]")
+      .replace(/[\\r\\n\\t]+/g, " ")
+      .slice(0, 320);
+    console.error("NOVARA Telegram setup failed:", safeMessage);
     process.exitCode = 1;
   });
 }

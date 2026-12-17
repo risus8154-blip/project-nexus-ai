@@ -209,7 +209,7 @@ export default function App() {
       preference.removeEventListener("change",syncMotionPreference);
       document.removeEventListener("visibilitychange",syncVisibility);
     };
-  },[game]);
+  },[game,farmSceneReady]);
   useEffect(()=>{if(!game||!farmSceneReady)return;const serverTime=snapshot.season?Date.parse(snapshot.season.serverTime)+(clockNow-snapshot.season.receivedAtMs):clockNow;scene()?.setWorldTime(new Date(serverTime).getUTCHours()+new Date(serverTime).getUTCMinutes()/60);},[game,farmSceneReady,clockNow,snapshot.season?.serverTime,snapshot.season?.receivedAtMs]);
   useEffect(()=>{if(game&&farmSceneReady&&serverSnapshot)scene()?.applyServerSnapshot(serverSnapshot);},[game,farmSceneReady,serverSnapshot]);
   const refreshFarm=async(action:"buy_seed"|"plant"|"water"|"harvest",plotIndex?:number,cropId?:string)=>{

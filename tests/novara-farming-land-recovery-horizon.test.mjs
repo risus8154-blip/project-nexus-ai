@@ -9,24 +9,28 @@ const migrationPath = path.join(
   "supabase/changes/20261218_novara_farming_configurable_land_recovery_horizon.sql"
 );
 
-test("land recovery horizon is configurable, bounded, and defaults to a conservative 90 days", () => {
+test("land configuration stores a fixed NOVARA price per destination level", () => {
   const sql = fs.readFileSync(migrationPath, "utf8");
-  assert.match(sql, /add column if not exists recovery_days integer not null default 90/i);
-  assert.match(sql, /recovery_days between 45 and 3650/i);
-  assert.match(sql, /ceil\(v_recovery_days\*v_daily\)/i);
-  assert.match(sql, /v_old:='v_cost:=ceil\(45\*v_daily\);'/i);
+  assert.match(sql, /add column if not exists fixed_upgrade_cost numeric\(24,8\)/i);
+  assert.match(sql, /fixed_upgrade_cost is null or fixed_upgrade_cost > 0/i);
+  assert.match(sql, /not active or fixed_upgrade_cost is not null/i);
+  assert.match(sql, /same value applies to every player/i);
 });
 
-test("both land upgrade charging and progression display use the same recovery horizon", () => {
+test("both server progression and upgrade charge use the fixed configured price", () => {
   const sql = fs.readFileSync(migrationPath, "utf8");
   assert.match(sql, /novara_farm_upgrade_land\(bigint,uuid\)/);
   assert.match(sql, /novara_farm_get_progression\(bigint\)/);
-  assert.match(sql, /landUpgradeRecoveryDays/);
-  assert.equal((sql.match(/ceil\(v_recovery_days\*v_daily\)/gi) || []).length, 2);
+  assert.equal((sql.match(/select c\.fixed_upgrade_cost,c\.config_version/gi) || []).length, 2);
+  assert.equal((sql.match(/into v_cost,v_version/gi) || []).length, 2);
+  assert.doesNotMatch(sql, /ceil\s*\([^)]*max_daily_net_earnings/i);
+  assert.doesNotMatch(sql, /recovery_days|45\s*\*\s*v_daily/i);
 });
 
-test("migration never activates economy rows or daily reward schedules", () => {
+test("migration removes reward-schedule dependency but does not activate any prices", () => {
   const sql = fs.readFileSync(migrationPath, "utf8");
-  assert.doesNotMatch(sql, /insert\s+into\s+public\.novara_farm_(land_economy_config|daily_reward_schedules)/i);
+  assert.match(sql, /drop constraint if exists novara_farm_land_config_reward_schedule_fk/i);
+  assert.match(sql, /drop constraint if exists novara_farm_land_config_active_schedule_required/i);
+  assert.doesNotMatch(sql, /insert\s+into\s+public\.novara_farm_land_economy_config/i);
   assert.doesNotMatch(sql, /set\s+active\s*=\s*true/i);
 });

@@ -268,3 +268,41 @@ The earlier 24-hour sale-cap simulation is an idealized upper-bound model, not o
 ### Safety boundary
 
 This snapshot was read-only against NOVARA-STAGING. It did not touch Production, production secrets, the Production Worker, Mining, wallet balances, referrals, Telegram webhook, or real player records. No Staging configuration was activated or changed.
+
+
+## Disposable live RPC smoke verification — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712018`; helper-created identities were marked `NOVARA_STAGING_CI_FARMLOAD_91712018_`.  
+**No real player identities or wallet balances were used.**
+
+A fresh 25-player disposable set was prepared using the reserved Staging load-test helper. One synthetic player was used for live RPC guard checks. The player was temporarily given XP level 100 and one sunflower inventory unit so the tests could reach the intended server-side checks.
+
+| RPC | Live result | Interpretation |
+|---|---|---|
+| `novara_farm_get_daily_board` | `ok=true`; level-100 player received 6 delivery slots in the current Summer season; three chores returned with progress 0 | Daily board read and level-band selection work |
+| `novara_farm_sell_crop` | `daily_sale_cap_not_configured` | Sale remains blocked while no cap is active |
+| `novara_farm_fruit_action` (plant Banana) | `fruit_timing_not_configured` | Fruit planting remains blocked before seed debit |
+| `novara_farm_upgrade_land` | `land_economy_not_configured` | Land upgrade remains blocked without verified destination pricing |
+| `novara_farm_claim_daily_token_reward` | `daily_chores_incomplete` | Reward cannot be claimed before all chores and delivery quota are met |
+| `novara_farm_animal_action` (buy Cow) | `insufficient_tokens` after level eligibility | XP gate passed; no token-funded animal purchase was made |
+| `novara_farm_cook` (Vegetable Stew) | `insufficient_ingredients` (Carrot required) | Recipe gate passed; ingredient validation prevented partial consumption |
+| `novara_farm_fishing_action` (cast) | `fishing_rod_required` | Fishing correctly blocks casting without a purchased rod |
+
+### Cleanup and residual verification
+
+The exact-run cleanup helper removed all 25 disposable player records. A follow-up count confirmed:
+
+- 0 disposable player rows
+- 0 farm rows
+- 0 farm action rows
+- 0 Farming ledger rows
+- 0 core token ledger rows
+
+No temporary reward schedule, sale cap, land price, fruit activation, or token funding was inserted. This is a focused live RPC smoke test, not proof of successful end-to-end progression for Animals/Cooking/Fishing or a high-concurrency load test.
+
+### Additional implementation review notes
+
+- The current Cooking RPC validates all ingredients before debiting any, then inserts the cooked item and records a UUID action. Its recipes depend on higher-level fruit ingredients (for example Tomato, Apple, Banana, Orange), so some lower recipe-level gates rely on player-market access to those ingredients. This dependency needs a deliberate progression decision and full positive-path tests.
+- Animal, Cooking, Fishing, Fruit and Daily Reward privileged RPCs were verified as `SECURITY DEFINER` with an empty search path and executable by `service_role` only; `anon` and `authenticated` execute privileges are false.
+- No successful token issuance or real gameplay purchase was performed in this smoke test.

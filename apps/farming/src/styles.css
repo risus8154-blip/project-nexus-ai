@@ -1045,3 +1045,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
   .section-title h2{font-size:13px}
   .world-frame #farm-game{height:clamp(390px,70dvh,640px)}
 }
+
+
+/* Match the nearly-square authored farm map to the portrait phone viewport
+   without leaving excessive grass-only space above and below the island. */
+@media(max-width:760px){
+  .world-frame #farm-game{height:clamp(390px,54dvh,500px)}
+}
+@media(max-width:440px){
+  .world-frame #farm-game{height:clamp(390px,56dvh,480px)}
+}

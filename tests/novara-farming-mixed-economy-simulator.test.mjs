@@ -274,8 +274,16 @@ test("simulator remains a model only and does not silently activate blocked econ
 });
 
 
-const DAILY_REWARD_CENTS_BY_XP_BAND = [11, 15, 19, 23, 27];
+const REWARD_SCHEMA_SQL = path.join(root, "supabase/changes/20261214_novara_farming_daily_token_reward_schema.sql");
 const CANDIDATE_GROSS_SALE_CAP_CENTS = 25;
+
+function readDailyRewardDefaults() {
+  const source = fs.readFileSync(REWARD_SCHEMA_SQL, "utf8");
+  const rows = [...source.matchAll(/reward_level_(?:1_10|11_25|26_50|51_75|76_100)\\s+numeric\\([^)]*\\)\\s+not null\\s+default\\s+([0-9.]+)/g)];
+  return rows.map(([, amount]) => Math.round(Number(amount) * 100));
+}
+
+const DAILY_REWARD_CENTS_BY_XP_BAND = readDailyRewardDefaults();
 
 function combinedIssuancePoolRunwayDays(rewardCents, grossSaleCapCents) {
   const dailyIssuanceTokens = DAU_SCENARIO * (rewardCents + grossSaleCapCents) / 100;

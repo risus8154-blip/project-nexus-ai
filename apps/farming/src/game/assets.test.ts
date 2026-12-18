@@ -118,11 +118,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("instance?.destroy(true)");
   });
 
-  it("uses a fit-and-centered game viewport for different mobile screen sizes", () => {
+  it("uses a responsive pixel-art canvas and fits the farm camera to different screen sizes", () => {
     expect(appSource).toContain("import(\"phaser\")");
-    expect(appSource).toContain("mode:PhaserRuntime.Scale.FIT");
-    expect(appSource).toContain("autoCenter:PhaserRuntime.Scale.CENTER_BOTH");
+    expect(appSource).toContain("mode:PhaserRuntime.Scale.RESIZE");
+    expect(appSource).not.toContain("mode:PhaserRuntime.Scale.FIT");
     expect(appSource).toContain("width:560,height:520");
+    expect(sceneSource).toContain("fitCameraToViewport");
+    expect(sceneSource).toContain("this.scale.on(\"resize\"");
+    expect(sceneSource).toContain("FARM_CAMERA_BOUNDS");
   });
 
   it("keeps shipped PNG textures within a mobile-friendly size budget", () => {
@@ -194,7 +197,7 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
-    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"');
+    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -"');
     expect(appSource).toContain('event.key==="Enter"||event.key===" "');
     expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
     expect(appSource).toContain('id="farm-actions"');

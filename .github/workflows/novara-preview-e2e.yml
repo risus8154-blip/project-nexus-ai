@@ -387,6 +387,20 @@ jobs:
             --workdir /work \
             grafana/k6:0.55.0 run /work/test.js
 
+      - name: Run 25-VU Farming gameplay mutation load test (Staging only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/novara-staging-farming-mutations.k6.js
+          docker pull grafana/k6:0.55.0
+          docker run --rm \\
+            --user "$(id -u):$(id -g)" \\
+            --volume "$PWD/tests/load/novara-staging-farming-mutations.k6.js:/work/test.js:ro" \\
+            --volume "$RUNNER_TEMP/novara-staging-farming-load-sessions.json:/work/sessions.json:ro" \\
+            --workdir /work \\
+            grafana/k6:0.55.0 run /work/test.js
+
       - name: Always clean up disposable eligible Staging Farming identities
         if: always() && github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
         env:

@@ -369,3 +369,19 @@ For a conservative planning comparison only, combine the highest reward tier (0.
 - Against the full 3,000,000,000 NOVARA game pool, arithmetic runway is approximately 5,769 days (15.8 years).
 
 This deliberately assumes every player is in the highest reward band and receives the full gross sale cap every day. It ignores pool-funded rewards from any other game, operational reserves, and all possible token sinks; it is not a forecast or approval to activate the cap or reward schedule. Real player XP-band distribution, daily claim rates, global issuance limits and other shared-pool outflows must be modeled before activation. A global pool row lock prevents overspend of the 3B ceiling, but does not by itself guarantee a chosen multi-year runway.
+
+
+## Direct crop-sale cap and shared-pool positive-path transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712022`; 25 helper-created identities.
+
+Inside one explicit transaction, a temporary 0.02 NOVARA/player/day cap and two disposable Sunflower inventory units were used to test the server shop-sale RPC:
+- First one-unit Sunflower sale succeeded and paid exactly 0.02 NOVARA.
+- Replaying the same action UUID returned `duplicate=true` and did not debit inventory or issue another payout.
+- A second sale with a different action UUID was rejected with `daily_sale_limit_reached`.
+- The Farming shop-sale ledger total and shared `pool_used` increase were each exactly 0.02 NOVARA; one Sunflower remained in inventory.
+
+The transaction was rolled back. Exact-run cleanup removed all 25 disposable identities. Follow-up verification showed zero player/farm/Farming-ledger/core-ledger rows, zero active sale-cap rows, and `pool_used` restored to 1.00000000.
+
+This verifies the current per-player daily cap guard, idempotent replay, inventory debit, and shared-pool reservation on a successful path. It does not establish a global daily issuance throttle or concurrent cross-player cap test. The sale cap remains unconfigured and inactive in Staging.

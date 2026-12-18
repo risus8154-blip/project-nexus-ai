@@ -101,6 +101,9 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       title: document.title,
       text: document.body.innerText.slice(0, 280),
       playerName: document.querySelector(".player-chip")?.innerText || "",
+      seasonLabel: document.querySelector(".season-tag")?.innerText || "",
+      seasonClock: document.querySelector(".season-clock b")?.innerText || "",
+      xpProgress: document.querySelector(".resource-row .resource-card:nth-child(2) b")?.innerText || "",
       tokenCount: document.querySelector(".resource-card.coin b")?.innerText || "",
       telegramInitDataPresent: Boolean(window.Telegram?.WebApp?.initData),
       bodyHeight: document.body.scrollHeight,
@@ -112,8 +115,8 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       bodyColor: getComputedStyle(document.body).backgroundColor
     }));
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
-    if (useTelegramSession && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42")) {
-      throw new Error(`[${name}] Telegram-authenticated server snapshot did not reach the farm UI: ${JSON.stringify(metrics)}`);
+    if (useTelegramSession && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42" || !metrics.seasonLabel.includes("SPRING") || !metrics.seasonClock.includes("Next season: Summer") || !metrics.playerName.includes("XP Level 1") || !metrics.playerName.includes("Land 1") || !metrics.xpProgress.includes("1206 XP"))) {
+      throw new Error(`[${name}] server-owned season, XP or land metadata was lost during Phaser startup: ${JSON.stringify(metrics)}`);
     }
     if (metrics.bodyWidth > metrics.viewportWidth + 1) {
       throw new Error(`[${name}] horizontal overflow: page ${metrics.bodyWidth}px, viewport ${metrics.viewportWidth}px`);

@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
-const app = readFileSync(join(process.cwd(), "apps/farming/src/App.tsx"), "utf8");
-const css = readFileSync(join(process.cwd(), "apps/farming/src/styles.css"), "utf8");
-const scene = readFileSync(join(process.cwd(), "apps/farming/src/game/FarmScene.ts"), "utf8");
+const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+const scene = readFileSync(new URL("./game/FarmScene.ts", import.meta.url), "utf8");
 
 describe("NOVARA Farming mobile startup and rendering safeguards", () => {
   it("lazy-loads Phaser, the scene and Rex UI instead of importing the game engine in the initial entry", () => {

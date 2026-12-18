@@ -306,3 +306,23 @@ No temporary reward schedule, sale cap, land price, fruit activation, or token f
 - The current Cooking RPC validates all ingredients before debiting any, then inserts the cooked item and records a UUID action. Its recipes depend on higher-level fruit ingredients (for example Tomato, Apple, Banana, Orange), so some lower recipe-level gates rely on player-market access to those ingredients. This dependency needs a deliberate progression decision and full positive-path tests.
 - Animal, Cooking, Fishing, Fruit and Daily Reward privileged RPCs were verified as `SECURITY DEFINER` with an empty search path and executable by `service_role` only; `anon` and `authenticated` execute privileges are false.
 - No successful token issuance or real gameplay purchase was performed in this smoke test.
+
+
+## Fruit Patch positive-path Staging transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712019`; 25 helper-created player identities.  
+**Test player:** first reserved identity from that run.  
+**Season/crop:** Summer / Orange, confirmed eligible by the live season function.
+
+Inside a single explicit SQL transaction (rolled back after assertions), the test:
+1. Temporarily set the Orange timing row active and inserted one disposable Orange seed.
+2. Called `novara_farm_fruit_action(..., 'plant', ...)`; asserted success and verified the first-harvest timestamp used the configured 4,680-second duration.
+3. Called the Water action and asserted success.
+4. Advanced only the disposable plot's `next_harvest_at` inside the transaction, then called Harvest and asserted success.
+5. Replayed the same Harvest action UUID and asserted `duplicate=true`.
+6. Verified the Orange inventory quantity remained exactly one after the duplicate replay.
+
+The transaction was rolled back, so no fruit timing row remained active and no seed/inventory/action data persisted. The 25 disposable player identities were then removed by the exact-run cleanup helper. Follow-up counts for players, farms, actions, Farming ledger and core token ledger were all zero.
+
+This validates the current server function's configured first-harvest/regrowth timing path, watering, harvest, and idempotent replay. It does not activate Fruit Patch for players or prove long-duration real-time crop cycles.

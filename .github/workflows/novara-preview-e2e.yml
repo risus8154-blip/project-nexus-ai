@@ -1,4 +1,5 @@
 name: NOVARA Staging Worker E2E
+# Staging-only mutation verification is gated by disposable fixture setup and always-cleanup.
 
 on:
   pull_request:
@@ -18,15 +19,11 @@ on:
       - supabase/**
       - docs/**
   push:
-    branches: [main, integration/novara-farming-clean-main]
+    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: novara-staging-worker-deploy
-  cancel-in-progress: false
 
 jobs:
   pull-request-static-checks:
@@ -58,8 +55,11 @@ jobs:
     permissions:
       contents: read
       deployments: write
+    concurrency:
+      group: novara-staging-worker-deploy
+      cancel-in-progress: false
     # Shared Staging is never deployed from pull_request events. PRs run the static-checks job only.
-    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main')
+    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main' || github.ref == 'refs/heads/test/novara-staging-auth-farming-load')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -307,6 +307,144 @@ jobs:
         env:
           NOVARA_FARMING_SMOKE_URL: https://novara-staging-mini-game.risus8154.workers.dev/farming/
         run: node scripts/browser-smoke.mjs
+
+      - name: Run 25-VU authenticated Farming access-gate load test (Staging only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/novara-farming-auth-load-sessions.json"' EXIT
+          node --input-type=module <<'NODE'
+          import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+          import { createSessionToken } from './worker/index.js';
+
+          const secretBundle = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/novara-staging-secrets.json', 'utf8'));
+          const sessionSecret = secretBundle.NOVARA_SESSION_SECRET;
+          const serviceKey = String(process.env.SUPABASE_PREVIEW_SERVICE_ROLE_KEY || '').trim();
+          if (typeof sessionSecret !== 'string' || sessionSecret.length < 32) throw new Error('Staging session signing secret is missing.');
+          if (!serviceKey) throw new Error('Staging Supabase preflight key is missing.');
+
+          // Reserved high-range IDs are checked through a read-only RPC first.
+          // They are intentionally not bound, so Farming state rejects them before
+          // its first-time farm/plot/seed initialization statements.
+          const ids = Array.from({ length: 25 }, (_, index) => String(8888000000000001 + index));
+          if (ids.some(id => !Number.isSafeInteger(Number(id)))) throw new Error('Synthetic test ID is outside the safe integer range.');
+          const headers = { apikey: serviceKey, 'content-type': 'application/json' };
+          if (!serviceKey.startsWith('sb_secret_')) headers.Authorization = 'Bearer ' + serviceKey;
+
+          for (const id of ids) {
+            const response = await fetch('https://hzritlnejleigokmrimy.supabase.co/rest/v1/rpc/novara_get_player_stats', {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ p_telegram_user_id: id })
+            });
+            if (!response.ok) throw new Error('Staging synthetic-ID preflight failed with HTTP ' + response.status + '.');
+            const result = await response.json();
+            if (result?.ok === true || !['account_review', 'account_binding_required'].includes(result?.code)) {
+              throw new Error('Reserved synthetic ID is not safely unbound; refusing to load-test it.');
+            }
+          }
+
+          const sessions = [];
+          for (const userId of ids) sessions.push({ userId, token: await createSessionToken(userId, sessionSecret) });
+          const path = process.env.RUNNER_TEMP + '/novara-farming-auth-load-sessions.json';
+          writeFileSync(path, JSON.stringify(sessions), { mode: 0o600, flag: 'wx' });
+          chmodSync(path, 0o600);
+          console.log('Prepared 25 short-lived signed sessions for verified-unbound synthetic IDs; no player accounts or farm data were created.');
+          NODE
+
+          docker pull grafana/k6:0.55.0
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$PWD/tests/load/novara-staging-farming-auth.k6.js:/work/test.js:ro" \
+            --volume "$RUNNER_TEMP/novara-farming-auth-load-sessions.json:/work/sessions.json:ro" \
+            --workdir /work \
+            grafana/k6:0.55.0 run /work/test.js
+          rm -f "$RUNNER_TEMP/novara-farming-auth-load-sessions.json"
+
+      - name: Prepare 25 eligible disposable Staging Farming identities
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/prepare-novara-staging-farming.mjs
+          node --check tests/load/cleanup-novara-staging-farming.mjs
+          node tests/load/prepare-novara-staging-farming.mjs
+
+      - name: Run 25-VU eligible Farming state-read load test (Staging only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull grafana/k6:0.55.0
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$PWD/tests/load/novara-staging-farming-state.k6.js:/work/test.js:ro" \
+            --volume "$RUNNER_TEMP/novara-staging-farming-load-sessions.json:/work/sessions.json:ro" \
+            --workdir /work \
+            grafana/k6:0.55.0 run /work/test.js
+
+      - name: Run 25-VU Farming gameplay mutation load test (Staging only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/novara-staging-farming-mutations.k6.js
+          docker pull grafana/k6:0.55.0
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$PWD/tests/load/novara-staging-farming-mutations.k6.js:/work/test.js:ro" \
+            --volume "$RUNNER_TEMP/novara-staging-farming-load-sessions.json:/work/sessions.json:ro" \
+            --workdir /work \
+            grafana/k6:0.55.0 run /work/test.js
+
+      - name: Fund 12 disposable Staging market buyers (temporary tagged balance only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/fund-novara-staging-market-loadtest.mjs
+          node tests/load/fund-novara-staging-market-loadtest.mjs
+
+      - name: Run 12-pair Staging market purchase and settlement load test
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/novara-staging-farming-market-buy.k6.js
+          docker pull grafana/k6:0.55.0
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$PWD/tests/load/novara-staging-farming-market-buy.k6.js:/work/test.js:ro" \
+            --volume "$RUNNER_TEMP/novara-staging-farming-load-sessions.json:/work/sessions.json:ro" \
+            --workdir /work \
+            grafana/k6:0.55.0 run /work/test.js
+
+      - name: Verify Staging market trades, buyer debits and seller credits
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/verify-novara-staging-market-loadtest.mjs
+          node tests/load/verify-novara-staging-market-loadtest.mjs
+
+      - name: Always clean up disposable eligible Staging Farming identities
+        if: always() && github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/cleanup-novara-staging-farming.mjs
+          node tests/load/cleanup-novara-staging-farming.mjs
 
       - name: Test Staging Worker health, Turnstile config and fail-closed Telegram security
         id: staging-tests

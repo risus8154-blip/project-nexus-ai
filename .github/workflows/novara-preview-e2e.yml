@@ -402,6 +402,40 @@ jobs:
             --workdir /work \
             grafana/k6:0.55.0 run /work/test.js
 
+      - name: Fund 12 disposable Staging market buyers (temporary tagged balance only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/fund-novara-staging-market-loadtest.mjs
+          node tests/load/fund-novara-staging-market-loadtest.mjs
+
+      - name: Run 12-pair Staging market purchase and settlement load test
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/novara-staging-farming-market-buy.k6.js
+          docker pull grafana/k6:0.55.0
+          docker run --rm \\
+            --user "$(id -u):$(id -g)" \\
+            --volume "$PWD/tests/load/novara-staging-farming-market-buy.k6.js:/work/test.js:ro" \\
+            --volume "$RUNNER_TEMP/novara-staging-farming-load-sessions.json:/work/sessions.json:ro" \\
+            --workdir /work \\
+            grafana/k6:0.55.0 run /work/test.js
+
+      - name: Verify Staging market trades, buyer debits and seller credits
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/verify-novara-staging-market-loadtest.mjs
+          node tests/load/verify-novara-staging-market-loadtest.mjs
+
       - name: Always clean up disposable eligible Staging Farming identities
         if: always() && github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
         env:

@@ -385,3 +385,36 @@ Inside one explicit transaction, a temporary 0.02 NOVARA/player/day cap and two 
 The transaction was rolled back. Exact-run cleanup removed all 25 disposable identities. Follow-up verification showed zero player/farm/Farming-ledger/core-ledger rows, zero active sale-cap rows, and `pool_used` restored to 1.00000000.
 
 This verifies the current per-player daily cap guard, idempotent replay, inventory debit, and shared-pool reservation on a successful path. It does not establish a global daily issuance throttle or concurrent cross-player cap test. The sale cap remains unconfigured and inactive in Staging.
+
+
+## Additional Fruit Patch and XP boundary verification — 2026-12-18
+
+**Environment:** NOVARA-STAGING only. **Disposable run:** `91712024` and `91712025`. Every test was executed inside an explicit SQL transaction and rolled back.
+
+### Fruit Patch seasonal and progression edges
+
+The live Staging season function reported Summer (UTC). With all six timing rows temporarily activated only inside the transaction and disposable seed inventory supplied:
+
+- Lemon, Orange and Banana passed plant → water → ready harvest.
+- Replaying each harvest UUID returned `duplicate=true`; no extra inventory was granted.
+- A new harvest action immediately after the first harvest was rejected with `fruit_not_ready`, confirming the regrowth timer is enforced.
+- Tomato, Blueberry and Apple planting were rejected with `fruit_out_of_season` during Summer.
+- A level-1 disposable player attempting Lemon was rejected with `xp_level_required`.
+- The transaction rollback restored all six fruit timing rows to inactive. No planted fruit plots, seeds, player actions or ledger rows remained.
+
+This is transactional server-RPC coverage of the current season only; it does not certify all four seasons or physical-client timer behavior.
+
+### XP daily cap, UTC reset and level boundaries
+
+The live `novara_farm_award_xp` RPC was tested with disposable Staging farms:
+
+- 20 XP followed by a request for 10 awarded 20 + 5, reaching exactly the 25 XP daily cap.
+- A further request awarded 0 XP.
+- A disposable XP ledger row for the previous UTC day did not consume the current day's allowance; a new 25 XP request awarded 25.
+- Level function boundary checks passed: 1,205 XP = Level 1; 1,206 = Level 2; 11,321 = Level 9; 11,322 = Level 10; 182,457 = Level 100.
+
+All test rows were rolled back. Follow-up Staging counts showed zero disposable players, fruit plots, seeds or farm actions, and zero active fruit timing configurations.
+
+### Land price decision remains blocked
+
+The current live Staging database still has zero land-economy rows and zero active reward schedules. The 90-day recovery horizon in PR #204 is a configurable default, not an audited daily-net earning value. No level-wise NOVARA price can responsibly be certified until the earning model is independently verified. Keep land upgrades fail-closed; do not activate prices from the current theoretical candidates.

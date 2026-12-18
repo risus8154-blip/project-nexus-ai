@@ -21,6 +21,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-tile-soil","/farming/assets/novara-pixel/tiles/soil.svg");
     this.load.image("novara-tile-cobble","/farming/assets/novara-pixel/tiles/cobble.svg");
     this.load.image("novara-tile-water","/farming/assets/novara-pixel/tiles/water.svg");
+    this.load.image("novara-world-grass",`${import.meta.env.BASE_URL}assets/novara-pixel/tiles/grass.svg`);
     this.load.image("novara-pixel-cottage","/farming/assets/novara-pixel/house_cottage.png");
     this.load.image("novara-pixel-barn","/farming/assets/novara-pixel/farm_red_barn.png");
     this.load.image("novara-pixel-oak","/farming/assets/novara-pixel/tree_oak.png");
@@ -56,7 +57,7 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-soil",16,16,["#916044"],2);
     make("novara-tile-cobble",16,16,["#b9a47d"],3);
     make("novara-tile-water",16,16,["#79c8d8"],4);
-    make("novara-world-grass",32,32,["#8fbd69"],5);
+    make("novara-world-grass",16,16,["#8fbd69"],5);
   }
   create(){
     this.input.addPointer(1);
@@ -125,17 +126,46 @@ export class FarmScene extends Phaser.Scene {
     patches.forEach(([x,y,w,h],index)=>{
       ground.fillStyle(index%2?0x719c52:0x9bc978,0.42);ground.fillEllipse(x+w/2,y+h/2,w,h);
       ground.lineStyle(2,0x638b4a,0.24);ground.strokeEllipse(x+w/2,y+h/2,w-8,h-8);
-      for(let i=0;i<8;i++){
+      for(let i=0;i<14;i++){
         const fx=x+12+((i*37+index*13)%(Math.max(20,w-24)));
         const fy=y+10+((i*23+index*19)%(Math.max(20,h-20)));
-        ground.fillStyle(i%3===0?0xffe6a0:0xf5f0cb,0.78);ground.fillCircle(fx,fy,1.6);
+        ground.fillStyle(i%4===0?0xffe6a0:i%4===1?0xf5f0cb:i%4===2?0xd4e7a0:0xf1b2a6,0.78);ground.fillCircle(fx,fy,i%5===0?2:1.6);
+      }
+    });
+    const stones:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [-300,150],[-270,180],[790,165],[820,188],[-285,620],[-255,650],[780,615],[815,640]
+    ];
+    stones.forEach(([x,y],index)=>{
+      ground.fillStyle(0x536d43,0.2);ground.fillEllipse(x+2,y+5,19,8);
+      ground.fillStyle(index%2?0xa9a18b:0xc6b995,0.96);ground.fillEllipse(x,y,15,8);
+      ground.fillStyle(0xe4dcc6,0.62);ground.fillEllipse(x-3,y-2,6,2);
+    });
+    const edgeFlowers=this.add.graphics().setDepth(-3.8);
+    const flowerClusters:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [-325,285],[-300,330],[765,280],[805,320],[-315,700],[-260,745],[760,690],[800,750]
+    ];
+    flowerClusters.forEach(([x,y],index)=>{
+      for(let i=0;i<7;i++){
+        const px=x+(i%3)*7-6,py=y+Math.floor(i/3)*6-(i%2)*2;
+        edgeFlowers.fillStyle(0x4f8c4d,1);edgeFlowers.fillRect(px,py+2,1,4);
+        edgeFlowers.fillStyle([0xf6d879,0xf4b4af,0xf3eee0,0xb9d8ef][(i+index)%4],0.96);
+        edgeFlowers.fillCircle(px,py,2);
+        edgeFlowers.fillStyle(0xfff6dd,0.9);edgeFlowers.fillCircle(px,py,0.8);
       }
     });
     const edgeTrees:[number,number,string,number,boolean][]=[
       [-145,66,"novara-pixel-oak",1.25,false],
       [690,52,"novara-pixel-cherry",1.2,true],
       [-150,472,"novara-pixel-willow",1.22,true],
-      [694,492,"novara-pixel-autumn",1.2,false]
+      [694,492,"novara-pixel-autumn",1.2,false],
+      [-350,-230,"novara-pixel-cherry",1.0,false],
+      [825,-235,"novara-pixel-oak",0.95,true],
+      [-360,735,"novara-pixel-autumn",1.02,true],
+      [835,735,"novara-pixel-willow",1.08,false],
+      [-390,300,"novara-pixel-oak",0.82,true],
+      [930,360,"novara-pixel-cherry",0.86,false],
+      [90,835,"novara-pixel-willow",0.92,true],
+      [575,840,"novara-pixel-autumn",0.9,false]
     ];
     edgeTrees.forEach(([x,y,key,scale,flip],index)=>{
       if(!this.textures.exists(key))return;

@@ -1,4 +1,5 @@
 name: NOVARA Staging Worker E2E
+# Staging-only mutation verification is gated by disposable fixture setup and always-cleanup.
 
 on:
   pull_request:

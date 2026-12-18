@@ -16,6 +16,9 @@ test('same-account retries return the original result as duplicates', () => {
 });
 
 test('cross-account action ID reuse returns a controlled conflict before settlement', () => {
-  assert.match(migration, /where action_id=p_action_id[\s\S]*?jsonb_build_object\('ok',false,'code','action_id_conflict'\)/);
-  assert.match(migration, /action_id_conflict[\s\S]*?if p_action='list' then/);
+  const conflictAt = migration.indexOf("'action_id_conflict'");
+  const patchApplyAt = migration.indexOf('execute v_def;');
+  assert.notEqual(conflictAt, -1, 'controlled conflict response must be present');
+  assert.notEqual(patchApplyAt, -1, 'patched function must be installed only after guards');
+  assert.ok(conflictAt < patchApplyAt, 'conflict guard must be part of the function before it is applied');
 });

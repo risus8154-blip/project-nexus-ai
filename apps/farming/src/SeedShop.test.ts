@@ -17,6 +17,27 @@ describe("NOVARA global seasonal seed shop", () => {
     expect(migration).toContain("pg_catalog.pg_advisory_xact_lock(734921, 1)");
   });
 
+  it("keeps all 23 shared-stock crop IDs and their season windows aligned", () => {
+    const expected: Record<string, string[]> = {
+      sunflower: ["Spring", "Summer"], potato: ["Summer", "Autumn", "Winter"],
+      rhubarb: ["Spring"], pumpkin: ["Autumn"], zucchini: ["Summer"],
+      carrot: ["Spring", "Autumn"], yam: ["Autumn"], cabbage: ["Spring", "Winter"],
+      broccoli: ["Autumn"], soybean: ["Spring", "Autumn"], beetroot: ["Summer", "Winter"],
+      pepper: ["Summer"], cauliflower: ["Summer", "Winter"], parsnip: ["Winter"],
+      eggplant: ["Summer"], corn: ["Spring"], onion: ["Winter"], radish: ["Summer"],
+      wheat: ["Spring", "Summer", "Autumn", "Winter"], turnip: ["Winter"],
+      kale: ["Spring", "Winter"], artichoke: ["Autumn"], barley: ["Spring", "Autumn"]
+    };
+    const values = migration.match(/from \(values([\s\S]*?)\) as x\(crop_id,seasons\)/)?.[1] ?? "";
+    const configured = [...values.matchAll(/\('([a-z]+)',array\[([^\]]+)\]::text\[\]\)/g)];
+    const actual = Object.fromEntries(configured.map(([, crop, seasonList]) => [
+      crop,
+      [...seasonList.matchAll(/'(Spring|Summer|Autumn|Winter)'/g)].map(([, season]) => season)
+    ]));
+    expect(configured).toHaveLength(23);
+    expect(actual).toEqual(expected);
+  });
+
   it("decrements stock atomically and rejects sold-out purchases before seed credit", () => {
     expect(migration).toContain("and stock_remaining>0");
     expect(migration).toContain("return found;");

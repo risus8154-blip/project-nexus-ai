@@ -59,6 +59,7 @@ export class FarmScene extends Phaser.Scene {
     make("novara-world-grass",32,32,["#8fbd69"],5);
   }
   create(){
+    this.input.addPointer(1);
     this.cameras.main.setBackgroundColor("#8fbd69"); this.ensureTerrainTextures(); this.add.tileSprite(280,264,4200,3200,"novara-world-grass").setDepth(-12); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
@@ -141,7 +142,6 @@ export class FarmScene extends Phaser.Scene {
       const shadow=this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
       const tree=this.add.image(x,y,key).setDepth(-3).setScale(scale).setFlipX(flip);
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-      this.staticLayer?.add([shadow,tree]);
     });
   }
   private handleWorldTap(pointer:Phaser.Input.Pointer){

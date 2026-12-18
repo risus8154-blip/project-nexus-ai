@@ -356,8 +356,9 @@ jobs:
 
           docker pull grafana/k6:0.55.0
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
             --volume "$PWD/tests/load/novara-staging-farming-auth.k6.js:/work/test.js:ro" \
-            --volume "$RUNNER_TEMP/novara-farming-auth-load-sessions.json:/fixtures/sessions.json:ro" \
+            --volume "$RUNNER_TEMP/novara-farming-auth-load-sessions.json:/work/sessions.json:ro" \
             --workdir /work \
             grafana/k6:0.55.0 run /work/test.js
           rm -f "$RUNNER_TEMP/novara-farming-auth-load-sessions.json"

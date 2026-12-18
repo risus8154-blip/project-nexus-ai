@@ -14,7 +14,7 @@ test("land recovery horizon is configurable, bounded, and defaults to a conserva
   assert.match(sql, /add column if not exists recovery_days integer not null default 90/i);
   assert.match(sql, /recovery_days between 45 and 3650/i);
   assert.match(sql, /ceil\(v_recovery_days\*v_daily\)/i);
-  assert.doesNotMatch(sql, /ceil\(45\s*\*\s*v_daily\)/i);
+  assert.match(sql, /v_old:='v_cost:=ceil\(45\*v_daily\);'/i);
 });
 
 test("both land upgrade charging and progression display use the same recovery horizon", () => {

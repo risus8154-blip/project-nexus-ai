@@ -8,14 +8,14 @@ Status: Staging implementation foundation added; land purchases remain disabled.
 - Level 100 is the initial maximum. Future special expansions may be designed separately.
 - Land expansion is a long-term progression system, not a frequent purchase.
 - Every upgrade is paid only in NOVARA Tokens. Do not introduce Farm Coins or another currency.
-- The upgrade price must provide a **minimum 45-day recovery period** for a player who completes every available daily farming task, using the maximum legitimate net token earnings available at the destination level.
-- Upgrades are permanent. The UI must show the next level, newly unlocked plots/area, exact price, and the 45-day recovery explanation before the player confirms.
+- The upgrade price must provide a **minimum 45-day recovery period**, with the configured period allowed to be longer (the schema default for future rows is 90 days) for a player who completes every available daily farming task, using the maximum legitimate net token earnings available at the destination level.
+- Upgrades are permanent. The UI must show the next level, newly unlocked plots/area, exact price, and the configured recovery-period explanation before the player confirms.
 
 ## Mandatory price formula
 
 For an upgrade from level L to L+1:
 
-`upgrade_cost = ceil(45 * destination_level_max_daily_net_earnings)`
+`upgrade_cost = ceil(recovery_days * destination_level_max_daily_net_earnings)`
 
 The daily-net value must be calculated from the maximum server-authorized daily farming-task rewards at level L+1, minus unavoidable token costs needed to complete those tasks (for example, required seed purchases). It must be a server-owned, versioned economy configuration, never a client-supplied number.
 
@@ -23,7 +23,7 @@ The recovery estimate shown to players is:
 
 `recovery_days = upgrade_cost / destination_level_max_daily_net_earnings`
 
-The release rule rejects an upgrade if the configured daily-net value is missing, zero, stale, or not tied to an active reward configuration. The Staging schema now requires `reward_schedule_version` on every active land config and uses a foreign key to the server-only `novara_farm_daily_reward_schedules` registry. Both `novara_farm_get_progression` and `novara_farm_upgrade_land` join the exact version and require it to be active, already within `valid_from`, and not past `valid_until`. This closes the stale/version-link gap at the land-config boundary. However, the registry is deliberately empty because the actual daily token reward issuance RPCs, caps, and idempotency are not yet implemented. A registry row must not be activated until those reward controls are live and tested. No land config or prices are active, so upgrades remain fail-closed. Round prices upward; never round down. A price/configuration change must not retroactively change a player's already completed upgrade.
+The release rule rejects an upgrade if the configured daily-net value or recovery horizon is missing, zero, stale, outside the allowed 45–3,650 day range, or not tied to an active reward configuration. The server config stores the selected `recovery_days`; it is not a client-controlled input. The Staging schema now requires `reward_schedule_version` on every active land config and uses a foreign key to the server-only `novara_farm_daily_reward_schedules` registry. Both `novara_farm_get_progression` and `novara_farm_upgrade_land` join the exact version and require it to be active, already within `valid_from`, and not past `valid_until`. This closes the stale/version-link gap at the land-config boundary. However, the registry is deliberately empty because the actual daily token reward issuance RPCs, caps, and idempotency are not yet implemented. A registry row must not be activated until those reward controls are live and tested. No land config or prices are active, so upgrades remain fail-closed. Round prices upward; never round down. A price/configuration change must not retroactively change a player's already completed upgrade.
 
 ## What counts as daily net farming earnings
 
@@ -59,7 +59,7 @@ Before enabling upgrades:
 4. Add the 100-level land progression table, plot/area unlock schedule, and server-only upgrade transaction.
 5. Lock the farm row and wallet ledger during an upgrade; debit NOVARA Tokens exactly once and update the level/plots atomically.
 6. Prevent direct client writes, replay, concurrent double-upgrades, negative balances, and upgrades above level 100.
-7. Add tests proving every configured upgrade has `recovery_days >= 45`, including rounding boundaries, zero/missing config, concurrent requests, duplicate action IDs, and insufficient balance.
+7. Add tests proving every configured upgrade uses its configured recovery horizon (at least 45 days), including rounding boundaries, zero/missing config, concurrent requests, duplicate action IDs, and insufficient balance.
 8. Run staging migration and transactional tests. Do not apply to Production or deploy the Worker without the user's explicit production approval.
 
 ## Progression presentation

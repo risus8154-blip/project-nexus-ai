@@ -356,3 +356,16 @@ Inside a single rollback transaction, the test:
 The transaction was rolled back. The exact-run cleanup helper removed all 25 disposable identities. Follow-up counts for players, farms, animals, cooking actions, fishing actions, Farming ledger and core token ledger were all zero.
 
 These tests establish successful server RPC paths and duplicate replay safety under isolated transaction conditions. They do not prove long-duration animal production, full UI/Telegram end-to-end behavior, marketplace fish trading concurrency, or production-scale traffic.
+
+
+## Combined shared-pool issuance scenario — planning only
+
+The current Staging reward-schema defaults are 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA per player per UTC day across the five XP bands. None of these schedule amounts is active in Staging.
+
+For a conservative planning comparison only, combine the highest reward tier (0.27 NOVARA/day) with the **candidate, unapproved** direct-shop gross sale cap of 0.25 NOVARA/player/day:
+
+- Maximum modeled pool outflow: 0.52 NOVARA/player/day.
+- At 1,000,000 DAU all claiming the full Level 76–100 reward and selling the full cap: 520,000 NOVARA/day.
+- Against the full 3,000,000,000 NOVARA game pool, arithmetic runway is approximately 5,769 days (15.8 years).
+
+This deliberately assumes every player is in the highest reward band and receives the full gross sale cap every day. It ignores pool-funded rewards from any other game, operational reserves, and all possible token sinks; it is not a forecast or approval to activate the cap or reward schedule. Real player XP-band distribution, daily claim rates, global issuance limits and other shared-pool outflows must be modeled before activation. A global pool row lock prevents overspend of the 3B ceiling, but does not by itself guarantee a chosen multi-year runway.

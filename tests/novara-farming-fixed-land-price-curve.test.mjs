@@ -21,7 +21,7 @@ test("fixed prices rise by 8% per level and never depend on player profit", () =
   assert.equal(amounts[0], 1);
   for(let i=1;i<amounts.length;i++){
     assert.ok(amounts[i] > amounts[i-1], `level ${i+2} must cost more than previous level`);
-    assert.ok(Math.abs(amounts[i] - Number((amounts[i-1]*1.08).toFixed(8))) <= 0.00000001);
+    assert.equal(amounts[i], Number((Math.pow(1.08,i)).toFixed(8)));
   }
   assert.match(curve.rule,/Same fixed price for every player/i);
   assert.match(curve.rule,/independent of profit, loss/i);
@@ -31,17 +31,17 @@ test("fixed prices rise by 8% per level and never depend on player profit", () =
 test("99-level cumulative and milestone totals match the approved proposal", () => {
   const cost = level => Number(prices[level-2].fixed_upgrade_cost);
   const sum = (a,b) => Number(prices.slice(a-2,b-1).reduce((n,x)=>n+Number(x.fixed_upgrade_cost),0).toFixed(8));
-  assert.equal(sum(2,101),25447.69972616);
+  assert.equal(sum(2,100),25447.69972616);
   assert.equal(cost(10),1.85093021);
   assert.equal(cost(25),5.87146365);
   assert.equal(cost(50),40.21057314);
   assert.equal(cost(75),275.38111279);
   assert.equal(cost(100),1885.94072046);
-  assert.equal(sum(2,11),12.48755784);
-  assert.equal(sum(11,26),54.27720138);
-  assert.equal(sum(26,51),463.57797822);
-  assert.equal(sum(51,76),3174.80228524);
-  assert.equal(sum(76,101),21742.55470348);
+  assert.equal(sum(2,10),12.48755784);
+  assert.equal(sum(11,25),54.27720138);
+  assert.equal(sum(26,50),463.57797822);
+  assert.equal(sum(51,75),3174.80228524);
+  assert.equal(sum(76,100),21742.55470348);
 });
 
 test("curve remains a proposal and does not activate land pricing", () => {

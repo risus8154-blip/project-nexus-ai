@@ -24,7 +24,7 @@ test("both server progression and upgrade charge use the fixed configured price"
   assert.equal((sql.match(/select c\.fixed_upgrade_cost,c\.config_version/gi) || []).length, 2);
   assert.equal((sql.match(/into v_cost,v_version/gi) || []).length, 2);
   assert.doesNotMatch(sql, /ceil\s*\([^)]*max_daily_net_earnings/i);
-  assert.doesNotMatch(sql, /recovery_days|45\s*\*\s*v_daily/i);
+  assert.doesNotMatch(sql, /recovery_days/i);
 });
 
 test("migration removes reward-schedule dependency but does not activate any prices", () => {

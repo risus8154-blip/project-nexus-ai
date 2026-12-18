@@ -61,13 +61,13 @@ export function findFarmerRoute(startX: number, startY: number, targetX: number,
     for (let radius = 1; radius < Math.max(FARMER_GRID_WIDTH, FARMER_GRID_HEIGHT); radius += 1) {
       for (let y = originY - radius; y <= originY + radius; y += 1) for (let x = originX - radius; x <= originX + radius; x += 1) {
         if (Math.abs(x - originX) !== radius && Math.abs(y - originY) !== radius) continue;
-        if (x >= 0 && x < GRID_WIDTH && y >= 0 && y < GRID_HEIGHT && isWalkable(grid, x, y)) return [x, y];
+        if (x >= 0 && x < FARMER_GRID_WIDTH && y >= 0 && y < FARMER_GRID_HEIGHT && isWalkable(grid, x, y)) return [x, y];
       }
     }
     return null;
   };
   const targetColumn = Math.floor(targetX / CELL_SIZE), targetRow = Math.floor(targetY / CELL_SIZE);
-  const targetIsWalkable = targetColumn >= 0 && targetColumn < GRID_WIDTH && targetRow >= 0 && targetRow < GRID_HEIGHT && isWalkable(grid, targetColumn, targetRow);
+  const targetIsWalkable = targetColumn >= 0 && targetColumn < FARMER_GRID_WIDTH && targetRow >= 0 && targetRow < FARMER_GRID_HEIGHT && isWalkable(grid, targetColumn, targetRow);
   const start = nearestWalkable(Math.floor(startX / CELL_SIZE), Math.floor(startY / CELL_SIZE));
   const end = nearestWalkable(targetColumn, targetRow);
   if (!start || !end) return [];

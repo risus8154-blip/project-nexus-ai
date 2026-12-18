@@ -6,7 +6,7 @@ import { check, sleep } from "k6";
 // Eligible accounts are not used because the first farm-state read initializes
 // persistent farm/plot/seed rows; no real or synthetic player data is written.
 const BASE_URL = "https://novara-staging-mini-game.risus8154.workers.dev";
-const sessions = JSON.parse(open("/fixtures/sessions.json"));
+const sessions = JSON.parse(open("/work/sessions.json"));
 if (!Array.isArray(sessions) || sessions.length !== 25 ||
     sessions.some((item) => typeof item?.userId !== "string" || typeof item?.token !== "string")) {
   throw new Error("Expected exactly 25 signed Staging test sessions.");

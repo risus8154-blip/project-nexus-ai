@@ -217,3 +217,294 @@ The 45-day candidate audit exposed a source-order hazard: `20261214_novara_farmi
 The season-aware migration now carries the same XP-tier seed ceilings as the budget migration, emits quantity-one orders, and refreshes unfinished legacy orders whose quantity is not one. Regression tests require both migration definitions to retain the same seed-budget rules and final board invariants. The candidate model now reads the season-aware selector source directly.
 
 This is a feature-branch source/test correction only. No shared Staging or Production database was changed. The 400-board model and all 45-day prices remain inactive proposals pending CI, disposable chore/delivery overlap verification, and a daily game-pool budget.
+
+
+## Live Staging verification snapshot — 2026-12-18
+
+**Repository main inspected:** `43c3559169c8af71542bfd1fb7b9b182fda8b92a`  
+**Environment:** NOVARA-STAGING only (`hzritlnejleigokmrimy`)  
+**Change type:** audit documentation only. No database writes, migrations, activation, or product-code changes were performed.
+
+### Exact configuration state read from Staging
+
+| Configuration | Rows | Active rows | Result |
+|---|---:|---:|---|
+| `novara_farm_land_economy_config` | 0 | 0 | Land pricing unavailable; upgrade remains fail-closed |
+| `novara_farm_daily_reward_schedules` | 0 | 0 | No Farming daily NOVARA reward schedule |
+| `novara_farm_daily_sale_cap_config` | 0 | 0 | Direct shop sale rejects with `daily_sale_cap_not_configured` |
+| `novara_farm_fruit_timing_config` | 6 | 0 | All fruit timing rows inactive |
+| `novara_farm_fruit_plots` with a planted crop | 0 | n/a | No active fruit crop timers |
+
+The six fruit rows are Tomato, Lemon, Blueberry, Orange, Apple, and Banana. Each is configured for 4,680 seconds (78 minutes) for first harvest and regrowth, but none is active.
+
+The shared pool row reports `game_pool = 3,000,000,000` and `pool_used = 1` NOVARA. This is a live configuration snapshot, not a forecast of future issuance. No Farming player rows, wallet balances, or ledger entries were modified during this audit.
+
+### Server-side guard verification
+
+Read-only inspection of the live database function definitions confirms:
+
+- `novara_farm_sell_crop` locks the shared pool row, requires an active daily sale-cap row, counts only `farm_shop_sale` credits since UTC midnight, enforces the per-player cap, and then checks remaining shared-pool capacity. Player-to-player `farm_market_sale` transfers are excluded from the daily direct-shop cap.
+- `novara_farm_fruit_action` requires an active timing row before seed debit on planting and before inventory credit on repeat harvest. Missing timing configuration returns `fruit_timing_not_configured`.
+- `novara_farm_upgrade_land` requires the next land level's active economy row and an active, time-valid linked reward schedule; otherwise it returns `land_economy_not_configured`. The charge is `ceil(45 × max_daily_net_earnings)`.
+- The delivery selector filters crops by XP unlock, current season, and the XP-band seed-price budget. Delivery claims are an XP sink, not NOVARA income.
+
+### Economy decision — no safe activation values yet
+
+The earlier candidate daily reward values (0.41 / 0.61 / 2.01 / 2.51 / 6.01 NOVARA by XP band), the 0.25 NOVARA/day gross direct-sale-cap scenario, and the 270.45 NOVARA land-upgrade candidate are simulations only. None is approved or active.
+
+The candidate reward schedule covers the maximum eligible delivery-board seed-input ceiling plus a 0.01 positive-net floor; it does not establish the maximum net earning from every other Farming system. The candidate 270.45 land amount assumes a level-100 player can upgrade any destination level and applies the highest candidate daily amount to all 99 destinations. It is not a verified price because direct-shop sale throughput, all crop mixes, player action cadence, season transitions, inventory/seed availability, and the full pool budget have not been proven together.
+
+The earlier 24-hour sale-cap simulation is an idealized upper-bound model, not observed player behavior. Its action-limited benchmark is still not a complete optimizer across mixed crops and competing activities. A safe land price requires a reproducible per-level/per-season simulation with:
+1. the 10,000 successful field-action/day limit and minimum action interval,
+2. crop timers, yields, XP unlocks, seasons, seed replacement costs, and inventory constraints,
+3. direct-shop sale cap and shared-pool reservations,
+4. required delivery inputs and the actual daily reward claim gate,
+5. fruit remaining disabled until its timing and issuance budget are included,
+6. market transfers excluded from system issuance,
+7. replay, concurrent sale, UTC-day boundary, and pool-exhaustion tests.
+
+**Decision:** retain all existing fail-closed guards. Do not insert land rows, activate a reward schedule, activate a sale cap, or enable fruit timing from the current simulations. Revisit configuration only after the full simulation and independent economy review pass.
+
+### Safety boundary
+
+This snapshot was read-only against NOVARA-STAGING. It did not touch Production, production secrets, the Production Worker, Mining, wallet balances, referrals, Telegram webhook, or real player records. No Staging configuration was activated or changed.
+
+
+## Disposable live RPC smoke verification — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712018`; helper-created identities were marked `NOVARA_STAGING_CI_FARMLOAD_91712018_`.  
+**No real player identities or wallet balances were used.**
+
+A fresh 25-player disposable set was prepared using the reserved Staging load-test helper. One synthetic player was used for live RPC guard checks. The player was temporarily given XP level 100 and one sunflower inventory unit so the tests could reach the intended server-side checks.
+
+| RPC | Live result | Interpretation |
+|---|---|---|
+| `novara_farm_get_daily_board` | `ok=true`; level-100 player received 6 delivery slots in the current Summer season; three chores returned with progress 0 | Daily board read and level-band selection work |
+| `novara_farm_sell_crop` | `daily_sale_cap_not_configured` | Sale remains blocked while no cap is active |
+| `novara_farm_fruit_action` (plant Banana) | `fruit_timing_not_configured` | Fruit planting remains blocked before seed debit |
+| `novara_farm_upgrade_land` | `land_economy_not_configured` | Land upgrade remains blocked without verified destination pricing |
+| `novara_farm_claim_daily_token_reward` | `daily_chores_incomplete` | Reward cannot be claimed before all chores and delivery quota are met |
+| `novara_farm_animal_action` (buy Cow) | `insufficient_tokens` after level eligibility | XP gate passed; no token-funded animal purchase was made |
+| `novara_farm_cook` (Vegetable Stew) | `insufficient_ingredients` (Carrot required) | Recipe gate passed; ingredient validation prevented partial consumption |
+| `novara_farm_fishing_action` (cast) | `fishing_rod_required` | Fishing correctly blocks casting without a purchased rod |
+
+### Cleanup and residual verification
+
+The exact-run cleanup helper removed all 25 disposable player records. A follow-up count confirmed:
+
+- 0 disposable player rows
+- 0 farm rows
+- 0 farm action rows
+- 0 Farming ledger rows
+- 0 core token ledger rows
+
+No temporary reward schedule, sale cap, land price, fruit activation, or token funding was inserted. This is a focused live RPC smoke test, not proof of successful end-to-end progression for Animals/Cooking/Fishing or a high-concurrency load test.
+
+### Additional implementation review notes
+
+- The current Cooking RPC validates all ingredients before debiting any, then inserts the cooked item and records a UUID action. Its recipes depend on higher-level fruit ingredients (for example Tomato, Apple, Banana, Orange), so some lower recipe-level gates rely on player-market access to those ingredients. This dependency needs a deliberate progression decision and full positive-path tests.
+- Animal, Cooking, Fishing, Fruit and Daily Reward privileged RPCs were verified as `SECURITY DEFINER` with an empty search path and executable by `service_role` only; `anon` and `authenticated` execute privileges are false.
+- No successful token issuance or real gameplay purchase was performed in this smoke test.
+
+
+## Fruit Patch positive-path Staging transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712019`; 25 helper-created player identities.  
+**Test player:** first reserved identity from that run.  
+**Season/crop:** Summer / Orange, confirmed eligible by the live season function.
+
+Inside a single explicit SQL transaction (rolled back after assertions), the test:
+1. Temporarily set the Orange timing row active and inserted one disposable Orange seed.
+2. Called `novara_farm_fruit_action(..., 'plant', ...)`; asserted success and verified the first-harvest timestamp used the configured 4,680-second duration.
+3. Called the Water action and asserted success.
+4. Advanced only the disposable plot's `next_harvest_at` inside the transaction, then called Harvest and asserted success.
+5. Replayed the same Harvest action UUID and asserted `duplicate=true`.
+6. Verified the Orange inventory quantity remained exactly one after the duplicate replay.
+
+The transaction was rolled back, so no fruit timing row remained active and no seed/inventory/action data persisted. The 25 disposable player identities were then removed by the exact-run cleanup helper. Follow-up counts for players, farms, actions, Farming ledger and core token ledger were all zero.
+
+This validates the current server function's configured first-harvest/regrowth timing path, watering, harvest, and idempotent replay. It does not activate Fruit Patch for players or prove long-duration real-time crop cycles.
+
+
+## Daily progression and economy positive-path transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712021`; 25 helper-created identities.  
+**Test player:** level-100 disposable identity.
+
+Inside one explicit transaction (rolled back after assertions), the test:
+- Read the live Summer daily board and asserted the level-100 quota is six deliveries.
+- Seeded only the disposable player's delivery items, completed all six delivery claims, and replayed each action UUID to confirm duplicate responses without a second completion.
+- Recorded the three required daily action types, claimed Plant / Water / Harvest chores, and replayed each chore claim to confirm idempotency.
+- Inserted a temporary reward schedule with a test-only audit marker, claimed a 0.01 NOVARA daily reward, and verified the shared pool reservation increased by exactly 0.01 inside the transaction.
+- Replayed the reward action UUID and verified only one daily reward claim existed.
+
+The transaction rollback removed the temporary reward schedule, deliveries, chores, reward claim, Farming ledger entry and pool reservation. The exact-run cleanup helper then removed all 25 disposable player identities. Follow-up verification showed zero disposable player/farm/delivery/chore/reward/Farming-ledger/core-ledger rows, zero temporary schedules, and the shared pool usage restored to its pre-test value of 1.00000000.
+
+## Animal, Cooking and Fishing positive-path transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712020`; 25 helper-created identities.
+
+Inside a single rollback transaction, the test:
+- Cooked one Vegetable Stew from the required ingredients and replayed the same action UUID; exactly one meal was present.
+- Fed a mature disposable chicken, advanced only that disposable animal's product-ready timestamp within the transaction, collected one egg, and replayed the collect UUID; exactly one egg was present.
+- Purchased no gear or tokens; a disposable rod and one bait were inserted only inside the rollback transaction. The test cast at the Pond, opened a deterministic Silver Minnow bite window, reeled successfully, and replayed the reel UUID; exactly one fish was present.
+
+The transaction was rolled back. The exact-run cleanup helper removed all 25 disposable identities. Follow-up counts for players, farms, animals, cooking actions, fishing actions, Farming ledger and core token ledger were all zero.
+
+These tests establish successful server RPC paths and duplicate replay safety under isolated transaction conditions. They do not prove long-duration animal production, full UI/Telegram end-to-end behavior, marketplace fish trading concurrency, or production-scale traffic.
+
+
+## Combined shared-pool issuance scenario — planning only
+
+The current Staging reward-schema defaults are 0.11 / 0.15 / 0.19 / 0.23 / 0.27 NOVARA per player per UTC day across the five XP bands. None of these schedule amounts is active in Staging.
+
+For a conservative planning comparison only, combine the highest reward tier (0.27 NOVARA/day) with the **candidate, unapproved** direct-shop gross sale cap of 0.25 NOVARA/player/day:
+
+- Maximum modeled pool outflow: 0.52 NOVARA/player/day.
+- At 1,000,000 DAU all claiming the full Level 76–100 reward and selling the full cap: 520,000 NOVARA/day.
+- Against the full 3,000,000,000 NOVARA game pool, arithmetic runway is approximately 5,769 days (15.8 years).
+
+This deliberately assumes every player is in the highest reward band and receives the full gross sale cap every day. It ignores pool-funded rewards from any other game, operational reserves, and all possible token sinks; it is not a forecast or approval to activate the cap or reward schedule. Real player XP-band distribution, daily claim rates, global issuance limits and other shared-pool outflows must be modeled before activation. A global pool row lock prevents overspend of the 3B ceiling, but does not by itself guarantee a chosen multi-year runway.
+
+
+## Direct crop-sale cap and shared-pool positive-path transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712022`; 25 helper-created identities.
+
+Inside one explicit transaction, a temporary 0.02 NOVARA/player/day cap and two disposable Sunflower inventory units were used to test the server shop-sale RPC:
+- First one-unit Sunflower sale succeeded and paid exactly 0.02 NOVARA.
+- Replaying the same action UUID returned `duplicate=true` and did not debit inventory or issue another payout.
+- A second sale with a different action UUID was rejected with `daily_sale_limit_reached`.
+- The Farming shop-sale ledger total and shared `pool_used` increase were each exactly 0.02 NOVARA; one Sunflower remained in inventory.
+
+The transaction was rolled back. Exact-run cleanup removed all 25 disposable identities. Follow-up verification showed zero player/farm/Farming-ledger/core-ledger rows, zero active sale-cap rows, and `pool_used` restored to 1.00000000.
+
+This verifies the current per-player daily cap guard, idempotent replay, inventory debit, and shared-pool reservation on a successful path. It does not establish a global daily issuance throttle or concurrent cross-player cap test. The sale cap remains unconfigured and inactive in Staging.
+
+
+## Additional Fruit Patch and XP boundary verification — 2026-12-18
+
+**Environment:** NOVARA-STAGING only. **Disposable run:** `91712024` and `91712025`. Every test was executed inside an explicit SQL transaction and rolled back.
+
+### Fruit Patch seasonal and progression edges
+
+The live Staging season function reported Summer (UTC). With all six timing rows temporarily activated only inside the transaction and disposable seed inventory supplied:
+
+- Lemon, Orange and Banana passed plant → water → ready harvest.
+- Replaying each harvest UUID returned `duplicate=true`; no extra inventory was granted.
+- A new harvest action immediately after the first harvest was rejected with `fruit_not_ready`, confirming the regrowth timer is enforced.
+- Tomato, Blueberry and Apple planting were rejected with `fruit_out_of_season` during Summer.
+- A level-1 disposable player attempting Lemon was rejected with `xp_level_required`.
+- The transaction rollback restored all six fruit timing rows to inactive. No planted fruit plots, seeds, player actions or ledger rows remained.
+
+This is transactional server-RPC coverage of the current season only; it does not certify all four seasons or physical-client timer behavior.
+
+### XP daily cap, UTC reset and level boundaries
+
+The live `novara_farm_award_xp` RPC was tested with disposable Staging farms:
+
+- 20 XP followed by a request for 10 awarded 20 + 5, reaching exactly the 25 XP daily cap.
+- A further request awarded 0 XP.
+- A disposable XP ledger row for the previous UTC day did not consume the current day's allowance; a new 25 XP request awarded 25.
+- Level function boundary checks passed: 1,205 XP = Level 1; 1,206 = Level 2; 11,321 = Level 9; 11,322 = Level 10; 182,457 = Level 100.
+
+All test rows were rolled back. Follow-up Staging counts showed zero disposable players, fruit plots, seeds or farm actions, and zero active fruit timing configurations.
+
+### Land price decision remains blocked
+
+The current live Staging database still has zero land-economy rows and zero active reward schedules. The 90-day recovery horizon in PR #204 is a configurable default, not an audited daily-net earning value. No level-wise NOVARA price can responsibly be certified until the earning model is independently verified. Keep land upgrades fail-closed; do not activate prices from the current theoretical candidates.
+
+
+### Delivery quota boundary matrix
+
+The live `novara_farm_get_daily_board` RPC was also exercised for ten disposable XP boundary levels in a rollback-only Staging transaction. Every board returned the exact expected order count:
+
+| XP level | Delivery orders |
+|---:|---:|
+| 1 / 10 | 2 |
+| 11 / 25 | 3 |
+| 26 / 50 | 4 |
+| 51 / 75 | 5 |
+| 76 / 100 | 6 |
+
+Each test farm's XP was set to the cumulative threshold for the requested level, and the returned delivery array length and `deliveryOrderCount` were both asserted. All test-created board rows and identities were rolled back. This verifies the tier boundaries, not every possible crop-selection outcome across all seasons.
+
+
+### Land upgrade fail-closed regression
+
+A disposable Level-100 Staging farm attempted a land upgrade while the live land-economy table had no configured rows. The RPC returned `land_economy_not_configured`; the test asserted land level stayed at 1 and no Farming token-ledger row was written. The transaction was rolled back. This confirms that high XP alone cannot bypass the missing audited price/reward configuration.
+
+
+## Five-area follow-up verification — 2026-12-18
+
+### Seasonal crop mapping audit
+
+The live Staging crop-season mapping was read for all six Fruit Patch crops. Each crop is assigned exactly two seasons, and the four seasons each have three eligible fruits:
+- Summer: Banana, Lemon, Orange
+- Autumn: Apple, Banana, Tomato
+- Winter: Apple, Blueberry, Lemon
+- Spring: Blueberry, Orange, Tomato
+
+The season resolver was checked against dated UTC samples and returned the expected repeating sequence. Current active season at the verification timestamp was Summer. The crop-season mapping was read-only; this does not simulate the four live clock-dependent planting paths. Fruit timing rows remain inactive.
+
+### Delivery and chore claim replay
+
+A rollback-only Staging transaction verified:
+- Delivery claim succeeds once; same account and same action UUID returns `duplicate=true`.
+- Reusing that UUID from another player returns `action_id_conflict`.
+- Chore claim succeeds once; exact retry returns `duplicate=true`.
+- Reusing the chore UUID from another player returns `action_id_conflict`.
+
+The daily token reward still requires all three chores, all level-required deliveries, and a valid active verified reward schedule. No reward schedule is active in Staging, so reward issuance remains fail-closed.
+
+### Marketplace 12-pair settlement replay
+
+A further rollback-only run (`91712029`) exercised 12 separate seller/buyer pairs through the live Staging marketplace RPCs. All 12 sellers listed one Sunflower for 0.01 NOVARA; all 12 buyers purchased; each buyer replayed the exact purchase action UUID and received the stored duplicate response. The Staging verifier asserted exactly 12 trades, 12 buyer debits, 12 seller credits, 12 temporary buyer funding rows, and zero core `novara_token_ledger` rows for the disposable identities. This is a 12-pair settlement/replay test, not a 12-way simultaneous concurrency benchmark; a separate same-listing concurrent-buyer test had already confirmed only one purchase can win.
+
+All transactions rolled back. Final cleanup/read-only checks found zero disposable players, market trades, listings, actions, Farming ledger rows or temporary funding rows. Active fruit timers, land pricing rows and reward schedules remain zero.
+
+### Land pricing remains intentionally unconfigured
+
+No active land price rows or verified reward schedules exist in Staging. The 90-day recovery horizon is only a configurable policy default; without a verified level-specific maximum daily net earning model, a per-level NOVARA price cannot be responsibly populated. Land upgrades continue to reject with `land_economy_not_configured` rather than charge an unverified price.
+
+## All-season Fruit Patch and simultaneous marketplace race — 2026-12-18
+
+**Environment:** NOVARA-STAGING only. All Fruit Patch mutations were inside a single rollback-only transaction; marketplace race data was committed only for the concurrent RPC calls and then explicitly cleaned up.
+
+### Fruit Patch: all 12 crop-season combinations
+
+A disposable six-player transaction temporarily replaced the season resolver with a transaction-local test season selector, enabled the six existing 4,680-second timing rows only inside the transaction, and supplied two seeds per fruit. For each fruit, both seasons listed in the canonical crop-season mapping were exercised through the live `novara_farm_fruit_action` RPC:
+
+| Fruit | Eligible seasons | Plant | Water | Harvest | Inventory assertion |
+|---|---|---:|---:|---:|---:|
+| Tomato | Spring, Autumn | PASS | PASS | PASS | +1 each run |
+| Lemon | Summer, Winter | PASS | PASS | PASS | +1 each run |
+| Blueberry | Spring, Winter | PASS | PASS | PASS | +1 each run |
+| Orange | Spring, Summer | PASS | PASS | PASS | +1 each run |
+| Apple | Autumn, Winter | PASS | PASS | PASS | +1 each run |
+| Banana | Summer, Autumn | PASS | PASS | PASS | +1 each run |
+
+All 12 eligible crop-season combinations passed. The test advanced only the disposable plot's `next_harvest_at` timestamp to exercise the ready-harvest branch; it did not wait 78 minutes or measure actual elapsed regrowth. The season resolver override, player/seed/plot/action/inventory changes, and temporary fruit-timing activation were rolled back together. The real season function was restored by transaction rollback. This is live RPC branch coverage for all mapping combinations, not a real-time clock transition test or approval to activate Fruit Patch.
+
+### Marketplace: 12 simultaneous buyers, one listing
+
+A disposable Staging seller listed one Sunflower for 0.01 NOVARA. Twelve separately authenticated disposable buyers issued purchase RPC calls concurrently through independent database requests against that exact same listing.
+
+- Successful purchases: **1**
+- Rejected competing buyers: **11**, each returned `listing_not_available`
+- Market trade rows: **1**
+- Buyer debit rows: **1**
+- Seller credit rows: **1**
+- Listing final state: `sold`
+- Winning buyer: one of the 12 disposable buyers; no real player was involved.
+
+The assertion query confirmed the single sold listing had exactly one trade, exactly one 0.01 buyer debit, and exactly one 0.01 seller credit. This is a genuine concurrent same-listing race against the currently deployed Staging RPC. It does not mean PR #205's unmerged cross-account action-UUID lock has been deployed; the new PR migration remains unmerged and unapplied.
+
+### Cleanup and unchanged safety gates
+
+All 12 buyer and seller disposable player identities, bindings, farms, plots, market actions, listings, trade, Farming ledger rows and temporary wallet adjustments were deleted after the race. Follow-up counts returned zero for every test marker and associated record. The Fruit Patch transaction left zero active fruit timing rows. Staging still has zero active land-economy rows and zero active daily reward schedules. No land prices were activated, no Production resources were touched, and Mining/wallet/referral systems were not changed.

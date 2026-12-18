@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v1
         with:
           # CLI 3.6.0 selects the PostgreSQL 17.12 local image, matching production.
           # Older local images reject pg_attver metadata emitted by current production pg_dump.

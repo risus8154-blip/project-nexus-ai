@@ -207,10 +207,13 @@ if (!fs.existsSync(productionWorkflowPath)) {
   if (!productionWorkflow.includes("if [[ \"$EVENT_NAME\" != 'workflow_dispatch' ]]")) {
     failures.push("Production must never deploy automatically on push; manual workflow dispatch is required.");
   }
-  if (!productionWorkflow.includes("type: boolean") ||
-      !productionWorkflow.includes("default: false") ||
-      !productionWorkflow.includes("if [[ \"$CONFIRM_DEPLOY\" != 'true' ]]")) {
-    failures.push("Production deployment must require an explicit manual boolean approval, defaulting to false.");
+  const manualApprovalIsSafeChoice =
+    productionWorkflow.includes("type: choice") &&
+    productionWorkflow.includes("options:\n          - 'NO'\n          - 'YES'") &&
+    productionWorkflow.includes("default: 'NO'") &&
+    productionWorkflow.includes('if [[ "$CONFIRM_DEPLOY" != \'YES\' ]]');
+  if (!manualApprovalIsSafeChoice) {
+    failures.push("Production deployment must require an explicit manual NO/YES approval, defaulting to NO and deploying only when YES is selected.");
   }
   if (!productionWorkflow.includes("NOVARA_PRODUCTION_READY") ||
       !productionWorkflow.includes("if [[ \"$NOVARA_PRODUCTION_READY\" != 'true' ]]")) {

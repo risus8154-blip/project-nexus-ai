@@ -21,7 +21,7 @@ describe("NOVARA global seasonal seed shop", () => {
     expect(migration).toContain("and stock_remaining>0");
     expect(migration).toContain("return found;");
     expect(migration).toContain("code'',''seed_sold_out");
-    expect(migration.indexOf("seed_sold_out")).toBeLessThan(migration.indexOf("values(p_telegram_user_id,p_crop_id,1)"));
+    expect(migration).toMatch(/v_new:=.*seed_sold_out.*\|\|v_old;/s);
   });
 
   it("returns shared server stock in the farming state without exposing write access", () => {

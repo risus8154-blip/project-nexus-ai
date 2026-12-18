@@ -371,13 +371,13 @@ export default function App() {
       <section className="farm-column" id="farm">
         <div className="section-title"><div><span className="eyebrow">NOVARA LIVING WORLD</span><h2>Meadowbrook Farm</h2></div><span className="plot-count">🌱 16 plots</span></div>
         <div className="world-frame">
-          <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots; zoomable and pannable NOVARA living world" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
+          <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
           <div className="world-controls" aria-label="Farm camera controls">
             <button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>scene()?.zoomCamera(-0.15)}>−</button>
             <button type="button" className="world-fit" onClick={()=>scene()?.resetCamera()}>Fit farm</button>
             <button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>scene()?.zoomCamera(0.15)}>+</button>
           </div>
-          <div className="world-caption" id="farm-keyboard-help"><span>📍 Meadowbrook Valley</span><span>Drag to explore · Wheel/pinch to zoom · Fit farm to reset</span></div>
+          <div className="world-caption" id="farm-keyboard-help"><span>📍 Meadowbrook Valley</span><span>Tap or use arrow keys · Enter/Space moves to actions · Tab to choose</span><span>Drag to explore · Wheel/pinch to zoom · Fit farm to reset</span></div>
         </div>
         <div className="world-dock" role="group" aria-label="Quick farming actions">
           <div className="world-dock-selection"><b>Plot {snapshot.selected+1}</b><small>{crop?.name||"Empty plot"} · {selectedPlot?.watered?"Watered":"Needs care"}</small></div>

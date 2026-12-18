@@ -171,11 +171,11 @@ export default function App() {
       setAuthError(`Farm startup rejected: ${detail}. Code: FARM_WEBVIEW_REJECTION`);
       setAuthState("error");
     };
-    const sync = (state:Snapshot)=>setSnapshot(state);
-    const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
+    const sync = (state:Partial<Snapshot>)=>setSnapshot(current=>({...current,...state}));
+    const selected = (_index:number,_plot:PlotState,state:Partial<Snapshot>)=>setSnapshot(current=>({...current,...state}));
     // Phaser's constructor boots asynchronously. Do not touch the scene until
     // its create() method has built the world and emitted farm-ready.
-    const onReady = (state:Snapshot)=>{
+    const onReady = (state:Partial<Snapshot>)=>{
       if(disposed)return;
       clearSceneReadyTimer();
       sync(state);

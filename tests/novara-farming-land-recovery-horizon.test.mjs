@@ -6,7 +6,7 @@ import path from "node:path";
 const root = process.cwd();
 const migrationPath = path.join(
   root,
-  "supabase/changes/20261218_novara_farming_configurable_land_recovery_horizon.sql"
+  "supabase/changes/20261218_novara_farming_fixed_land_prices.sql"
 );
 
 test("land configuration stores a fixed NOVARA price per destination level", () => {

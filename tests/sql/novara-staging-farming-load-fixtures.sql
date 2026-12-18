@@ -15,6 +15,7 @@ declare
   v_prefix text;
   v_ids bigint[];
   v_removed integer;
+  v_residual bigint;
 begin
   if p_run_id is null or p_run_id <= 0 then
     raise exception 'A positive Staging CI run ID is required.';
@@ -94,9 +95,28 @@ begin
 
   select pg_catalog.cardinality(v_ids) into v_removed;
 
-  if exists (select 1 from public.novara_players where telegram_user_id = any(v_ids))
-     or exists (select 1 from public.novara_farms where telegram_user_id = any(v_ids)) then
-    raise exception 'Staging load-test cleanup verification failed; residual player/farm rows remain.';
+  -- Verify every test-owned financial and market dependency is gone, not just
+  -- the parent player/farm records. This includes both settlement ledgers and
+  -- temporary market-buyer funding adjustments.
+  select
+      (select count(*) from public.novara_farm_market_trades
+       where buyer_user_id = any(v_ids) or seller_user_id = any(v_ids))
+    + (select count(*) from public.novara_farm_market_listings
+       where seller_user_id = any(v_ids) or buyer_user_id = any(v_ids))
+    + (select count(*) from public.novara_farm_token_ledger
+       where telegram_user_id = any(v_ids))
+    + (select count(*) from public.novara_wallet_balance_adjustments
+       where telegram_user_id = any(v_ids))
+    + (select count(*) from public.novara_token_ledger
+       where beneficiary_user_id = any(v_ids) or source_telegram_user_id = any(v_ids))
+    + (select count(*) from public.novara_farms
+       where telegram_user_id = any(v_ids))
+    + (select count(*) from public.novara_players
+       where telegram_user_id = any(v_ids))
+    into v_residual;
+
+  if v_residual <> 0 then
+    raise exception 'Staging load-test cleanup verification failed: % dependent financial/market/player rows remain.', v_residual;
   end if;
 
   return v_removed;

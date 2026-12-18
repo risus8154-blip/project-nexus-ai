@@ -84,31 +84,9 @@ begin
   end if;
   v_def:=replace(v_def,v_old,v_new);
 
-  v_old:=$json
-  if position(v_old in v_def)=0 then
-    raise exception 'Progression JSON anchor changed; refusing recovery-horizon patch';
-  end if;
-  v_def:=replace(v_def,v_old,v_new);
-
-  execute v_def;
-end;
-$functions$;
-
-commit;
-landUpgradeCost',v_cost::text,$json$;
-  v_new:=$json
-  if position(v_old in v_def)=0 then
-    raise exception 'Progression JSON anchor changed; refusing recovery-horizon patch';
-  end if;
-  v_def:=replace(v_def,v_old,v_new);
-
-  execute v_def;
-end;
-$functions$;
-
-commit;
-landUpgradeCost',v_cost::text,
-  'landUpgradeRecoveryDays',v_recovery_days,$json$;
+  v_old:=$anchor$'landUpgradeCost',v_cost::text,$anchor$;
+  v_new:=$anchor$'landUpgradeCost',v_cost::text,
+  'landUpgradeRecoveryDays',v_recovery_days,$anchor$;
   if position(v_old in v_def)=0 then
     raise exception 'Progression JSON anchor changed; refusing recovery-horizon patch';
   end if;

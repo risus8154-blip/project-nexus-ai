@@ -418,3 +418,18 @@ All test rows were rolled back. Follow-up Staging counts showed zero disposable 
 ### Land price decision remains blocked
 
 The current live Staging database still has zero land-economy rows and zero active reward schedules. The 90-day recovery horizon in PR #204 is a configurable default, not an audited daily-net earning value. No level-wise NOVARA price can responsibly be certified until the earning model is independently verified. Keep land upgrades fail-closed; do not activate prices from the current theoretical candidates.
+
+
+### Delivery quota boundary matrix
+
+The live `novara_farm_get_daily_board` RPC was also exercised for ten disposable XP boundary levels in a rollback-only Staging transaction. Every board returned the exact expected order count:
+
+| XP level | Delivery orders |
+|---:|---:|
+| 1 / 10 | 2 |
+| 11 / 25 | 3 |
+| 26 / 50 | 4 |
+| 51 / 75 | 5 |
+| 76 / 100 | 6 |
+
+Each test farm's XP was set to the cumulative threshold for the requested level, and the returned delivery array length and `deliveryOrderCount` were both asserted. All test-created board rows and identities were rolled back. This verifies the tier boundaries, not every possible crop-selection outcome across all seasons.

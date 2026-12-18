@@ -139,7 +139,7 @@ export class FarmScene extends Phaser.Scene {
     ];
     edgeTrees.forEach(([x,y,key,scale,flip],index)=>{
       if(!this.textures.exists(key))return;
-      const shadow=this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
+      this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
       const tree=this.add.image(x,y,key).setDepth(-3).setScale(scale).setFlipX(flip);
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });

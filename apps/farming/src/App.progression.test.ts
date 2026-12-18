@@ -36,3 +36,18 @@ describe("NOVARA Level 100 XP remaining contract", () => {
     expect(app).not.toContain("Number(data.xpToNextLevel||1206)");
   });
 });
+
+describe("NOVARA fixed land pricing presentation", () => {
+  it("does not expose a player-specific recovery horizon", () => {
+    expect(app).not.toContain("landUpgradeRecoveryDays");
+    expect(app).not.toContain("Recovery period");
+    expect(app).not.toContain("45-day reward cap");
+  });
+
+  it("keeps land upgrade eligibility separate from the fixed NOVARA price", () => {
+    expect(app).toContain("landUpgradeEligible");
+    expect(app).toContain("landUpgradeCost");
+    expect(app).toContain("Fixed land price is not configured yet");
+    expect(app).toContain("Upgrade land with NOVARA Tokens");
+  });
+});

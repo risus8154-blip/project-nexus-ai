@@ -123,6 +123,7 @@ export type FarmApiState = {
   seeds: Record<string,number>;
   inventory: Record<string,number>;
   market: Array<{ id:string; itemId:string; quantity:number; priceEach:number; createdAt:string; sellerName?:string; isMine?:boolean }>;
+  seedShop?: Array<{ itemId:FieldCropId; season:SeasonName; stockRemaining:number; maxStock:number; restockAt:string }>;
   taskDay: string;
   deliveryOrderCount: number;
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;

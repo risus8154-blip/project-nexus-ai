@@ -59,7 +59,7 @@ function post(path, session, body, label) {
     [label + " returns ok=true"]: () => payload?.ok === true,
   });
   if (!ok || payload?.ok !== true) {
-    throw new Error(label + " failed; HTTP " + response.status + "; no further mutations sent for this VU.");
+    throw new Error(label + " failed; HTTP " + response.status + "; response=" + JSON.stringify(payload) + "; no further mutations sent for this VU.");
   }
   return payload;
 }
@@ -68,21 +68,28 @@ export default function () {
   const session = sessions[(__VU - 1) % sessions.length];
 
   // State initialization grants two starter sunflower seeds without spending NOVARA.
-  post("/api/farming/state", session, {}, "eligible Farming state preflight");
+  const initial = post("/api/farming/state", session, {}, "eligible Farming state preflight");
+  const emptyPlot = Array.isArray(initial.plots)
+    ? initial.plots.find((plot) => plot.cropId === null)
+    : null;
+  if (!emptyPlot || Number(initial.seeds?.sunflower) < 1) {
+    throw new Error("Staging fixture precondition failed: no empty plot or starter sunflower seed; no mutations sent for this VU.");
+  }
+  const plotIndex = emptyPlot.plotIndex;
 
   const plantId = uuid();
   const planted = post("/api/farming/action", session, {
-    action: "plant", actionId: plantId, plotIndex: 0, cropId: "sunflower",
+    action: "plant", actionId: plantId, plotIndex, cropId: "sunflower",
   }, "sunflower planting");
   check(planted, {
     "plant action returns updated farm state": (value) => Array.isArray(value.plots) &&
-      value.plots.some((plot) => plot.plotIndex === 0 && plot.cropId === "sunflower"),
+      value.plots.some((plot) => plot.plotIndex === plotIndex && plot.cropId === "sunflower"),
   });
 
   // Replay the exact same action ID. The server must return the original result
   // and must not consume another seed or award another mutation.
   const replay = post("/api/farming/action", session, {
-    action: "plant", actionId: plantId, plotIndex: 0, cropId: "sunflower",
+    action: "plant", actionId: plantId, plotIndex, cropId: "sunflower",
   }, "plant idempotency replay");
   check(replay, {
     "replayed plant is marked duplicate": (value) => value.actionResult?.duplicate === true,
@@ -91,17 +98,17 @@ export default function () {
 
   sleep(0.35); // The server enforces a 250 ms per-player mutation interval.
   post("/api/farming/action", session, {
-    action: "water", actionId: uuid(), plotIndex: 0,
+    action: "water", actionId: uuid(), plotIndex,
   }, "sunflower watering");
 
   // Sunflower's configured minimum growth interval is 78 seconds.
   sleep(80);
   const harvested = post("/api/farming/action", session, {
-    action: "harvest", actionId: uuid(), plotIndex: 0,
+    action: "harvest", actionId: uuid(), plotIndex,
   }, "sunflower harvesting");
   check(harvested, {
     "harvest clears the field plot": (value) => Array.isArray(value.plots) &&
-      value.plots.some((plot) => plot.plotIndex === 0 && plot.cropId === null),
+      value.plots.some((plot) => plot.plotIndex === plotIndex && plot.cropId === null),
     "harvest adds produce to inventory": (value) => Number(value.inventory?.sunflower) >= 1,
   });
 

@@ -279,7 +279,7 @@ const CANDIDATE_GROSS_SALE_CAP_CENTS = 25;
 
 function readDailyRewardDefaults() {
   const source = fs.readFileSync(REWARD_SCHEMA_SQL, "utf8");
-  const rows = [...source.matchAll(/reward_level_(?:1_10|11_25|26_50|51_75|76_100)\\s+numeric\\([^)]*\\)\\s+not null\\s+default\\s+([0-9.]+)/g)];
+  const rows = [...source.matchAll(/reward_level_(?:1_10|11_25|26_50|51_75|76_100)\s+numeric\([^)]*\)\s+not null\s+default\s+([0-9.]+)/g)];
   return rows.map(([, amount]) => Math.round(Number(amount) * 100));
 }
 

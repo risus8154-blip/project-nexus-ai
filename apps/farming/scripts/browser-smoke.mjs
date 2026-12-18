@@ -124,6 +124,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       throw new Error(`[${name}] server-owned season, XP or land metadata was lost during Phaser startup: ${JSON.stringify(metrics)}`);
     }
     if (useTelegramSession) {
+      await page.getByRole("button", { name: /Farm tools/ }).click();
       const stall = page.locator("#shop[aria-label='Seed stall inventory']");
       const sunflower = stall.locator(".market-row").filter({ hasText: "Sunflower" });
       const rhubarb = stall.locator(".market-row").filter({ hasText: "Rhubarb" });

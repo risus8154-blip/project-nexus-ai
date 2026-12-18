@@ -217,3 +217,54 @@ The 45-day candidate audit exposed a source-order hazard: `20261214_novara_farmi
 The season-aware migration now carries the same XP-tier seed ceilings as the budget migration, emits quantity-one orders, and refreshes unfinished legacy orders whose quantity is not one. Regression tests require both migration definitions to retain the same seed-budget rules and final board invariants. The candidate model now reads the season-aware selector source directly.
 
 This is a feature-branch source/test correction only. No shared Staging or Production database was changed. The 400-board model and all 45-day prices remain inactive proposals pending CI, disposable chore/delivery overlap verification, and a daily game-pool budget.
+
+
+## Live Staging verification snapshot — 2026-12-18
+
+**Repository main inspected:** `43c3559169c8af71542bfd1fb7b9b182fda8b92a`  
+**Environment:** NOVARA-STAGING only (`hzritlnejleigokmrimy`)  
+**Change type:** audit documentation only. No database writes, migrations, activation, or product-code changes were performed.
+
+### Exact configuration state read from Staging
+
+| Configuration | Rows | Active rows | Result |
+|---|---:|---:|---|
+| `novara_farm_land_economy_config` | 0 | 0 | Land pricing unavailable; upgrade remains fail-closed |
+| `novara_farm_daily_reward_schedules` | 0 | 0 | No Farming daily NOVARA reward schedule |
+| `novara_farm_daily_sale_cap_config` | 0 | 0 | Direct shop sale rejects with `daily_sale_cap_not_configured` |
+| `novara_farm_fruit_timing_config` | 6 | 0 | All fruit timing rows inactive |
+| `novara_farm_fruit_plots` with a planted crop | 0 | n/a | No active fruit crop timers |
+
+The six fruit rows are Tomato, Lemon, Blueberry, Orange, Apple, and Banana. Each is configured for 4,680 seconds (78 minutes) for first harvest and regrowth, but none is active.
+
+The shared pool row reports `game_pool = 3,000,000,000` and `pool_used = 1` NOVARA. This is a live configuration snapshot, not a forecast of future issuance. No Farming player rows, wallet balances, or ledger entries were modified during this audit.
+
+### Server-side guard verification
+
+Read-only inspection of the live database function definitions confirms:
+
+- `novara_farm_sell_crop` locks the shared pool row, requires an active daily sale-cap row, counts only `farm_shop_sale` credits since UTC midnight, enforces the per-player cap, and then checks remaining shared-pool capacity. Player-to-player `farm_market_sale` transfers are excluded from the daily direct-shop cap.
+- `novara_farm_fruit_action` requires an active timing row before seed debit on planting and before inventory credit on repeat harvest. Missing timing configuration returns `fruit_timing_not_configured`.
+- `novara_farm_upgrade_land` requires the next land level's active economy row and an active, time-valid linked reward schedule; otherwise it returns `land_economy_not_configured`. The charge is `ceil(45 × max_daily_net_earnings)`.
+- The delivery selector filters crops by XP unlock, current season, and the XP-band seed-price budget. Delivery claims are an XP sink, not NOVARA income.
+
+### Economy decision — no safe activation values yet
+
+The earlier candidate daily reward values (0.41 / 0.61 / 2.01 / 2.51 / 6.01 NOVARA by XP band), the 0.25 NOVARA/day gross direct-sale-cap scenario, and the 270.45 NOVARA land-upgrade candidate are simulations only. None is approved or active.
+
+The candidate reward schedule covers the maximum eligible delivery-board seed-input ceiling plus a 0.01 positive-net floor; it does not establish the maximum net earning from every other Farming system. The candidate 270.45 land amount assumes a level-100 player can upgrade any destination level and applies the highest candidate daily amount to all 99 destinations. It is not a verified price because direct-shop sale throughput, all crop mixes, player action cadence, season transitions, inventory/seed availability, and the full pool budget have not been proven together.
+
+The earlier 24-hour sale-cap simulation is an idealized upper-bound model, not observed player behavior. Its action-limited benchmark is still not a complete optimizer across mixed crops and competing activities. A safe land price requires a reproducible per-level/per-season simulation with:
+1. the 10,000 successful field-action/day limit and minimum action interval,
+2. crop timers, yields, XP unlocks, seasons, seed replacement costs, and inventory constraints,
+3. direct-shop sale cap and shared-pool reservations,
+4. required delivery inputs and the actual daily reward claim gate,
+5. fruit remaining disabled until its timing and issuance budget are included,
+6. market transfers excluded from system issuance,
+7. replay, concurrent sale, UTC-day boundary, and pool-exhaustion tests.
+
+**Decision:** retain all existing fail-closed guards. Do not insert land rows, activate a reward schedule, activate a sale cap, or enable fruit timing from the current simulations. Revisit configuration only after the full simulation and independent economy review pass.
+
+### Safety boundary
+
+This snapshot was read-only against NOVARA-STAGING. It did not touch Production, production secrets, the Production Worker, Mining, wallet balances, referrals, Telegram webhook, or real player records. No Staging configuration was activated or changed.

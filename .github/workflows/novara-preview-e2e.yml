@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/novara-preview-e2e.yml
+      - apps/farming/**
       - .github/workflows/novara-production-deploy.yml
       - .github/workflows/novara-staging-telegram-bot-setup.yml
       - worker/**
@@ -296,6 +297,16 @@ jobs:
           console.log('Staging dashboard navigation PASS: Mining → Farm World → Referral → Supply.');
           console.log('Staging Farming app shell PASS: built JavaScript bundle and Telegram WebApp SDK are present.');
           NODE
+
+      - name: Install Chromium for Cloudflare Worker browser test
+        working-directory: apps/farming
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Telegram-authenticated browser smoke against the deployed Staging Worker
+        working-directory: apps/farming
+        env:
+          NOVARA_FARMING_SMOKE_URL: https://novara-staging-mini-game.risus8154.workers.dev/farming/
+        run: node scripts/browser-smoke.mjs
 
       - name: Test Staging Worker health, Turnstile config and fail-closed Telegram security
         id: staging-tests

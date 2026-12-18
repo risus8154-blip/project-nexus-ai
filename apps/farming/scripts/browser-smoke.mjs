@@ -2,13 +2,17 @@ import { chromium, devices } from "playwright";
 import { mkdir } from "node:fs/promises";
 
 const output = "/tmp/novara-farming-browser";
+const baseUrl = process.env.NOVARA_FARMING_SMOKE_URL || "http://127.0.0.1:5174/farming/";
+const baseOrigin = new URL(baseUrl).origin;
+const workerHostedSmoke = Boolean(process.env.NOVARA_FARMING_SMOKE_URL);
 await mkdir(output, { recursive: true });
 
 async function capture(name, options = {}, authenticatedTelegram = false) {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext(options);
   const page = await context.newPage();
-  if (authenticatedTelegram) {
+  const useTelegramSession = authenticatedTelegram || workerHostedSmoke;
+  if (useTelegramSession) {
     // Exercise the same ready-profile/server-snapshot path used by real Telegram
     // users, while keeping this test fully isolated from Production services.
     await page.route("https://telegram.org/js/telegram-web-app.js", route =>
@@ -60,7 +64,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
   const badResponses = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   page.on("response", response => {
-    if (response.status() >= 400 && response.url().startsWith("http://127.0.0.1:5174/")) {
+    if (response.status() >= 400 && new URL(response.url()).origin === baseOrigin) {
       const failure = `HTTP ${response.status()} ${response.url()}`;
       console.error(`[${name}] bad local response: ${failure}`);
       badResponses.push(failure);
@@ -73,7 +77,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     }
   });
   page.on("requestfailed", request => {
-    if (request.url().startsWith("http://127.0.0.1:5174/")) {
+    if (new URL(request.url()).origin === baseOrigin) {
       const failure = `${request.url()} — ${request.failure()?.errorText}`;
       console.error(`[${name}] request failed: ${failure}`);
       failedRequests.push(failure);
@@ -81,8 +85,15 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
   });
 
   try {
-    const response = await page.goto("http://127.0.0.1:5174/farming/", { waitUntil: "domcontentloaded", timeout: 30000 });
+    const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
     if (!response?.ok()) throw new Error(`[${name}] app returned HTTP ${response?.status()}`);
+    const headers = response.headers();
+    if (workerHostedSmoke) {
+      const csp = headers["content-security-policy"] || "";
+      if (!csp.includes("script-src 'self'") || !csp.includes("frame-ancestors")) {
+        throw new Error(`[${name}] Cloudflare Worker security headers are missing or incomplete: ${csp || "no CSP"}`);
+      }
+    }
     await page.getByRole("heading", { name: "Meadowbrook Farm" }).waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 20000 });
     await page.waitForTimeout(1800);
@@ -101,7 +112,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       bodyColor: getComputedStyle(document.body).backgroundColor
     }));
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
-    if (authenticatedTelegram && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42")) {
+    if (useTelegramSession && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42")) {
       throw new Error(`[${name}] Telegram-authenticated server snapshot did not reach the farm UI: ${JSON.stringify(metrics)}`);
     }
     if (metrics.bodyWidth > metrics.viewportWidth + 1) {
@@ -113,9 +124,9 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.screenshot({ path: `${output}/${name}.png`, fullPage: true });
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
     if (consoleErrors.length) throw new Error(`[${name}] Browser console errors:\n${consoleErrors.join("\n")}`);
-    if (failedRequests.length) throw new Error(`[${name}] Failed local requests:\n${failedRequests.join("\n")}`);
-    if (badResponses.length) throw new Error(`[${name}] Bad local HTTP responses:\n${badResponses.join("\n")}`);
-    console.log(`[${name}] Farm UI and Phaser canvas rendered without browser errors or failed local requests.`);
+    if (failedRequests.length) throw new Error(`[${name}] Failed same-origin requests:\n${failedRequests.join("\n")}`);
+    if (badResponses.length) throw new Error(`[${name}] Bad same-origin HTTP responses:\n${badResponses.join("\n")}`);
+    console.log(`[${name}] Farm UI and Phaser canvas rendered without browser errors or failed same-origin requests.`);
   } catch (error) {
     await page.screenshot({ path: `${output}/${name}-failure.png`, fullPage: true }).catch(() => {});
     const failureMetrics = await page.evaluate(() => ({ rootHeight: document.querySelector("#root")?.getBoundingClientRect().height, bodyText: document.body.innerText.slice(0, 500), farmShell: !!document.querySelector(".farm-shell"), canvas: !!document.querySelector("#farm-game canvas") })).catch(() => null);

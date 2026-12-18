@@ -152,16 +152,43 @@ export default function App() {
     if ((authState !== "ready" && authState !== "preview") || (authState==="ready"&&!farmLoaded)) return;
     let disposed=false;
     let instance:Phaser.Game|null=null;
+    let sceneReadyTimer:number|undefined;
+    const clearSceneReadyTimer=()=>{
+      if(sceneReadyTimer!==undefined){window.clearTimeout(sceneReadyTimer);sceneReadyTimer=undefined;}
+    };
+    const onWindowError=(event:ErrorEvent)=>{
+      if(disposed)return;
+      const target=event.target;
+      const failedResource=target instanceof HTMLScriptElement||target instanceof HTMLLinkElement||target instanceof HTMLImageElement;
+      const detail=(event.message||"A browser resource failed to load.").slice(0,240);
+      if(!failedResource&&detail==="Script error.")return;
+      setAuthError(`Farm runtime error: ${detail}. Code: FARM_WEBVIEW_RUNTIME`);
+      setAuthState("error");
+    };
+    const onUnhandledRejection=(event:PromiseRejectionEvent)=>{
+      if(disposed)return;
+      const detail=(event.reason instanceof Error?event.reason.message:String(event.reason??"Unknown rejection")).slice(0,240);
+      setAuthError(`Farm startup rejected: ${detail}. Code: FARM_WEBVIEW_REJECTION`);
+      setAuthState("error");
+    };
     const sync = (state:Snapshot)=>setSnapshot(state);
     const selected = (_index:number,_plot:PlotState,state:Snapshot)=>setSnapshot(state);
     // Phaser's constructor boots asynchronously. Do not touch the scene until
     // its create() method has built the world and emitted farm-ready.
     const onReady = (state:Snapshot)=>{
       if(disposed)return;
+      clearSceneReadyTimer();
       sync(state);
       setFarmSceneReady(true);
     };
     setFarmSceneReady(false);
+    window.addEventListener("error",onWindowError,true);
+    window.addEventListener("unhandledrejection",onUnhandledRejection);
+    sceneReadyTimer=window.setTimeout(()=>{
+      if(disposed)return;
+      setAuthError("Farm graphics did not finish starting on this device. Code: FARM_SCENE_START_TIMEOUT");
+      setAuthState("error");
+    },20000);
     EventBus.on("farm-ready",onReady);
     EventBus.on("farm-state",sync);
     EventBus.on("plot-selected",selected);
@@ -176,16 +203,21 @@ export default function App() {
         instance = new PhaserRuntime.Game({ type: PhaserRuntime.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#9bd8e8", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:PhaserRuntime.Scale.FIT,autoCenter:PhaserRuntime.Scale.CENTER_BOTH,width:560,height:520}, scene:[sceneModule.FarmScene], plugins:{scene:[{key:"rexUI",plugin:rexModule.default,mapping:"rexUI"}]} });
         setGame(instance);
       } catch(error) {
+        clearSceneReadyTimer();
         setAuthError(error instanceof Error?error.message:"Farm graphics could not be started.");
         setAuthState("error");
       }
     }).catch((error:unknown)=>{
       if(disposed)return;
+      clearSceneReadyTimer();
       setAuthError(error instanceof Error?error.message:"Farm graphics could not be loaded.");
       setAuthState("error");
     });
     return ()=>{
       disposed=true;
+      clearSceneReadyTimer();
+      window.removeEventListener("error",onWindowError,true);
+      window.removeEventListener("unhandledrejection",onUnhandledRejection);
       EventBus.off("farm-ready",onReady);
       EventBus.off("farm-state",sync);
       EventBus.off("plot-selected",selected);
@@ -334,7 +366,7 @@ export default function App() {
     finally{setBoardPending("");}
   };
   if (authState === "checking") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Opening your farm…</h1><p>Verifying your secure Telegram session.</p></section></main>;
-  if (authState === "error") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Telegram sign-in required</h1><p>{authError}</p><button className="action-primary" onClick={()=>window.location.reload()}>Try again</button></section></main>;
+  if (authState === "error") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Farm could not be opened</h1><p>{authError}</p><button className="action-primary" onClick={()=>window.location.reload()}>Try again</button></section></main>;
   if (authState === "profile-required") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun">✿</span><h1>Welcome, future farmer!</h1><p>Complete your NOVARA player profile to enter the farm.</p><form onSubmit={submitProfile} className="profile-form"><label htmlFor="novara-player-name">Player name<input id="novara-player-name" name="playerName" autoComplete="name" value={profileName} onChange={event=>setProfileName(event.target.value)} maxLength={100} required /></label><label htmlFor="novara-player-age">Age<input id="novara-player-age" name="ageYears" type="number" inputMode="numeric" min={18} max={120} aria-describedby="novara-age-help" value={profileAge} onChange={event=>setProfileAge(event.target.value)} required /></label><p id="novara-age-help" className="field-help">You must be 18 or older to play.</p><label className="adult-check" htmlFor="novara-adult-confirm"><input id="novara-adult-confirm" name="adultAttested" type="checkbox" checked={adultConfirmed} onChange={event=>setAdultConfirmed(event.target.checked)} /> I confirm that I am 18 years old or older.</label>{authError && <p role="alert" className="auth-error">{authError}</p>}<button className="action-primary" type="submit" disabled={profileSaving}>{profileSaving?"Saving profile…":"Save profile & enter farm"}</button></form></section></main>;
   return <main className="farm-shell">
     <header className="game-topbar">

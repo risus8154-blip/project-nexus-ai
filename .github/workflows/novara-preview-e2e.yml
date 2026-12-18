@@ -24,10 +24,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: novara-staging-worker-deploy
-  cancel-in-progress: false
-
 jobs:
   pull-request-static-checks:
     if: github.event_name == 'pull_request'
@@ -58,6 +54,9 @@ jobs:
     permissions:
       contents: read
       deployments: write
+    concurrency:
+      group: novara-staging-worker-deploy
+      cancel-in-progress: false
     # Shared Staging is never deployed from pull_request events. PRs run the static-checks job only.
     if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main' || github.ref == 'refs/heads/test/novara-staging-auth-farming-load')
     runs-on: ubuntu-24.04

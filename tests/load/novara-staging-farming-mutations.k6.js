@@ -1,6 +1,5 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
-import { randomBytes } from "k6/crypto";
 
 // All requests target the isolated NOVARA-STAGING Worker. One disposable
 // identity is assigned to each VU; each VU executes the full mutation journey once.
@@ -33,12 +32,9 @@ export const options = {
 };
 
 function uuid() {
-  const bytes = randomBytes(16);
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
-  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" +
-    hex.slice(16, 20) + "-" + hex.slice(20);
+  // k6 exposes WebCrypto randomUUID globally; randomBytes returns an ArrayBuffer,
+  // not an iterable byte array, so manual Array.from(randomBytes(...)) is invalid.
+  return crypto.randomUUID();
 }
 
 function post(path, session, body, label) {

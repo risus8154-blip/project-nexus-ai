@@ -1,6 +1,7 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
 
+// Fixture is mounted read-only in /work and k6 runs with the runner UID.
 // Fixed to the dedicated NOVARA Staging Worker. This intentionally exercises
 // authenticated route verification + database eligibility rejection only.
 // Eligible accounts are not used because the first farm-state read initializes

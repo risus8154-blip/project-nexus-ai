@@ -198,4 +198,151 @@ grant execute on function public.novara_staging_loadtest_prepare(bigint) to serv
 
 -- Keep the internal helper callable by its owner inside the SECURITY DEFINER wrappers only.
 
+
+-- Fund only the twelve even-ID buyers for the paired market settlement test.
+-- This is a temporary, run-tagged wallet adjustment on disposable Staging players;
+-- the existing cleanup removes it by the exact reserved player-ID set.
+create or replace function public.novara_staging_market_loadtest_fund(p_run_id bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_base bigint;
+  v_prefix text;
+  v_count integer;
+begin
+  if p_run_id is null or p_run_id <= 0 then
+    raise exception 'A positive Staging CI run ID is required.';
+  end if;
+  v_base := 8000000000000000 + (p_run_id % 1000000) * 100;
+  v_prefix := 'NOVARA_STAGING_CI_FARMLOAD_' || p_run_id::text || '_';
+
+  select count(*) into v_count
+  from public.novara_players p
+  join public.novara_telegram_account_bindings b using (telegram_user_id)
+  where p.telegram_user_id between v_base + 1 and v_base + 25
+    and p.display_name = v_prefix || pg_catalog.lpad((p.telegram_user_id - v_base)::text, 2, '0')
+    and p.status = 'active'
+    and p.declared_age_years between 18 and 120
+    and p.age_attested_at is not null
+    and b.revoked_at is null;
+  if v_count <> 25 then
+    raise exception 'Expected exactly 25 eligible, correctly tagged Staging identities; found %.', v_count;
+  end if;
+
+  if exists (
+    select 1 from public.novara_wallet_balance_adjustments
+    where telegram_user_id between v_base + 1 and v_base + 25
+      and adjustment_key like 'NOVARA_STAGING_MARKET_BUY_' || p_run_id::text || '_%'
+  ) then
+    raise exception 'Staging market test funding already exists for this run; refusing duplicate funding.';
+  end if;
+
+  insert into public.novara_wallet_balance_adjustments
+    (telegram_user_id, adjustment_key, amount)
+  select
+    v_base + (pair_no * 2),
+    'NOVARA_STAGING_MARKET_BUY_' || p_run_id::text || '_' || pg_catalog.lpad(pair_no::text, 2, '0'),
+    10.00
+  from pg_catalog.generate_series(1, 12) as pair_no;
+
+  return pg_catalog.jsonb_build_object(
+    'ok', true, 'runId', p_run_id, 'fundedBuyers', 12,
+    'testBalanceEach', 10.00, 'totalTestBalance', 120.00,
+    'scope', 'tagged NOVARA-STAGING disposable buyers only'
+  );
+end;
+$function$;
+
+-- Verify actual market settlement rows before cleanup deletes the disposable fixtures.
+create or replace function public.novara_staging_market_loadtest_verify(p_run_id bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_base bigint;
+  v_prefix text;
+  v_trades integer;
+  v_buyer_debits integer;
+  v_seller_credits integer;
+  v_funding_rows integer;
+  v_core_ledger_rows integer;
+begin
+  if p_run_id is null or p_run_id <= 0 then
+    raise exception 'A positive Staging CI run ID is required.';
+  end if;
+  v_base := 8000000000000000 + (p_run_id % 1000000) * 100;
+  v_prefix := 'NOVARA_STAGING_CI_FARMLOAD_' || p_run_id::text || '_';
+
+  if (select count(*) from public.novara_players p
+      where p.telegram_user_id between v_base + 1 and v_base + 25
+        and p.display_name = v_prefix || pg_catalog.lpad((p.telegram_user_id - v_base)::text, 2, '0')) <> 25 then
+    raise exception 'Staging market verification refused: disposable identity marker set is incomplete.';
+  end if;
+
+  select count(*) into v_trades
+  from public.novara_farm_market_trades t
+  where t.item_id = 'sunflower' and t.quantity = 1 and t.total_price = 0.01
+    and t.seller_user_id between v_base + 1 and v_base + 23
+    and mod(t.seller_user_id - v_base, 2) = 1
+    and t.buyer_user_id = t.seller_user_id + 1;
+
+  select count(*) into v_buyer_debits
+  from public.novara_farm_token_ledger l
+  join public.novara_farm_market_trades t on t.listing_id = l.reference_id
+  where l.event_type = 'farm_market_buy' and l.delta = -0.01
+    and l.telegram_user_id = t.buyer_user_id
+    and t.item_id = 'sunflower' and t.quantity = 1 and t.total_price = 0.01
+    and t.seller_user_id between v_base + 1 and v_base + 23
+    and mod(t.seller_user_id - v_base, 2) = 1
+    and t.buyer_user_id = t.seller_user_id + 1;
+
+  select count(*) into v_seller_credits
+  from public.novara_farm_token_ledger l
+  join public.novara_farm_market_trades t on t.listing_id = l.reference_id
+  where l.event_type = 'farm_market_sale' and l.delta = 0.01
+    and l.telegram_user_id = t.seller_user_id
+    and t.item_id = 'sunflower' and t.quantity = 1 and t.total_price = 0.01
+    and t.seller_user_id between v_base + 1 and v_base + 23
+    and mod(t.seller_user_id - v_base, 2) = 1
+    and t.buyer_user_id = t.seller_user_id + 1;
+
+  select count(*) into v_funding_rows
+  from public.novara_wallet_balance_adjustments a
+  where a.telegram_user_id between v_base + 2 and v_base + 24
+    and mod(a.telegram_user_id - v_base, 2) = 0
+    and a.adjustment_key like 'NOVARA_STAGING_MARKET_BUY_' || p_run_id::text || '_%'
+    and a.amount = 10.00;
+
+  select count(*) into v_core_ledger_rows
+  from public.novara_token_ledger l
+  where l.beneficiary_user_id between v_base + 1 and v_base + 25
+     or l.source_telegram_user_id between v_base + 1 and v_base + 25;
+
+  if v_trades <> 12 or v_buyer_debits <> 12 or v_seller_credits <> 12
+     or v_funding_rows <> 12 or v_core_ledger_rows <> 0 then
+    raise exception 'Staging market settlement verification failed: trades %, buyer debits %, seller credits %, funding rows %, core token ledger rows %.',
+      v_trades, v_buyer_debits, v_seller_credits, v_funding_rows, v_core_ledger_rows;
+  end if;
+
+  return pg_catalog.jsonb_build_object(
+    'ok', true, 'runId', p_run_id, 'marketTrades', v_trades,
+    'buyerDebits', v_buyer_debits, 'sellerCredits', v_seller_credits,
+    'temporaryFundingRows', v_funding_rows, 'coreTokenLedgerRows', v_core_ledger_rows,
+    'scope', 'NOVARA-STAGING disposable identities only'
+  );
+end;
+$function$;
+
+alter function public.novara_staging_market_loadtest_fund(bigint) owner to postgres;
+alter function public.novara_staging_market_loadtest_verify(bigint) owner to postgres;
+revoke all on function public.novara_staging_market_loadtest_fund(bigint) from public, anon, authenticated;
+revoke all on function public.novara_staging_market_loadtest_verify(bigint) from public, anon, authenticated;
+grant execute on function public.novara_staging_market_loadtest_fund(bigint) to service_role;
+grant execute on function public.novara_staging_market_loadtest_verify(bigint) to service_role;
+
 commit;

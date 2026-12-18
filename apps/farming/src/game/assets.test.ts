@@ -16,6 +16,17 @@ function assetPath(url: string): string {
 }
 
 describe("NOVARA Farming visual assets", () => {
+  it("ships the original NOVARA glasshouse, orchard tree and market stall art", () => {
+    for (const asset of ["glasshouse.svg", "orchard-tree.svg", "orchard-stall.svg"]) {
+      const file = resolve(publicRoot, "assets/novara-pixel/" + asset);
+      expect(existsSync(file), "Missing original NOVARA art: " + asset).toBe(true);
+      expect(readFileSync(file, "utf8")).toMatch(/<svg\\b/);
+    }
+    expect(sceneSource).toContain('"novara-glasshouse"');
+    expect(sceneSource).toContain('"novara-orchard-tree"');
+    expect(sceneSource).toContain('"novara-orchard-stall"');
+  });
+
   it("loads the LDtk map from the configured Farming base path", () => {
     expect(sceneSource).toContain('`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`');
     expect(existsSync(resolve(publicRoot, "assets/maps/meadowbrook.ldtk.json"))).toBe(true);

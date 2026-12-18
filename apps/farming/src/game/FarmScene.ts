@@ -10,6 +10,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
   private activeWorldGesture:{pointerId:number;lastX:number;lastY:number;downX:number;downY:number;moved:boolean}|null=null;
+  private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
@@ -65,9 +66,25 @@ export class FarmScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
     this.input.keyboard?.on("keydown-DOWN",()=>this.movePlotSelection(0,1));
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
+      const first=this.input.pointer1,second=this.input.pointer2;
+      if(first.isDown&&second.isDown){
+        const distance=Phaser.Math.Distance.Between(first.x,first.y,second.x,second.y);
+        if(distance>0)this.pinchGesture={startDistance:distance,startZoom:this.cameras.main.zoom};
+        this.activeWorldGesture=null;
+        return;
+      }
       this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
     });
     this.input.on("pointermove",(pointer:Phaser.Input.Pointer)=>{
+      if(this.pinchGesture){
+        const first=this.input.pointer1,second=this.input.pointer2;
+        if(first.isDown&&second.isDown){
+          const distance=Phaser.Math.Distance.Between(first.x,first.y,second.x,second.y);
+          const targetZoom=clampFarmZoom(this.pinchGesture.startZoom*distance/this.pinchGesture.startDistance);
+          this.zoomCamera(targetZoom-this.cameras.main.zoom,(first.x+second.x)/2,(first.y+second.y)/2);
+        }
+        return;
+      }
       const gesture=this.activeWorldGesture;
       if(!gesture||gesture.pointerId!==pointer.id||!pointer.isDown)return;
       const dx=pointer.x-gesture.lastX,dy=pointer.y-gesture.lastY;
@@ -80,12 +97,14 @@ export class FarmScene extends Phaser.Scene {
       gesture.lastX=pointer.x;gesture.lastY=pointer.y;
     });
     this.input.on("pointerup",(pointer:Phaser.Input.Pointer)=>{
+      if(this.pinchGesture){this.pinchGesture=null;this.activeWorldGesture=null;return;}
       const gesture=this.activeWorldGesture;
       if(!gesture||gesture.pointerId!==pointer.id)return;
       this.activeWorldGesture=null;
       if(!gesture.moved)this.handleWorldTap(pointer);
     });
     this.input.on("pointerupoutside",(pointer:Phaser.Input.Pointer)=>{
+      if(this.pinchGesture)this.pinchGesture=null;
       if(this.activeWorldGesture?.pointerId===pointer.id)this.activeWorldGesture=null;
     });
     this.input.on("wheel",(pointer:Phaser.Input.Pointer,_over:Phaser.GameObjects.GameObject[],_deltaX:number,deltaY:number)=>{

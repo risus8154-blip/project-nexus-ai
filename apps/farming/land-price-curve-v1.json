@@ -1,0 +1,413 @@
+{
+  "version": "fixed-land-curve-v1",
+  "status": "proposed-inactive",
+  "currency": "NOVARA",
+  "destination_levels": [
+    2,
+    100
+  ],
+  "rule": "Same fixed price for every player at the same destination land level; independent of profit, loss, daily earnings, inventory, and market activity.",
+  "curve": {
+    "formula": "round(1.08^(destination_land_level - 2), 8)",
+    "starting_price": "1.00000000",
+    "growth_per_level": "8%"
+  },
+  "prices": [
+    {
+      "destination_land_level": 2,
+      "fixed_upgrade_cost": "1.00000000"
+    },
+    {
+      "destination_land_level": 3,
+      "fixed_upgrade_cost": "1.08000000"
+    },
+    {
+      "destination_land_level": 4,
+      "fixed_upgrade_cost": "1.16640000"
+    },
+    {
+      "destination_land_level": 5,
+      "fixed_upgrade_cost": "1.25971200"
+    },
+    {
+      "destination_land_level": 6,
+      "fixed_upgrade_cost": "1.36048896"
+    },
+    {
+      "destination_land_level": 7,
+      "fixed_upgrade_cost": "1.46932808"
+    },
+    {
+      "destination_land_level": 8,
+      "fixed_upgrade_cost": "1.58687432"
+    },
+    {
+      "destination_land_level": 9,
+      "fixed_upgrade_cost": "1.71382427"
+    },
+    {
+      "destination_land_level": 10,
+      "fixed_upgrade_cost": "1.85093021"
+    },
+    {
+      "destination_land_level": 11,
+      "fixed_upgrade_cost": "1.99900463"
+    },
+    {
+      "destination_land_level": 12,
+      "fixed_upgrade_cost": "2.15892500"
+    },
+    {
+      "destination_land_level": 13,
+      "fixed_upgrade_cost": "2.33163900"
+    },
+    {
+      "destination_land_level": 14,
+      "fixed_upgrade_cost": "2.51817012"
+    },
+    {
+      "destination_land_level": 15,
+      "fixed_upgrade_cost": "2.71962373"
+    },
+    {
+      "destination_land_level": 16,
+      "fixed_upgrade_cost": "2.93719362"
+    },
+    {
+      "destination_land_level": 17,
+      "fixed_upgrade_cost": "3.17216911"
+    },
+    {
+      "destination_land_level": 18,
+      "fixed_upgrade_cost": "3.42594264"
+    },
+    {
+      "destination_land_level": 19,
+      "fixed_upgrade_cost": "3.70001805"
+    },
+    {
+      "destination_land_level": 20,
+      "fixed_upgrade_cost": "3.99601950"
+    },
+    {
+      "destination_land_level": 21,
+      "fixed_upgrade_cost": "4.31570106"
+    },
+    {
+      "destination_land_level": 22,
+      "fixed_upgrade_cost": "4.66095714"
+    },
+    {
+      "destination_land_level": 23,
+      "fixed_upgrade_cost": "5.03383372"
+    },
+    {
+      "destination_land_level": 24,
+      "fixed_upgrade_cost": "5.43654041"
+    },
+    {
+      "destination_land_level": 25,
+      "fixed_upgrade_cost": "5.87146365"
+    },
+    {
+      "destination_land_level": 26,
+      "fixed_upgrade_cost": "6.34118074"
+    },
+    {
+      "destination_land_level": 27,
+      "fixed_upgrade_cost": "6.84847520"
+    },
+    {
+      "destination_land_level": 28,
+      "fixed_upgrade_cost": "7.39635321"
+    },
+    {
+      "destination_land_level": 29,
+      "fixed_upgrade_cost": "7.98806147"
+    },
+    {
+      "destination_land_level": 30,
+      "fixed_upgrade_cost": "8.62710639"
+    },
+    {
+      "destination_land_level": 31,
+      "fixed_upgrade_cost": "9.31727490"
+    },
+    {
+      "destination_land_level": 32,
+      "fixed_upgrade_cost": "10.06265689"
+    },
+    {
+      "destination_land_level": 33,
+      "fixed_upgrade_cost": "10.86766944"
+    },
+    {
+      "destination_land_level": 34,
+      "fixed_upgrade_cost": "11.73708300"
+    },
+    {
+      "destination_land_level": 35,
+      "fixed_upgrade_cost": "12.67604964"
+    },
+    {
+      "destination_land_level": 36,
+      "fixed_upgrade_cost": "13.69013361"
+    },
+    {
+      "destination_land_level": 37,
+      "fixed_upgrade_cost": "14.78534429"
+    },
+    {
+      "destination_land_level": 38,
+      "fixed_upgrade_cost": "15.96817184"
+    },
+    {
+      "destination_land_level": 39,
+      "fixed_upgrade_cost": "17.24562558"
+    },
+    {
+      "destination_land_level": 40,
+      "fixed_upgrade_cost": "18.62527563"
+    },
+    {
+      "destination_land_level": 41,
+      "fixed_upgrade_cost": "20.11529768"
+    },
+    {
+      "destination_land_level": 42,
+      "fixed_upgrade_cost": "21.72452150"
+    },
+    {
+      "destination_land_level": 43,
+      "fixed_upgrade_cost": "23.46248322"
+    },
+    {
+      "destination_land_level": 44,
+      "fixed_upgrade_cost": "25.33948187"
+    },
+    {
+      "destination_land_level": 45,
+      "fixed_upgrade_cost": "27.36664042"
+    },
+    {
+      "destination_land_level": 46,
+      "fixed_upgrade_cost": "29.55597166"
+    },
+    {
+      "destination_land_level": 47,
+      "fixed_upgrade_cost": "31.92044939"
+    },
+    {
+      "destination_land_level": 48,
+      "fixed_upgrade_cost": "34.47408534"
+    },
+    {
+      "destination_land_level": 49,
+      "fixed_upgrade_cost": "37.23201217"
+    },
+    {
+      "destination_land_level": 50,
+      "fixed_upgrade_cost": "40.21057314"
+    },
+    {
+      "destination_land_level": 51,
+      "fixed_upgrade_cost": "43.42741899"
+    },
+    {
+      "destination_land_level": 52,
+      "fixed_upgrade_cost": "46.90161251"
+    },
+    {
+      "destination_land_level": 53,
+      "fixed_upgrade_cost": "50.65374151"
+    },
+    {
+      "destination_land_level": 54,
+      "fixed_upgrade_cost": "54.70604084"
+    },
+    {
+      "destination_land_level": 55,
+      "fixed_upgrade_cost": "59.08252410"
+    },
+    {
+      "destination_land_level": 56,
+      "fixed_upgrade_cost": "63.80912603"
+    },
+    {
+      "destination_land_level": 57,
+      "fixed_upgrade_cost": "68.91385611"
+    },
+    {
+      "destination_land_level": 58,
+      "fixed_upgrade_cost": "74.42696460"
+    },
+    {
+      "destination_land_level": 59,
+      "fixed_upgrade_cost": "80.38112177"
+    },
+    {
+      "destination_land_level": 60,
+      "fixed_upgrade_cost": "86.81161151"
+    },
+    {
+      "destination_land_level": 61,
+      "fixed_upgrade_cost": "93.75654043"
+    },
+    {
+      "destination_land_level": 62,
+      "fixed_upgrade_cost": "101.25706367"
+    },
+    {
+      "destination_land_level": 63,
+      "fixed_upgrade_cost": "109.35762876"
+    },
+    {
+      "destination_land_level": 64,
+      "fixed_upgrade_cost": "118.10623906"
+    },
+    {
+      "destination_land_level": 65,
+      "fixed_upgrade_cost": "127.55473819"
+    },
+    {
+      "destination_land_level": 66,
+      "fixed_upgrade_cost": "137.75911724"
+    },
+    {
+      "destination_land_level": 67,
+      "fixed_upgrade_cost": "148.77984662"
+    },
+    {
+      "destination_land_level": 68,
+      "fixed_upgrade_cost": "160.68223435"
+    },
+    {
+      "destination_land_level": 69,
+      "fixed_upgrade_cost": "173.53681310"
+    },
+    {
+      "destination_land_level": 70,
+      "fixed_upgrade_cost": "187.41975815"
+    },
+    {
+      "destination_land_level": 71,
+      "fixed_upgrade_cost": "202.41333880"
+    },
+    {
+      "destination_land_level": 72,
+      "fixed_upgrade_cost": "218.60640590"
+    },
+    {
+      "destination_land_level": 73,
+      "fixed_upgrade_cost": "236.09491837"
+    },
+    {
+      "destination_land_level": 74,
+      "fixed_upgrade_cost": "254.98251184"
+    },
+    {
+      "destination_land_level": 75,
+      "fixed_upgrade_cost": "275.38111279"
+    },
+    {
+      "destination_land_level": 76,
+      "fixed_upgrade_cost": "297.41160181"
+    },
+    {
+      "destination_land_level": 77,
+      "fixed_upgrade_cost": "321.20452996"
+    },
+    {
+      "destination_land_level": 78,
+      "fixed_upgrade_cost": "346.90089236"
+    },
+    {
+      "destination_land_level": 79,
+      "fixed_upgrade_cost": "374.65296374"
+    },
+    {
+      "destination_land_level": 80,
+      "fixed_upgrade_cost": "404.62520084"
+    },
+    {
+      "destination_land_level": 81,
+      "fixed_upgrade_cost": "436.99521691"
+    },
+    {
+      "destination_land_level": 82,
+      "fixed_upgrade_cost": "471.95483426"
+    },
+    {
+      "destination_land_level": 83,
+      "fixed_upgrade_cost": "509.71122101"
+    },
+    {
+      "destination_land_level": 84,
+      "fixed_upgrade_cost": "550.48811869"
+    },
+    {
+      "destination_land_level": 85,
+      "fixed_upgrade_cost": "594.52716818"
+    },
+    {
+      "destination_land_level": 86,
+      "fixed_upgrade_cost": "642.08934164"
+    },
+    {
+      "destination_land_level": 87,
+      "fixed_upgrade_cost": "693.45648897"
+    },
+    {
+      "destination_land_level": 88,
+      "fixed_upgrade_cost": "748.93300808"
+    },
+    {
+      "destination_land_level": 89,
+      "fixed_upgrade_cost": "808.84764873"
+    },
+    {
+      "destination_land_level": 90,
+      "fixed_upgrade_cost": "873.55546063"
+    },
+    {
+      "destination_land_level": 91,
+      "fixed_upgrade_cost": "943.43989748"
+    },
+    {
+      "destination_land_level": 92,
+      "fixed_upgrade_cost": "1018.91508928"
+    },
+    {
+      "destination_land_level": 93,
+      "fixed_upgrade_cost": "1100.42829642"
+    },
+    {
+      "destination_land_level": 94,
+      "fixed_upgrade_cost": "1188.46256013"
+    },
+    {
+      "destination_land_level": 95,
+      "fixed_upgrade_cost": "1283.53956494"
+    },
+    {
+      "destination_land_level": 96,
+      "fixed_upgrade_cost": "1386.22273014"
+    },
+    {
+      "destination_land_level": 97,
+      "fixed_upgrade_cost": "1497.12054855"
+    },
+    {
+      "destination_land_level": 98,
+      "fixed_upgrade_cost": "1616.89019244"
+    },
+    {
+      "destination_land_level": 99,
+      "fixed_upgrade_cost": "1746.24140783"
+    },
+    {
+      "destination_land_level": 100,
+      "fixed_upgrade_cost": "1885.94072046"
+    }
+  ]
+}

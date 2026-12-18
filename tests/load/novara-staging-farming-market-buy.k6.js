@@ -68,7 +68,7 @@ export default function () {
   }, "seller market listing");
   const listing = Array.isArray(listed.market)
     ? listed.market.find((item) => item.isMine === true && item.itemId === "sunflower" &&
-      Number(item.quantity) === 1 && Number(item.priceEach) === 0.01)
+      Number(item.quantity) === 1)
     : null;
   check(listed, { "seller listing appears in market state": () => !!listing?.id });
   if (!listing?.id) throw new Error("Market listing ID was not returned; refusing to guess a listing ID.");

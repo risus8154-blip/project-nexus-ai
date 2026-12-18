@@ -326,3 +326,33 @@ Inside a single explicit SQL transaction (rolled back after assertions), the tes
 The transaction was rolled back, so no fruit timing row remained active and no seed/inventory/action data persisted. The 25 disposable player identities were then removed by the exact-run cleanup helper. Follow-up counts for players, farms, actions, Farming ledger and core token ledger were all zero.
 
 This validates the current server function's configured first-harvest/regrowth timing path, watering, harvest, and idempotent replay. It does not activate Fruit Patch for players or prove long-duration real-time crop cycles.
+
+
+## Daily progression and economy positive-path transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712021`; 25 helper-created identities.  
+**Test player:** level-100 disposable identity.
+
+Inside one explicit transaction (rolled back after assertions), the test:
+- Read the live Summer daily board and asserted the level-100 quota is six deliveries.
+- Seeded only the disposable player's delivery items, completed all six delivery claims, and replayed each action UUID to confirm duplicate responses without a second completion.
+- Recorded the three required daily action types, claimed Plant / Water / Harvest chores, and replayed each chore claim to confirm idempotency.
+- Inserted a temporary reward schedule with a test-only audit marker, claimed a 0.01 NOVARA daily reward, and verified the shared pool reservation increased by exactly 0.01 inside the transaction.
+- Replayed the reward action UUID and verified only one daily reward claim existed.
+
+The transaction rollback removed the temporary reward schedule, deliveries, chores, reward claim, Farming ledger entry and pool reservation. The exact-run cleanup helper then removed all 25 disposable player identities. Follow-up verification showed zero disposable player/farm/delivery/chore/reward/Farming-ledger/core-ledger rows, zero temporary schedules, and the shared pool usage restored to its pre-test value of 1.00000000.
+
+## Animal, Cooking and Fishing positive-path transaction — 2026-12-18
+
+**Environment:** NOVARA-STAGING only.  
+**Disposable run:** `91712020`; 25 helper-created identities.
+
+Inside a single rollback transaction, the test:
+- Cooked one Vegetable Stew from the required ingredients and replayed the same action UUID; exactly one meal was present.
+- Fed a mature disposable chicken, advanced only that disposable animal's product-ready timestamp within the transaction, collected one egg, and replayed the collect UUID; exactly one egg was present.
+- Purchased no gear or tokens; a disposable rod and one bait were inserted only inside the rollback transaction. The test cast at the Pond, opened a deterministic Silver Minnow bite window, reeled successfully, and replayed the reel UUID; exactly one fish was present.
+
+The transaction was rolled back. The exact-run cleanup helper removed all 25 disposable identities. Follow-up counts for players, farms, animals, cooking actions, fishing actions, Farming ledger and core token ledger were all zero.
+
+These tests establish successful server RPC paths and duplicate replay safety under isolated transaction conditions. They do not prove long-duration animal production, full UI/Telegram end-to-end behavior, marketplace fish trading concurrency, or production-scale traffic.

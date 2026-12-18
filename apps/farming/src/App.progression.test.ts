@@ -36,3 +36,17 @@ describe("NOVARA Level 100 XP remaining contract", () => {
     expect(app).not.toContain("Number(data.xpToNextLevel||1206)");
   });
 });
+
+
+describe("NOVARA configurable land recovery display", () => {
+  it("carries the server-provided recovery horizon into the farm snapshot", () => {
+    expect(app).toContain("landUpgradeRecoveryDays:number|null");
+    expect(app).toContain("landUpgradeRecoveryDays:data.landUpgradeRecoveryDays===null||data.landUpgradeRecoveryDays===undefined?null:Number(data.landUpgradeRecoveryDays)");
+  });
+
+  it("shows the configured horizon beside the land upgrade price and avoids the obsolete 45-day claim", () => {
+    expect(app).toContain("Recovery period");
+    expect(app).toContain('snapshot.landUpgradeRecoveryDays+" days"');
+    expect(app).not.toContain("45-day reward cap");
+  });
+});

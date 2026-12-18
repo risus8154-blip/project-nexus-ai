@@ -438,3 +438,36 @@ Each test farm's XP was set to the cumulative threshold for the requested level,
 ### Land upgrade fail-closed regression
 
 A disposable Level-100 Staging farm attempted a land upgrade while the live land-economy table had no configured rows. The RPC returned `land_economy_not_configured`; the test asserted land level stayed at 1 and no Farming token-ledger row was written. The transaction was rolled back. This confirms that high XP alone cannot bypass the missing audited price/reward configuration.
+
+
+## Five-area follow-up verification — 2026-12-18
+
+### Seasonal crop mapping audit
+
+The live Staging crop-season mapping was read for all six Fruit Patch crops. Each crop is assigned exactly two seasons, and the four seasons each have three eligible fruits:
+- Summer: Banana, Lemon, Orange
+- Autumn: Apple, Banana, Tomato
+- Winter: Apple, Blueberry, Lemon
+- Spring: Blueberry, Orange, Tomato
+
+The season resolver was checked against dated UTC samples and returned the expected repeating sequence. Current active season at the verification timestamp was Summer. The crop-season mapping was read-only; this does not simulate the four live clock-dependent planting paths. Fruit timing rows remain inactive.
+
+### Delivery and chore claim replay
+
+A rollback-only Staging transaction verified:
+- Delivery claim succeeds once; same account and same action UUID returns `duplicate=true`.
+- Reusing that UUID from another player returns `action_id_conflict`.
+- Chore claim succeeds once; exact retry returns `duplicate=true`.
+- Reusing the chore UUID from another player returns `action_id_conflict`.
+
+The daily token reward still requires all three chores, all level-required deliveries, and a valid active verified reward schedule. No reward schedule is active in Staging, so reward issuance remains fail-closed.
+
+### Marketplace 12-pair settlement replay
+
+A further rollback-only run (`91712029`) exercised 12 separate seller/buyer pairs through the live Staging marketplace RPCs. All 12 sellers listed one Sunflower for 0.01 NOVARA; all 12 buyers purchased; each buyer replayed the exact purchase action UUID and received the stored duplicate response. The Staging verifier asserted exactly 12 trades, 12 buyer debits, 12 seller credits, 12 temporary buyer funding rows, and zero core `novara_token_ledger` rows for the disposable identities. This is a 12-pair settlement/replay test, not a 12-way simultaneous concurrency benchmark; a separate same-listing concurrent-buyer test had already confirmed only one purchase can win.
+
+All transactions rolled back. Final cleanup/read-only checks found zero disposable players, market trades, listings, actions, Farming ledger rows or temporary funding rows. Active fruit timers, land pricing rows and reward schedules remain zero.
+
+### Land pricing remains intentionally unconfigured
+
+No active land price rows or verified reward schedules exist in Staging. The 90-day recovery horizon is only a configurable policy default; without a verified level-specific maximum daily net earning model, a per-level NOVARA price cannot be responsibly populated. Land upgrades continue to reject with `land_economy_not_configured` rather than charge an unverified price.

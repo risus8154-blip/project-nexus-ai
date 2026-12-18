@@ -59,7 +59,7 @@ function post(path, session, body, label) {
     [label + " returns ok=true"]: () => payload?.ok === true,
   });
   if (!ok || payload?.ok !== true) {
-    throw new Error(label + " failed; HTTP " + response.status + "; response=" + JSON.stringify(payload) + "; no further mutations sent for this VU.");
+    throw new Error(label + " failed; HTTP " + response.status + "; response=" + (payload ? JSON.stringify(payload) : String(response.body || "<empty>")) + "; no further mutations sent for this VU.");
   }
   return payload;
 }
@@ -69,13 +69,18 @@ export default function () {
 
   // State initialization grants two starter sunflower seeds without spending NOVARA.
   const initial = post("/api/farming/state", session, {}, "eligible Farming state preflight");
-  const emptyPlot = Array.isArray(initial.plots)
-    ? initial.plots.find((plot) => plot.cropId === null)
-    : null;
-  if (!emptyPlot || Number(initial.seeds?.sunflower) < 1) {
+  const plots = Array.isArray(initial.plots) ? initial.plots : [];
+  const emptyPlotIndex = plots.findIndex((plot) => plot?.cropId == null);
+  if (emptyPlotIndex < 0 || Number(initial.seeds?.sunflower) < 1) {
     throw new Error("Staging fixture precondition failed: no empty plot or starter sunflower seed; no mutations sent for this VU.");
   }
-  const plotIndex = emptyPlot.plotIndex;
+  // Some state serializers omit plotIndex and preserve the canonical 0-based
+  // position in the plots array. Prefer the explicit field when present.
+  const explicitPlotIndex = plots[emptyPlotIndex]?.plotIndex;
+  const plotIndex = Number.isSafeInteger(explicitPlotIndex) ? explicitPlotIndex : emptyPlotIndex;
+  if (!Number.isSafeInteger(plotIndex) || plotIndex < 0 || plotIndex > 15) {
+    throw new Error("Staging fixture precondition failed: empty plot has no valid 0-based plot index; no mutations sent for this VU.");
+  }
 
   const plantId = uuid();
   const planted = post("/api/farming/action", session, {

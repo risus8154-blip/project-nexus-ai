@@ -3,11 +3,13 @@ import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type P
 import { EventBus } from "./EventBus";
 import { findCourierRoute, findFarmerRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
+import { clampFarmCameraScroll, clampFarmZoom, farmCameraScrollAfterZoom, FARM_CAMERA_BOUNDS, FARM_WORLD_BOUNDS } from "./camera";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
+  private activeWorldGesture:{pointerId:number;lastX:number;lastY:number;downX:number;downY:number;moved:boolean}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
   private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
@@ -53,34 +55,112 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-soil",16,16,["#916044"],2);
     make("novara-tile-cobble",16,16,["#b9a47d"],3);
     make("novara-tile-water",16,16,["#79c8d8"],4);
+    make("novara-world-grass",32,32,["#8fbd69"],5);
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
+    this.cameras.main.setBackgroundColor("#8fbd69"); this.ensureTerrainTextures(); this.add.tileSprite(280,264,4200,3200,"novara-world-grass").setDepth(-12); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
     this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
     this.input.keyboard?.on("keydown-DOWN",()=>this.movePlotSelection(0,1));
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
-      if(this.interior){this.closeBuildingInterior();return;}
-      const px=pointer.worldX,py=pointer.worldY;
-      if(this.guideCourier&&Phaser.Math.Distance.Between(px,py,this.guideCourier.x,this.guideCourier.y)<24){this.showCourierDialogue();return;}
-      if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
-      if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
-      if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
-      if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
-      const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
-      if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;this.moveFarmerTo(104+col*76+32,164+row*76+72);EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();return;}
-      this.moveFarmerTo(px,py);
+      this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
+    });
+    this.input.on("pointermove",(pointer:Phaser.Input.Pointer)=>{
+      const gesture=this.activeWorldGesture;
+      if(!gesture||gesture.pointerId!==pointer.id||!pointer.isDown)return;
+      const dx=pointer.x-gesture.lastX,dy=pointer.y-gesture.lastY;
+      if(!gesture.moved&&Phaser.Math.Distance.Between(pointer.x,pointer.y,gesture.downX,gesture.downY)>6)gesture.moved=true;
+      if(gesture.moved){
+        const camera=this.cameras.main;
+        camera.setScroll(camera.scrollX-dx/camera.zoom,camera.scrollY-dy/camera.zoom);
+        this.clampFarmCamera();
+      }
+      gesture.lastX=pointer.x;gesture.lastY=pointer.y;
+    });
+    this.input.on("pointerup",(pointer:Phaser.Input.Pointer)=>{
+      const gesture=this.activeWorldGesture;
+      if(!gesture||gesture.pointerId!==pointer.id)return;
+      this.activeWorldGesture=null;
+      if(!gesture.moved)this.handleWorldTap(pointer);
+    });
+    this.input.on("pointerupoutside",(pointer:Phaser.Input.Pointer)=>{
+      if(this.activeWorldGesture?.pointerId===pointer.id)this.activeWorldGesture=null;
+    });
+    this.input.on("wheel",(pointer:Phaser.Input.Pointer,_over:Phaser.GameObjects.GameObject[],_deltaX:number,deltaY:number)=>{
+      this.zoomCamera(deltaY>0?-0.12:0.12,pointer.x,pointer.y);
     });
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
+    this.scale.on("resize",(gameSize:{width:number;height:number})=>this.fitCameraToViewport(gameSize.width,gameSize.height));
+    this.time.delayedCall(0,()=>this.fitCameraToViewport());
+    this.input.keyboard?.on("keydown-PLUS",()=>this.zoomCamera(0.15));
+    this.input.keyboard?.on("keydown-MINUS",()=>this.zoomCamera(-0.15));
+    this.input.keyboard?.on("keydown-HOME",()=>this.resetCamera());
     EventBus.emit("farm-ready",this.getSnapshot());
   }
+  private addWorldEdgeGarden(){
+    const ground=this.add.graphics().setDepth(-4);
+    const patches:[number,number,number,number][]=[[-250,-55,230,92],[650,-45,240,100],[-250,565,250,100],[650,570,250,110],[-110,255,92,180],[610,260,100,170]];
+    patches.forEach(([x,y,w,h],index)=>{
+      ground.fillStyle(index%2?0x719c52:0x9bc978,0.42);ground.fillEllipse(x+w/2,y+h/2,w,h);
+      ground.lineStyle(2,0x638b4a,0.24);ground.strokeEllipse(x+w/2,y+h/2,w-8,h-8);
+      for(let i=0;i<8;i++){
+        const fx=x+12+((i*37+index*13)%(Math.max(20,w-24)));
+        const fy=y+10+((i*23+index*19)%(Math.max(20,h-20)));
+        ground.fillStyle(i%3===0?0xffe6a0:0xf5f0cb,0.78);ground.fillCircle(fx,fy,1.6);
+      }
+    });
+    const edgeTrees:[number,number,string,number,boolean][]=[
+      [-145,66,"novara-pixel-oak",1.25,false],
+      [690,52,"novara-pixel-cherry",1.2,true],
+      [-150,472,"novara-pixel-willow",1.22,true],
+      [694,492,"novara-pixel-autumn",1.2,false]
+    ];
+    edgeTrees.forEach(([x,y,key,scale,flip],index)=>{
+      if(!this.textures.exists(key))return;
+      const shadow=this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
+      const tree=this.add.image(x,y,key).setDepth(-3).setScale(scale).setFlipX(flip);
+      if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.staticLayer?.add([shadow,tree]);
+    });
+  }
+  private handleWorldTap(pointer:Phaser.Input.Pointer){
+    if(this.interior){this.closeBuildingInterior();return;}
+    const px=pointer.worldX,py=pointer.worldY;
+    if(this.guideCourier&&Phaser.Math.Distance.Between(px,py,this.guideCourier.x,this.guideCourier.y)<24){this.showCourierDialogue();return;}
+    if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
+    if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
+    if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
+    if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
+    const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
+    if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;this.moveFarmerTo(104+col*76+32,164+row*76+72);EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();return;}
+    this.moveFarmerTo(px,py);
+  }
+  private clampFarmCamera(){
+    const camera=this.cameras.main;
+    const scroll=clampFarmCameraScroll(camera.scrollX,camera.scrollY,camera.width,camera.height,camera.zoom,FARM_CAMERA_BOUNDS);
+    camera.setScroll(scroll.scrollX,scroll.scrollY);
+  }
+  private fitCameraToViewport(width=this.scale.width,height=this.scale.height){
+    const camera=this.cameras.main;
+    const fitZoom=Math.min(Math.max(1,width)/FARM_WORLD_BOUNDS.width,Math.max(1,height)/FARM_WORLD_BOUNDS.height);
+    camera.setZoom(clampFarmZoom(fitZoom));
+    camera.centerOn(FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2,FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2);
+    this.clampFarmCamera();
+  }
+  public zoomCamera(delta:number,anchorX=this.cameras.main.width/2,anchorY=this.cameras.main.height/2){
+    const camera=this.cameras.main;
+    const nextZoom=clampFarmZoom(camera.zoom+delta);
+    const scroll=farmCameraScrollAfterZoom(camera.scrollX,camera.scrollY,anchorX,anchorY,camera.zoom,nextZoom,camera.width,camera.height,FARM_CAMERA_BOUNDS);
+    camera.setZoom(nextZoom);camera.setScroll(scroll.scrollX,scroll.scrollY);
+  }
+  public resetCamera(){this.fitCameraToViewport();}
   setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
   private createNightCycle(){
     // Keep the sky effects above the farm art but below building interiors and HUD.
     // These layers are created once, so crop redraws never reset the night ambience.
-    this.nightOverlay=this.add.rectangle(280,260,560,520,0x101a3b,1).setOrigin(0.5).setDepth(18).setAlpha(0);
+    this.nightOverlay=this.add.rectangle(280,260,4200,3200,0x101a3b,1).setOrigin(0.5).setDepth(18).setAlpha(0);
     const sky=this.add.container(0,0).setDepth(19).setAlpha(0);
     this.nightSky=sky;
     const moon=this.add.graphics();

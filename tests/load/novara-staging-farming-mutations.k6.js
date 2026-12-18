@@ -32,9 +32,12 @@ export const options = {
 };
 
 function uuid() {
-  // k6 exposes WebCrypto randomUUID globally; randomBytes returns an ArrayBuffer,
-  // not an iterable byte array, so manual Array.from(randomBytes(...)) is invalid.
-  return crypto.randomUUID();
+  // k6's runtime does not expose the browser WebCrypto global. Generate a
+  // UUID-shaped id with Math.random; uniqueness is scoped to disposable VUs.
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
 }
 
 function post(path, session, body, label) {

@@ -433,3 +433,8 @@ The live `novara_farm_get_daily_board` RPC was also exercised for ten disposable
 | 76 / 100 | 6 |
 
 Each test farm's XP was set to the cumulative threshold for the requested level, and the returned delivery array length and `deliveryOrderCount` were both asserted. All test-created board rows and identities were rolled back. This verifies the tier boundaries, not every possible crop-selection outcome across all seasons.
+
+
+### Land upgrade fail-closed regression
+
+A disposable Level-100 Staging farm attempted a land upgrade while the live land-economy table had no configured rows. The RPC returned `land_economy_not_configured`; the test asserted land level stayed at 1 and no Farming token-ledger row was written. The transaction was rolled back. This confirms that high XP alone cannot bypass the missing audited price/reward configuration.

@@ -25,7 +25,7 @@ describe("NOVARA global seasonal seed shop", () => {
   });
 
   it("returns shared server stock in the farming state without exposing write access", () => {
-    expect(migration).toContain("'seedShop',public.novara_farm_seed_shop_state()");
+    expect(migration).toContain("''seedShop'',public.novara_farm_seed_shop_state()");
     expect(migration).toContain("revoke all on public.novara_farm_seed_shop_stock from public, anon, authenticated");
     expect(migration).toContain("grant select, insert, update, delete on public.novara_farm_seed_shop_stock to service_role");
     expect(auth).toContain("seedShop?: Array<{ itemId:FieldCropId; season:SeasonName; stockRemaining:number; maxStock:number; restockAt:string }>");

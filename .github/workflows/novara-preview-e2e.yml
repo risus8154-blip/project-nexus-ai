@@ -315,6 +315,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/novara-farming-auth-load-sessions.json"' EXIT
           node --input-type=module <<'NODE'
           import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
           import { createSessionToken } from './worker/index.js';
@@ -362,6 +363,40 @@ jobs:
             --workdir /work \
             grafana/k6:0.55.0 run /work/test.js
           rm -f "$RUNNER_TEMP/novara-farming-auth-load-sessions.json"
+
+      - name: Prepare 25 eligible disposable Staging Farming identities
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/prepare-novara-staging-farming.mjs
+          node --check tests/load/cleanup-novara-staging-farming.mjs
+          node tests/load/prepare-novara-staging-farming.mjs
+
+      - name: Run 25-VU eligible Farming state-read load test (Staging only)
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull grafana/k6:0.55.0
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$PWD/tests/load/novara-staging-farming-state.k6.js:/work/test.js:ro" \
+            --volume "$RUNNER_TEMP/novara-staging-farming-load-sessions.json:/work/sessions.json:ro" \
+            --workdir /work \
+            grafana/k6:0.55.0 run /work/test.js
+
+      - name: Always clean up disposable eligible Staging Farming identities
+        if: always() && github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        env:
+          SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/load/cleanup-novara-staging-farming.mjs
+          node tests/load/cleanup-novara-staging-farming.mjs
 
       - name: Test Staging Worker health, Turnstile config and fail-closed Telegram security
         id: staging-tests

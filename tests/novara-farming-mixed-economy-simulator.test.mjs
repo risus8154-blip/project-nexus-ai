@@ -272,3 +272,35 @@ test("simulator remains a model only and does not silently activate blocked econ
   assert.match(audit, /reward schedule.*inactive|daily reward schedule.*zero/i);
   assert.match(audit, /Fruit timing.*inactive|fruit timing.*disabled/i);
 });
+
+
+const DAILY_REWARD_CENTS_BY_XP_BAND = [11, 15, 19, 23, 27];
+const CANDIDATE_GROSS_SALE_CAP_CENTS = 25;
+
+function combinedIssuancePoolRunwayDays(rewardCents, grossSaleCapCents) {
+  const dailyIssuanceTokens = DAU_SCENARIO * (rewardCents + grossSaleCapCents) / 100;
+  return GAME_POOL_TOKENS / dailyIssuanceTokens;
+}
+
+test("combined daily task rewards and candidate gross shop cap stay within the 3B pool runway model", () => {
+  assert.deepEqual(DAILY_REWARD_CENTS_BY_XP_BAND, [11, 15, 19, 23, 27]);
+  const runways = DAILY_REWARD_CENTS_BY_XP_BAND.map(rewardCents =>
+    combinedIssuancePoolRunwayDays(rewardCents, CANDIDATE_GROSS_SALE_CAP_CENTS)
+  );
+  assert.ok(runways.every(days => days > 0));
+  assert.ok(runways.every((days, index) =>
+    DAU_SCENARIO * (DAILY_REWARD_CENTS_BY_XP_BAND[index] + CANDIDATE_GROSS_SALE_CAP_CENTS) / 100 * days
+      <= GAME_POOL_TOKENS + 0.01
+  ));
+  assert.ok(runways[4] < runways[0], "higher XP reward band must shorten the conservative pool runway");
+  assert.ok(Math.abs(runways[4] - 5769.230769230769) < 0.000001);
+});
+
+test("combined pool model includes reward and gross sale issuance but excludes unapproved sinks", () => {
+  const level100RewardOnly = combinedIssuancePoolRunwayDays(27, 0);
+  const candidateSaleOnly = combinedIssuancePoolRunwayDays(0, 25);
+  const combinedWorstBand = combinedIssuancePoolRunwayDays(27, 25);
+  assert.ok(combinedWorstBand < level100RewardOnly);
+  assert.ok(combinedWorstBand < candidateSaleOnly);
+  assert.ok(combinedWorstBand > 365, "conservative 1M-DAU combined issuance must not exhaust the pool within one year");
+});

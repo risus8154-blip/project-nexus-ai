@@ -764,3 +764,189 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
 .fishing-practice-disclosure[open]{padding:0 10px 10px}
 @media(max-width:420px){.fishing-live-controls .action-row{grid-template-columns:1fr}.fishing-live-stats{font-size:9px}}
 
+
+
+/* NOVARA living-world presentation: make the Phaser meadow the primary game screen. */
+.farm-shell{
+  width:100%;
+  max-width:1840px;
+  min-height:100dvh;
+  margin:0 auto;
+  padding:0 clamp(8px,1.4vw,22px) 12px;
+}
+.game-topbar{height:56px;min-height:56px;position:relative;z-index:5}
+.top-nav button{
+  min-height:36px;
+  padding:8px 13px;
+  border:0;
+  border-radius:11px;
+  background:transparent;
+  color:#71816b;
+  font-size:12px;
+  font-weight:800;
+}
+.top-nav button:hover,.top-nav button:focus-visible{background:#e5efd9;color:#3d7042}
+.welcome-strip{padding:8px 3px 7px;min-height:48px}
+.welcome-strip h1{font-size:clamp(17px,2vw,23px);margin:2px 0}
+.welcome-strip p,.welcome-strip .season-clock{display:none}
+.weather-card{padding:6px 10px;border-radius:11px}
+.weather-card>span{font-size:20px}
+.resource-row{gap:8px;margin-bottom:8px}
+.resource-card{min-height:50px;padding:7px 10px;border-radius:11px}
+.resource-icon{width:31px;height:31px;border-radius:9px;font-size:17px}
+.resource-card b{font-size:14px}
+.resource-card small{font-size:7px}
+.xp-track{bottom:5px;height:3px}
+.main-layout--world{grid-template-columns:minmax(0,1fr);gap:0}
+.main-layout--world .farm-column{width:100%;min-width:0}
+.main-layout--tools-open{grid-template-columns:minmax(0,1.55fr) minmax(285px,.82fr);gap:14px}
+.main-layout--tools-open .farm-column{min-width:0}
+.farm-column{min-width:0}
+.section-title{margin:0 3px 6px}
+.section-title h2{font-size:17px}
+.world-frame{
+  position:relative;
+  width:100%;
+  padding:4px;
+  border:3px solid #6a8b4b;
+  border-radius:10px;
+  background:
+    radial-gradient(ellipse at 50% 40%,#a3c979 0%,#7ea95b 64%,#5b8347 100%);
+  box-shadow:inset 0 0 0 2px #d7e9ad,0 4px 0 #8b704a,0 7px 16px #294a281f;
+}
+.world-frame #farm-game{
+  width:100%;
+  max-width:none;
+  height:clamp(350px,calc(100dvh - 260px),760px);
+  aspect-ratio:auto;
+  margin:0;
+  overflow:hidden;
+  border:2px solid #476b3e;
+  border-radius:5px;
+  background:#8fbd69;
+  touch-action:none;
+  overscroll-behavior:contain;
+}
+.world-frame canvas{
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  image-rendering:pixelated;
+}
+.world-controls{
+  position:absolute;
+  z-index:8;
+  top:13px;
+  right:13px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:5px;
+  border:1px solid #e5d39c;
+  border-radius:9px;
+  background:#fff8e4ed;
+  box-shadow:0 3px 10px #293c1e35;
+}
+.world-controls button{
+  display:grid;
+  place-items:center;
+  min-width:38px;
+  min-height:36px;
+  padding:4px 9px;
+  border:2px solid #698a4e;
+  border-radius:5px;
+  background:#fffdf2;
+  color:#3e6539;
+  font-size:18px;
+  font-weight:1000;
+  box-shadow:0 2px 0 #b7c68c;
+}
+.world-controls .world-fit{font-size:10px;letter-spacing:.02em}
+.world-caption{
+  position:absolute;
+  z-index:4;
+  left:12px;
+  bottom:11px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:4px 12px;
+  max-width:calc(100% - 150px);
+  padding:6px 9px;
+  border:1px solid #e4d5a8;
+  border-radius:6px;
+  background:#fff9e8e8;
+  color:#526b43;
+  font-size:9px;
+  box-shadow:0 2px 8px #293c1e20;
+}
+.world-dock{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:8px 0 10px;
+  padding:8px;
+  border:2px solid #c6b58a;
+  border-radius:9px;
+  background:linear-gradient(180deg,#fffdf2,#fff5dc);
+  box-shadow:0 3px 0 #b6a47b,0 5px 12px #51432612;
+}
+.world-dock-selection{display:grid;gap:2px;min-width:125px;flex:1}
+.world-dock-selection b{color:#46683d;font-size:12px}
+.world-dock-selection small{color:#8b8468;font-size:9px}
+.world-dock button{
+  min-height:40px;
+  padding:7px 12px;
+  border:2px solid #79975b;
+  border-radius:5px;
+  background:#f7f7e9;
+  color:#4c6b3f;
+  font-size:10px;
+  font-weight:900;
+  box-shadow:0 2px 0 #c6d5aa;
+}
+.world-dock .world-dock-primary{background:#6e9e55;border-color:#4c873b;color:#fff;box-shadow:0 2px 0 #3d7134}
+.world-dock .world-dock-tools{margin-left:auto;background:#fff0bd;border-color:#b88a39;color:#765a25}
+.world-dock button:disabled{opacity:.38;cursor:not-allowed;box-shadow:none}
+.main-layout--tools-open #farm-game{height:min(56dvh,560px)}
+.main-layout--tools-open .side-column{align-content:start}
+.world-frame #farm-game:focus-visible{outline:3px solid #e6a93e;outline-offset:3px}
+@media(max-width:760px){
+  .farm-shell{padding:0 7px 10px}
+  .game-topbar{height:52px;min-height:52px;gap:5px}
+  .top-nav{gap:1px}
+  .top-nav button{padding:7px 8px;font-size:10px}
+  .welcome-strip{padding:6px 2px}
+  .welcome-strip h1{font-size:17px}
+  .resource-row{gap:5px;margin-bottom:6px}
+  .resource-card{min-height:45px;padding:5px}
+  .resource-card b{font-size:12px}
+  .resource-icon{width:26px;height:26px;font-size:14px}
+  .main-layout--tools-open{grid-template-columns:minmax(0,1fr);gap:10px}
+  .world-frame{padding:3px}
+  .world-frame #farm-game{height:clamp(350px,calc(100dvh - 255px),650px)}
+  .main-layout--tools-open #farm-game{height:min(48dvh,430px)}
+  .world-controls{top:8px;right:8px;gap:3px;padding:4px}
+  .world-controls button{min-width:34px;min-height:34px;padding:3px 7px}
+  .world-controls .world-fit{font-size:9px}
+  .world-caption{left:7px;bottom:7px;max-width:calc(100% - 112px);font-size:8px;padding:5px 6px}
+  .world-dock{gap:5px;padding:6px;margin:6px 0 8px}
+  .world-dock-selection{min-width:88px}
+  .world-dock button{min-height:38px;padding:6px 8px;font-size:9px}
+  .world-dock .world-dock-tools{margin-left:0}
+}
+@media(max-width:440px){
+  .farm-shell{padding-left:5px;padding-right:5px}
+  .brand-mark{font-size:12px}
+  .brand-mark small{display:none}
+  .brand-sun{width:29px;height:29px;font-size:18px}
+  .top-nav a,.top-nav button{font-size:9px;padding:6px}
+  .player-chip{max-width:112px;overflow:hidden}
+  .player-chip b{font-size:8px;white-space:nowrap}
+  .world-frame #farm-game{height:clamp(330px,calc(100dvh - 245px),590px)}
+  .world-dock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .world-dock-selection{grid-column:1/-1;min-width:0}
+  .world-dock .world-dock-tools{grid-column:1/-1;margin:0}
+  .world-caption{max-width:calc(100% - 105px)}
+}

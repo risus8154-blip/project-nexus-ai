@@ -471,3 +471,40 @@ All transactions rolled back. Final cleanup/read-only checks found zero disposab
 ### Land pricing remains intentionally unconfigured
 
 No active land price rows or verified reward schedules exist in Staging. The 90-day recovery horizon is only a configurable policy default; without a verified level-specific maximum daily net earning model, a per-level NOVARA price cannot be responsibly populated. Land upgrades continue to reject with `land_economy_not_configured` rather than charge an unverified price.
+
+## All-season Fruit Patch and simultaneous marketplace race — 2026-12-18
+
+**Environment:** NOVARA-STAGING only. All Fruit Patch mutations were inside a single rollback-only transaction; marketplace race data was committed only for the concurrent RPC calls and then explicitly cleaned up.
+
+### Fruit Patch: all 12 crop-season combinations
+
+A disposable six-player transaction temporarily replaced the season resolver with a transaction-local test season selector, enabled the six existing 4,680-second timing rows only inside the transaction, and supplied two seeds per fruit. For each fruit, both seasons listed in the canonical crop-season mapping were exercised through the live `novara_farm_fruit_action` RPC:
+
+| Fruit | Eligible seasons | Plant | Water | Harvest | Inventory assertion |
+|---|---|---:|---:|---:|---:|
+| Tomato | Spring, Autumn | PASS | PASS | PASS | +1 each run |
+| Lemon | Summer, Winter | PASS | PASS | PASS | +1 each run |
+| Blueberry | Spring, Winter | PASS | PASS | PASS | +1 each run |
+| Orange | Spring, Summer | PASS | PASS | PASS | +1 each run |
+| Apple | Autumn, Winter | PASS | PASS | PASS | +1 each run |
+| Banana | Summer, Autumn | PASS | PASS | PASS | +1 each run |
+
+All 12 eligible crop-season combinations passed. The test advanced only the disposable plot's `next_harvest_at` timestamp to exercise the ready-harvest branch; it did not wait 78 minutes or measure actual elapsed regrowth. The season resolver override, player/seed/plot/action/inventory changes, and temporary fruit-timing activation were rolled back together. The real season function was restored by transaction rollback. This is live RPC branch coverage for all mapping combinations, not a real-time clock transition test or approval to activate Fruit Patch.
+
+### Marketplace: 12 simultaneous buyers, one listing
+
+A disposable Staging seller listed one Sunflower for 0.01 NOVARA. Twelve separately authenticated disposable buyers issued purchase RPC calls concurrently through independent database requests against that exact same listing.
+
+- Successful purchases: **1**
+- Rejected competing buyers: **11**, each returned `listing_not_available`
+- Market trade rows: **1**
+- Buyer debit rows: **1**
+- Seller credit rows: **1**
+- Listing final state: `sold`
+- Winning buyer: one of the 12 disposable buyers; no real player was involved.
+
+The assertion query confirmed the single sold listing had exactly one trade, exactly one 0.01 buyer debit, and exactly one 0.01 seller credit. This is a genuine concurrent same-listing race against the currently deployed Staging RPC. It does not mean PR #205's unmerged cross-account action-UUID lock has been deployed; the new PR migration remains unmerged and unapplied.
+
+### Cleanup and unchanged safety gates
+
+All 12 buyer and seller disposable player identities, bindings, farms, plots, market actions, listings, trade, Farming ledger rows and temporary wallet adjustments were deleted after the race. Follow-up counts returned zero for every test marker and associated record. The Fruit Patch transaction left zero active fruit timing rows. Staging still has zero active land-economy rows and zero active daily reward schedules. No land prices were activated, no Production resources were touched, and Mining/wallet/referral systems were not changed.

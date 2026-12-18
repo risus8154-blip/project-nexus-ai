@@ -1,3 +1,5 @@
+begin;
+
 -- NOVARA Staging-only disposable eligible Farming identities for authenticated load tests.
 -- Apply only to Supabase project NOVARA-STAGING (hzritlnejleigokmrimy).
 -- These helpers are never part of Production migrations or application runtime.
@@ -119,8 +121,7 @@ begin
 
   -- A serialized Staging workflow calls the all-fixtures cleanup before each run.
   for v_run_id in
-    select distinct pg_catalog.substring(p.display_name from
-      '^NOVARA_STAGING_CI_FARMLOAD_([0-9]+)_[0-9]{2}$')::bigint
+    select distinct pg_catalog.split_part(p.display_name, '_', 5)::bigint
     from public.novara_players p
     where p.display_name ~ '^NOVARA_STAGING_CI_FARMLOAD_[0-9]+_[0-9]{2}$'
     order by 1
@@ -196,3 +197,5 @@ grant execute on function public.novara_staging_loadtest_cleanup(bigint) to serv
 grant execute on function public.novara_staging_loadtest_prepare(bigint) to service_role;
 
 -- Keep the internal helper callable by its owner inside the SECURITY DEFINER wrappers only.
+
+commit;

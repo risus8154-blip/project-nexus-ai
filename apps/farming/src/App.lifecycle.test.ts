@@ -13,11 +13,15 @@ describe("NOVARA Farming Phaser startup lifecycle", () => {
   });
 
   it("marks the scene ready only after FarmScene emits farm-ready", () => {
-    expect(app).toContain('const onReady = (state:Snapshot)=>{');
+    expect(app).toContain('const onReady = (state:Partial<Snapshot>)=>{');
     expect(app).toContain("setFarmSceneReady(true);");
     expect(app).toContain("setFarmSceneReady(false);");
   });
 
+  it("merges Phaser partial snapshots without erasing server-owned farming metadata", () => {
+    expect(app).toContain("const sync = (state:Partial<Snapshot>)=>setSnapshot(current=>({...current,...state}));");
+    expect(app).toContain("const selected = (_index:number,_plot:PlotState,state:Partial<Snapshot>)=>setSnapshot(current=>({...current,...state}));");
+  });
   it("waits for a ready scene before applying season, motion, time or server state", () => {
     expect(app).toContain("if(game&&farmSceneReady)scene()?.setSeason");
     expect(app).toContain("if(!game||!farmSceneReady)return;");

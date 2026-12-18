@@ -13,7 +13,7 @@ import { NpcDeliveryBoard } from "./NpcDeliveryBoard";
 import { GatheringWorkshop, type WorkshopState } from "./GatheringWorkshop";
 import { AnimalYard, type AnimalYardState, type AnimalType } from "./AnimalYard";
 import { isCropInSeason, type SeasonName } from "./game/season";
-import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingDailyTokenRewardClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, getChampionshipEligibility, type FarmApiState, type FarmingActionResponse } from "./game/auth";
+import { NovaraApiError, establishTelegramSession, saveTelegramPlayerProfile, getFarmingState, submitFarmingAction, submitFarmingMarketAction, submitFarmingLandUpgrade, submitFarmingDeliveryClaim, submitFarmingChoreClaim, submitFarmingDailyTokenRewardClaim, submitFarmingShopSale, submitFarmingFruitAction, submitFarmingWorkshopAction, submitFarmingAnimalAction, submitFarmingBreedAnimals, submitFarmingBarnUpgrade, submitFarmingAnimalCareAction, submitFarmingAnimalFeedProduction, submitFarmingAnimalBuildingUpgrade, submitFarmingCook, type FarmApiState, type FarmingActionResponse } from "./game/auth";
 
 type Snapshot = { plots: PlotState[]; fruitPlots:FruitPlotState[]; selected: number; seeds: Record<string, number>; inventory: Record<string, number>; tokens: number; xp: number; xpLevel:number; xpIntoLevel:number; xpToNextLevel:number; xpDailyCap:number; xpEarnedToday:number; xpRemainingToday:number; landLevel:number; nextLandLevel:number|null; landUpgradeEligible:boolean; landUpgradeConfigured:boolean; landUpgradeCost:string|null; landUpgradeRecoveryDays:number|null; dailyTokenRewardConfigured:boolean; seedShop:Array<{itemId:FieldCropId;season:SeasonName;stockRemaining:number;maxStock:number;restockAt:string}>; selectedSeed: FieldCropId; market: Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string;isMine?:boolean}>; taskDay:string; deliveryOrderCount:number; season:{name:SeasonName;day:number;week:number;timezone:"UTC";serverTime:string;startsAt:string;nextSeason:SeasonName;nextSeasonAt:string;receivedAtMs:number}|null; deliveries:Array<{orderNo:number;itemId:CropId;quantity:number;xpReward:number;completed:boolean}>; chores:Array<{choreId:"plant"|"water"|"harvest";title:string;target:number;progress:number;xpReward:number;claimed:boolean}>; gathering:WorkshopState|null; animals:AnimalYardState|null };
 type MarketFishId = "silver_minnow"|"sunscale_perch"|"reed_carp"|"blueglass_trout"|"moonfin_koi";
@@ -47,8 +47,6 @@ export default function App() {
   const [sellPrice,setSellPrice] = useState("2");
   const [serverSnapshot,setServerSnapshot] = useState<Snapshot|null>(null);
   const [authError,setAuthError] = useState("");
-  const [championshipEligible,setChampionshipEligible] = useState<boolean|null>(null);
-  const [championshipEligibilityCode,setChampionshipEligibilityCode] = useState("checking");
   const [profileName,setProfileName] = useState("");
   const [profileAge,setProfileAge] = useState("18");
   const [adultConfirmed,setAdultConfirmed] = useState(false);
@@ -57,16 +55,6 @@ export default function App() {
   const [message,setMessage] = useState("A sunny new day! Choose a plot and plant your first seed.");
   const [game,setGame] = useState<Phaser.Game | null>(null);
   const [farmSceneReady,setFarmSceneReady] = useState(false);
-  const refreshChampionshipEligibility=async(token:string)=>{
-    try{
-      const status=await getChampionshipEligibility(token);
-      setChampionshipEligible(status.eligible===true);
-      setChampionshipEligibilityCode(status.code||"verification_unavailable");
-    }catch{
-      setChampionshipEligible(false);
-      setChampionshipEligibilityCode("ip_verification_unavailable");
-    }
-  };
   const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=(data.plots||[]).find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:current.selected,fruitPlots:(data.fruitPlots||[]).map(p=>({...p})),seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
@@ -111,7 +99,6 @@ export default function App() {
       if (!active) return;
       setSessionToken(token);
       if (typeof stats.playerName === "string" && stats.playerName) setDisplayName(stats.playerName);
-      if (stats.profileComplete === true) void refreshChampionshipEligibility(token);
       setAuthState(stats.profileComplete === true ? "ready" : "profile-required");
     }).catch((error: unknown)=>{
       if (!active) return;
@@ -128,7 +115,6 @@ export default function App() {
       const stats = await saveTelegramPlayerProfile(sessionToken, profileName, Number(profileAge));
       if (typeof stats.playerName === "string" && stats.playerName) setDisplayName(stats.playerName);
       else setDisplayName(profileName.trim());
-      await refreshChampionshipEligibility(sessionToken);
       setAuthState("ready");
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Profile could not be saved.");
@@ -379,20 +365,6 @@ export default function App() {
       <div className="resource-card coin"><span className="resource-icon token-icon">✿</span><div><small>NOVARA TOKEN</small><b>{snapshot.tokens}</b></div><span className="resource-plus">+</span></div>
       <div className="resource-card"><span className="resource-icon">⭐</span><div><small>EXPERIENCE · LEVEL {snapshot.xpLevel}</small><b>{snapshot.xpIntoLevel} <i>/ {snapshot.xpToNextLevel||"MAX"} XP</i></b><small>Daily XP {snapshot.xpEarnedToday}/{snapshot.xpDailyCap} · {snapshot.xpRemainingToday} left today</small></div><div className="xp-track"><span style={{width:(snapshot.xpToNextLevel?Math.min(100,snapshot.xpIntoLevel/snapshot.xpToNextLevel*100):100)+"%"}}/></div></div>
       <div className="resource-card"><span className="resource-icon">🧺</span><div><small>HARVESTED</small><b>{totalHarvest} <i>items</i></b></div></div>
-    </section>
-    <section className="championship-banner" id="level-100-championship" aria-labelledby="championship-title">
-      <div className="championship-banner-art" aria-hidden="true"><span>🌻</span><span>🌾</span><span>🌻</span></div>
-      <div className="championship-banner-copy">
-        <span className="championship-kicker">NOVARA FARMING WORLD · FIRST TO LEVEL 100</span>
-        <h2 id="championship-title"><span>$100,000</span> USD PRIZE POOL</h2>
-        <p>Be the first eligible farmer to reach Level 100.</p>
-        <small>PLANNED CHAMPIONSHIP PRIZE POOL. Final award, eligibility and payment terms will be reviewed and published before any prize is awarded. Funding is not yet confirmed.</small>
-      </div>
-      <div className="championship-banner-status" aria-live="polite">
-        <b>🏆 LEVEL 100 CHAMPIONSHIP</b>
-        <span>{championshipEligible===true?"Your account is currently eligible":championshipEligible===false?(championshipEligibilityCode==="ip_already_claimed"?"This public IP already has an eligible player":championshipEligibilityCode==="player_not_eligible"?"An eligible 18+ profile is required":"Eligibility verification is pending"):"Checking eligibility…"}</span>
-        <small>One public IP can qualify one player. Other players sharing it can still play normally.</small>
-      </div>
     </section>
     <div className="main-layout">
       <section className="farm-column" id="farm">

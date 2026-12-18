@@ -21,3 +21,12 @@ Before visual/performance sign-off, capture:
 - screenshots at 320px, 360px, 393px and tablet widths.
 
 Do not remove scene detail or animations based only on source length; profile actual device behavior first.
+
+
+## Automated screenshot review — 2026-12-18
+
+The latest CI browser-smoke artifact was visually inspected at the Pixel 7 mobile viewport and desktop viewport. The mobile capture was 1,082px wide and showed the world canvas fitting inside the content frame, the seed picker wrapping into compact columns, and the lower game systems stacking vertically. No obvious horizontal overflow was visible in the inspected mobile sections.
+
+The review also caught an unrelated, unconfirmed "$100,000 USD Prize Pool" promotion at the top of the Farming page. That banner and its eligibility/payment copy have now been removed, along with the normal sign-in request to the public-IP championship eligibility endpoint. A regression test prevents that cash-prize copy from returning.
+
+This remains an automated emulation screenshot review, not a physical Android/Telegram WebView performance benchmark. The full page is long and requires vertical scrolling; actual device FPS, cold-start latency, memory and thermal performance remain unmeasured.

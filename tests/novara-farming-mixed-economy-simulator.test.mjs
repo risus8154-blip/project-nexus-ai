@@ -43,7 +43,7 @@ function readDeliverySeedMap() {
   const source = fs.readFileSync(DELIVERY_SQL, "utf8");
   const functionSource = source.slice(source.indexOf("create or replace function public.novara_farm_daily_delivery_crop"));
   const valuesSource = functionSource.slice(functionSource.indexOf("from (values"), functionSource.indexOf(") as c(crop_id"));
-  const entries = [...valuesSource.matchAll(/\('([a-z]+)',(\d+),([0-9.]+)(?::numeric)?\)/g)];
+  const entries = [...valuesSource.matchAll(/\('([a-z]+)',(\d+),([0-9.]+)(?:::numeric)?\)/g)];
   return new Map(entries.map(([, id, level, seedCost]) => [id, {
     unlockLevel: Number(level),
     seedCents: Math.round(Number(seedCost) * 100)
@@ -117,6 +117,7 @@ function optimizeSaleMix({ level, season, capCents, deliveryItems }) {
   const maxWorkSeconds = PLOT_COUNT * DAY_SECONDS - deliveryWorkSeconds;
   const eligible = CROPS.filter((crop) =>
     crop.unlockLevel <= level &&
+    crop.growSeconds <= DAY_SECONDS &&
     SEASONS.get(crop.id)?.includes(season) &&
     crop.sellCents > 0 &&
     crop.seedCents > 0

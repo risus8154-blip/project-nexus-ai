@@ -6,10 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production_deploy:
-        description: 'Enable only when explicitly approving the Production release after readiness and secrets have been verified'
+        description: 'Select YES only when explicitly approving the Production release after readiness and secrets have been verified'
         required: true
-        type: boolean
-        default: false
+        type: choice
+        options:
+          - 'NO'
+          - 'YES'
+        default: 'NO'
 
 permissions:
   actions: read
@@ -57,8 +60,8 @@ jobs:
             echo 'Production skipped: push events run checks only; a separate manual YES is required to deploy.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ "$CONFIRM_DEPLOY" != 'true' ]]; then
-            echo 'Production skipped: manual release requires explicit YES input.' >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$CONFIRM_DEPLOY" != 'YES' ]]; then
+            echo 'Production skipped: manual release requires selecting YES explicitly.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           if [[ "$NOVARA_PRODUCTION_READY" != 'true' ]]; then

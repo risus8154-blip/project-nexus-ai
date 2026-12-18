@@ -1,7 +1,7 @@
 export type FarmCameraBounds = { x: number; y: number; width: number; height: number };
 
 export const FARM_WORLD_BOUNDS: FarmCameraBounds = { x: 0, y: 0, width: 560, height: 528 };
-export const FARM_CAMERA_BOUNDS: FarmCameraBounds = { x: -420, y: -350, width: 1400, height: 1230 };
+export const FARM_CAMERA_BOUNDS: FarmCameraBounds = { x: -420, y: -350, width: 1540, height: 1400 };
 
 export const MIN_FARM_ZOOM = 0.55;
 export const MAX_FARM_ZOOM = 2.2;

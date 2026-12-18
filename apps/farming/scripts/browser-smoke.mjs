@@ -35,6 +35,10 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         plotIndex, cropId: null, plantedAt: null, watered: false
       })),
       fruitPlots: [], seeds: { sunflower: 4, potato: 3, rhubarb: 1 }, inventory: {}, market: [],
+      seedShop: [
+        { itemId: "sunflower", season: "Spring", stockRemaining: 250, maxStock: 250, restockAt: nextSeason },
+        { itemId: "rhubarb", season: "Spring", stockRemaining: 0, maxStock: 250, restockAt: nextSeason }
+      ],
       taskDay: "browser-smoke", deliveryOrderCount: 2, deliveries: [], chores: [],
       gathering: { tools: [], daily: { wood: 0, stone: 0, fiber: 0, limit: 0, resetsAt: nextSeason } },
       animals: [], maxAnimals: 10, barnLevel: 1, animalBuildings: {},
@@ -118,6 +122,22 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
     if (useTelegramSession && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42" || !metrics.seasonLabel.includes("SPRING") || !metrics.seasonClock.includes("Next season: Summer") || !metrics.playerLevel.includes("XP Level 1") || !metrics.playerLevel.includes("Land 1") || !metrics.xpProgress.includes("1206 XP"))) {
       throw new Error(`[${name}] server-owned season, XP or land metadata was lost during Phaser startup: ${JSON.stringify(metrics)}`);
+    }
+    if (useTelegramSession) {
+      const stall = page.locator("#shop[aria-label='Seed stall inventory']");
+      const sunflower = stall.locator(".market-row").filter({ hasText: "Sunflower" });
+      const rhubarb = stall.locator(".market-row").filter({ hasText: "Rhubarb" });
+      if (!(await (await sunflower.innerText()).includes("Stock 250/250"))) {
+        throw new Error(`[${name}] Seed Stall did not render the available shared stock count.`);
+      }
+      if (!(await (await rhubarb.innerText()).includes("Stock 0/250"))) {
+        throw new Error(`[${name}] Seed Stall did not render the sold-out shared stock count.`);
+      }
+      const soldOutButton = rhubarb.getByRole("button", { name: "Sold out" });
+      if (!(await soldOutButton.isDisabled())) {
+        throw new Error(`[${name}] Sold-out seed purchase button was not disabled.`);
+      }
+      console.log(`[${name}] Seed Stall stock counts and sold-out disabled state PASS.`);
     }
     if (metrics.bodyWidth > metrics.viewportWidth + 1) {
       throw new Error(`[${name}] horizontal overflow: page ${metrics.bodyWidth}px, viewport ${metrics.viewportWidth}px`);

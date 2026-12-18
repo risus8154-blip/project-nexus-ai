@@ -950,3 +950,98 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
   .world-dock .world-dock-tools{grid-column:1/-1;margin:0}
   .world-caption{max-width:calc(100% - 105px)}
 }
+
+
+
+/* Compact mobile HUD so the farm itself owns the screen. */
+@media(max-width:760px){
+  .farm-shell{padding-top:max(4px,env(safe-area-inset-top));}
+  .game-topbar{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;
+    gap:5px;
+    height:46px;
+    min-height:46px;
+    padding:2px 0;
+  }
+  .brand-mark{gap:6px;min-width:0}
+  .brand-mark .brand-sun{width:27px;height:27px;font-size:16px}
+  .brand-mark>span:last-child{font-size:11px;letter-spacing:.04em}
+  .brand-mark small{display:none}
+  .top-nav{justify-content:center;gap:1px;min-width:0}
+  .top-nav a,.top-nav button{
+    min-height:31px;
+    padding:5px 7px;
+    font-size:9px;
+    white-space:nowrap;
+  }
+  .player-chip{gap:4px;padding:4px 6px;min-width:0}
+  .player-chip .avatar{font-size:15px}
+  .player-chip b{font-size:8px;white-space:nowrap}
+  .player-chip small{font-size:6px;white-space:nowrap}
+  .welcome-strip{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-height:34px;
+    padding:3px 2px;
+    margin:0;
+  }
+  .welcome-strip h1,.welcome-strip p,.welcome-strip .season-clock{display:none!important}
+  .season-tag{font-size:7px;letter-spacing:.06em}
+  .weather-card{min-height:27px;padding:4px 7px;gap:5px}
+  .weather-card>span{font-size:14px}
+  .weather-card b{font-size:8px}
+  .weather-card small{display:none}
+  .resource-row{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:4px;
+    margin:0 0 4px;
+  }
+  .resource-card{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    min-width:0;
+    min-height:40px;
+    padding:4px 5px;
+    border-width:1px;
+  }
+  .resource-icon{width:21px;height:21px;min-width:21px;font-size:11px}
+  .resource-card>div{min-width:0;gap:1px}
+  .resource-card small{font-size:6px;line-height:1.15;letter-spacing:.035em}
+  .resource-card b{font-size:11px;line-height:1.15}
+  .resource-card b i{font-size:7px}
+  .resource-card .resource-plus{font-size:12px}
+  .xp-track{height:2px;bottom:2px}
+  .section-title{margin:2px 3px 4px}
+  .section-title .eyebrow{font-size:6px}
+  .section-title h2{font-size:14px;margin:0}
+  .plot-count{padding:5px 7px;font-size:8px}
+  .world-frame #farm-game{height:clamp(390px,68dvh,680px)}
+  .world-dock{margin-top:5px}
+}
+@media(max-width:440px){
+  .game-topbar{gap:3px}
+  .brand-mark .brand-sun{width:24px;height:24px;font-size:14px}
+  .brand-mark>span:last-child{font-size:10px}
+  .top-nav a,.top-nav button{min-height:29px;padding:4px 5px;font-size:8px}
+  .player-chip{padding:3px 4px}
+  .player-chip .avatar{font-size:13px}
+  .player-chip>span:last-child{max-width:62px;overflow:hidden}
+  .player-chip b{font-size:7px}
+  .player-chip small{font-size:5px}
+  .welcome-strip{min-height:31px}
+  .season-tag{font-size:6px}
+  .weather-card{min-height:25px;padding:3px 5px}
+  .weather-card b{font-size:7px}
+  .resource-card{min-height:37px;padding:3px 4px}
+  .resource-icon{width:18px;height:18px;min-width:18px;font-size:10px}
+  .resource-card small{font-size:5px}
+  .resource-card b{font-size:10px}
+  .section-title h2{font-size:13px}
+  .world-frame #farm-game{height:clamp(390px,70dvh,640px)}
+}

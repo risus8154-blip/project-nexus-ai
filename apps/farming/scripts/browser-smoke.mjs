@@ -198,7 +198,8 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         Math.abs(cameraState.worldView.width - cameraState.viewportWidth / cameraState.zoom) > 3 ||
         Math.abs(cameraState.worldView.height - cameraState.viewportHeight / cameraState.zoom) > 3 ||
         Math.abs(cameraState.worldView.x + cameraState.worldView.width / 2 - 420) > 35 ||
-        Math.abs(cameraState.worldView.y + cameraState.worldView.height / 2 - 338) > 35) {
+        Math.abs(cameraState.worldView.y + cameraState.worldView.height / 2 - 338) > 35 ||
+        (cameraState.viewportWidth <= 760 && cameraState.zoom < 0.32)) {
       throw new Error(`[${name}] Fit farm camera transform is stale or not centred on the island: ${cameraDiagnostics || "missing camera diagnostics"}`);
     }
     console.log(`[${name}] Fit farm screenshot captured with verified camera transform: ${JSON.stringify({ ...fitViewport, camera: cameraState })}`);

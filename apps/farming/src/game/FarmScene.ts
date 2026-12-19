@@ -508,6 +508,10 @@ export class FarmScene extends Phaser.Scene {
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);
+    // Rebuild the camera transform immediately after changing its viewport,
+    // zoom and scroll. Telegram WebViews can capture the first frame while
+    // Phaser still holds the previous worldView/matrix from a location jump.
+    camera.preRender();
     this.updateCameraDiagnostics();
   }
   private updateCameraDiagnostics(){

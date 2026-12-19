@@ -14,7 +14,7 @@ const fishCatalogueSource = readFileSync(resolve(process.cwd(), "src/fishCatalog
 const animalYardSource = readFileSync(resolve(process.cwd(), "src/AnimalYard.tsx"), "utf8");
 const kitchenSource = readFileSync(resolve(process.cwd(), "src/CookingKitchen.tsx"), "utf8");
 const fishingSource = readFileSync(resolve(process.cwd(), "src/FishingPractice.tsx"), "utf8");
-const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
+
 const workshopSource = readFileSync(resolve(process.cwd(), "src/GatheringWorkshop.tsx"), "utf8");
 const skillTreeSource = readFileSync(resolve(process.cwd(), "src/SkillTree.tsx"), "utf8");
 

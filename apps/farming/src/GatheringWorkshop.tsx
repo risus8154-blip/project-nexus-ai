@@ -37,7 +37,7 @@ export function GatheringWorkshop({ state, inventory, xpLevel, tokens, busy, onA
         {tools.map(tool => {
           const ownedTool = owned.get(tool.id);
           return <div className="workshop-row" key={tool.id}>
-            <span className="workshop-emoji"><FarmIcon name={tool.iconKey} aria-hidden="true"/></span>
+            <span className="workshop-art"><FarmIcon name={tool.iconKey} aria-hidden="true"/></span>
             <div className="workshop-copy"><b>{tool.name}</b><small>{ownedTool ? `Durability ${ownedTool.durability}/${ownedTool.maxDurability}` : `Unlock XP Level ${tool.level} · ${tool.cost} NOVARA`}</small></div>
             {!ownedTool ? <button disabled={busy || xpLevel < tool.level || tokens < tool.cost} onClick={() => onAction("buy_tool",tool.id)}>Buy</button>
               : <button disabled={busy || ownedTool.durability >= ownedTool.maxDurability || tokens < 2} onClick={() => onAction("repair",tool.id)}>Repair · 2</button>}
@@ -50,7 +50,7 @@ export function GatheringWorkshop({ state, inventory, xpLevel, tokens, busy, onA
           const ownedTool = owned.get(tool.id);
           const count = daily[tool.resource];
           return <div className="workshop-row" key={tool.resource}>
-            <span className="workshop-emoji"><FarmIcon name={tool.resource} aria-hidden="true"/></span>
+            <span className="workshop-art"><FarmIcon name={tool.resource} aria-hidden="true"/></span>
             <div className="workshop-copy"><b>{names[tool.resource]}</b><small>{count}/{daily.limit} trips today · yield 1–{tool.resource === "fiber" ? 3 : 2}</small></div>
             <button disabled={busy || !ownedTool || ownedTool.durability < 1 || count >= daily.limit || xpLevel < tool.level} onClick={() => onAction("gather",tool.resource)}>Gather</button>
           </div>;
@@ -60,7 +60,7 @@ export function GatheringWorkshop({ state, inventory, xpLevel, tokens, busy, onA
       <div className="workshop-card workshop-recipes">
         <h3>Crafting Recipes</h3>
         {recipes.map(recipe => <div className="workshop-row" key={recipe.id}>
-          <span className="workshop-emoji"><FarmIcon name={recipe.iconKey} aria-hidden="true"/></span>
+          <span className="workshop-art"><FarmIcon name={recipe.iconKey} aria-hidden="true"/></span>
           <div className="workshop-copy"><b>{recipe.name}</b><small>{Object.entries(recipe.ingredients).map(([id,count]) => `${count} ${names[id]}`).join(" + ")} · {recipe.level > 1 ? `XP Level ${recipe.level}` : "Available"}</small></div>
           <button disabled={busy || xpLevel < recipe.level || !canCraft(recipe.ingredients)} onClick={() => onAction("craft",recipe.id,1)}>Craft ×1</button>
         </div>)}

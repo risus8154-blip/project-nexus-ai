@@ -372,6 +372,10 @@ export default function App() {
         <div className="section-title"><div><span className="eyebrow">NOVARA LIVING WORLD</span><h2>Meadowbrook Farm</h2></div><span className="plot-count">🌱 16 plots</span></div>
         <div className="world-frame">
           <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
+          <div className="world-place-controls" aria-label="Explore farm locations">
+            <button type="button" onClick={()=>scene()?.focusWorldLocation(790,290,1.0)} title="Explore the glasshouse">🏡 <span>Glasshouse</span></button>
+            <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard">🍐 <span>Orchard</span></button>
+          </div>
           <div className="world-controls" aria-label="Farm camera controls">
             <button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>scene()?.zoomCamera(-0.15)}>−</button>
             <button type="button" className="world-fit" onClick={()=>scene()?.resetCamera()}>Fit farm</button>

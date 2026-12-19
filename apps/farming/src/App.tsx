@@ -3,6 +3,7 @@ import type Phaser from "phaser";
 import { playFarmSfx, unlockFarmAudio } from "./game/audio";
 import type { FarmScene } from "./game/FarmScene";
 import { EventBus } from "./game/EventBus";
+import { InfinityWorldPreview } from "./InfinityWorldPreview";
 import { CROPS, FRUITS, canHarvest, cropStage, type CropId, type FieldCropId, type FruitId, type PlotState } from "./game/crops";
 import { FruitPatch, type FruitPlotState } from "./FruitPatch";
 import { FishingPractice } from "./FishingPractice";
@@ -58,6 +59,7 @@ export default function App() {
   const [farmSceneReady,setFarmSceneReady] = useState(false);
   const [farmToolsOpen,setFarmToolsOpen] = useState(false);
   const [treePlacementMode,setTreePlacementMode] = useState(false);
+  const [infinityPreviewOpen,setInfinityPreviewOpen] = useState(false);
   const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=(data.plots||[]).find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:current.selected,fruitPlots:(data.fruitPlots||[]).map(p=>({...p})),seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
@@ -398,6 +400,7 @@ export default function App() {
         <div className="world-frame">
           <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
 
+          {infinityPreviewOpen && <InfinityWorldPreview onClose={()=>setInfinityPreviewOpen(false)} />}
           <div className="world-hud" aria-label="Farmer status">
             <div className="world-hud-brand"><b>NOVARA</b><small>{displayName}</small></div>
             <div className="world-hud-stat"><small>NOVARA</small><b>{snapshot.tokens}</b></div>
@@ -413,6 +416,7 @@ export default function App() {
               <button type="button" onClick={()=>{scene()?.focusWorldLocation(790,290,1.0);scene()?.openWorldInterior("glasshouse");}} title="Explore the glasshouse"><FarmIcon name="glasshouse" aria-hidden="true"/> <span>Glasshouse</span></button>
               <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard"><FarmIcon name="apple" aria-hidden="true"/> <span>Orchard</span></button>
               <button type="button" onClick={()=>{scene()?.focusWorldLocation(1000,400,0.9);scene()?.openWorldInterior("market");}} title="Explore the orchard market"><FarmIcon name="market" aria-hidden="true"/> <span>Market</span></button>
+              <button type="button" onClick={()=>setInfinityPreviewOpen(true)} title="Open experimental 3D living world preview">3D World</button>
             </>}
           </div>
           <div className="world-controls" aria-label="Farm camera controls">

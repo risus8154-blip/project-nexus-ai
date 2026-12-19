@@ -456,7 +456,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(iconSource).toContain('kind==="fish"');
     expect(iconSource).toContain('kind==="food"');
     expect(iconSource).toContain('kind==="building"');
-    expect(iconSource).toContain('drop-shadow');
+    expect(cssSource).toContain('drop-shadow');
     expect(iconSource).toContain('strokeWidth="3"');
     expect(iconSource).toContain('fill="#fff2c6"');
     expect(cropCatalogueSource).toContain("iconKey:string");

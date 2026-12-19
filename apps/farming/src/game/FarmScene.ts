@@ -568,16 +568,22 @@ export class FarmScene extends Phaser.Scene {
       const parsed=parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey));
       if(!parsed.length)return;
       const savedById=new Map(parsed.map(item=>[item.id,item]));
-      // Keep older device saves usable after new tree families are added.
-      // An individually invalid legacy position falls back to its authored spot.
-      const checked=this.movableEdgeTrees.reduce((accepted,entry)=>{
-        const saved=savedById.get(entry.item.id);
-        let result=canPlace(saved??entry.item,accepted,FARM_WORLD_BOUNDS,16);
-        if(!result.ok&&saved)result=canPlace(entry.item,accepted,FARM_WORLD_BOUNDS,16);
+      // Start with the complete saved layout, then selectively reset only
+      // invalid saved objects. This supports older saves and trees moved as a
+      // group without discarding every valid placement when one item conflicts.
+      const layout=this.movableEdgeTrees.map(entry=>savedById.get(entry.item.id)??entry.item);
+      for(let pass=0;pass<layout.length;pass++){
+        const invalid=layout.map((item,index)=>!canPlace(item,layout.filter((_,other)=>other!==index),FARM_WORLD_BOUNDS,16).ok);
+        if(!invalid.some(Boolean))break;
+        const invalidSavedIndex=invalid.findIndex((isInvalid,index)=>isInvalid&&savedById.has(layout[index].id));
+        if(invalidSavedIndex<0)throw new Error("Invalid authored tree layout");
+        layout[invalidSavedIndex]=this.movableEdgeTrees[invalidSavedIndex].item;
+      }
+      const checked=layout.map((item,index)=>{
+        const result=canPlace(item,layout.filter((_,other)=>other!==index),FARM_WORLD_BOUNDS,16);
         if(!result.ok)throw new Error("Invalid authored tree layout");
-        accepted.push(result.item);
-        return accepted;
-      },[] as Placeable[]);
+        return savedById.has(item.id)?result.item:item;
+      });
       const byId=new Map(checked.map(item=>[item.id,item]));
       this.movableEdgeTrees.forEach(entry=>{
         const saved=byId.get(entry.item.id);

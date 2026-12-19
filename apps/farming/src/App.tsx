@@ -400,7 +400,7 @@ export default function App() {
           <button type="button" onClick={()=>void act("harvest")} disabled={!selectedPlot?.cropId||!selectedPlot.watered||!readyToHarvest}><FarmIcon name="harvest" aria-hidden="true"/> Harvest</button>
           <button type="button" className="world-dock-tools" onClick={()=>setFarmToolsOpen(open=>!open)} aria-expanded={farmToolsOpen}><FarmIcon name="toolbox" aria-hidden="true"/> {farmToolsOpen?"Close tools":"Farm tools"}</button>
         </div>
-        {farmToolsOpen && <>
+        {farmToolsOpen && <><div className="farm-tools-overlay">
         <div className="notice-bar" role="status"><span><FarmIcon name="notice" aria-hidden="true"/></span>{message}</div>
         <section className="tool-card">
           <div className="tool-heading"><div><span className="eyebrow">GARDENING</span><h3>Plot {snapshot.selected+1} <span className="plot-status">{crop ? (selectedPlot.watered?"WATERED":"NEEDS WATER") : "EMPTY"}</span></h3><span className="sr-only" role="status" aria-live="polite" aria-atomic="true">Selected plot {snapshot.selected+1}: {crop ? (selectedPlot.watered ? "watered" : "needs water") : "empty"}{crop ? `, ${crop.name}` : ""}</span></div><span className="tool-art"><FarmIcon name="farmer" aria-hidden="true"/></span></div>
@@ -414,6 +414,7 @@ export default function App() {
         <FishingPractice sessionToken={authState==="ready"?sessionToken:""} />
         <SkillTree xpLevel={snapshot.xpLevel} />
         <CookingKitchen xpLevel={snapshot.xpLevel} inventory={snapshot.inventory} busy={authState!=="ready"||boardPending!==""} onCook={(recipeId,quantity)=>void cookRecipe(recipeId,quantity)} />
+        </div>
       </>}
       </section>
       {farmToolsOpen && <aside className="side-column">

@@ -161,7 +161,25 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-orchard.png`});
     await fitFarm.click();
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(500);
+    await page.screenshot({path:`${output}/${name}-fit.png`});
+    const fitViewport = await page.evaluate(() => {
+      const canvas = document.querySelector("#farm-game canvas");
+      const rect = canvas?.getBoundingClientRect();
+      return {
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        canvasWidth: rect?.width ?? 0,
+        canvasHeight: rect?.height ?? 0,
+        canvasInternalWidth: canvas?.width ?? 0,
+        canvasInternalHeight: canvas?.height ?? 0
+      };
+    });
+    if (Math.abs(fitViewport.canvasWidth - fitViewport.viewportWidth) > 3 ||
+        Math.abs(fitViewport.canvasHeight - fitViewport.viewportHeight) > 3) {
+      throw new Error(`[${name}] Fit farm changed the world canvas viewport unexpectedly: ${JSON.stringify(fitViewport)}`);
+    }
+    console.log(`[${name}] Fit farm screenshot captured with viewport diagnostics: ${JSON.stringify(fitViewport)}`);
     const metrics = await page.evaluate(() => ({
       title: document.title,
       text: document.body.innerText.slice(0, 280),

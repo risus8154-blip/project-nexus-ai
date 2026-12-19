@@ -341,6 +341,7 @@ export class FarmScene extends Phaser.Scene {
       flowerbed.fillStyle([0xf2c96d,0xf0a2b1,0xf2eee0][i%3],0.98);flowerbed.fillCircle(x-1,803-(i%2)*3,2.2);
       flowerbed.fillStyle(0xfff5d2,0.92);flowerbed.fillCircle(x-1.2,803-(i%2)*3,0.7);
     }
+    this.setWorldTime(this.worldHour);
   }
   private handleWorldTap(pointer:Phaser.Input.Pointer){
     if(this.interior){this.closeBuildingInterior();return;}
@@ -385,8 +386,8 @@ export class FarmScene extends Phaser.Scene {
     moon.fillStyle(0x101a3b,0.92);moon.fillCircle(476,37,12);
     moon.fillStyle(0xf6edc5,0.5);moon.fillCircle(451,51,1.4);moon.fillCircle(489,59,1);
     sky.add(moon);
-    for(let i=0;i<26;i++){
-      const x=18+((i*83)%520),y=12+((i*47)%145);
+    for(let i=0;i<52;i++){
+      const x=18+((i*83)%1090),y=12+((i*47)%910);
       const star=this.add.circle(x,y,0.8+(i%3)*0.45,0xfff4cf,0.9);
       sky.add(star);
       this.tweens.add({targets:star,alpha:0.22,scale:0.65,duration:900+(i%5)*260,yoyo:true,repeat:-1,delay:i*95,ease:"Sine.InOut"});
@@ -408,9 +409,13 @@ export class FarmScene extends Phaser.Scene {
   private addNightLandmarkLights(){
     // Small pools of warm light sit above the night tint, making the lamp and
     // glowing mushroom readable after dusk without changing gameplay state.
-    const lights:[[number,number,number,number],[number,number,number,number]]=[
+    const lights:Array<[number,number,number,number]>=[
       [345,139,0xffd98a,34],
-      [482,389,0xb9e99a,27]
+      [482,389,0xb9e99a,27],
+      [790,270,0xffd98a,52],
+      [1000,402,0xffd98a,34],
+      [1052,570,0xffcf78,38],
+      [750,338,0xffd98a,30]
     ];
     lights.forEach(([x,y,color,radius],index)=>{
       const halo=this.add.circle(x,y,radius,color,0.075).setDepth(20).setAlpha(0);
@@ -1772,7 +1777,7 @@ export class FarmScene extends Phaser.Scene {
     this.weatherLayer=layer;
     if(this.reducedMotion)return;
     const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain"|"pollen")=>{
-      const x=12+((index*71)%536),startY=-12-((index*37)%500);
+      const x=12+((index*131)%1080),startY=-12-((index*97)%930);
       let particle:Phaser.GameObjects.Shape;
       if(kind==="snow"){
         particle=this.add.circle(x,startY,1.5+(index%3)*0.7,color,0.82);
@@ -1788,8 +1793,8 @@ export class FarmScene extends Phaser.Scene {
       layer.add(particle);
       const duration=kind==="rain"?1100+(index%5)*180:kind==="leaf"?6500+(index%5)*900:kind==="pollen"?5900+(index%5)*520:5200+(index%6)*650;
       const drift=kind==="rain"?-10+(index%4)*4:kind==="leaf"?34+(index%5)*13:kind==="pollen"?25+(index%5)*9:12+(index%4)*8;
-      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?540:535,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:kind==="pollen"?110:0),alpha:kind==="leaf"?0.45:kind==="pollen"?0.3:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
-        particle.setPosition(12+((index*71)%536),-14);
+      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?980:970,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:kind==="pollen"?110:0),alpha:kind==="leaf"?0.45:kind==="pollen"?0.3:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
+        particle.setPosition(12+((index*131)%1080),-14);
         particle.setAlpha(kind==="leaf"?0.9:kind==="snow"?0.82:kind==="pollen"?0.62:0.5);
       }});
     };
@@ -1805,8 +1810,8 @@ export class FarmScene extends Phaser.Scene {
       for(let i=0;i<16;i++)makeDrifter(i,0xc6e8f4,"rain");
       // Tiny puddle rings on exposed paths make rain feel connected to the ground.
       // They stay faint and outside crop beds to preserve gameplay readability.
-      for(let i=0;i<6;i++){
-        const x=[62,286,318,526,78,548][i],y=[176,146,462,330,448,190][i];
+      for(let i=0;i<10;i++){
+        const x=[62,286,318,526,78,548,690,820,960,1030][i],y=[176,146,462,330,448,190,366,446,582,760][i];
         const splash=this.add.ellipse(x,y,4,2,0xc9f0f5,0).setStrokeStyle(1,0xe6fbff,0.5);
         layer.add(splash);
         this.tweens.add({targets:splash,scaleX:2.8,scaleY:1.7,alpha:0,duration:1450,delay:i*235,repeat:-1,ease:"Sine.Out"});
@@ -1818,7 +1823,7 @@ export class FarmScene extends Phaser.Scene {
     if(this.seasonName==="Autumn"||this.seasonName==="Winter"){
       const gust=this.add.graphics();
       gust.lineStyle(1,this.seasonName==="Winter"?0xe8f5fa:0xf2d9a7,0.22);
-      for(let i=0;i<5;i++){const y=70+i*82;gust.lineBetween(-18,y,18,y-3);gust.lineBetween(530,y+25,565,y+21);}
+      for(let i=0;i<10;i++){const y=50+i*88;gust.lineBetween(-18,y,18,y-3);gust.lineBetween(1098,y+25,1135,y+21);}
       layer.add(gust);
       this.tweens.add({targets:gust,x:12,alpha:0.45,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
@@ -2644,11 +2649,17 @@ export class FarmScene extends Phaser.Scene {
     }else{
       for(let i=0;i<28;i++){const x=12+((i*79)%536),y=156+((i*61)%340);if(x>98&&x<420&&y>155&&y<470)continue;g.fillStyle(0xeaf5f7,0.9);g.fillCircle(x,y,2+(i%2));g.fillStyle(0xc8dce3,0.75);g.fillRect(x-2,y+2,5,1);}
     }
-    // garden plots with wooden edging
+    // Raised garden beds cast contact shadows and exposed timber side faces.
     for(let i=0;i<16;i++){
       const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropVisualStage(p);
+      g.fillStyle(0x3e342b,0.22);g.fillEllipse(x+32,y+67,80,13);
+      g.fillStyle(0x523a2a,0.9);g.fillRoundedRect(x-3,y+58,70,11,4);
+      g.fillStyle(0x9a6943,0.98);g.fillRoundedRect(x-2,y+57,68,8,3);
+      g.fillStyle(0xc58f5c,0.95);g.fillRect(x+1,y+58,62,2);
       g.fillStyle(i===this.selected?0xffd86e:0x76503a);g.fillRoundedRect(x-5,y-5,74,74,8);
       g.fillStyle(0xd1a16b);g.fillRoundedRect(x-2,y-2,68,68,6);
+      g.fillStyle(0xf0c98d,0.58);g.fillRect(x+2,y-1,61,2);
+      g.fillStyle(0x6e4932,0.55);g.fillRect(x+64,y+3,2,55);
       const soilTile=this.add.tileSprite(x,y,64,64,"novara-tile-soil").setOrigin(0).setAlpha(0.98);
       soilTiles.add(soilTile);
       g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
@@ -2938,13 +2949,13 @@ export class FarmScene extends Phaser.Scene {
     } else if(stage>=2) {
       const tall=id==="corn"||id==="wheat"||id==="barley";
       const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke"||id==="cauliflower";
-      const stemTop=tall?y+5:stage<=3?y+20:stage<=5?y+15:y+13;
+      const stemTop=tall?(stage<=3?y+18:stage<=5?y+10:y+5):stage<=2?y+25:stage<=4?y+20:stage<=6?y+15:y+11;
       g.fillStyle(0x376f42);g.fillRoundedRect(center-2,stemTop,4,y+43-stemTop,2);
       // Alternating leaf pairs with highlights and darker undersides.
-      const leafRows=stage<=3?2:stage<=5?3:leafy?4:3;
+      const leafRows=stage<=2?1:stage<=4?2:stage<=6?(leafy?4:3):leafy?5:4;
       for(let row=0;row<leafRows;row++){
         const ly=stemTop+7+row*(leafy?7:8);
-        const spread=stage<=3?10:stage<=5?12:leafy?17:14;
+        const spread=stage<=2?7:stage<=4?10:stage<=6?14:leafy?18:16;
         g.fillStyle(0x3f7e45);g.fillEllipse(center-spread,ly+2,18,9);
         g.fillStyle(0x69a95a);g.fillEllipse(center-spread+1,ly,15,7);
         g.fillStyle(0x3f7e45);g.fillEllipse(center+spread,ly+2,18,9);
@@ -2962,7 +2973,9 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(id==="corn"?0x75a94c:0xd2b15e);
         for(let stalk=0;stalk<3;stalk++){
           const sx=center-11+stalk*11;
-          g.fillRoundedRect(sx-1,y+8,3,35,1);
+          const stalkTop=stage<=3?y+20:stage<=5?y+13:y+8;
+          const stalkHeight=stage<=3?21:stage<=5?28:35;
+          g.fillRoundedRect(sx-1,stalkTop,3,stalkHeight,1);
           if(stage>=6){
             g.fillStyle(id==="corn"?0xf0cd54:0xe7cb78);
             g.fillEllipse(sx+1,y+14+(stalk%2)*4,7,15);

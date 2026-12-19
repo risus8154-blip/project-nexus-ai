@@ -8,6 +8,7 @@ const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const smokeSource = readFileSync(resolve(process.cwd(), "scripts/browser-smoke.mjs"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
   .map((match) => match[1]);
 
@@ -31,6 +32,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('className="world-place-controls"');
     expect(appSource).toContain("focusWorldLocation(790,290,1.0)");
     expect(appSource).toContain("focusWorldLocation(860,680,0.9)");
+    expect(appSource).toContain("focusWorldLocation(1000,400,0.9)");
     expect(sceneSource).toContain("Phaser.Math.Clamp(x,28,1092),targetY=Phaser.Math.Clamp(y,28,924)");
     expect(sceneSource).toContain('this.openBuildingInterior("glasshouse")');
     expect(sceneSource).toContain('this.openBuildingInterior("market")');
@@ -47,6 +49,9 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("Seedling nursery");
     expect(sceneSource).toContain("MEADOWBROOK ORCHARD MARKET");
     expect(sceneSource).toContain("Use Farm tools > NOVARA Market to trade");
+    expect(smokeSource).toContain("glasshouse-interior.png");
+    expect(smokeSource).toContain("market-interior.png");
+    expect(smokeSource).toContain('page.getByRole("button",{name:/Market/})');
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {

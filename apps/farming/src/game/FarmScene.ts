@@ -438,7 +438,11 @@ export class FarmScene extends Phaser.Scene {
   public resetCamera(){this.fitCameraToViewport();}
   public focusWorldLocation(x:number,y:number,zoom=1.05){
     const camera=this.cameras.main;
-    const nextZoom=clampFarmZoom(zoom);
+    // Desktop viewports are much wider than the authored island, so apply a
+    // stronger destination zoom there. Portrait phones keep the caller's
+    // carefully framed zoom to avoid cropping the orchard rows.
+    const responsiveZoom=zoom*(camera.width>760?1.8:1);
+    const nextZoom=clampFarmZoom(responsiveZoom);
     camera.setZoom(nextZoom);
     camera.centerOn(x,y);
     this.clampFarmCamera();

@@ -196,10 +196,9 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     if(!(await page.getByRole("button",{name:/Arrange/}).isVisible())) {
       throw new Error(`[${name}] tree placement controls did not close cleanly`);
     }
-    const canvas=page.locator("#farm-game canvas");
-    const canvasBox=await canvas.boundingBox();
-    if(!canvasBox)throw new Error(`[${name}] farm canvas has no visible bounds`);
-    const canvasCenter={x:Math.round(canvasBox.width/2),y:Math.round(canvasBox.height/2)};
+    const currentCanvasBox=await canvas.boundingBox();
+    if(!currentCanvasBox)throw new Error(`[${name}] farm canvas has no visible bounds`);
+    const canvasCenter={x:Math.round(currentCanvasBox.width/2),y:Math.round(currentCanvasBox.height/2)};
     await glasshouseJump.click();
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-glasshouse.png`});

@@ -25,7 +25,7 @@ export const CROPS:CropDefinition[]=[
  {id:"soybean",name:"Soybean",iconKey:"soybean",seedCost:1.5,sellPrice:2.3,growSeconds:14040,harvest:1,xp:1,unlockLevel:3,color:0x91a36a},
  {id:"beetroot",name:"Beetroot",iconKey:"beetroot",seedCost:2,sellPrice:2.8,growSeconds:18720,harvest:1,xp:1,unlockLevel:3,color:0x9b4b75},
  {id:"pepper",name:"Pepper",iconKey:"pepper",seedCost:2,sellPrice:3,growSeconds:18720,harvest:1,xp:1,unlockLevel:3,color:0x5c9b57},
- {id:"cauliflower",name:"Cauliflower",iconKey:"broccoli",seedCost:3,sellPrice:4.25,growSeconds:37440,harvest:1,xp:1,unlockLevel:4,color:0xe4dfc8},
+ {id:"cauliflower",name:"Cauliflower",iconKey:"cauliflower",seedCost:3,sellPrice:4.25,growSeconds:37440,harvest:1,xp:1,unlockLevel:4,color:0xe4dfc8},
  {id:"parsnip",name:"Parsnip",iconKey:"parsnip",seedCost:5,sellPrice:6.5,growSeconds:56160,harvest:1,xp:1,unlockLevel:4,color:0xc7b58a},
  {id:"eggplant",name:"Eggplant",iconKey:"eggplant",seedCost:6,sellPrice:8,growSeconds:74880,harvest:1,xp:1,unlockLevel:5,color:0x77528e},
  {id:"corn",name:"Corn",iconKey:"corn",seedCost:7,sellPrice:9,growSeconds:93600,harvest:1,xp:1,unlockLevel:5,color:0xe6c34d},
@@ -33,9 +33,9 @@ export const CROPS:CropDefinition[]=[
  {id:"radish",name:"Radish",iconKey:"radish",seedCost:7,sellPrice:9.5,growSeconds:112320,harvest:1,xp:1,unlockLevel:5,color:0xd76c72},
  {id:"wheat",name:"Wheat",iconKey:"wheat",seedCost:5,sellPrice:7,growSeconds:112320,harvest:1,xp:1,unlockLevel:5,color:0xe8c66a},
  {id:"turnip",name:"Turnip",iconKey:"turnip",seedCost:5,sellPrice:8,growSeconds:112320,harvest:1,xp:1,unlockLevel:6,color:0xb5a1c7},
- {id:"kale",name:"Kale",iconKey:"cabbage",seedCost:7,sellPrice:10,growSeconds:168480,harvest:1,xp:1,unlockLevel:7,color:0x467c50},
- {id:"artichoke",name:"Artichoke",iconKey:"parsnip",seedCost:7,sellPrice:12,growSeconds:168480,harvest:1,xp:1,unlockLevel:8,color:0x65966c},
- {id:"barley",name:"Barley",iconKey:"wheat",seedCost:10,sellPrice:12,growSeconds:224640,harvest:1,xp:1,unlockLevel:14,color:0xd2b76b}
+ {id:"kale",name:"Kale",iconKey:"kale",seedCost:7,sellPrice:10,growSeconds:168480,harvest:1,xp:1,unlockLevel:7,color:0x467c50},
+ {id:"artichoke",name:"Artichoke",iconKey:"artichoke",seedCost:7,sellPrice:12,growSeconds:168480,harvest:1,xp:1,unlockLevel:8,color:0x65966c},
+ {id:"barley",name:"Barley",iconKey:"barley",seedCost:10,sellPrice:12,growSeconds:224640,harvest:1,xp:1,unlockLevel:14,color:0xd2b76b}
 ];
 export const FRUITS:FruitDefinition[]=[
  {id:"tomato",name:"Tomato",iconKey:"tomato",seedCost:5,sellPrice:2,firstHarvestSeconds:4680,replenishSeconds:4680,unlockLevel:13,harvestsPerPlant:[3,5],color:0xe65b4f},

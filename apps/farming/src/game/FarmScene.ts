@@ -497,6 +497,7 @@ export class FarmScene extends Phaser.Scene {
   }
   setTreePlacementMode(enabled:boolean):boolean{
     this.edgeTreePlacementMode=enabled;
+    EventBus.emit("tree-placement-mode",enabled);
     if(!enabled){
       if(this.movingEdgeTree)this.finishMovingEdgeTree(false);
       this.selectedEdgeTreeIndex=null;
@@ -558,7 +559,7 @@ export class FarmScene extends Phaser.Scene {
         return accepted;
       },[] as Placeable[]);
       const byId=new Map(checked.map(item=>[item.id,item]));
-      this.movableEdgeTrees.forEach((entry,index)=>{
+      this.movableEdgeTrees.forEach(entry=>{
         const saved=byId.get(entry.item.id);
         if(!saved)return;
         entry.item=saved;

@@ -103,13 +103,29 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.waitForTimeout(1800);
     const glasshouseJump=page.getByRole("button",{name:/Glasshouse/});
     const orchardJump=page.getByRole("button",{name:/Orchard/});
+    const marketJump=page.getByRole("button",{name:/Market/});
     const fitFarm=page.getByRole("button",{name:"Fit farm"});
-    if(!(await glasshouseJump.isVisible())||!(await orchardJump.isVisible())) {
+    if(!(await glasshouseJump.isVisible())||!(await orchardJump.isVisible())||!(await marketJump.isVisible())) {
       throw new Error(`[${name}] expanded world location controls are missing or hidden`);
     }
+    const canvas=page.locator("#farm-game canvas");
+    const canvasBox=await canvas.boundingBox();
+    if(!canvasBox)throw new Error(`[${name}] farm canvas has no visible bounds`);
+    const canvasCenter={x:Math.round(canvasBox.width/2),y:Math.round(canvasBox.height/2)};
     await glasshouseJump.click();
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-glasshouse.png`});
+    await canvas.click({position:canvasCenter});
+    await page.waitForTimeout(180);
+    await page.screenshot({path:`${output}/${name}-glasshouse-interior.png`});
+    await canvas.click({position:canvasCenter});
+    await marketJump.click();
+    await page.waitForTimeout(180);
+    await page.screenshot({path:`${output}/${name}-market.png`});
+    await canvas.click({position:canvasCenter});
+    await page.waitForTimeout(180);
+    await page.screenshot({path:`${output}/${name}-market-interior.png`});
+    await canvas.click({position:canvasCenter});
     await orchardJump.click();
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-orchard.png`});

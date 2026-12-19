@@ -151,10 +151,10 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     const placementToolbar=page.locator(".world-placement-controls");
     if(!(await placementToolbar.isVisible()) ||
         !(await placementToolbar.getByRole("button",{name:"Rotate"}).isVisible()) ||
-        !(await placementToolbar.getByRole("button",{name:"Done"}).isVisible())) {
+        !(await page.getByRole("button",{name:"Done"}).isVisible())) {
       throw new Error(`[${name}] in-world tree placement controls did not open correctly`);
     }
-    await placementToolbar.getByRole("button",{name:"Done"}).click();
+    await page.getByRole("button",{name:"Done"}).click();
     if(!(await page.getByRole("button",{name:/Arrange/}).isVisible())) {
       throw new Error(`[${name}] tree placement controls did not close cleanly`);
     }

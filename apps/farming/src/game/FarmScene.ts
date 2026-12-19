@@ -2383,6 +2383,53 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x7a9c55);g.fillRoundedRect(150,355,260,18,4);
       this.addInteriorText(panel,"Use Farm tools > NOVARA Market to trade",280,364,8,"#fff4d4");
     }
+    // 2.5D depth pass: cast shadows, bevelled furniture faces and crisp top-plane highlights.
+    if(kind==="glasshouse"){
+      g.fillStyle(0x4b5c43,0.2);g.fillEllipse(280,392,330,18);
+      for(let bed=0;bed<3;bed++){
+        const bx=112+bed*116,by=370+(bed%2)*12;
+        g.fillStyle(0x765039,0.24);g.fillRoundedRect(bx+4,by+8,98,16,3);
+        g.fillStyle(0x755039);g.fillRoundedRect(bx,by,98,15,3);
+        g.fillStyle(0xcda36a);g.fillRoundedRect(bx+3,by-4,92,8,2);
+        g.fillStyle(0x4f7147);g.fillRect(bx+5,by+3,88,3);
+        for(let plant=0;plant<5;plant++){
+          const px=bx+13+plant*17,py=by-8-(plant%2)*2;
+          g.fillStyle(0x477d48);g.fillEllipse(px-4,py,12,6);
+          g.fillStyle(0x78a95b);g.fillEllipse(px+3,py-2,12,6);
+          g.fillStyle(0xb4d27a);g.fillRect(px,py-6,2,7);
+        }
+        g.lineStyle(1,0xe8d2a4,0.8);g.lineBetween(bx+4,by+1,bx+94,by+1);
+        g.lineStyle(1,0x4e382b,0.8);g.lineBetween(bx+2,by+12,bx+96,by+12);
+      }
+      // Roof rafters converge in perspective toward the greenhouse back wall.
+      g.lineStyle(2,0xf4f4dc,0.52);
+      for(let beam=0;beam<5;beam++){const x=112+beam*82;g.lineBetween(x,98,280+(x-280)*0.52,148);}
+      g.fillStyle(0xf4f7dc,0.12);g.fillTriangle(105,99,455,99,280,154);
+    }else if(kind==="market"){
+      g.fillStyle(0x4b382b,0.22);g.fillEllipse(280,382,310,18);
+      // Timber produce crates have visible front faces, side planes and top rims.
+      for(let crate=0;crate<4;crate++){
+        const x=146+(crate%2)*144,y=250+Math.floor(crate/2)*88;
+        g.fillStyle(0x5b402e,0.22);g.fillRoundedRect(x+8,y+8,112,58,4);
+        g.fillStyle(0x9b6b42);g.fillRect(x,y,108,48);
+        g.fillStyle(0xc49358);g.fillTriangle(x,y,x+108,y,x+96,y-12);
+        g.fillStyle(0x704b32);g.fillTriangle(x+108,y,x+108,y+48,x+96,y+36);
+        g.fillStyle(0xb9824e);g.fillRect(x,y+5,108,5);
+        g.fillStyle(0x805536);g.fillRect(x+6,y+14,96,3);g.fillRect(x+6,y+34,96,3);
+        g.lineStyle(2,0xe0b87a,0.85);g.strokeRect(x+2,y+3,103,42);
+        for(let slat=0;slat<4;slat++){g.fillStyle(0xd0a16a,0.9);g.fillRect(x+10+slat*26,y+17,3,14);}
+      }
+      // Fruit piles sit above the crate rims with a small highlight and stem.
+      for(let fruit=0;fruit<12;fruit++){
+        const x=163+(fruit%6)*46,y=238+Math.floor(fruit/6)*88;
+        const color=fruitColors[fruit%fruitColors.length];
+        g.fillStyle(0x533d2d,0.2);g.fillEllipse(x+2,y+8,17,5);
+        g.fillStyle(color);g.fillEllipse(x,y,16,13);
+        g.fillStyle(0xffffff,0.3);g.fillEllipse(x-3,y-3,5,3);
+        g.lineStyle(2,0x4f7842);g.lineBetween(x,y-7,x+1,y-11);
+      }
+      g.fillStyle(0xf3d6a0,0.22);g.fillTriangle(125,130,435,130,280,194);
+    }
     // NOVARA interior detail pass: timber trim and subtle wall-mounted accents.
     g.lineStyle(1,0xb58a5c,0.55);g.strokeRect(88,82,384,346);
     g.fillStyle(0x7d573c,0.45);g.fillRect(88,82,384,4);g.fillRect(88,428,384,4);

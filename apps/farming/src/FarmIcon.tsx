@@ -8,7 +8,7 @@ const ANIMALS = new Set(["chicken","sheep","cow","farmer","baker","elder","keepe
 const TOOLS = new Set(["axe","pickaxe","sickle","rod","fishing-rod","water","watering-can"]);
 const FISH = new Set(["silver-minnow","sunscale-perch","reed-carp","blueglass-trout","moonfin-koi","fish"]);
 const FOOD = new Set(["vegetable_stew","fruit_salad","farmhouse_omelette","egg","milk","wool","animal_feed"]);
-const BUILDINGS = new Set(["feed_mill","vet_clinic","poultry_coop","dairy_shed","wool_loft","barn","house","farmhouse","glasshouse","market","orchard-market","seed-stall","journal"]);
+const BUILDINGS = new Set(["feed_mill","vet_clinic","poultry_coop","dairy_shed","wool_loft","barn","house","farmhouse","glasshouse","market","orchard-market","seed-stall"]);
 
 function kindFor(name: string): ArtKind {
   if (CROP_IDS.has(name)) return "crop";
@@ -232,6 +232,10 @@ function BuildingArt({ name }: { name: string }) {
 }
 
 function UtilityArt({ name }: { name: string }) {
+  if(name==="plank")return <><ellipse cx="44" cy="77" rx="26" ry="5" fill="#304b32" opacity=".2"/><path d="M17 36 63 22 72 38 26 53Z" fill="#a87549" stroke="#68472f" strokeWidth="3"/><path d="M26 53 72 38 72 58 26 73Z" fill="#805335" stroke="#68472f" strokeWidth="3"/><path d="M21 39 63 26M31 60 67 48" stroke="#e3bc7f" strokeWidth="3"/></>;
+  if(name==="stone_brick"||name==="stone-brick")return <><ellipse cx="44" cy="78" rx="24" ry="5" fill="#304b32" opacity=".2"/><path d="M17 36 45 23 72 36 44 50Z" fill="#b8c0b7" stroke="#626e65" strokeWidth="3"/><path d="M17 36 44 50 44 72 17 58Z" fill="#8a968d" stroke="#626e65" strokeWidth="3"/><path d="M44 50 72 36 72 58 44 72Z" fill="#707d75" stroke="#626e65" strokeWidth="3"/><path d="M24 38 44 29 63 38 44 46Z" fill="#e1e5d9"/></>;
+  if(name==="rope")return <><ellipse cx="44" cy="77" rx="25" ry="5" fill="#304b32" opacity=".2"/><path d="M28 31 Q62 18 61 42 Q60 60 30 57 Q17 53 24 41 Q33 30 50 39 Q62 48 49 56 Q38 62 32 51" fill="none" stroke="#8c6740" strokeWidth="9" strokeLinecap="round"/><path d="M28 31 Q62 18 61 42 Q60 60 30 57 Q17 53 24 41 Q33 30 50 39 Q62 48 49 56 Q38 62 32 51" fill="none" stroke="#dfbd83" strokeWidth="3" strokeDasharray="3 3" strokeLinecap="round"/></>;
+  if(name==="sturdy_crate"||name==="sturdy-crate"||name==="crate")return <><ellipse cx="44" cy="78" rx="28" ry="5" fill="#304b32" opacity=".2"/><path d="M18 31 44 19 72 31 45 44Z" fill="#c5955c" stroke="#6e4b33" strokeWidth="3"/><path d="M18 31 45 44 45 74 18 59Z" fill="#95633f" stroke="#6e4b33" strokeWidth="3"/><path d="M45 44 72 31 72 59 45 74Z" fill="#7d5338" stroke="#6e4b33" strokeWidth="3"/><path d="M25 35 25 58 38 65 38 42ZM52 42 65 36 65 55 52 62Z" fill="#d5a66d" opacity=".7"/><path d="M45 44 45 74M18 31 45 44 72 31" stroke="#e1bb84" strokeWidth="3"/></>;
   if(name==="token")return <><ellipse cx="44" cy="78" rx="22" ry="5" fill="#304b32" opacity=".2"/><circle cx="44" cy="43" r="28" fill="#8c642f" stroke="#634729" strokeWidth="4"/><circle cx="44" cy="40" r="24" fill="#e6bd59" stroke="#fff0b1" strokeWidth="2"/><circle cx="44" cy="40" r="18" fill="#f6d979" stroke="#b8873e" strokeWidth="2"/><path d="M44 27 Q55 27 55 36 Q55 43 44 44 Q33 45 34 54 Q35 62 47 59 Q53 58 55 54" fill="none" stroke="#805b30" strokeWidth="4"/><path d="M44 22 44 64" stroke="#805b30" strokeWidth="2"/></>;
   if(name==="heart")return <><path d="M44 75 15 48 Q8 27 27 23 Q39 21 44 36 Q50 20 64 23 Q82 29 73 49Z" fill="#d96e70" stroke="#874b48" strokeWidth="3"/><path d="M25 31 Q35 26 40 38" stroke="#f5b2a9" strokeWidth="4" fill="none"/></>;
   if(name==="lock")return <><ellipse cx="44" cy="78" rx="23" ry="5" fill="#304b32" opacity=".2"/><path d="M29 43 29 32 Q29 15 44 15 Q60 15 60 32 L60 44" fill="none" stroke="#8b6948" strokeWidth="8"/><path d="M23 40 65 40 69 72 44 82 19 72Z" fill="#c49a5e" stroke="#76533a" strokeWidth="3"/><circle cx="44" cy="55" r="5" fill="#684b35"/><path d="M44 58 41 66 47 66Z" fill="#684b35"/></>;

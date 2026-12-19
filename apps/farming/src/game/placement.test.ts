@@ -22,7 +22,7 @@ describe("farm placement rules", () => {
     expect(canPlace({ ...house, x: 10, y: 10 }, [], bounds)).toMatchObject({ ok: false, reason: "outside-bounds" });
   });
   it("rejects collisions but ignores the item being moved", () => {
-    expect(canPlace({ ...house, x: 112, y: 112 }, [house], bounds)).toMatchObject({ ok: false, reason: "overlap" });
+    expect(canPlace({ ...house, id: "moving-house", x: 112, y: 112 }, [house], bounds)).toMatchObject({ ok: false, reason: "overlap" });
     expect(canPlace(house, [house], bounds).ok).toBe(true);
   });
   it("respects locked items and rejects invalid dimensions", () => {

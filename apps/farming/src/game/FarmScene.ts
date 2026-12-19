@@ -90,7 +90,9 @@ export class FarmScene extends Phaser.Scene {
         return;
       }
       if(this.edgeTreePlacementMode){
-        const nearest=this.movableEdgeTrees.map((entry,index)=>({index,distance:Phaser.Math.Distance.Between(pointer.worldX,pointer.worldY,entry.display.x,entry.display.y),contains:entry.display.getBounds().contains(pointer.worldX,pointer.worldY)})).filter(entry=>entry.contains||entry.distance<42).sort((a,b)=>(a.contains?0:1)-(b.contains?0:1)||a.distance-b.distance)[0];
+        const worldPoint=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+        const nearest=this.movableEdgeTrees.map((entry,index)=>({index,id:entry.item.id,distance:Phaser.Math.Distance.Between(worldPoint.x,worldPoint.y,entry.display.x,entry.display.y),contains:entry.display.getBounds().contains(worldPoint.x,worldPoint.y),x:entry.display.x,y:entry.display.y})).filter(entry=>entry.contains||entry.distance<42).sort((a,b)=>(a.contains?0:1)-(b.contains?0:1)||a.distance-b.distance)[0];
+        this.game.canvas.dataset.placementPointer=JSON.stringify({screen:{x:pointer.x,y:pointer.y},world:{x:worldPoint.x,y:worldPoint.y},nearest});
         if(nearest){
           this.selectedEdgeTreeIndex=nearest.index;
           this.movingEdgeTree={index:nearest.index,valid:true};

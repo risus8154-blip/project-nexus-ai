@@ -186,7 +186,15 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       throw new Error(`[${name}] Fit farm changed the world canvas viewport unexpectedly: ${JSON.stringify(fitViewport)}`);
     }
     const cameraDiagnostics = await page.locator("#farm-game canvas").getAttribute("data-farm-camera");
-    console.log(`[${name}] Fit farm screenshot captured with viewport diagnostics: ${JSON.stringify({ ...fitViewport, camera: cameraDiagnostics ? JSON.parse(cameraDiagnostics) : null })}`);
+    const cameraState = cameraDiagnostics ? JSON.parse(cameraDiagnostics) : null;
+    if (!cameraState || !cameraState.worldView ||
+        Math.abs(cameraState.worldView.width - cameraState.viewportWidth / cameraState.zoom) > 3 ||
+        Math.abs(cameraState.worldView.height - cameraState.viewportHeight / cameraState.zoom) > 3 ||
+        Math.abs(cameraState.worldView.x + cameraState.worldView.width / 2 - 420) > 35 ||
+        Math.abs(cameraState.worldView.y + cameraState.worldView.height / 2 - 338) > 35) {
+      throw new Error(`[${name}] Fit farm camera transform is stale or not centred on the island: ${cameraDiagnostics || "missing camera diagnostics"}`);
+    }
+    console.log(`[${name}] Fit farm screenshot captured with verified camera transform: ${JSON.stringify({ ...fitViewport, camera: cameraState })}`);
     const metrics = await page.evaluate(() => ({
       title: document.title,
       text: document.body.innerText.slice(0, 280),

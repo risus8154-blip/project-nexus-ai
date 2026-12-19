@@ -160,9 +160,9 @@ export function FishingPractice({ sessionToken = "" }: { sessionToken?: string }
       <p className="fishing-message" role="status" aria-live="polite">{serverMessage}</p>
       {!fishingState ? <button onClick={()=>void refreshFishing()} disabled={!!serverPending}>Retry secure fishing connection</button> : <>
         <div className="action-row">
-          {!rodOwned ? <button className="action-primary" onClick={()=>void runFishingAction("buy_rod")} disabled={!!serverPending}>Buy rod · 20 ✿</button>
-            : <button onClick={()=>void runFishingAction("repair_rod")} disabled={!!serverPending||rodDurability>=30}>Repair rod · 5 ✿</button>}
-          <button onClick={()=>void runFishingAction("buy_bait",{quantity:5})} disabled={!!serverPending}>Buy 5 bait · 5 ✿</button>
+          {!rodOwned ? <button className="action-primary" onClick={()=>void runFishingAction("buy_rod")} disabled={!!serverPending}>Buy rod · 20 NOVARA</button>
+            : <button onClick={()=>void runFishingAction("repair_rod")} disabled={!!serverPending||rodDurability>=30}>Repair rod · 5 NOVARA</button>}
+          <button onClick={()=>void runFishingAction("buy_bait",{quantity:5})} disabled={!!serverPending}>Buy 5 bait · 5 NOVARA</button>
         </div>
         {activeCast ? <div className="fishing-server-cast">
           <b>{FISH_HABITAT_LABELS[activeCast.habitat]}</b>

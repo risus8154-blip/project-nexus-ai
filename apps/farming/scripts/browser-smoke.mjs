@@ -147,12 +147,50 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       throw new Error(`[${name}] expanded world location controls are missing or hidden`);
     }
     const arrangeTrees=page.getByRole("button",{name:/Arrange/});
-    await arrangeTrees.click();
     const placementToolbar=page.locator(".world-placement-controls");
+    const canvas=page.locator("#farm-game canvas");
+    const canvasBox=await canvas.boundingBox();
+    if(!canvasBox)throw new Error(`[${name}] farm canvas has no visible bounds before placement test`);
+    const worldToPage=async(worldX,worldY)=>{
+      const raw=await canvas.getAttribute("data-farm-camera");
+      if(!raw)throw new Error(`[${name}] camera diagnostics missing during placement test`);
+      const camera=JSON.parse(raw);
+      const box=await canvas.boundingBox();
+      if(!box)throw new Error(`[${name}] farm canvas lost its bounds during placement test`);
+      return {x:box.x+(worldX-camera.worldView.x)*camera.zoom,y:box.y+(worldY-camera.worldView.y)*camera.zoom};
+    };
+    await arrangeTrees.click();
     if(!(await placementToolbar.isVisible()) ||
         !(await placementToolbar.getByRole("button",{name:"Rotate"}).isVisible()) ||
         !(await page.getByRole("button",{name:"Done"}).isVisible())) {
       throw new Error(`[${name}] in-world tree placement controls did not open correctly`);
+    }
+    // Drag a real orchard tree out of its authored row. The destination is
+    // clear of the other registered trees and remains inside the farm bounds.
+    const treeStart=await worldToPage(710,585);
+    const treeDestination=await worldToPage(1120,650);
+    await page.mouse.move(treeStart.x,treeStart.y);
+    await page.mouse.down();
+    await page.mouse.move(treeDestination.x,treeDestination.y,{steps:8});
+    await page.mouse.up();
+    const savedTreeLayout=await page.evaluate(()=>JSON.parse(localStorage.getItem("novara-farm-edge-tree-layout-v1")||"[]"));
+    const movedOrchardTree=savedTreeLayout.find(item=>item.id==="orchard-tree-0");
+    if(!movedOrchardTree||Math.abs(movedOrchardTree.x-1120)>1||movedOrchardTree.y!==656) {
+      throw new Error(`[${name}] orchard tree did not commit a valid snapped device-local placement: ${JSON.stringify(movedOrchardTree)}`);
+    }
+    await page.getByRole("button",{name:"Done"}).click();
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator(".world-hud").waitFor({state:"visible",timeout:20000});
+    await page.locator("#farm-game canvas").waitFor({state:"visible",timeout:20000});
+    await page.waitForTimeout(500);
+    await page.getByRole("button",{name:/Arrange/}).click();
+    const restoredTreePoint=await worldToPage(1120,615);
+    await page.mouse.click(restoredTreePoint.x,restoredTreePoint.y);
+    await page.locator(".world-placement-controls").getByRole("button",{name:"Rotate"}).click();
+    const rotatedLayout=await page.evaluate(()=>JSON.parse(localStorage.getItem("novara-farm-edge-tree-layout-v1")||"[]"));
+    const rotatedTree=rotatedLayout.find(item=>item.id==="orchard-tree-0");
+    if(!rotatedTree||rotatedTree.rotation!==90) {
+      throw new Error(`[${name}] saved orchard tree position was not restored and selectable after reload: ${JSON.stringify(rotatedTree)}`);
     }
     await page.getByRole("button",{name:"Done"}).click();
     if(!(await page.getByRole("button",{name:/Arrange/}).isVisible())) {

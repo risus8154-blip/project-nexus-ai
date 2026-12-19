@@ -117,12 +117,16 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         viewportHeight: window.innerHeight,
         canvasWidth: rect?.width ?? 0,
         canvasHeight: rect?.height ?? 0,
+        canvasInternalWidth: canvas?.width ?? 0,
+        canvasInternalHeight: canvas?.height ?? 0,
         bodyWidth: document.body.scrollWidth,
         bodyHeight: document.body.scrollHeight
       };
     });
     if (Math.abs(initialViewport.canvasWidth - initialViewport.viewportWidth) > 3 ||
         Math.abs(initialViewport.canvasHeight - initialViewport.viewportHeight) > 3 ||
+        Math.abs(initialViewport.canvasInternalWidth - initialViewport.canvasWidth) > 3 ||
+        Math.abs(initialViewport.canvasInternalHeight - initialViewport.canvasHeight) > 3 ||
         initialViewport.bodyWidth > initialViewport.viewportWidth + 3 ||
         initialViewport.bodyHeight > initialViewport.viewportHeight + 3) {
       throw new Error(`[${name}] full-screen world canvas does not match the device viewport: ${JSON.stringify(initialViewport)}`);
@@ -176,7 +180,9 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       };
     });
     if (Math.abs(fitViewport.canvasWidth - fitViewport.viewportWidth) > 3 ||
-        Math.abs(fitViewport.canvasHeight - fitViewport.viewportHeight) > 3) {
+        Math.abs(fitViewport.canvasHeight - fitViewport.viewportHeight) > 3 ||
+        Math.abs(fitViewport.canvasInternalWidth - fitViewport.canvasWidth) > 3 ||
+        Math.abs(fitViewport.canvasInternalHeight - fitViewport.canvasHeight) > 3) {
       throw new Error(`[${name}] Fit farm changed the world canvas viewport unexpectedly: ${JSON.stringify(fitViewport)}`);
     }
     console.log(`[${name}] Fit farm screenshot captured with viewport diagnostics: ${JSON.stringify(fitViewport)}`);

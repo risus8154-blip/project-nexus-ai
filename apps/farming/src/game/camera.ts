@@ -2,7 +2,7 @@ export type FarmCameraBounds = { x: number; y: number; width: number; height: nu
 
 // Fit the complete island silhouette (including its surrounding water) rather than only the original crop-grid footprint.
 export const FARM_WORLD_BOUNDS: FarmCameraBounds = { x: -500, y: -400, width: 1840, height: 1450 };
-export const FARM_CAMERA_BOUNDS: FarmCameraBounds = { x: -550, y: -450, width: 1940, height: 1650 };
+export const FARM_CAMERA_BOUNDS: FarmCameraBounds = { x: -550, y: -450, width: 2200, height: 1900 };
 
 export const MIN_FARM_ZOOM = 0.18;
 export const MAX_FARM_ZOOM = 2.2;

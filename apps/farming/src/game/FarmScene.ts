@@ -442,6 +442,7 @@ export class FarmScene extends Phaser.Scene {
     camera.setZoom(nextZoom);camera.setScroll(scroll.scrollX,scroll.scrollY);
   }
   public resetCamera(){this.fitCameraToViewport();}
+  public openWorldInterior(kind:"farmhouse"|"barn"|"glasshouse"|"market"){this.openBuildingInterior(kind);}
   public focusWorldLocation(x:number,y:number,zoom=1.05){
     const camera=this.cameras.main;
     // Desktop viewports are much wider than the authored island, so apply a

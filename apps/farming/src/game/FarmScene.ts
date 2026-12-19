@@ -117,6 +117,10 @@ export class FarmScene extends Phaser.Scene {
     });
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
     this.scale.on("resize",(gameSize:{width:number;height:number})=>{this.fitCameraToViewport(gameSize.width,gameSize.height);this.layoutBuildingInterior();});
+    // worldView is recalculated by Phaser during rendering, not synchronously
+    // by setScroll/setZoom. Publish diagnostics after each rendered frame so
+    // browser smoke tests observe the camera transform that was actually drawn.
+    this.events.on("postrender",()=>this.updateCameraDiagnostics());
     // The scene can be created before Phaser's first DOM measurement on
     // tall Telegram WebViews. Force a scale refresh, then fit again after the
     // parent has been measured; otherwise the initial 560x520 boot size can
@@ -504,7 +508,10 @@ export class FarmScene extends Phaser.Scene {
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);
-    // Expose read-only camera diagnostics on the canvas for real-device smoke tests.
+    this.updateCameraDiagnostics();
+  }
+  private updateCameraDiagnostics(){
+    const camera=this.cameras.main;
     const canvas=this.game.canvas;
     canvas.dataset.farmCamera=JSON.stringify({
       viewportWidth:camera.width,viewportHeight:camera.height,zoom:camera.zoom,

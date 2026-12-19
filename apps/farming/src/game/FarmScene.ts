@@ -10,7 +10,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
-  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;item:Placeable}>=[];
+  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Ellipse;shadowOffsetX?:number;shadowOffsetY?:number;seasonDecor?:Phaser.GameObjects.Container;depthByY?:{base:number;factor:number};item:Placeable}>=[];
   private movingEdgeTree:{index:number;valid:boolean}|null=null;
   private selectedEdgeTreeIndex:number|null=null;
   private edgeTreePlacementMode=false;
@@ -70,7 +70,7 @@ export class FarmScene extends Phaser.Scene {
   }
   create(){
     this.input.addPointer(1);
-    this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.addRexHud();
+    this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.restoreSavedEdgeTreeLayout(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>{
       if(this.movingEdgeTree||this.edgeTreePlacementMode)this.cancelTreePlacement();
       else this.closeBuildingInterior();
@@ -97,6 +97,7 @@ export class FarmScene extends Phaser.Scene {
           this.movableEdgeTrees[nearest.index].display.setTint(0xf1d06a);
           return;
         }
+        return;
       }
       this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
     });
@@ -109,6 +110,9 @@ export class FarmScene extends Phaser.Scene {
           const result=canPlace(candidate,this.movableEdgeTrees.filter((_,i)=>i!==this.movingEdgeTree!.index).map(x=>x.item),FARM_WORLD_BOUNDS,16);
           this.movingEdgeTree.valid=result.ok;
           entry.display.setPosition(snapped.x,snapped.y);
+          entry.shadow?.setPosition(snapped.x+(entry.shadowOffsetX||0),snapped.y+(entry.shadowOffsetY||0));
+          entry.seasonDecor?.setPosition(snapped.x,snapped.y);
+          if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+snapped.y*entry.depthByY.factor);
           entry.display.setTint(result.ok?0xf1d06a:0xe36b62);
         }
         return;
@@ -269,15 +273,14 @@ export class FarmScene extends Phaser.Scene {
     ];
     edgeTrees.forEach(([x,y,key,scale,flip],index)=>{
       if(!this.textures.exists(key))return;
-      this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
+      const shadow=this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
       const tree=this.add.image(x,y,key).setDepth(-3).setScale(scale).setFlipX(flip);
       // The outer-garden trees are the first safe placement group. Their
       // footprints are conservative collision boxes; animated canopy sway
       // remains visual and does not affect placement geometry.
-      this.movableEdgeTrees.push({display:tree,item:{id:`edge-tree-${index}`,kind:"tree",x,y,width:48*scale,height:64*scale,rotation:0}});
+      this.movableEdgeTrees.push({display:tree,shadow,shadowOffsetX:5,shadowOffsetY:15,item:{id:`edge-tree-${index}`,kind:"tree",x,y,width:48*scale,height:64*scale,rotation:0}});
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
-    this.restoreSavedEdgeTreeLayout();
   }
   private addExplorationWorld(){
     // A new walkable countryside loop links the main farm to a glasshouse,
@@ -380,8 +383,9 @@ export class FarmScene extends Phaser.Scene {
       [710,625,0.92],[820,605,1.02],[955,630,0.94],[750,755,0.88],[895,760,1.04],[1010,744,0.91]
     ];
     orchardTrees.forEach(([x,y,scale],index)=>{
-      this.add.ellipse(x+3,y-4,62*scale,17*scale,0x2f4731,0.22).setDepth(3.42+y*0.0001);
+      const shadow=this.add.ellipse(x+3,y-4,62*scale,17*scale,0x2f4731,0.22).setDepth(3.42+y*0.0001);
       const tree=this.add.image(x,y,"novara-orchard-tree").setDisplaySize(74*scale,96*scale).setOrigin(0.5,0.94).setDepth(3.5+y*0.0001);
+      this.movableEdgeTrees.push({display:tree,shadow,shadowOffsetX:3,shadowOffsetY:-4,depthByY:{base:3.5,factor:0.0001},item:{id:`orchard-tree-${index}`,kind:"tree",x,y,width:74*scale,height:96*scale,rotation:0}});
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.5:-1.5,duration:3100+index*190,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*120});
     });
     this.createOrchardSeasonDecor();

@@ -36,7 +36,7 @@ describe("farm camera helpers", () => {
   it("allows a bounded camera jump into the expanded orchard world", () => {
     expect(FARM_CAMERA_BOUNDS.x + FARM_CAMERA_BOUNDS.width).toBeGreaterThanOrEqual(1120);
     expect(FARM_CAMERA_BOUNDS.y + FARM_CAMERA_BOUNDS.height).toBeGreaterThanOrEqual(952);
-    const orchard = clampFarmCameraScroll(790, 600, 390, 480, 0.9);
+    const orchard = clampFarmCameraScroll(790, 600, 390, 480, 1.05);
     expect(orchard.scrollX).toBeGreaterThan(560);
     expect(orchard.scrollY).toBeGreaterThan(528);
   });

@@ -44,6 +44,10 @@ describe("farm camera helpers", () => {
     expect(market.scrollY).toBe(140);
   });
 
+  it("keeps oversized portrait viewports centred on the island instead of below it", () => {
+    expect(FARM_CAMERA_BOUNDS.y + FARM_CAMERA_BOUNDS.height / 2).toBe(338);
+  });
+
   it("centres the viewport when it is larger than the available bounds", () => {
     const bounds = { x: -10, y: -20, width: 100, height: 80 };
     expect(clampFarmCameraScroll(500, 500, 400, 300, 1, bounds)).toEqual({

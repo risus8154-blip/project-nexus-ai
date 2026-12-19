@@ -185,7 +185,8 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         Math.abs(fitViewport.canvasInternalHeight - fitViewport.canvasHeight) > 3) {
       throw new Error(`[${name}] Fit farm changed the world canvas viewport unexpectedly: ${JSON.stringify(fitViewport)}`);
     }
-    console.log(`[${name}] Fit farm screenshot captured with viewport diagnostics: ${JSON.stringify(fitViewport)}`);
+    const cameraDiagnostics = await page.locator("#farm-game canvas").getAttribute("data-farm-camera");
+    console.log(`[${name}] Fit farm screenshot captured with viewport diagnostics: ${JSON.stringify({ ...fitViewport, camera: cameraDiagnostics ? JSON.parse(cameraDiagnostics) : null })}`);
     const metrics = await page.evaluate(() => ({
       title: document.title,
       text: document.body.innerText.slice(0, 280),

@@ -502,7 +502,13 @@ export class FarmScene extends Phaser.Scene {
     // camera viewport does; scroll calculations alone cannot correct that
     // mismatch because rendering still uses the stale camera rectangle.
     camera.setViewport(0,0,viewportWidth,viewportHeight);
-    const fitZoom=clampFarmZoom(Math.min(viewportWidth/FARM_WORLD_BOUNDS.width,viewportHeight/FARM_WORLD_BOUNDS.height));
+    const fullWorldFit=Math.min(viewportWidth/FARM_WORLD_BOUNDS.width,viewportHeight/FARM_WORLD_BOUNDS.height);
+    // Portrait phones have a much narrower aspect ratio than the island. A
+    // strict full-island fit leaves most of the playable viewport as empty
+    // ocean, so start closer to the central farm and let players pan to the
+    // island edges. The Fit farm control uses this same mobile-friendly frame.
+    const responsiveFit=viewportWidth<=760?Math.max(fullWorldFit,0.34):fullWorldFit;
+    const fitZoom=clampFarmZoom(responsiveFit);
     const centerX=FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2;
     const centerY=FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2;
     camera.setZoom(fitZoom);

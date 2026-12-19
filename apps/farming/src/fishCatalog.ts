@@ -4,7 +4,7 @@ export type FishHabitat = "pond" | "river" | "woodland-water";
 export type FishSpecies = {
   id: string;
   name: string;
-  emoji: string;
+  iconKey: string;
   rarity: FishRarity;
   habitat: FishHabitat;
   preferredBait: string;
@@ -16,11 +16,11 @@ export type FishSpecies = {
  * it does not define catch odds, inventory rewards, or server eligibility.
  */
 export const NOVARA_FISH_CATALOGUE: readonly FishSpecies[] = [
-  { id: "silver-minnow", name: "Silver Minnow", emoji: "🐟", rarity: "common", habitat: "pond", preferredBait: "Grain bait", note: "A lively little fish often seen near the Meadowbrook reeds." },
-  { id: "sunscale-perch", name: "Sunscale Perch", emoji: "🐠", rarity: "uncommon", habitat: "pond", preferredBait: "Worm bait", note: "Its golden scales catch the afternoon light." },
-  { id: "reed-carp", name: "Reed Carp", emoji: "🐡", rarity: "uncommon", habitat: "river", preferredBait: "Grain bait", note: "A patient bottom-feeder that favours quiet bends." },
-  { id: "blueglass-trout", name: "Blueglass Trout", emoji: "🐟", rarity: "rare", habitat: "river", preferredBait: "Insect bait", note: "A swift fish with a cool blue shimmer." },
-  { id: "moonfin-koi", name: "Moonfin Koi", emoji: "🎏", rarity: "legendary", habitat: "woodland-water", preferredBait: "Glow bait", note: "A fabled visitor to secluded woodland pools." }
+  { id: "silver-minnow", name: "Silver Minnow", iconKey: "silver-minnow", rarity: "common", habitat: "pond", preferredBait: "Grain bait", note: "A lively little fish often seen near the Meadowbrook reeds." },
+  { id: "sunscale-perch", name: "Sunscale Perch", iconKey: "sunscale-perch", rarity: "uncommon", habitat: "pond", preferredBait: "Worm bait", note: "Its golden scales catch the afternoon light." },
+  { id: "reed-carp", name: "Reed Carp", iconKey: "reed-carp", rarity: "uncommon", habitat: "river", preferredBait: "Grain bait", note: "A patient bottom-feeder that favours quiet bends." },
+  { id: "blueglass-trout", name: "Blueglass Trout", iconKey: "silver-minnow", rarity: "rare", habitat: "river", preferredBait: "Insect bait", note: "A swift fish with a cool blue shimmer." },
+  { id: "moonfin-koi", name: "Moonfin Koi", iconKey: "moonfin-koi", rarity: "legendary", habitat: "woodland-water", preferredBait: "Glow bait", note: "A fabled visitor to secluded woodland pools." }
 ] as const;
 
 export const FISH_HABITAT_LABELS: Record<FishHabitat, string> = {

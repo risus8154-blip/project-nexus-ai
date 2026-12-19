@@ -13,11 +13,11 @@ const catalogue:Array<{type:AnimalType;name:string;iconKey:string;price:number;l
 ];
 const barnCosts=[0,500,1500,3500,7000],barnLevels=[0,15,25,40,60];
 const buildingInfo:Array<{id:AnimalBuildingId;name:string;iconKey:string;description:string}>=[
- {id:"feed_mill",name:"Feed Mill",iconKey:"wheat",description:"Turn 2 Wheat + 1 Corn into 3 animal-feed bags."},
+ {id:"feed_mill",name:"Feed Mill",iconKey:"feed_mill",description:"Turn 2 Wheat + 1 Corn into 3 animal-feed bags."},
  {id:"vet_clinic",name:"Veterinary Clinic",iconKey:"vet_clinic",description:"Cuts animal treatment fee from 50 to 25 NOVARA."},
- {id:"poultry_coop",name:"Poultry Coop",iconKey:"chicken",description:"Chicken egg cycle: 18h / 12h / 8h."},
- {id:"dairy_shed",name:"Dairy Shed",iconKey:"milk",description:"Cow milk cycle: 18h / 12h / 8h."},
- {id:"wool_loft",name:"Wool Loft",iconKey:"wool",description:"Sheep wool cycle: 18h / 12h / 8h."}
+ {id:"poultry_coop",name:"Poultry Coop",iconKey:"poultry_coop",description:"Chicken egg cycle: 18h / 12h / 8h."},
+ {id:"dairy_shed",name:"Dairy Shed",iconKey:"dairy_shed",description:"Cow milk cycle: 18h / 12h / 8h."},
+ {id:"wool_loft",name:"Wool Loft",iconKey:"wool_loft",description:"Sheep wool cycle: 18h / 12h / 8h."}
 ];
 const remaining=(date:string|null,now:number)=>date?Math.max(0,Date.parse(date)-now):0;
 const format=(ms:number)=>{const s=Math.ceil(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;return d>0?d+"d "+h+"h":h>0?h+"h "+m+"m":m>0?m+"m "+sec+"s":sec+"s";};

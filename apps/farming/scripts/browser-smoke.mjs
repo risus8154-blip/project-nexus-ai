@@ -146,6 +146,18 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     if(!(await glasshouseJump.isVisible())||!(await orchardJump.isVisible())||!(await marketJump.isVisible())) {
       throw new Error(`[${name}] expanded world location controls are missing or hidden`);
     }
+    const arrangeTrees=page.getByRole("button",{name:/Arrange/});
+    await arrangeTrees.click();
+    const placementToolbar=page.locator(".world-placement-controls");
+    if(!(await placementToolbar.isVisible()) ||
+        !(await placementToolbar.getByRole("button",{name:"Rotate"}).isVisible()) ||
+        !(await placementToolbar.getByRole("button",{name:"Done"}).isVisible())) {
+      throw new Error(`[${name}] in-world tree placement controls did not open correctly`);
+    }
+    await placementToolbar.getByRole("button",{name:"Done"}).click();
+    if(!(await page.getByRole("button",{name:/Arrange/}).isVisible())) {
+      throw new Error(`[${name}] tree placement controls did not close cleanly`);
+    }
     const canvas=page.locator("#farm-game canvas");
     const canvasBox=await canvas.boundingBox();
     if(!canvasBox)throw new Error(`[${name}] farm canvas has no visible bounds`);

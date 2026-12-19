@@ -13,7 +13,7 @@ export class FarmScene extends Phaser.Scene {
   private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private orchardSeasonLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private interiorKind?:"farmhouse"|"barn"|"glasshouse"|"market"; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private orchardSeasonLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
     this.load.json("novara-ldtk-meadowbrook",`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`);
@@ -394,7 +394,13 @@ export class FarmScene extends Phaser.Scene {
     });
   }
   private handleWorldTap(pointer:Phaser.Input.Pointer){
-    if(this.interior){this.closeBuildingInterior();return;}
+    if(this.interior){
+      const room=this.interiorKind;
+      this.closeBuildingInterior();
+      if(room==="glasshouse")EventBus.emit("open-farm-tools","seeds");
+      if(room==="market")EventBus.emit("open-farm-tools","market");
+      return;
+    }
     const px=pointer.worldX,py=pointer.worldY;
     if(this.guideCourier&&Phaser.Math.Distance.Between(px,py,this.guideCourier.x,this.guideCourier.y)<24){this.showCourierDialogue();return;}
     if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
@@ -2250,11 +2256,13 @@ export class FarmScene extends Phaser.Scene {
   private closeBuildingInterior(){
     this.interior?.destroy(true);
     this.interior=undefined;
+    this.interiorKind=undefined;
   }
   private openBuildingInterior(kind:"farmhouse"|"barn"|"glasshouse"|"market"){
     this.closeBuildingInterior();
     const panel=this.add.container(0,0).setDepth(80).setScrollFactor(0);
     this.interior=panel;
+    this.interiorKind=kind;
     this.layoutBuildingInterior();
     const g=this.add.graphics();
     panel.add(g);

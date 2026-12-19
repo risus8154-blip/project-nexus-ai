@@ -39,7 +39,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("private addExplorationWorld()");
     expect(sceneSource).toContain("public focusWorldLocation(x:number,y:number,zoom=1.05)");
     expect(sceneSource).toContain("camera.width>760?1.8:1");
-    expect(appSource).toContain('className="world-place-controls"');
+    expect(appSource).toContain('className={treePlacementMode?"world-place-controls world-placement-controls":"world-place-controls"}');
     expect(appSource).toContain("focusWorldLocation(790,290,1.0)");
     expect(appSource).toContain("focusWorldLocation(860,680,0.9)");
     expect(appSource).toContain("focusWorldLocation(1000,400,0.9)");
@@ -48,6 +48,17 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('this.openBuildingInterior("market")');
     expect(sceneSource).toContain("this.moveFarmerTo(790,350)");
     expect(sceneSource).toContain("this.moveFarmerTo(1000,500)");
+  });
+
+  it("offers in-world outer-tree arrangement, rotation and device-local layout persistence", () => {
+    expect(appSource).toContain('world-placement-controls');
+    expect(appSource).toContain('Saved on this device');
+    expect(appSource).toContain('onClick={rotateTreePlacement}');
+    expect(sceneSource).toContain('keydown-R");
+    expect(sceneSource).toContain('window.localStorage.setItem(this.edgeTreeLayoutKey');
+    expect(sceneSource).toContain('parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey))');
+    expect(sceneSource).toContain('this.finishMovingEdgeTree(false)');
+    expect(cssSource).toContain('.world-placement-controls');
   });
 
   it("opens responsive, illustrated glasshouse and orchard market interiors without changing trading APIs", () => {

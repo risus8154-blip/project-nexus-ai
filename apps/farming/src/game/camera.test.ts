@@ -3,6 +3,7 @@ import {
   clampFarmCameraScroll,
   clampFarmZoom,
   farmCameraScrollAfterZoom,
+  farmCameraScrollForCenter,
   FARM_CAMERA_BOUNDS
 } from "./camera";
 
@@ -46,6 +47,13 @@ describe("farm camera helpers", () => {
 
   it("keeps oversized portrait viewports centred on the island instead of below it", () => {
     expect(FARM_CAMERA_BOUNDS.y + FARM_CAMERA_BOUNDS.height / 2).toBe(338);
+  });
+
+  it("fits a portrait viewport around the island using the resized dimensions", () => {
+    const zoom = Math.min(412 / 1840, 839 / 1450);
+    const scroll = farmCameraScrollForCenter(420, 325, 412, 839, zoom);
+    expect(scroll.scrollX + 412 / (2 * zoom)).toBeCloseTo(420);
+    expect(scroll.scrollY + 839 / (2 * zoom)).toBeCloseTo(325);
   });
 
   it("centres the viewport when it is larger than the available bounds", () => {

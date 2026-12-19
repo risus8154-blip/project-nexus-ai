@@ -116,7 +116,7 @@ export class FarmScene extends Phaser.Scene {
       this.zoomCamera(deltaY>0?-0.12:0.12,pointer.x,pointer.y);
     });
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
-    this.scale.on("resize",(gameSize:{width:number;height:number})=>this.fitCameraToViewport(gameSize.width,gameSize.height));
+    this.scale.on("resize",(gameSize:{width:number;height:number})=>{this.fitCameraToViewport(gameSize.width,gameSize.height);this.layoutBuildingInterior();});
     this.time.delayedCall(0,()=>this.fitCameraToViewport());
     this.input.keyboard?.on("keydown-PLUS",()=>this.zoomCamera(0.15));
     this.input.keyboard?.on("keydown-MINUS",()=>this.zoomCamera(-0.15));
@@ -402,11 +402,11 @@ export class FarmScene extends Phaser.Scene {
     if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
     if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
     if(px>=690&&px<=900&&py>=150&&py<=340){
-      this.showWorldLandmarkDialogue("GLASSHOUSE","A bright all-season nursery for seedlings and delicate crops.",790,270);
+      this.openBuildingInterior("glasshouse");
       this.moveFarmerTo(790,350);return;
     }
     if(px>=920&&px<=1085&&py>=330&&py<=465){
-      this.showWorldLandmarkDialogue("ORCHARD MARKET","Fresh fruit, harvest baskets and village trade meet here.",1000,490);
+      this.openBuildingInterior("market");
       this.moveFarmerTo(1000,500);return;
     }
     if(px>=665&&px<=1070&&py>=560&&py<=820){
@@ -2246,10 +2246,11 @@ export class FarmScene extends Phaser.Scene {
     this.interior?.destroy(true);
     this.interior=undefined;
   }
-  private openBuildingInterior(kind:"farmhouse"|"barn"){
+  private openBuildingInterior(kind:"farmhouse"|"barn"|"glasshouse"|"market"){
     this.closeBuildingInterior();
-    const panel=this.add.container(0,0).setDepth(80);
+    const panel=this.add.container(0,0).setDepth(80).setScrollFactor(0);
     this.interior=panel;
+    this.layoutBuildingInterior();
     const g=this.add.graphics();
     panel.add(g);
     // A framed, pixel-art room overlay that stays separate from the farm redraw layer.
@@ -2289,7 +2290,7 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x9a6946);g.fillRoundedRect(222,98,25,18,3);g.fillStyle(0xd4b27b);g.fillRect(225,101,19,3);g.fillRect(225,108,19,3);
       // Window glow gives the room a warm focal point.
       g.fillStyle(0xffe6a0,0.12);g.fillRect(404,102,48,40);
-    }else{
+    }else if(kind==="barn"){
       // Barn interior: hay loft, feed sacks, tool rack, stalls and timber beams.
       g.fillStyle(0x8a583b);g.fillRect(95,104,370,12);g.fillRect(95,224,370,10);
       g.lineStyle(5,0x754a35);g.lineBetween(112,90,112,410);g.lineBetween(448,90,448,410);g.lineBetween(112,224,448,224);
@@ -2320,6 +2321,54 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(0xc5a16b);g.fillCircle(tx,219,3);
       }
       g.fillStyle(0xffe0a0,0.1);g.fillRect(365,108,72,55);
+    }else if(kind==="glasshouse"){
+      // Detailed seedling nursery with glass roof, benches, trays and growing rows.
+      g.fillStyle(0x9acfc0,0.28);g.fillRoundedRect(96,94,368,292,8);
+      g.lineStyle(5,0x557e68,0.95);g.strokeRoundedRect(96,94,368,292,8);
+      g.lineStyle(3,0xe7f4d9,0.8);
+      for(let x=132;x<456;x+=54)g.lineBetween(x,98,x,382);
+      g.lineBetween(100,152,460,152);g.lineBetween(100,220,460,220);
+      g.fillStyle(0x6e5139);g.fillRoundedRect(116,176,328,18,4);
+      g.fillStyle(0xc49a62);g.fillRoundedRect(121,171,318,8,2);
+      g.fillStyle(0x6e5139);g.fillRoundedRect(116,286,328,18,4);
+      g.fillStyle(0xc49a62);g.fillRoundedRect(121,281,318,8,2);
+      for(let row=0;row<2;row++)for(let i=0;i<11;i++){
+        const x=130+i*28,y=row===0?163:273;
+        g.fillStyle(0x76533a);g.fillRoundedRect(x-8,y+14,17,12,2);
+        g.fillStyle([0x719d55,0x8abf68,0x5c8d4b][i%3]);g.fillEllipse(x,y+6,15,11);
+        g.fillStyle(i%3===0?0xf2d56e:0xe6b7a8);g.fillCircle(x-3,y+3,3);g.fillCircle(x+3,y+2,3);
+      }
+      g.fillStyle(0x9c7048);g.fillRoundedRect(184,330,192,34,5);
+      g.fillStyle(0xe0c48f);g.fillRoundedRect(192,335,176,23,3);
+      for(let i=0;i<6;i++){g.fillStyle(0x6e9b55);g.fillEllipse(205+i*28,345,16,10);g.fillStyle(0xb5d77c);g.fillCircle(205+i*28,341,3);}
+      g.fillStyle(0x8b5d3c);g.fillRoundedRect(418,104,26,50,4);
+      g.fillStyle(0xb6d9d0);g.fillRoundedRect(422,109,18,38,3);
+      this.addInteriorText(panel,"NOVARA GLASSHOUSE",280,88,17,"#426d54");
+      this.addInteriorText(panel,"Seedling nursery  •  seasonal growing beds",280,405,10,"#426d54");
+      g.fillStyle(0xf2dfad,0.7);g.fillRoundedRect(112,118,86,24,4);
+      g.fillStyle(0x54754c);g.fillRect(119,124,72,3);g.fillRect(119,132,48,3);
+      g.fillStyle(0xffe9a7,0.12);g.fillCircle(280,238,90);
+    }else{
+      // Visual shopfront only; actual player trades remain in the secure Market panel.
+      g.fillStyle(0x9d6946);g.fillRoundedRect(112,108,336,274,7);
+      g.fillStyle(0xe7c894);g.fillRoundedRect(122,118,316,254,4);
+      g.fillStyle(0x9a5c43);g.fillRoundedRect(136,137,288,54,5);
+      g.fillStyle(0xf1d5a1);g.fillRoundedRect(144,145,272,38,3);
+      this.addInteriorText(panel,"MEADOWBROOK ORCHARD MARKET",280,164,13,"#694b34");
+      g.fillStyle(0x765039);g.fillRoundedRect(142,226,276,22,4);
+      g.fillStyle(0xb7824e);g.fillRoundedRect(150,220,260,10,3);
+      const fruitColors=[0xd85d4d,0xe8b94e,0x78a75a,0xb875a2,0xe58a4d,0xc94d42];
+      for(let i=0;i<18;i++){
+        const x=164+(i%9)*28,y=207+Math.floor(i/9)*37;
+        g.fillStyle(fruitColors[i%fruitColors.length]);g.fillCircle(x,y,8);
+        g.fillStyle(0x4e8547);g.fillRect(x-1,y-11,2,5);
+      }
+      g.fillStyle(0x8b5a3c);g.fillRoundedRect(166,294,228,52,5);
+      g.fillStyle(0xe4c28c);g.fillRoundedRect(174,301,212,37,3);
+      for(let i=0;i<5;i++){g.fillStyle(0x8c603f);g.fillRoundedRect(184+i*39,307,30,25,3);g.fillStyle(fruitColors[i],1);g.fillCircle(199+i*39,319,7);}
+      this.addInteriorText(panel,"FRESH HARVEST  •  VILLAGE EXCHANGE",280,405,10,"#694b34");
+      g.fillStyle(0x7a9c55);g.fillRoundedRect(150,355,260,18,4);
+      this.addInteriorText(panel,"Use Farm tools > NOVARA Market to trade",280,364,8,"#fff4d4");
     }
     // NOVARA interior detail pass: timber trim and subtle wall-mounted accents.
     g.lineStyle(1,0xb58a5c,0.55);g.strokeRect(88,82,384,346);
@@ -2344,6 +2393,13 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0x6c4938);g.fillRoundedRect(246,420,68,16,3);
     g.fillStyle(0xe7c98f);g.fillRoundedRect(251,423,58,10,2);
     this.addInteriorText(panel,"TAP ANYWHERE OR PRESS ESC TO EXIT",280,476,10,"#fff4d4");
+  }
+  private layoutBuildingInterior(){
+    if(!this.interior?.active)return;
+    const scale=Math.min((this.scale.width-20)/560,(this.scale.height-20)/520);
+    const safeScale=Phaser.Math.Clamp(scale,0.45,1.5);
+    this.interior.setScale(safeScale);
+    this.interior.setPosition((this.scale.width-560*safeScale)/2,(this.scale.height-520*safeScale)/2);
   }
   private addInteriorText(parent:Phaser.GameObjects.Container,value:string,x:number,y:number,size:number,color:string){
     const label=this.add.text(x,y,value,{fontFamily:"monospace",fontSize:size,color,fontStyle:"bold",stroke:"#f2e5c9",strokeThickness:1}).setOrigin(0.5);

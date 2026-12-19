@@ -224,6 +224,11 @@ export default function App() {
     };
   },[authState,farmLoaded]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
+  useEffect(()=>{
+    const syncPlacementMode=(enabled:boolean)=>setTreePlacementMode(enabled);
+    EventBus.on("tree-placement-mode",syncPlacementMode);
+    return()=>EventBus.off("tree-placement-mode",syncPlacementMode);
+  },[]);
   const toggleTreePlacement = () => {
     if(treePlacementMode){scene()?.cancelTreePlacement();setTreePlacementMode(false);setMessage("Tree layout saved on this device.");return;}
     const enabled=scene()?.setTreePlacementMode(true)??false;

@@ -59,6 +59,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey))');
     expect(sceneSource).toContain('this.finishMovingEdgeTree(false)');
     expect(sceneSource).toContain('id:`orchard-tree-${index}`');
+    expect(sceneSource).toContain('id:"garden-mushroom"');
+    expect(sceneSource).toContain('id:"garden-lamp"');
+    expect(sceneSource).toContain('redrawable:true');
+    expect(sceneSource).toContain('this.movableEdgeTrees=this.movableEdgeTrees.filter(entry=>!entry.redrawable)');
+
     expect(sceneSource).toContain('entry.seasonDecor=treeDecor');
     expect(sceneSource).toContain('entry.shadow?.setPosition(saved.x+(entry.shadowOffsetX||0),saved.y+(entry.shadowOffsetY||0))');
     expect(sceneSource).toContain('const invalidSavedIndex=invalid.findIndex');

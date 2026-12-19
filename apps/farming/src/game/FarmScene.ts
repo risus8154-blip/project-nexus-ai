@@ -512,8 +512,8 @@ export class FarmScene extends Phaser.Scene {
     const fitZoom=clampFarmZoom(responsiveFit);
     // The island centre is the portrait anchor; desktop keeps the homestead
     // slightly right of centre to balance its wider viewport.
-    const centerX=isPortraitPhone?420:500;
-    const centerY=isPortraitPhone?338:450;
+    const centerX=isPortraitPhone?500:500;
+    const centerY=isPortraitPhone?540:450;
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);

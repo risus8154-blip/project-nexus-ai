@@ -43,6 +43,15 @@ describe("farm courier navigation", () => {
     expect(route.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))).toBe(true);
   });
 
+  it("avoids the six orchard trunk cells while crossing the new district", () => {
+    const route = findFarmerRoute(820, 300, 800, 700);
+    const trunkCells = new Set(["25:22", "29:21", "34:22", "26:26", "31:27", "36:26"]);
+    for (const point of route) {
+      const cell = `${Math.floor(point.x / 28)}:${Math.floor(point.y / 28)}`;
+      expect(trunkCells.has(cell)).toBe(false);
+    }
+  });
+
   it("does not walk through the greenhouse footprint", () => {
     const route = findFarmerRoute(286, 151, 810, 220);
     expect(route.length).toBeGreaterThan(5);

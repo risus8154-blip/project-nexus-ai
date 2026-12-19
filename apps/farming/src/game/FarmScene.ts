@@ -401,6 +401,18 @@ export class FarmScene extends Phaser.Scene {
     if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
     if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
     if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
+    if(px>=690&&px<=900&&py>=150&&py<=340){
+      this.showWorldLandmarkDialogue("GLASSHOUSE","A bright all-season nursery for seedlings and delicate crops.",790,270);
+      this.moveFarmerTo(790,350);return;
+    }
+    if(px>=920&&px<=1085&&py>=330&&py<=465){
+      this.showWorldLandmarkDialogue("ORCHARD MARKET","Fresh fruit, harvest baskets and village trade meet here.",1000,490);
+      this.moveFarmerTo(1000,500);return;
+    }
+    if(px>=665&&px<=1070&&py>=560&&py<=820){
+      this.showWorldLandmarkDialogue("MEADOWBROOK ORCHARD","Fruit trees change with the seasons. Follow the stone path to the market.",860,650);
+      this.moveFarmerTo(px,py);return;
+    }
     const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
     if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;this.moveFarmerTo(104+col*76+32,164+row*76+72);EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();return;}
     this.moveFarmerTo(px,py);
@@ -992,7 +1004,7 @@ export class FarmScene extends Phaser.Scene {
   }
   private moveFarmerTo(x:number,y:number){
     if(!this.farmerActor||!this.farmerShadow||!this.farmerSprite)return;
-    const targetX=Phaser.Math.Clamp(x,28,516),targetY=Phaser.Math.Clamp(y,142,480);
+    const targetX=Phaser.Math.Clamp(x,28,1092),targetY=Phaser.Math.Clamp(y,28,924);
     const distance=Phaser.Math.Distance.Between(this.farmerActor.x,this.farmerActor.y,targetX,targetY);
     if(distance<8)return;
     const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");
@@ -2174,6 +2186,32 @@ export class FarmScene extends Phaser.Scene {
       }});
     };
     step();
+  }
+  private showWorldLandmarkDialogue(title:string,messageText:string,x:number,y:number){
+    this.courierDialogue?.destroy(true);
+    const bubble=this.add.container(x,y).setDepth(55);
+    const panel=this.add.graphics();
+    panel.fillStyle(0x49392d,0.25);panel.fillRoundedRect(-99,-32,198,62,8);
+    panel.fillStyle(0xfff4d4,0.98);panel.fillRoundedRect(-97,-34,194,60,7);
+    panel.lineStyle(1.5,0x8b6545,0.95);panel.strokeRoundedRect(-97,-34,194,60,7);
+    panel.fillStyle(0xfff4d4,0.98);panel.fillTriangle(-9,25,2,25,-3,34);
+    panel.lineStyle(1,0x8b6545,0.85);panel.lineBetween(-9,25,-3,34);panel.lineBetween(-3,34,2,25);
+    const titleText=this.add.text(0,-21,title,{
+      fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#557548",
+      align:"center",wordWrap:{width:174}
+    }).setOrigin(0.5);
+    const bodyText=this.add.text(0,3,messageText,{
+      fontFamily:"Arial",fontSize:"8px",fontStyle:"bold",color:"#5b4634",
+      align:"center",wordWrap:{width:174},lineSpacing:1
+    }).setOrigin(0.5);
+    bubble.add([panel,titleText,bodyText]);
+    this.courierDialogue=bubble;
+    this.tweens.add({targets:bubble,y:y-5,alpha:0.98,duration:150,ease:"Sine.Out"});
+    this.time.delayedCall(2800,()=>{
+      if(!bubble.active)return;
+      this.tweens.add({targets:bubble,alpha:0,y:y-12,duration:180,ease:"Sine.In",onComplete:()=>bubble.destroy()});
+      if(this.courierDialogue===bubble)this.courierDialogue=undefined;
+    });
   }
   private showCourierDialogue(){
     if(!this.guideCourier||!this.scene.isActive())return;

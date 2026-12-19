@@ -8,6 +8,17 @@ const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const iconSource = readFileSync(resolve(process.cwd(), "src/FarmIcon.tsx"), "utf8");
+const cropCatalogueSource = readFileSync(resolve(process.cwd(), "src/game/crops.ts"), "utf8");
+const fishCatalogueSource = readFileSync(resolve(process.cwd(), "src/fishCatalog.ts"), "utf8");
+const animalYardSource = readFileSync(resolve(process.cwd(), "src/AnimalYard.tsx"), "utf8");
+const kitchenSource = readFileSync(resolve(process.cwd(), "src/CookingKitchen.tsx"), "utf8");
+const fishingSource = readFileSync(resolve(process.cwd(), "src/FishingPractice.tsx"), "utf8");
+
+const workshopSource = readFileSync(resolve(process.cwd(), "src/GatheringWorkshop.tsx"), "utf8");
+const skillTreeSource = readFileSync(resolve(process.cwd(), "src/SkillTree.tsx"), "utf8");
+
+const smokeSource = readFileSync(resolve(process.cwd(), "scripts/browser-smoke.mjs"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
   .map((match) => match[1]);
 
@@ -16,6 +27,65 @@ function assetPath(url: string): string {
 }
 
 describe("NOVARA Farming visual assets", () => {
+  it("ships the original NOVARA glasshouse, orchard tree and market stall art", () => {
+    for (const asset of ["glasshouse.svg", "orchard-tree.svg", "orchard-stall.svg"]) {
+      const file = resolve(publicRoot, "assets/novara-pixel/" + asset);
+      expect(existsSync(file), "Missing original NOVARA art: " + asset).toBe(true);
+      expect(readFileSync(file, "utf8")).toMatch(/<svg\b/);
+    }
+    expect(sceneSource).toContain('"novara-glasshouse"');
+    expect(sceneSource).toContain('"novara-orchard-tree"');
+    expect(sceneSource).toContain('"novara-orchard-stall"');
+    expect(sceneSource).toContain("private addExplorationWorld()");
+    expect(sceneSource).toContain("public focusWorldLocation(x:number,y:number,zoom=1.05)");
+    expect(sceneSource).toContain("camera.width>760?1.8:1");
+    expect(appSource).toContain('className={treePlacementMode?"world-place-controls world-placement-controls":"world-place-controls"}');
+    expect(appSource).toContain("focusWorldLocation(790,290,1.0)");
+    expect(appSource).toContain("focusWorldLocation(860,680,0.9)");
+    expect(appSource).toContain("focusWorldLocation(1000,400,0.9)");
+    expect(sceneSource).toContain("Phaser.Math.Clamp(x,28,1092),targetY=Phaser.Math.Clamp(y,28,924)");
+    expect(sceneSource).toContain('this.openBuildingInterior("glasshouse")');
+    expect(sceneSource).toContain('this.openBuildingInterior("market")');
+    expect(sceneSource).toContain("this.moveFarmerTo(790,350)");
+    expect(sceneSource).toContain("this.moveFarmerTo(1000,500)");
+  });
+
+  it("offers in-world outer-tree arrangement, rotation and device-local layout persistence", () => {
+    expect(appSource).toContain('world-placement-controls');
+    expect(appSource).toContain('Saved on this device');
+    expect(appSource).toContain('onClick={rotateTreePlacement}');
+    expect(sceneSource).toContain('keydown-R');
+    expect(sceneSource).toContain('window.localStorage.setItem(this.edgeTreeLayoutKey');
+    expect(sceneSource).toContain('parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey))');
+    expect(sceneSource).toContain('this.finishMovingEdgeTree(false)');
+    expect(sceneSource).toContain('id:`orchard-tree-${index}`');
+    expect(sceneSource).toContain('id:"garden-mushroom"');
+    expect(sceneSource).toContain('id:"garden-lamp"');
+    expect(sceneSource).toContain('redrawable:true');
+    expect(sceneSource).toContain('this.movableEdgeTrees=this.movableEdgeTrees.filter(entry=>!entry.redrawable)');
+
+    expect(sceneSource).toContain('entry.seasonDecor=treeDecor');
+    expect(sceneSource).toContain('entry.shadow?.setPosition(saved.x+(entry.shadowOffsetX||0),saved.y+(entry.shadowOffsetY||0))');
+    expect(sceneSource).toContain('const invalidSavedIndex=invalid.findIndex');
+    expect(sceneSource).toContain('[1100,835,"novara-pixel-willow",1.08,false]');
+    expect(appSource).toContain('Drag an orchard tree or garden decoration to move it.');
+    expect(cssSource).toContain('.world-placement-controls');
+  });
+
+  it("opens responsive, illustrated glasshouse and orchard market interiors without changing trading APIs", () => {
+    expect(sceneSource).toContain('kind:"farmhouse"|"barn"|"glasshouse"|"market"');
+    expect(sceneSource).toContain('this.add.container(0,0).setDepth(80).setScrollFactor(0)');
+    expect(sceneSource).toContain("private layoutBuildingInterior()");
+    expect(sceneSource).toContain("this.layoutBuildingInterior();");
+    expect(sceneSource).toContain("NOVARA GLASSHOUSE");
+    expect(sceneSource).toContain("Seedling nursery");
+    expect(sceneSource).toContain("MEADOWBROOK ORCHARD MARKET");
+    expect(sceneSource).toContain("Use Farm tools > NOVARA Market to trade");
+    expect(smokeSource).toContain("glasshouse-interior.png");
+    expect(smokeSource).toContain("market-interior.png");
+    expect(smokeSource).toContain('page.locator(".world-place-controls").getByRole("button",{name:/Market/})');
+  });
+
   it("loads the LDtk map from the configured Farming base path", () => {
     expect(sceneSource).toContain('`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`');
     expect(existsSync(resolve(publicRoot, "assets/maps/meadowbrook.ldtk.json"))).toBe(true);
@@ -118,11 +188,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("instance?.destroy(true)");
   });
 
-  it("uses a fit-and-centered game viewport for different mobile screen sizes", () => {
+  it("uses a responsive pixel-art canvas and fits the farm camera to different screen sizes", () => {
     expect(appSource).toContain("import(\"phaser\")");
-    expect(appSource).toContain("mode:PhaserRuntime.Scale.FIT");
-    expect(appSource).toContain("autoCenter:PhaserRuntime.Scale.CENTER_BOTH");
+    expect(appSource).toContain("mode:PhaserRuntime.Scale.RESIZE");
+    expect(appSource).not.toContain("mode:PhaserRuntime.Scale.FIT");
     expect(appSource).toContain("width:560,height:520");
+    expect(sceneSource).toContain("fitCameraToViewport");
+    expect(sceneSource).toContain("this.scale.on(\"resize\"");
+    expect(sceneSource).toContain("FARM_CAMERA_BOUNDS");
   });
 
   it("keeps shipped PNG textures within a mobile-friendly size budget", () => {
@@ -194,7 +267,7 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
-    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"');
+    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -"');
     expect(appSource).toContain('event.key==="Enter"||event.key===" "');
     expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
     expect(appSource).toContain('id="farm-actions"');
@@ -390,4 +463,38 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain(".top-nav a{padding:6px 4px;font-size:8px}");
     expect(cssSource).toContain(".player-chip{gap:3px;padding:4px}");
   });
+  it("connects the glasshouse and orchard interiors to their real secure farm tools", () => {
+    expect(sceneSource).toContain('EventBus.emit("open-farm-tools","seeds")');
+    expect(sceneSource).toContain('EventBus.emit("open-farm-tools","market")');
+    expect(sceneSource).toContain('this.interiorKind=kind;');
+    expect(appSource).toContain('EventBus.on("open-farm-tools",openFarmTools)');
+    expect(appSource).toContain('EventBus.off("open-farm-tools",openFarmTools)');
+    expect(appSource).toContain('destination==="seeds"?"shop":"player-market"');
+  });
+
+  it("removes emoji glyphs from every farming graphic and uses original 2.5D SVG artwork", () => {
+    const uiSources = [
+      appSource, sceneSource, npcDeliverySource, fruitPatchSource, cssSource,
+      animalYardSource, kitchenSource, fishingSource, workshopSource, skillTreeSource,
+      cropCatalogueSource, fishCatalogueSource
+    ].join("\n");
+    expect(uiSources).not.toMatch(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    expect(uiSources).not.toMatch(/\bemoji\s*:|\.emoji\b/);
+    expect(iconSource).toContain("export function FarmIcon");
+    expect(iconSource).toContain('kind==="animal"');
+    expect(iconSource).toContain('kind==="crop"');
+    expect(iconSource).toContain('kind==="tool"');
+    expect(iconSource).toContain('kind==="fish"');
+    expect(iconSource).toContain('kind==="food"');
+    expect(iconSource).toContain('kind==="building"');
+    expect(cssSource).toContain('drop-shadow');
+    expect(iconSource).toContain('strokeWidth="3"');
+    expect(iconSource).toContain('fill="#fff2c6"');
+    expect(cropCatalogueSource).toContain("iconKey:string");
+    expect(fishCatalogueSource).toContain("iconKey: string");
+    expect(appSource).toContain('import { FarmIcon } from "./FarmIcon"');
+    expect(cssSource).toContain(".farm-icon{");
+    expect(cssSource).toContain(".fishing-bobber-core");
+  });
+
 });

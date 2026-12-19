@@ -18,7 +18,7 @@ const DELIVERY_SQL = path.join(root, "supabase/changes/20261214_novara_farming_s
 
 function readCropCatalogue() {
   const source = fs.readFileSync(CROP_SOURCE, "utf8");
-  const rows = [...source.matchAll(/\{id:"([a-z]+)",name:"[^"]+",emoji:"[^"]+",seedCost:([0-9.]+),sellPrice:([0-9.]+),growSeconds:(\d+),harvest:(\d+),xp:(\d+),unlockLevel:(\d+),color:/g)];
+  const rows = [...source.matchAll(/\{id:"([a-z]+)",name:"[^"]+",iconKey:"[^"]+",seedCost:([0-9.]+),sellPrice:([0-9.]+),growSeconds:(\d+),harvest:(\d+),xp:(\d+),unlockLevel:(\d+),color:/g)];
   return rows.map(([, id, seedCost, sellPrice, growSeconds, harvest, xp, unlockLevel]) => ({
     id,
     seedCents: Math.round(Number(seedCost) * 100),

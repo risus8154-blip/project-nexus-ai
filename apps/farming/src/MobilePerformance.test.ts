@@ -12,12 +12,14 @@ describe("NOVARA Farming mobile startup and rendering safeguards", () => {
     expect(app).toContain("Promise.all([");
   });
 
-  it("fits the fixed pixel-art world to the available viewport without antialiasing", () => {
+  it("resizes the pixel-art world to fill its responsive stage without antialiasing", () => {
     expect(app).toContain("pixelArt:true");
     expect(app).toContain("antialias:false");
     expect(app).toContain("roundPixels:true");
-    expect(app).toContain("mode:PhaserRuntime.Scale.FIT");
-    expect(app).toContain("autoCenter:PhaserRuntime.Scale.CENTER_BOTH");
+    expect(app).toContain("mode:PhaserRuntime.Scale.RESIZE");
+    expect(app).not.toContain("mode:PhaserRuntime.Scale.FIT");
+    expect(scene).toContain("fitCameraToViewport");
+    expect(scene).toContain("zoomCamera");
   });
 
   it("sleeps the Phaser loop while the Telegram WebView is backgrounded", () => {

@@ -20,3 +20,9 @@ Additional CC0 assets from the same source:
 
 
 Original NOVARA procedural terrain tiles (grass.svg, soil.svg, cobble.svg, water.svg) were authored for this project. They are original NOVARA assets; no third-party art is included in these four files.
+
+
+Original NOVARA expansion assets authored for this project:
+- glasshouse.svg — original 2.5D glasshouse illustration.
+- orchard-tree.svg — original fruit-bearing orchard tree.
+- orchard-stall.svg — original orchard produce market stall.

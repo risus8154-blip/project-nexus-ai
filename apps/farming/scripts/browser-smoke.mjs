@@ -103,7 +103,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.waitForTimeout(1800);
     const glasshouseJump=page.getByRole("button",{name:/Glasshouse/});
     const orchardJump=page.getByRole("button",{name:/Orchard/});
-    const marketJump=page.getByRole("button",{name:/Market/});
+    const marketJump=page.locator(".world-place-controls").getByRole("button",{name:/Market/});
     const fitFarm=page.getByRole("button",{name:"Fit farm"});
     if(!(await glasshouseJump.isVisible())||!(await orchardJump.isVisible())||!(await marketJump.isVisible())) {
       throw new Error(`[${name}] expanded world location controls are missing or hidden`);

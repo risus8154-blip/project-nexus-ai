@@ -142,7 +142,7 @@ export class FarmScene extends Phaser.Scene {
     rim.lineStyle(8,0x8b6948,0.96);rim.strokeEllipse(420,366,1752,1360);
     rim.lineStyle(3,0xe4d09a,0.9);rim.strokeEllipse(420,352,1726,1338);
     const meadow=this.add.tileSprite(420,338,1696,1310,"novara-world-grass").setDepth(-12);
-    const mask=this.make.graphics({x:0,y:0,add:false});
+    const mask=this.make.graphics({x:0,y:0});
     mask.fillStyle(0xffffff,1);mask.fillEllipse(420,338,1696,1310);
     meadow.setMask(mask.createGeometryMask());
     const surf=this.add.graphics().setDepth(-11.5);

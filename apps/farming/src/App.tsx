@@ -381,6 +381,13 @@ export default function App() {
         <div className="section-title"><div><span className="eyebrow">NOVARA LIVING WORLD</span><h2>Meadowbrook Farm</h2></div><span className="plot-count"><FarmIcon name="seedling" aria-hidden="true"/> 16 plots</span></div>
         <div className="world-frame">
           <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
+
+          <div className="world-hud" aria-label="Farmer status">
+            <div className="world-hud-brand"><b>NOVARA</b><small>{displayName}</small></div>
+            <div className="world-hud-stat"><small>NOVARA</small><b>{snapshot.tokens}</b></div>
+            <div className="world-hud-stat"><small>LEVEL</small><b>{snapshot.xpLevel} <i>· LAND {snapshot.landLevel}</i></b></div>
+            <div className="world-hud-stat world-hud-season"><small>{snapshot.season?.name?.toUpperCase()||"SEASON"}</small><b>DAY {String(snapshot.season?.day||1).padStart(2,"0")}</b></div>
+          </div>
           <div className="world-place-controls" aria-label="Explore farm locations">
             <button type="button" onClick={()=>{scene()?.focusWorldLocation(790,290,1.0);scene()?.openWorldInterior("glasshouse");}} title="Explore the glasshouse"><FarmIcon name="glasshouse" aria-hidden="true"/> <span>Glasshouse</span></button>
             <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard"><FarmIcon name="apple" aria-hidden="true"/> <span>Orchard</span></button>

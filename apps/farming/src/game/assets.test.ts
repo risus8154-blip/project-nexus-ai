@@ -32,9 +32,21 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain("focusWorldLocation(790,290,1.0)");
     expect(appSource).toContain("focusWorldLocation(860,680,0.9)");
     expect(sceneSource).toContain("Phaser.Math.Clamp(x,28,1092),targetY=Phaser.Math.Clamp(y,28,924)");
-    expect(sceneSource).toContain("private showWorldLandmarkDialogue");
+    expect(sceneSource).toContain('this.openBuildingInterior("glasshouse")');
+    expect(sceneSource).toContain('this.openBuildingInterior("market")');
     expect(sceneSource).toContain("this.moveFarmerTo(790,350)");
     expect(sceneSource).toContain("this.moveFarmerTo(1000,500)");
+  });
+
+  it("opens responsive, illustrated glasshouse and orchard market interiors without changing trading APIs", () => {
+    expect(sceneSource).toContain('kind:"farmhouse"|"barn"|"glasshouse"|"market"');
+    expect(sceneSource).toContain('this.add.container(0,0).setDepth(80).setScrollFactor(0)');
+    expect(sceneSource).toContain("private layoutBuildingInterior()");
+    expect(sceneSource).toContain("this.layoutBuildingInterior();");
+    expect(sceneSource).toContain("NOVARA GLASSHOUSE");
+    expect(sceneSource).toContain("Seedling nursery");
+    expect(sceneSource).toContain("MEADOWBROOK ORCHARD MARKET");
+    expect(sceneSource).toContain("Use Farm tools > NOVARA Market to trade");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {

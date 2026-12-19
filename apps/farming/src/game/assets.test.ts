@@ -30,6 +30,10 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('className="world-place-controls"');
     expect(appSource).toContain("focusWorldLocation(790,290,1.0)");
     expect(appSource).toContain("focusWorldLocation(860,680,0.9)");
+    expect(sceneSource).toContain("Phaser.Math.Clamp(x,28,1092),targetY=Phaser.Math.Clamp(y,28,924)");
+    expect(sceneSource).toContain("private showWorldLandmarkDialogue");
+    expect(sceneSource).toContain("this.moveFarmerTo(790,350)");
+    expect(sceneSource).toContain("this.moveFarmerTo(1000,500)");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {

@@ -109,6 +109,23 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.locator(".world-hud").waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 20000 });
     await page.waitForTimeout(1800);
+    // Verify the opt-in Three.js lab opens without replacing or hiding the
+    // existing Phaser farm. Headless runners may lack WebGL, so the explicit
+    // fallback message is an accepted capability result.
+    const threeDButton = page.getByRole("button", { name: "3D World" });
+    if (!(await threeDButton.isVisible())) throw new Error(`[${name}] opt-in 3D World control is missing`);
+    await threeDButton.click();
+    const threeDRegion = page.getByRole("region", { name: "NOVARA Infinity 3D world preview" });
+    await threeDRegion.waitFor({ state: "visible", timeout: 10000 });
+    const threeDCanvas = threeDRegion.locator("canvas");
+    const threeDError = threeDRegion.getByRole("alert");
+    await page.waitForTimeout(500);
+    if (!(await threeDCanvas.count()) && !(await threeDError.isVisible())) {
+      throw new Error(`[${name}] 3D preview neither created a WebGL canvas nor showed its fallback`);
+    }
+    await threeDRegion.getByRole("button", { name: "Return to farm" }).click();
+    await threeDRegion.waitFor({ state: "detached", timeout: 5000 });
+    await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 5000 });
     const initialViewport = await page.evaluate(() => {
       const canvas = document.querySelector("#farm-game canvas");
       const rect = canvas?.getBoundingClientRect();

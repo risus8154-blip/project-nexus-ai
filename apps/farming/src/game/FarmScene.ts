@@ -266,7 +266,7 @@ export class FarmScene extends Phaser.Scene {
       [-350,-230,"novara-pixel-cherry",1.0,false],
       [825,-235,"novara-pixel-oak",0.95,true],
       [-360,735,"novara-pixel-autumn",1.02,true],
-      [835,735,"novara-pixel-willow",1.08,false],
+      [1100,835,"novara-pixel-willow",1.08,false],
       [-390,300,"novara-pixel-oak",0.82,true],
       [930,360,"novara-pixel-cherry",0.86,false],
       [90,835,"novara-pixel-willow",0.92,true],
@@ -568,12 +568,13 @@ export class FarmScene extends Phaser.Scene {
       const parsed=parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey));
       if(!parsed.length)return;
       const savedById=new Map(parsed.map(item=>[item.id,item]));
-      const proposed=this.movableEdgeTrees.map(entry=>savedById.get(entry.item.id)??entry.item);
-      // Apply only a complete, collision-free layout; malformed or stale saves
-      // fall back to the authored starting positions without breaking startup.
-      const checked=proposed.reduce((accepted,item)=>{
-        const result=canPlace(item,accepted,FARM_WORLD_BOUNDS,16);
-        if(!result.ok)throw new Error("Invalid saved tree layout");
+      // Keep older device saves usable after new tree families are added.
+      // An individually invalid legacy position falls back to its authored spot.
+      const checked=this.movableEdgeTrees.reduce((accepted,entry)=>{
+        const saved=savedById.get(entry.item.id);
+        let result=canPlace(saved??entry.item,accepted,FARM_WORLD_BOUNDS,16);
+        if(!result.ok&&saved)result=canPlace(entry.item,accepted,FARM_WORLD_BOUNDS,16);
+        if(!result.ok)throw new Error("Invalid authored tree layout");
         accepted.push(result.item);
         return accepted;
       },[] as Placeable[]);

@@ -510,10 +510,13 @@ export class FarmScene extends Phaser.Scene {
     const isPortraitPhone=viewportWidth<=760;
     // Frame the playable homestead rather than the empty outer ocean. Players
     // can still pan and pinch out to explore the full island at any time.
-    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.72):fullWorldFit;
+    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.88):Math.max(fullWorldFit,0.88);
     const fitZoom=clampFarmZoom(responsiveFit);
-    const centerX=isPortraitPhone?350:FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2;
-    const centerY=isPortraitPhone?420:FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2;
+    // Keep the homestead as the visual anchor on every screen size. The
+    // wider desktop frame still shows the connected island routes, while the
+    // portrait frame gives the crop beds and nearby buildings more height.
+    const centerX=isPortraitPhone?420:500;
+    const centerY=isPortraitPhone?500:450;
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);

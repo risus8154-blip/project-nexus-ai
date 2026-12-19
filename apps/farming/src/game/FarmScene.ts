@@ -13,7 +13,7 @@ export class FarmScene extends Phaser.Scene {
   private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private orchardSeasonLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
     this.load.json("novara-ldtk-meadowbrook",`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`);
@@ -263,7 +263,11 @@ export class FarmScene extends Phaser.Scene {
     // Orchard rows have a soft clearing, low fences and a gently winding path.
     const orchardFence=this.add.graphics().setDepth(3.3);
     orchardFence.fillStyle(0x506744,0.16);orchardFence.fillEllipse(855,686,420,244);
-    orchardFence.lineStyle(4,0xe4d2a5,0.95);orchardFence.lineBetween(666,564,1062,564);orchardFence.lineBetween(666,564,666,811);orchardFence.lineBetween(1062,564,1062,811);orchardFence.lineBetween(666,811,1062,811);
+    orchardFence.lineStyle(4,0xe4d2a5,0.95);
+    orchardFence.lineBetween(666,564,834,564);orchardFence.lineBetween(914,564,1062,564);
+    orchardFence.lineBetween(666,564,666,811);orchardFence.lineBetween(1062,564,1062,811);orchardFence.lineBetween(666,811,1062,811);
+    orchardFence.fillStyle(0x765039,1);orchardFence.fillRoundedRect(830,552,7,25,2);orchardFence.fillRoundedRect(911,552,7,25,2);
+    orchardFence.lineStyle(2,0xb98555,0.95);orchardFence.lineBetween(837,558,911,558);orchardFence.lineBetween(837,569,911,569);
     for(let x=674;x<1060;x+=34){
       orchardFence.fillStyle(0xf4e5c2,1);orchardFence.fillRoundedRect(x-3,555,6,20,2);orchardFence.fillRoundedRect(x-3,801,6,20,2);
     }
@@ -278,6 +282,7 @@ export class FarmScene extends Phaser.Scene {
       const tree=this.add.image(x,y,"novara-orchard-tree").setDisplaySize(74*scale,96*scale).setOrigin(0.5,0.94).setDepth(3.5+y*0.0001);
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.5:-1.5,duration:3100+index*190,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*120});
     });
+    this.createOrchardSeasonDecor();
     // Produce stall, warm lantern and fruit baskets make the far end readable.
     this.add.ellipse(1000,458,148,23,0x334a32,0.23).setDepth(3.45);
     this.add.image(1000,456,"novara-orchard-stall").setDisplaySize(156,122).setOrigin(0.5,0.94).setDepth(3.9);
@@ -343,6 +348,51 @@ export class FarmScene extends Phaser.Scene {
     }
     this.setWorldTime(this.worldHour);
   }
+  private createOrchardSeasonDecor(){
+    if(this.orchardSeasonLayer){
+      for(const child of [...this.orchardSeasonLayer.list])this.tweens.killTweensOf(child);
+      this.orchardSeasonLayer.destroy(true);
+      this.orchardSeasonLayer=undefined;
+    }
+    const layer=this.add.container(0,0).setDepth(3.64);
+    this.orchardSeasonLayer=layer;
+    const trees:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [710,625],[820,605],[955,630],[750,755],[895,760],[1010,744]
+    ];
+    trees.forEach(([x,y],index)=>{
+      const canopy=this.add.graphics();
+      if(this.seasonName==="Spring"){
+        for(let petal=0;petal<7;petal++){
+          const px=x-18+((petal*13+index*7)%38),py=y-81+((petal*9+index*5)%24);
+          canopy.fillStyle(petal%3===0?0xfff3dc:petal%2?0xf2afc2:0xffd9e5,0.92);
+          canopy.fillCircle(px,py,2.2);
+          canopy.fillStyle(0xfff4cb,0.95);canopy.fillCircle(px-0.3,py-0.2,0.8);
+        }
+      }else if(this.seasonName==="Summer"){
+        for(let fruit=0;fruit<4;fruit++){
+          const px=x-13+((fruit*13+index*5)%27),py=y-59+((fruit*7+index*3)%20);
+          canopy.fillStyle(0xe6bd60,0.98);canopy.fillEllipse(px,py,5,7);
+          canopy.fillStyle(0xffe7a4,0.9);canopy.fillRect(px-1,py-2,1,3);
+          canopy.fillStyle(0x4e8346,1);canopy.fillRect(px,py-6,2,3);
+        }
+      }else if(this.seasonName==="Autumn"){
+        for(let leaf=0;leaf<6;leaf++){
+          const px=x-20+((leaf*11+index*9)%42),py=y-53+((leaf*9+index*4)%54);
+          canopy.fillStyle([0xe68b3b,0xe3bd59,0xb85c45][(leaf+index)%3],0.95);
+          canopy.fillEllipse(px,py,5,3);
+          canopy.fillStyle(0x8a5a39,0.75);canopy.fillRect(px,py-1,2,1);
+        }
+      }else{
+        canopy.fillStyle(0xf5fbff,0.88);
+        canopy.fillEllipse(x-10,y-68,20,5);canopy.fillEllipse(x+9,y-58,18,4);
+        canopy.fillStyle(0xe2edf0,0.92);canopy.fillEllipse(x,y-46,29,4);
+      }
+      layer.add(canopy);
+      if(!this.reducedMotion&&this.seasonName!=="Winter"){
+        this.tweens.add({targets:canopy,angle:index%2?1.8:-1.8,duration:3300+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*80});
+      }
+    });
+  }
   private handleWorldTap(pointer:Phaser.Input.Pointer){
     if(this.interior){this.closeBuildingInterior();return;}
     const px=pointer.worldX,py=pointer.worldY;
@@ -381,7 +431,7 @@ export class FarmScene extends Phaser.Scene {
     camera.centerOn(x,y);
     this.clampFarmCamera();
   }
-  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
+  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();this.createOrchardSeasonDecor();}
   private createNightCycle(){
     // Keep the sky effects above the farm art but below building interiors and HUD.
     // These layers are created once, so crop redraws never reset the night ambience.

@@ -1,3 +1,5 @@
+import { FarmIcon } from "./FarmIcon";
+
 type Recipe = {
  id: "vegetable_stew" | "fruit_salad" | "farmhouse_omelette";
  name: string; iconKey: string; level: number; ingredients: Record<string,number>;

@@ -441,6 +441,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain(".top-nav a{padding:6px 4px;font-size:8px}");
     expect(cssSource).toContain(".player-chip{gap:3px;padding:4px}");
   });
+  it("connects the glasshouse and orchard interiors to their real secure farm tools", () => {
+    expect(sceneSource).toContain('EventBus.emit("open-farm-tools","seeds")');
+    expect(sceneSource).toContain('EventBus.emit("open-farm-tools","market")');
+    expect(sceneSource).toContain('this.interiorKind=kind;');
+    expect(appSource).toContain('EventBus.on("open-farm-tools",openFarmTools)');
+    expect(appSource).toContain('EventBus.off("open-farm-tools",openFarmTools)');
+    expect(appSource).toContain('destination==="seeds"?"shop":"player-market"');
+  });
+
   it("removes emoji glyphs from every farming graphic and uses original 2.5D SVG artwork", () => {
     const uiSources = [
       appSource, sceneSource, npcDeliverySource, fruitPatchSource, cssSource,

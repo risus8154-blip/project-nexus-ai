@@ -446,9 +446,9 @@ describe("NOVARA Farming visual assets", () => {
       appSource, sceneSource, npcDeliverySource, fruitPatchSource, cssSource,
       animalYardSource, kitchenSource, fishingSource, workshopSource, skillTreeSource,
       cropCatalogueSource, fishCatalogueSource
-    ].join("\\n");
-    expect(uiSources).not.toMatch(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u);
-    expect(uiSources).not.toMatch(/\\bemoji\\s*:|\\.emoji\\b/);
+    ].join("\n");
+    expect(uiSources).not.toMatch(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    expect(uiSources).not.toMatch(/\bemoji\s*:|\.emoji\b/);
     expect(iconSource).toContain("export function FarmIcon");
     expect(iconSource).toContain('kind==="animal"');
     expect(iconSource).toContain('kind==="crop"');

@@ -131,6 +131,13 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         initialViewport.bodyHeight > initialViewport.viewportHeight + 3) {
       throw new Error(`[${name}] full-screen world canvas does not match the device viewport: ${JSON.stringify(initialViewport)}`);
     }
+    const hudBox = await page.locator(".world-hud").boundingBox();
+    const placeBox = await page.locator(".world-place-controls").boundingBox();
+    const cameraBox = await page.locator(".world-controls").boundingBox();
+    const overlaps = (a, b) => Boolean(a && b && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y);
+    if (!hudBox || !placeBox || !cameraBox || overlaps(hudBox, placeBox) || overlaps(hudBox, cameraBox)) {
+      throw new Error(`[${name}] status HUD overlaps farm navigation/camera controls: ${JSON.stringify({hudBox, placeBox, cameraBox})}`);
+    }
     await page.screenshot({path:`${output}/${name}.png`});
     const glasshouseJump=page.getByRole("button",{name:/Glasshouse/});
     const orchardJump=page.getByRole("button",{name:/Orchard/});

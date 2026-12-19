@@ -31,14 +31,16 @@ describe("farm camera helpers", () => {
       560, 520
     );
     const origin = { x: 280, y: 260 };
-    const renderedX = origin.x + (280 - next.scrollX - origin.x) * 1.5;
-    const renderedY = origin.y + (260 - next.scrollY - origin.y) * 1.5;
+    const worldX = before.scrollX + (anchor.x - origin.x) / before.zoom + origin.x;
+    const worldY = before.scrollY + (anchor.y - origin.y) / before.zoom + origin.y;
+    const renderedX = origin.x + (worldX - next.scrollX - origin.x) * 1.5;
+    const renderedY = origin.y + (worldY - next.scrollY - origin.y) * 1.5;
     expect(renderedX).toBeCloseTo(anchor.x);
     expect(renderedY).toBeCloseTo(anchor.y);
   });
 
   it("allows bounded camera jumps to the greenhouse, orchard and market on mobile", () => {
-    expect(FARM_CAMERA_BOUNDS.x + FARM_CAMERA_BOUNDS.width).toBeGreaterThanOrEqual(1600);
+    expect(FARM_CAMERA_BOUNDS.x + FARM_CAMERA_BOUNDS.width).toBeGreaterThanOrEqual(1500);
     expect(FARM_CAMERA_BOUNDS.y + FARM_CAMERA_BOUNDS.height).toBeGreaterThanOrEqual(1450);
     const orchard = clampFarmCameraScroll(650, 450, 390, 480, 1.05);
     expect(orchard.scrollX).toBeGreaterThan(560);

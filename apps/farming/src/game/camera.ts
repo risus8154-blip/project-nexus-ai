@@ -4,7 +4,7 @@ export type FarmCameraBounds = { x: number; y: number; width: number; height: nu
 export const FARM_WORLD_BOUNDS: FarmCameraBounds = { x: -500, y: -400, width: 1840, height: 1450 };
 // Keep the bounds centre aligned with the island centre (420, 338). The taller
 // portrait-safe bounds retain the full southern exploration range as well.
-export const FARM_CAMERA_BOUNDS: FarmCameraBounds = { x: -550, y: -774, width: 2200, height: 2224 };
+export const FARM_CAMERA_BOUNDS: FarmCameraBounds = { x: -680, y: -774, width: 2200, height: 2224 };
 
 export const MIN_FARM_ZOOM = 0.18;
 export const MAX_FARM_ZOOM = 2.2;

@@ -63,12 +63,16 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [x] Add Three.js as an isolated renderer dependency.
 - [x] Add an opt-in 3D lab overlay without replacing the Phaser gameplay canvas.
 - [x] Render a first 3D island scene with surrounding water, terrain, trees, a cottage, flowers and a simple original cow prototype.
-- [x] Add pointer orbit and wheel zoom controls.
+- [x] Add pointer orbit, wheel zoom and two-finger pinch camera controls.
+- [x] Add animated subdivided ocean surface with procedural low-amplitude waves.
+- [x] Add a second, scaled baby-calf prototype beside the adult cow.
+- [x] Add gentle tree-canopy sway, drifting cloud groups, bushes, rocks and a small crop bed.
+- [x] Add cottage window frames, chimney and door hardware details.
 - [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
 - [ ] Test asset loading, resizing, visibility changes, WebGL context loss and recovery.
 - [ ] Benchmark mobile and desktop before expanding scope.
 
-The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It is a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
+The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
 
 ### Phase 2 — Environment and material quality
 - Replace primitive proof-of-concept meshes with original game-ready assets.
@@ -113,4 +117,4 @@ The 3D migration is not complete until:
 
 ## Current honest status
 
-The default gameplay remains the Phaser 2.5D farm. An opt-in Three.js 3D lab preview is now implemented on the feature branch with procedural island, ocean, trees, cottage, flowers and a simple cow prototype. It has not yet been verified by the repository browser-smoke/build workflows in this turn, and it is not the finished Ultra Cute Realism target. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.
+The default gameplay remains the Phaser 2.5D farm. An opt-in Three.js 3D lab preview is implemented on the feature branch with a procedural island, animated ocean, trees with wind sway, drifting clouds, bushes, rocks, crop bed, detailed cottage and adult-cow/calf prototypes. Two-finger pinch zoom is supported in addition to pointer orbit and wheel zoom. This is still procedural prototype art; final detailed assets, full animal rigs/AI, gameplay interaction parity and device performance validation remain pending. The latest browser-smoke workflow must pass before this iteration is considered verified. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.

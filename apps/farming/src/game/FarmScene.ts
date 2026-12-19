@@ -10,7 +10,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
-  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Ellipse;shadowOffsetX?:number;shadowOffsetY?:number;seasonDecor?:Phaser.GameObjects.Container;depthByY?:{base:number;factor:number};item:Placeable}>=[];
+  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Ellipse;shadowOffsetX?:number;shadowOffsetY?:number;seasonDecor?:Phaser.GameObjects.Container;depthByY?:{base:number;factor:number};shadowDepthByY?:{base:number;factor:number};item:Placeable}>=[];
   private movingEdgeTree:{index:number;valid:boolean}|null=null;
   private selectedEdgeTreeIndex:number|null=null;
   private edgeTreePlacementMode=false;
@@ -90,7 +90,7 @@ export class FarmScene extends Phaser.Scene {
         return;
       }
       if(this.edgeTreePlacementMode){
-        const nearest=this.movableEdgeTrees.map((entry,index)=>({index,distance:Phaser.Math.Distance.Between(pointer.worldX,pointer.worldY,entry.display.x,entry.display.y)})).filter(entry=>entry.distance<42).sort((a,b)=>a.distance-b.distance)[0];
+        const nearest=this.movableEdgeTrees.map((entry,index)=>({index,distance:Phaser.Math.Distance.Between(pointer.worldX,pointer.worldY,entry.display.x,entry.display.y),contains:entry.display.getBounds().contains(pointer.worldX,pointer.worldY)})).filter(entry=>entry.contains||entry.distance<42).sort((a,b)=>(a.contains?0:1)-(b.contains?0:1)||a.distance-b.distance)[0];
         if(nearest){
           this.selectedEdgeTreeIndex=nearest.index;
           this.movingEdgeTree={index:nearest.index,valid:true};
@@ -113,6 +113,7 @@ export class FarmScene extends Phaser.Scene {
           entry.shadow?.setPosition(snapped.x+(entry.shadowOffsetX||0),snapped.y+(entry.shadowOffsetY||0));
           entry.seasonDecor?.setPosition(snapped.x,snapped.y);
           if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+snapped.y*entry.depthByY.factor);
+          if(entry.shadowDepthByY)entry.shadow?.setDepth(entry.shadowDepthByY.base+snapped.y*entry.shadowDepthByY.factor);
           entry.display.setTint(result.ok?0xf1d06a:0xe36b62);
         }
         return;
@@ -385,7 +386,7 @@ export class FarmScene extends Phaser.Scene {
     orchardTrees.forEach(([x,y,scale],index)=>{
       const shadow=this.add.ellipse(x+3,y-4,62*scale,17*scale,0x2f4731,0.22).setDepth(3.42+y*0.0001);
       const tree=this.add.image(x,y,"novara-orchard-tree").setDisplaySize(74*scale,96*scale).setOrigin(0.5,0.94).setDepth(3.5+y*0.0001);
-      this.movableEdgeTrees.push({display:tree,shadow,shadowOffsetX:3,shadowOffsetY:-4,depthByY:{base:3.5,factor:0.0001},item:{id:`orchard-tree-${index}`,kind:"tree",x,y,width:74*scale,height:96*scale,rotation:0}});
+      this.movableEdgeTrees.push({display:tree,shadow,shadowOffsetX:3,shadowOffsetY:-4,depthByY:{base:3.5,factor:0.0001},shadowDepthByY:{base:3.42,factor:0.0001},item:{id:`orchard-tree-${index}`,kind:"tree",x,y,width:74*scale,height:96*scale,rotation:0}});
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.5:-1.5,duration:3100+index*190,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*120});
     });
     this.createOrchardSeasonDecor();
@@ -456,7 +457,12 @@ export class FarmScene extends Phaser.Scene {
   }
   private createOrchardSeasonDecor(){
     if(this.orchardSeasonLayer){
-      for(const child of [...this.orchardSeasonLayer.list])this.tweens.killTweensOf(child);
+      for(const child of [...this.orchardSeasonLayer.list]){
+        if(child instanceof Phaser.GameObjects.Container){
+          for(const nested of [...child.list])this.tweens.killTweensOf(nested);
+        }
+        this.tweens.killTweensOf(child);
+      }
       this.orchardSeasonLayer.destroy(true);
       this.orchardSeasonLayer=undefined;
     }
@@ -465,35 +471,40 @@ export class FarmScene extends Phaser.Scene {
     const trees:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
       [710,625],[820,605],[955,630],[750,755],[895,760],[1010,744]
     ];
-    trees.forEach(([x,y],index)=>{
+    trees.forEach(([defaultX,defaultY],index)=>{
+      const entry=this.movableEdgeTrees.find(item=>item.item.id===`orchard-tree-${index}`);
+      const x=entry?.item.x??defaultX,y=entry?.item.y??defaultY;
+      const treeDecor=this.add.container(x,y);
       const canopy=this.add.graphics();
       if(this.seasonName==="Spring"){
         for(let petal=0;petal<7;petal++){
-          const px=x-18+((petal*13+index*7)%38),py=y-81+((petal*9+index*5)%24);
+          const px=-18+((petal*13+index*7)%38),py=-81+((petal*9+index*5)%24);
           canopy.fillStyle(petal%3===0?0xfff3dc:petal%2?0xf2afc2:0xffd9e5,0.92);
           canopy.fillCircle(px,py,2.2);
           canopy.fillStyle(0xfff4cb,0.95);canopy.fillCircle(px-0.3,py-0.2,0.8);
         }
       }else if(this.seasonName==="Summer"){
         for(let fruit=0;fruit<4;fruit++){
-          const px=x-13+((fruit*13+index*5)%27),py=y-59+((fruit*7+index*3)%20);
+          const px=-13+((fruit*13+index*5)%27),py=-59+((fruit*7+index*3)%20);
           canopy.fillStyle(0xe6bd60,0.98);canopy.fillEllipse(px,py,5,7);
           canopy.fillStyle(0xffe7a4,0.9);canopy.fillRect(px-1,py-2,1,3);
           canopy.fillStyle(0x4e8346,1);canopy.fillRect(px,py-6,2,3);
         }
       }else if(this.seasonName==="Autumn"){
         for(let leaf=0;leaf<6;leaf++){
-          const px=x-20+((leaf*11+index*9)%42),py=y-53+((leaf*9+index*4)%54);
+          const px=-20+((leaf*11+index*9)%42),py=-53+((leaf*9+index*4)%54);
           canopy.fillStyle([0xe68b3b,0xe3bd59,0xb85c45][(leaf+index)%3],0.95);
           canopy.fillEllipse(px,py,5,3);
           canopy.fillStyle(0x8a5a39,0.75);canopy.fillRect(px,py-1,2,1);
         }
       }else{
         canopy.fillStyle(0xf5fbff,0.88);
-        canopy.fillEllipse(x-10,y-68,20,5);canopy.fillEllipse(x+9,y-58,18,4);
-        canopy.fillStyle(0xe2edf0,0.92);canopy.fillEllipse(x,y-46,29,4);
+        canopy.fillEllipse(-10,-68,20,5);canopy.fillEllipse(9,-58,18,4);
+        canopy.fillStyle(0xe2edf0,0.92);canopy.fillEllipse(0,-46,29,4);
       }
-      layer.add(canopy);
+      treeDecor.add(canopy);
+      layer.add(treeDecor);
+      if(entry)entry.seasonDecor=treeDecor;
       if(!this.reducedMotion&&this.seasonName!=="Winter"){
         this.tweens.add({targets:canopy,angle:index%2?1.8:-1.8,duration:3300+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*80});
       }
@@ -520,6 +531,7 @@ export class FarmScene extends Phaser.Scene {
     entry.item=result.item;
     this.tweens.killTweensOf(entry.display);
     entry.display.setAngle(entry.item.rotation).setTint(0xf1d06a);
+    entry.seasonDecor?.setAngle(entry.item.rotation);
     if(entry.item.rotation===0&&!this.reducedMotion){
       this.tweens.add({targets:entry.display,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
@@ -536,6 +548,10 @@ export class FarmScene extends Phaser.Scene {
     if(entry){
       if(commit&&moving.valid){entry.item={...entry.item,x:entry.display.x,y:entry.display.y};this.persistEdgeTreeLayout();}
       else entry.display.setPosition(entry.item.x,entry.item.y);
+      entry.shadow?.setPosition(entry.item.x+(entry.shadowOffsetX||0),entry.item.y+(entry.shadowOffsetY||0));
+      entry.seasonDecor?.setPosition(entry.item.x,entry.item.y).setAngle(entry.item.rotation);
+      if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+entry.item.y*entry.depthByY.factor);
+      if(entry.shadowDepthByY)entry.shadow?.setDepth(entry.shadowDepthByY.base+entry.item.y*entry.shadowDepthByY.factor);
       entry.display.setTint(this.edgeTreePlacementMode&&this.selectedEdgeTreeIndex===moving.index?0xf1d06a:0xffffff);
     }
     this.movingEdgeTree=null;
@@ -552,8 +568,7 @@ export class FarmScene extends Phaser.Scene {
       const parsed=parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey));
       if(!parsed.length)return;
       const savedById=new Map(parsed.map(item=>[item.id,item]));
-      if(this.movableEdgeTrees.some(entry=>!savedById.has(entry.item.id)))return;
-      const proposed=this.movableEdgeTrees.map(entry=>savedById.get(entry.item.id)!);
+      const proposed=this.movableEdgeTrees.map(entry=>savedById.get(entry.item.id)??entry.item);
       // Apply only a complete, collision-free layout; malformed or stale saves
       // fall back to the authored starting positions without breaking startup.
       const checked=proposed.reduce((accepted,item)=>{
@@ -568,6 +583,10 @@ export class FarmScene extends Phaser.Scene {
         if(!saved)return;
         entry.item=saved;
         entry.display.setPosition(saved.x,saved.y).setAngle(saved.rotation);
+        entry.shadow?.setPosition(saved.x+(entry.shadowOffsetX||0),saved.y+(entry.shadowOffsetY||0));
+        entry.seasonDecor?.setPosition(saved.x,saved.y).setAngle(saved.rotation);
+        if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+saved.y*entry.depthByY.factor);
+        if(entry.shadowDepthByY)entry.shadow?.setDepth(entry.shadowDepthByY.base+saved.y*entry.shadowDepthByY.factor);
         if(saved.rotation!==0)this.tweens.killTweensOf(entry.display);
         // The authored sway tween is already active for unrotated trees.
       });

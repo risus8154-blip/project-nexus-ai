@@ -51,7 +51,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain("Use Farm tools > NOVARA Market to trade");
     expect(smokeSource).toContain("glasshouse-interior.png");
     expect(smokeSource).toContain("market-interior.png");
-    expect(smokeSource).toContain('page.getByRole("button",{name:/Market/})');
+    expect(smokeSource).toContain('page.locator(".world-place-controls").getByRole("button",{name:/Market/})');
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {

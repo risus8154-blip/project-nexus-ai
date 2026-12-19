@@ -197,7 +197,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     if (!cameraState || !cameraState.worldView ||
         Math.abs(cameraState.worldView.width - cameraState.viewportWidth / cameraState.zoom) > 3 ||
         Math.abs(cameraState.worldView.height - cameraState.viewportHeight / cameraState.zoom) > 3 ||
-        Math.abs(cameraState.worldView.x + cameraState.worldView.width / 2 - 420) > 35 ||
+        Math.abs(cameraState.worldView.x + cameraState.worldView.width / 2 - (cameraState.viewportWidth <= 760 ? 350 : 420)) > 35 ||
         Math.abs(cameraState.worldView.y + cameraState.worldView.height / 2 - (cameraState.viewportWidth <= 760 ? 420 : 338)) > 35 ||
         (cameraState.viewportWidth <= 760 && cameraState.zoom < 0.70) ||
     (cameraState.viewportWidth <= 760 && Math.abs(cameraState.worldView.x + cameraState.worldView.width / 2 - 350) > 35)) {

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
+import { canPlace, snapFarmPoint, type Placeable } from "./placement";
 import { findCourierRoute, findFarmerRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
 import { clampFarmCameraScroll, clampFarmZoom, farmCameraScrollAfterZoom, farmCameraScrollForCenter, FARM_CAMERA_BOUNDS, FARM_WORLD_BOUNDS } from "./camera";
@@ -9,6 +10,8 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
+  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;item:Placeable}>=[];
+  private movingEdgeTree:{index:number;valid:boolean}|null=null;
   private activeWorldGesture:{pointerId:number;lastX:number;lastY:number;downX:number;downY:number;moved:boolean}|null=null;
   private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
@@ -66,6 +69,7 @@ export class FarmScene extends Phaser.Scene {
     this.input.addPointer(1);
     this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
+    this.input.keyboard?.on("keydown-P",()=>{this.movingEdgeTree=null;EventBus.emit("farm-message","Tree placement: tap a highlighted edge tree, then drag it. Press P to exit.");});
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
     this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
@@ -81,6 +85,18 @@ export class FarmScene extends Phaser.Scene {
       this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
     });
     this.input.on("pointermove",(pointer:Phaser.Input.Pointer)=>{
+      if(this.movingEdgeTree){
+        const entry=this.movableEdgeTrees[this.movingEdgeTree.index];
+        if(entry){
+          const snapped=snapFarmPoint({x:pointer.worldX,y:pointer.worldY},16);
+          const candidate={...entry.item,...snapped};
+          const result=canPlace(candidate,this.movableEdgeTrees.filter((_,i)=>i!==this.movingEdgeTree!.index).map(x=>x.item),FARM_WORLD_BOUNDS,16);
+          this.movingEdgeTree.valid=result.ok;
+          entry.display.setPosition(snapped.x,snapped.y);
+          entry.display.setTint(result.ok?0xffffff:0xe36b62);
+        }
+        return;
+      }
       if(this.pinchGesture){
         const first=this.input.pointer1,second=this.input.pointer2;
         if(first.isDown&&second.isDown){
@@ -102,6 +118,17 @@ export class FarmScene extends Phaser.Scene {
       gesture.lastX=pointer.x;gesture.lastY=pointer.y;
     });
     this.input.on("pointerup",(pointer:Phaser.Input.Pointer)=>{
+      if(this.movingEdgeTree){
+        const moving=this.movingEdgeTree;
+        const entry=this.movableEdgeTrees[moving.index];
+        if(entry){
+          if(moving.valid){entry.item={...entry.item,x:entry.display.x,y:entry.display.y};}
+          else entry.display.setPosition(entry.item.x,entry.item.y);
+          entry.display.clearTint();
+        }
+        this.movingEdgeTree=null;
+        return;
+      }
       if(this.pinchGesture){this.pinchGesture=null;this.activeWorldGesture=null;return;}
       const gesture=this.activeWorldGesture;
       if(!gesture||gesture.pointerId!==pointer.id)return;
@@ -237,6 +264,10 @@ export class FarmScene extends Phaser.Scene {
       if(!this.textures.exists(key))return;
       this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
       const tree=this.add.image(x,y,key).setDepth(-3).setScale(scale).setFlipX(flip);
+      // The outer-garden trees are the first safe placement group. Their
+      // footprints are conservative collision boxes; animated canopy sway
+      // remains visual and does not affect placement geometry.
+      this.movableEdgeTrees.push({display:tree,item:{id:`edge-tree-${index}`,kind:"tree",x,y,width:48*scale,height:64*scale,rotation:0}});
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
   }

@@ -165,6 +165,19 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         !(await page.getByRole("button",{name:"Done"}).isVisible())) {
       throw new Error(`[${name}] in-world tree placement controls did not open correctly`);
     }
+    // Move a board-owned decoration too: it is recreated during plot redraws,
+    // so this covers registry reattachment as well as pointer placement.
+    const mushroomStart=await worldToPage(482,370);
+    const mushroomDestination=await worldToPage(560,350);
+    await page.mouse.move(mushroomStart.x,mushroomStart.y);
+    await page.mouse.down();
+    await page.mouse.move(mushroomDestination.x,mushroomDestination.y,{steps:8});
+    await page.mouse.up();
+    const savedDecorLayout=await page.evaluate(()=>JSON.parse(localStorage.getItem("novara-farm-edge-tree-layout-v1")||"[]"));
+    const movedMushroom=savedDecorLayout.find(item=>item.id==="garden-mushroom");
+    if(!movedMushroom||movedMushroom.x!==560||movedMushroom.y!==352) {
+      throw new Error(`[${name}] garden mushroom decoration did not save a snapped placement: ${JSON.stringify(movedMushroom)}`);
+    }
     // Drag a real orchard tree out of its authored row. The destination is
     // clear of the other registered trees and remains inside the farm bounds.
     const treeStart=await worldToPage(710,585);

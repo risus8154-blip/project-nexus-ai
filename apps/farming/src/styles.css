@@ -1175,3 +1175,31 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
 .farm-tools-overlay{display:grid;gap:12px;padding:12px;max-height:none;overflow:visible}
 .main-layout--tools-open .side-column{position:static!important;inset:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;padding:12px;background:#f8f4e8;border:1px solid #d5c69e;border-radius:14px;box-shadow:0 12px 42px #07150f66}
 @media(max-width:760px){.main-layout--tools-open{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:8px 7px max(18px,env(safe-area-inset-bottom))}.main-layout--tools-open .farm-column,.main-layout--tools-open .side-column{width:100%;}.farm-tools-overlay{padding:10px;gap:10px}}
+
+
+/* FINAL WORLD-FIRST LAYOUT OVERRIDES: never turn the farm into a dashboard page. */
+html,body,#root{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
+.farm-shell{position:relative;display:block;width:100vw;height:100dvh;min-height:100dvh;max-width:none;margin:0;padding:0!important;overflow:hidden}
+.game-topbar,.welcome-strip,.resource-row,.farm-footer{display:none!important}
+.main-layout,.main-layout--world{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+.farm-column{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;background:transparent}
+.farm-column>.section-title{display:none!important}
+.world-frame{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#397f9a!important;box-shadow:none!important;overflow:hidden!important}
+.world-frame #farm-game{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important}
+.world-frame canvas{display:block;width:100%!important;height:100%!important}
+.world-caption{display:none!important}
+.world-dock{position:absolute!important;z-index:30!important;left:50%!important;bottom:max(10px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(720px,calc(100% - 18px))!important;margin:0!important;padding:7px!important;display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;gap:6px!important;background:#fff8e9ed!important;backdrop-filter:blur(10px);border:1px solid #c6b58a!important;border-radius:14px!important;box-shadow:0 5px 24px #172b1d55!important}
+.world-dock-selection{min-width:0;flex:1}
+.world-dock button{white-space:nowrap}
+.world-place-controls{top:max(12px,env(safe-area-inset-top))!important;left:12px!important;z-index:25!important}
+.world-controls{top:max(12px,env(safe-area-inset-top))!important;right:12px!important;z-index:25!important}
+.main-layout--tools-open{position:fixed!important;z-index:60!important;inset:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:start!important;gap:14px!important;width:100vw!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:64px clamp(10px,2vw,28px) max(22px,env(safe-area-inset-bottom))!important;overflow:auto!important;overscroll-behavior:contain;background:#14251d99!important;backdrop-filter:blur(5px)}
+.main-layout--tools-open .farm-column{position:static!important;inset:auto!important;width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.main-layout--tools-open .farm-column>.world-frame{position:fixed!important;inset:0!important;z-index:-1!important;display:block!important;pointer-events:none!important;opacity:.28!important}
+.main-layout--tools-open .farm-column>.world-frame .world-place-controls,.main-layout--tools-open .farm-column>.world-frame .world-controls{display:none!important}
+.main-layout--tools-open .farm-column>.world-dock{position:fixed!important;top:max(10px,env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;z-index:90!important;width:auto!important;max-width:calc(100% - 20px)!important;transform:translateX(-50%)!important}
+.main-layout--tools-open .farm-tools-overlay,.main-layout--tools-open .side-column{position:relative!important;z-index:2!important;display:grid!important;align-content:start!important;gap:12px!important;width:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:12px!important;background:#f8f4e8f5!important;border:1px solid #d5c69e!important;border-radius:14px!important;box-shadow:0 12px 42px #07150f66!important}
+.main-layout--tools-open .side-column{position:relative!important;inset:auto!important}
+.main-layout--tools-open .farm-column>.notice-bar,.main-layout--tools-open .farm-column>.tool-card,.main-layout--tools-open .farm-column>.animal-yard,.main-layout--tools-open .farm-column>.gathering-workshop,.main-layout--tools-open .farm-column>.fruit-patch,.main-layout--tools-open .farm-column>.fishing-practice,.main-layout--tools-open .farm-column>.skill-tree,.main-layout--tools-open .farm-column>.cooking-kitchen{display:initial}
+@media(max-width:760px){.main-layout--tools-open{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:60px 7px max(18px,env(safe-area-inset-bottom))!important}.main-layout--tools-open .farm-tools-overlay,.main-layout--tools-open .side-column{width:100%!important;padding:10px!important}.world-dock{gap:4px!important;padding:6px!important;width:calc(100% - 12px)!important;bottom:max(6px,env(safe-area-inset-bottom))!important}.world-dock-selection{display:none}.world-dock button{min-height:38px;padding:6px 8px;font-size:9px}.main-layout--tools-open .farm-column>.world-dock{top:max(7px,env(safe-area-inset-top))!important;bottom:auto!important}.world-place-controls{max-width:calc(100% - 120px)}}
+@media(max-width:440px){.world-dock{flex-wrap:wrap!important}.world-dock .world-dock-tools{margin-left:0}}

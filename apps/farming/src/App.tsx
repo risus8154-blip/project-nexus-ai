@@ -161,6 +161,12 @@ export default function App() {
     };
     const sync = (state:Partial<Snapshot>)=>setSnapshot(current=>({...current,...state}));
     const selected = (_index:number,_plot:PlotState,state:Partial<Snapshot>)=>setSnapshot(current=>({...current,...state}));
+    const openFarmTools = (destination:"seeds"|"market")=>{
+      setFarmToolsOpen(true);
+      window.setTimeout(()=>{
+        document.getElementById(destination==="seeds"?"shop":"player-market")?.scrollIntoView({behavior:"smooth",block:"start"});
+      },100);
+    };
     // Phaser's constructor boots asynchronously. Do not touch the scene until
     // its create() method has built the world and emitted farm-ready.
     const onReady = (state:Partial<Snapshot>)=>{
@@ -180,6 +186,7 @@ export default function App() {
     EventBus.on("farm-ready",onReady);
     EventBus.on("farm-state",sync);
     EventBus.on("plot-selected",selected);
+    EventBus.on("open-farm-tools",openFarmTools);
     Promise.all([
       import("phaser"),
       import("phaser3-rex-plugins/templates/ui/ui-plugin.js"),
@@ -209,6 +216,7 @@ export default function App() {
       EventBus.off("farm-ready",onReady);
       EventBus.off("farm-state",sync);
       EventBus.off("plot-selected",selected);
+      EventBus.off("open-farm-tools",openFarmTools);
       instance?.destroy(true);
       setGame(null);
       setFarmSceneReady(false);

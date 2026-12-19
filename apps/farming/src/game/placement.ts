@@ -93,7 +93,7 @@ export function parseSavedLayout(raw: string | null): Placeable[] {
       finite(item.x) && finite(item.y) && finite(item.width) && finite(item.height) &&
       item.width > 0 && item.height > 0 &&
       [0, 90, 180, 270].includes(item.rotation)
-    ).map(item => ({ ...item, locked: item.locked === true }));
+    ).map(item => item.locked === true ? { ...item, locked: true } : { ...item }));
   } catch {
     return [];
   }

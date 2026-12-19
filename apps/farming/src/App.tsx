@@ -227,7 +227,7 @@ export default function App() {
   useEffect(()=>{
     const syncPlacementMode=(enabled:boolean)=>setTreePlacementMode(enabled);
     EventBus.on("tree-placement-mode",syncPlacementMode);
-    return()=>EventBus.off("tree-placement-mode",syncPlacementMode);
+    return()=>{EventBus.off("tree-placement-mode",syncPlacementMode);};
   },[]);
   const toggleTreePlacement = () => {
     if(treePlacementMode){scene()?.cancelTreePlacement();setTreePlacementMode(false);setMessage("Tree layout saved on this device.");return;}

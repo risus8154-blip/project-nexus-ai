@@ -189,7 +189,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     const savedTreeLayout=await page.evaluate(()=>JSON.parse(localStorage.getItem("novara-farm-edge-tree-layout-v1")||"[]"));
     const movedOrchardTree=savedTreeLayout.find(item=>item.id==="orchard-tree-0");
     if(!movedOrchardTree||Math.abs(movedOrchardTree.x-1120)>1||movedOrchardTree.y!==656) {
-      throw new Error(`[${name}] orchard tree did not commit a valid snapped device-local placement: ${JSON.stringify(movedOrchardTree)}`);
+      throw new Error(`[${name}] orchard tree did not commit a valid snapped device-local placement: ${JSON.stringify({movedOrchardTree,pointer:await canvas.getAttribute("data-placement-pointer"),camera:await canvas.getAttribute("data-farm-camera")})}`);
     }
     await page.getByRole("button",{name:"Done"}).click();
     await page.reload({waitUntil:"domcontentloaded"});

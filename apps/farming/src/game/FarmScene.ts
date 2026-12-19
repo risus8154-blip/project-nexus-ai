@@ -564,9 +564,7 @@ export class FarmScene extends Phaser.Scene {
         entry.item=saved;
         entry.display.setPosition(saved.x,saved.y).setAngle(saved.rotation);
         if(saved.rotation!==0)this.tweens.killTweensOf(entry.display);
-        else if(!this.reducedMotion&&!this.tweens.isTweening(entry.display)){
-          this.tweens.add({targets:entry.display,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
-        }
+        // The authored sway tween is already active for unrotated trees.
       });
     }catch{
       // Ignore stale/corrupt local layouts and keep the original farm layout.

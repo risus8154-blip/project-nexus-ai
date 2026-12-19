@@ -10,7 +10,7 @@ const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x9160
 
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
-  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Ellipse;shadowOffsetX?:number;shadowOffsetY?:number;seasonDecor?:Phaser.GameObjects.Container;depthByY?:{base:number;factor:number};shadowDepthByY?:{base:number;factor:number};item:Placeable}>=[];
+  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Ellipse;shadowOffsetX?:number;shadowOffsetY?:number;seasonDecor?:Phaser.GameObjects.Container;depthByY?:{base:number;factor:number};shadowDepthByY?:{base:number;factor:number};redrawable?:boolean;item:Placeable}>=[];
   private movingEdgeTree:{index:number;valid:boolean}|null=null;
   private selectedEdgeTreeIndex:number|null=null;
   private edgeTreePlacementMode=false;
@@ -2726,6 +2726,8 @@ export class FarmScene extends Phaser.Scene {
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
   private getCropStageSignature(){return this.plots.map(plot=>cropVisualStage(plot)).join("");}
   private clearRedrawableBoard(){
+    // Remove registry references to board props before their display objects are destroyed.
+    this.movableEdgeTrees=this.movableEdgeTrees.filter(entry=>!entry.redrawable);
     // Board decorations create looping tweens (trees, glints and ambient
     // lights). Kill tweens for every nested child before destroying the old
     // board so crop/season redraws cannot leave orphaned animation work behind.
@@ -3068,6 +3070,8 @@ export class FarmScene extends Phaser.Scene {
     const mushroom=this.add.image(482,399,"novara-pixel-mushroom").setScale(1.25).setOrigin(0.5,0.82);
     const lamp=this.add.image(345,150,"novara-pixel-lamp").setScale(1.55).setOrigin(0.5,0.82);
     this.board.add([well,mushroom,lamp]);
+    this.movableEdgeTrees.push({display:mushroom,redrawable:true,item:{id:"garden-mushroom",kind:"decoration",x:482,y:399,width:66,height:70,rotation:0}});
+    this.movableEdgeTrees.push({display:lamp,redrawable:true,item:{id:"garden-lamp",kind:"decoration",x:345,y:150,width:38,height:72,rotation:0}});
     // A faint water glimmer inside the stone well makes the landmark feel alive.
     const wellWater=this.add.ellipse(133,101,15,4,0x8ed9e7,0.62).setDepth(3);
     const wellGlint=this.add.ellipse(130,100,5,1.4,0xeaffff,0.8).setDepth(3.1);
@@ -3308,6 +3312,7 @@ export class FarmScene extends Phaser.Scene {
     // outside this redrawable board prevents duplicate layers and tween leaks.
 
     this.addSeasonalLandmarkDecor();
+    if(!this.movingEdgeTree)this.restoreSavedEdgeTreeLayout();
     this.lastStageSignature=this.getCropStageSignature();
   }
   private addSeasonalLandmarkDecor(){

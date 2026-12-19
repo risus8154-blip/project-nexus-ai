@@ -39,7 +39,9 @@ export function InfinityWorldPreview({ onClose }: Props) {
     scene.add(sun);
     const mat = (color: string, roughness = 0.86) => new THREE.MeshStandardMaterial({ color, roughness });
     const oceanMat = new THREE.MeshStandardMaterial({ color: "#4fa9bd", roughness: 0.28, metalness: 0.12 });
-    const ocean = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), oceanMat);
+    const oceanGeometry = new THREE.PlaneGeometry(180, 180, 72, 72);
+    const oceanBase = Float32Array.from(oceanGeometry.attributes.position.array as ArrayLike<number>);
+    const ocean = new THREE.Mesh(oceanGeometry, oceanMat);
     ocean.rotation.x = -Math.PI / 2; ocean.position.y = -1.35; scene.add(ocean);
     const island = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 11.2, 1.9, 64, 1), mat("#8b7654"));
     island.position.y = -0.25; island.scale.z = 0.78; island.receiveShadow = true; scene.add(island);
@@ -64,8 +66,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const door=new THREE.Mesh(new THREE.BoxGeometry(.62,1.25,.08),mat("#76503a")); door.position.set(.2,.62,1.39); houseGroup.add(door);
     const windowMat=new THREE.MeshStandardMaterial({color:"#9ed7e4",roughness:.2,metalness:.1});
     for(const x of [-.95,1.05]){const w=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.07),windowMat);w.position.set(x,1.35,1.39);houseGroup.add(w);}
-    const makeAnimal=(x:number,z:number)=>{
-      const group=new THREE.Group();group.position.set(x,1.08,z);scene.add(group);
+    const makeAnimal=(x:number,z:number,scale=1)=>{
+      const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
       const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");
       const body=new THREE.Mesh(new THREE.SphereGeometry(.78,20,16),white);body.scale.set(1.15,.78,.72);body.position.y=.78;body.castShadow=true;group.add(body);
       const head=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),white);head.position.set(.65,1.12,.05);head.castShadow=true;group.add(head);
@@ -76,6 +78,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
       return group;
     };
     const cow=makeAnimal(2.7,2.3);
+    const calf=makeAnimal(4.45,-1.45,.58);
+    calf.rotation.y=-.35;
     const flowerMat=mat("#f4cf68");
     for(let i=0;i<24;i++){
       const a=i*2.399, r=4.2+(i%4)*.72, x=Math.cos(a)*r,z=Math.sin(a)*r*.76;
@@ -84,23 +88,51 @@ export function InfinityWorldPreview({ onClose }: Props) {
     }
     const clock=new THREE.Clock();
     let frame=0, disposed=false, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
+    const activePointers=new Map<number,{x:number;y:number}>();
+    let pinchStart=0,pinchDistance=27;
     const target=new THREE.Vector3(0,1,0);
     const updateCamera=()=>{camera.position.set(Math.sin(azimuth)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
     updateCamera();
     const resize=()=>{if(!host)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
-    const down=(e:PointerEvent)=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);};
-    const move=(e:PointerEvent)=>{if(!dragging)return;azimuth-=(e.clientX-lastX)*.006;elevation=Math.max(.18,Math.min(1.15,elevation+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;updateCamera();};
-    const up=()=>{dragging=false;};
+    const down=(e:PointerEvent)=>{
+      activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      renderer.domElement.setPointerCapture(e.pointerId);
+      if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;}
+      if(activePointers.size===2){
+        const pts=[...activePointers.values()];
+        pinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+        pinchDistance=distance;dragging=false;
+      }
+    };
+    const move=(e:PointerEvent)=>{
+      if(!activePointers.has(e.pointerId))return;
+      activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(activePointers.size>=2){
+        const pts=[...activePointers.values()];
+        const span=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+        if(pinchStart>0)distance=Math.max(17,Math.min(42,pinchDistance*pinchStart/Math.max(1,span)));
+        updateCamera();return;
+      }
+      if(!dragging)return;
+      azimuth-=(e.clientX-lastX)*.006;elevation=Math.max(.18,Math.min(1.15,elevation+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;updateCamera();
+    };
+    const up=(e:PointerEvent)=>{activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}};
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
-    const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();oceanMat.color.setHSL(.53,.42,.5+Math.sin(t*.35)*.025);cow.position.y=1.08+Math.sin(t*2)*.035;renderer.render(scene,camera);};
+    const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();oceanMat.color.setHSL(.53,.42,.5+Math.sin(t*.35)*.025);
+      const positions=oceanGeometry.attributes.position;
+      for(let i=0;i<positions.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];positions.setZ(i,Math.sin(x*.105+t*.72)*.075+Math.cos(y*.12+t*.58)*.055);}
+      positions.needsUpdate=true;oceanGeometry.computeVertexNormals();
+      cow.position.y=1.08+Math.sin(t*2)*.035;calf.position.y=1.08+Math.sin(t*2.6+1.2)*.025;
+      calf.rotation.y=-.35+Math.sin(t*.7)*.12;
+      renderer.render(scene,camera);};
     animate();
-    return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   return <div className="infinity-preview" role="region" aria-label="NOVARA Infinity 3D world preview">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag to orbit · Scroll to zoom</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
+    <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag to orbit · Pinch or scroll to zoom</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     <div className="infinity-preview__label">Living island prototype · real-time 3D</div>
   </div>;

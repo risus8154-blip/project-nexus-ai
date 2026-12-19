@@ -101,6 +101,20 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.getByRole("heading", { name: "Meadowbrook Farm" }).waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 20000 });
     await page.waitForTimeout(1800);
+    const glasshouseJump=page.getByRole("button",{name:/Glasshouse/});
+    const orchardJump=page.getByRole("button",{name:/Orchard/});
+    const fitFarm=page.getByRole("button",{name:"Fit farm"});
+    if(!(await glasshouseJump.isVisible())||!(await orchardJump.isVisible())) {
+      throw new Error(`[${name}] expanded world location controls are missing or hidden`);
+    }
+    await glasshouseJump.click();
+    await page.waitForTimeout(180);
+    await page.screenshot({path:`${output}/${name}-glasshouse.png`});
+    await orchardJump.click();
+    await page.waitForTimeout(180);
+    await page.screenshot({path:`${output}/${name}-orchard.png`});
+    await fitFarm.click();
+    await page.waitForTimeout(120);
     const metrics = await page.evaluate(() => ({
       title: document.title,
       text: document.body.innerText.slice(0, 280),

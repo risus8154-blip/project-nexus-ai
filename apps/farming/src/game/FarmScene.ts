@@ -507,10 +507,13 @@ export class FarmScene extends Phaser.Scene {
     // strict full-island fit leaves most of the playable viewport as empty
     // ocean, so start closer to the central farm and let players pan to the
     // island edges. The Fit farm control uses this same mobile-friendly frame.
-    const responsiveFit=viewportWidth<=760?Math.max(fullWorldFit,0.34):fullWorldFit;
+    const isPortraitPhone=viewportWidth<=760;
+    // Frame the playable homestead rather than the empty outer ocean. Players
+    // can still pan and pinch out to explore the full island at any time.
+    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.50):fullWorldFit;
     const fitZoom=clampFarmZoom(responsiveFit);
     const centerX=FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2;
-    const centerY=FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2;
+    const centerY=isPortraitPhone?420:FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2;
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);

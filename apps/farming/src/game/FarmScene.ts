@@ -653,7 +653,7 @@ export class FarmScene extends Phaser.Scene {
     // beds, orchard and connected paths. Keep a moderate zoom so players can
     // still identify the farm world at phone scale, then pan/pinch to explore.
     const isPortraitPhone=viewportWidth<=760;
-    const responsiveFit=isPortraitPhone?fullWorldFit:Math.max(fullWorldFit,0.88);
+    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.52):Math.max(fullWorldFit,0.88);
     const fitZoom=clampFarmZoom(responsiveFit);
     // The island centre is the portrait anchor; desktop keeps the homestead
     // slightly right of centre to balance its wider viewport.

@@ -503,20 +503,17 @@ export class FarmScene extends Phaser.Scene {
     // mismatch because rendering still uses the stale camera rectangle.
     camera.setViewport(0,0,viewportWidth,viewportHeight);
     const fullWorldFit=Math.min(viewportWidth/FARM_WORLD_BOUNDS.width,viewportHeight/FARM_WORLD_BOUNDS.height);
-    // Portrait phones have a much narrower aspect ratio than the island. A
-    // strict full-island fit leaves most of the playable viewport as empty
-    // ocean, so start closer to the central farm and let players pan to the
-    // island edges. The Fit farm control uses this same mobile-friendly frame.
+    // Portrait phones need a wider farm view than the desktop homestead
+    // frame: the tall island should remain legible without cropping the crop
+    // beds, orchard and connected paths. Keep a moderate zoom so players can
+    // still identify the farm world at phone scale, then pan/pinch to explore.
     const isPortraitPhone=viewportWidth<=760;
-    // Frame the playable homestead rather than the empty outer ocean. Players
-    // can still pan and pinch out to explore the full island at any time.
-    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.88):Math.max(fullWorldFit,0.88);
+    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.55):Math.max(fullWorldFit,0.88);
     const fitZoom=clampFarmZoom(responsiveFit);
-    // Keep the homestead as the visual anchor on every screen size. The
-    // wider desktop frame still shows the connected island routes, while the
-    // portrait frame gives the crop beds and nearby buildings more height.
+    // The island centre is the portrait anchor; desktop keeps the homestead
+    // slightly right of centre to balance its wider viewport.
     const centerX=isPortraitPhone?420:500;
-    const centerY=isPortraitPhone?500:450;
+    const centerY=isPortraitPhone?338:450;
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);

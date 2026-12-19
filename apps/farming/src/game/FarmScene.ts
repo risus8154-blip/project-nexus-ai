@@ -139,7 +139,7 @@ export class FarmScene extends Phaser.Scene {
       const gesture=this.activeWorldGesture;
       if(!gesture||gesture.pointerId!==pointer.id)return;
       this.activeWorldGesture=null;
-      if(!gesture.moved)this.handleWorldTap(pointer);
+      if(!gesture.moved&&!this.edgeTreePlacementMode)this.handleWorldTap(pointer);
     });
     this.input.on("pointerupoutside",(pointer:Phaser.Input.Pointer)=>{
       if(this.movingEdgeTree)this.finishMovingEdgeTree(false);

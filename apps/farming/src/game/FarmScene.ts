@@ -473,6 +473,11 @@ export class FarmScene extends Phaser.Scene {
     // camera.width/height reflect it. Calculate the fit and scroll from the
     // same live dimensions so portrait devices centre the island correctly.
     const viewportWidth=Math.max(1,width),viewportHeight=Math.max(1,height);
+    // Keep the camera's actual viewport in lockstep with the RESIZE event.
+    // On some Telegram WebViews the canvas CSS box resizes before Phaser's
+    // camera viewport does; scroll calculations alone cannot correct that
+    // mismatch because rendering still uses the stale camera rectangle.
+    camera.setViewport(0,0,viewportWidth,viewportHeight);
     const fitZoom=clampFarmZoom(Math.min(viewportWidth/FARM_WORLD_BOUNDS.width,viewportHeight/FARM_WORLD_BOUNDS.height));
     const centerX=FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2;
     const centerY=FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2;

@@ -63,3 +63,22 @@ export function farmCameraScrollAfterZoom(
     bounds
   );
 }
+
+export function farmCameraScrollForCenter(
+  centerX: number,
+  centerY: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  zoom: number,
+  bounds: FarmCameraBounds = FARM_CAMERA_BOUNDS
+): { scrollX: number; scrollY: number } {
+  const safeZoom = clampFarmZoom(zoom);
+  return clampFarmCameraScroll(
+    centerX - Math.max(1, viewportWidth) / (2 * safeZoom),
+    centerY - Math.max(1, viewportHeight) / (2 * safeZoom),
+    viewportWidth,
+    viewportHeight,
+    safeZoom,
+    bounds
+  );
+}

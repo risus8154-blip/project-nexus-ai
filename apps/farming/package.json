@@ -31,6 +31,7 @@
     "vite": "7.2.2",
     "vitest": "4.0.8",
     "@types/howler": "2.2.13",
-    "playwright": "1.57.0"
+    "playwright": "1.57.0",
+    "@types/three": "^0.182.0"
   }
 }

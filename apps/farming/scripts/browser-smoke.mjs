@@ -109,6 +109,25 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.locator(".world-hud").waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 20000 });
     await page.waitForTimeout(1800);
+    const initialViewport = await page.evaluate(() => {
+      const canvas = document.querySelector("#farm-game canvas");
+      const rect = canvas?.getBoundingClientRect();
+      return {
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        canvasWidth: rect?.width ?? 0,
+        canvasHeight: rect?.height ?? 0,
+        bodyWidth: document.body.scrollWidth,
+        bodyHeight: document.body.scrollHeight
+      };
+    });
+    if (Math.abs(initialViewport.canvasWidth - initialViewport.viewportWidth) > 3 ||
+        Math.abs(initialViewport.canvasHeight - initialViewport.viewportHeight) > 3 ||
+        initialViewport.bodyWidth > initialViewport.viewportWidth + 3 ||
+        initialViewport.bodyHeight > initialViewport.viewportHeight + 3) {
+      throw new Error(`[${name}] full-screen world canvas does not match the device viewport: ${JSON.stringify(initialViewport)}`);
+    }
+    await page.screenshot({path:`${output}/${name}.png`});
     const glasshouseJump=page.getByRole("button",{name:/Glasshouse/});
     const orchardJump=page.getByRole("button",{name:/Orchard/});
     const marketJump=page.locator(".world-place-controls").getByRole("button",{name:/Market/});

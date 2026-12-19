@@ -1,0 +1,113 @@
+# NOVARA INFINITY 1000X — Graphics Transformation Plan
+
+## Status
+
+This document defines the staged implementation path for the NOVARA INFINITY visual direction. It is a technical plan, not a claim that the 3D transformation is already complete.
+
+## Existing architecture inspected
+
+- The current farming world is rendered by Phaser 3.90 in `src/game/FarmScene.ts`.
+- React owns the HUD, inventory, shop, market, animal management and other contextual interfaces.
+- The existing Phaser world already contains authored island scenery, crops, buildings, animals, ambient effects, seasons, weather, camera navigation and movable tree/decor placement.
+- The current farm scene is a working 2D/2.5D implementation. It is not yet a physically rendered 3D world.
+- The existing farm package currently depends on Phaser, React and related UI/gameplay packages; a new 3D renderer has not yet been introduced.
+
+## Non-negotiable preservation
+
+1. Keep the existing Phaser scene and gameplay operational during the migration.
+2. Keep Mining, Wallet, Telegram authentication, player progress, farming rules, inventory, market and server-authoritative economy unchanged.
+3. Do not add new token rewards, costs, crop rules, animal rewards or progression changes as part of graphics work.
+4. Keep all work on `feature/novara-farm-world-immersion` and the existing draft PR #208.
+5. Do not merge or deploy to production without explicit approval.
+6. No emoji artwork. Use original NOVARA assets or properly licensed assets.
+7. Never describe a placeholder, static render or non-interactive preview as a completed 3D game.
+
+## Target rendering architecture
+
+Adopt a progressive hybrid renderer rather than replacing the working game in one risky rewrite.
+
+### Renderer evaluation
+
+Evaluate Three.js with WebGL 2 as the initial broadly compatible interactive 3D path, with WebGPU as an optional enhancement only after browser/device capability testing. Keep Phaser responsible for existing gameplay until equivalent interactions have been ported and verified.
+
+The renderer decision must be validated against:
+- Telegram Android WebView and iOS WebView compatibility.
+- Desktop Chromium.
+- GPU memory and device thermal limits.
+- Loading size and startup time.
+- Touch and pointer input.
+- Accessibility and reduced-motion preferences.
+- Rendering fallback and recovery.
+
+Do not add heavyweight rendering dependencies until a tested prototype demonstrates that the dependency and bundle cost are justified.
+
+## Visual direction: Ultra Cute Realism
+
+- Physically believable materials with warm, friendly colour grading.
+- Realistic animal anatomy with expressive, charming faces.
+- Natural vegetation, detailed bark, leaf shapes and gentle wind motion.
+- Fresh, tactile fruit and vegetable materials with restrained surface imperfections.
+- Handcrafted buildings with believable wood, stone, glass, fabric and metal.
+- Soft cinematic lighting without excessive bloom or harsh contrast.
+- A calm, magical island atmosphere that remains readable during normal gameplay.
+
+## Implementation phases
+
+### Phase 0 — Baseline and safeguards
+- Capture current desktop and mobile screenshots.
+- Record current build, unit-test and browser-smoke results.
+- Record existing interaction and performance baselines.
+- Keep a regression checklist for farm plots, tree placement, interiors, animal management and all server-backed actions.
+
+### Phase 1 — Isolated 3D renderer proof of concept
+- Build an isolated 3D scene that does not replace the production farm canvas.
+- Render a small island terrain, surrounding water, a few trees, one building and original cute animal models.
+- Add orbit/zoom controls with touch-safe input.
+- Add capability detection and graceful fallback.
+- Test asset loading, resizing, visibility changes, context loss and cleanup.
+- Benchmark mobile and desktop before expanding scope.
+
+### Phase 2 — Environment and material quality
+- Replace primitive proof-of-concept meshes with original game-ready assets.
+- Add physically based terrain, wood, stone, glass, foliage and water materials.
+- Add lighting, shadows, sky and atmospheric depth.
+- Add LOD, instancing and compressed assets.
+
+### Phase 3 — Living creatures and vegetation
+- Introduce original chicken, chick, rabbit, duck, sheep and cow models.
+- Add skeletal or procedural animation, idle variation and lightweight behaviour states.
+- Add tree, flower and crop models with wind response.
+- Preserve existing animal ownership and server-authoritative animal actions.
+
+### Phase 4 — World interaction migration
+- Port object selection, movement, rotation, farming actions and building interactions only after parity tests exist.
+- Keep the existing gameplay action APIs and authoritative validation.
+- Migrate one interaction family at a time.
+
+### Phase 5 — Atmosphere and advanced rendering
+- Add day/night, weather, seasonal appearance, particles, reflections and optional volumetric effects.
+- Use advanced techniques only when supported and measurably beneficial.
+- Keep visual weather separate from economy and crop timing unless an independently approved gameplay change is made.
+
+### Phase 6 — Acceptance and rollout
+- Verify Android, iOS and desktop browser behaviour.
+- Capture and inspect actual screenshots.
+- Measure FPS/frame time, memory, bundle size, loading time and thermal behaviour.
+- Run gameplay, security and server-contract regression tests.
+- Keep the legacy renderer available until the 3D implementation passes the agreed acceptance criteria.
+
+## Acceptance criteria
+
+The 3D migration is not complete until:
+- The world is genuinely rendered in 3D and remains interactive.
+- Animals and objects have working animations, not just static models.
+- Existing farm interactions work without economic or data regressions.
+- Mobile fallback works on devices without WebGPU.
+- Desktop and mobile screenshots have been inspected.
+- Browser smoke, unit tests and build checks pass.
+- Performance is measured on representative devices.
+- No production deployment has occurred without explicit approval.
+
+## Current honest status
+
+The current repository is still using the Phaser 2.5D farm. This plan establishes the safe path toward the NOVARA INFINITY 1000X target. It does not claim that the target visuals, animal models, photorealistic materials or 3D renderer have been implemented yet.

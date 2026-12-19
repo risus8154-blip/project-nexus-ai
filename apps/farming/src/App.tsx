@@ -233,11 +233,11 @@ export default function App() {
     if(treePlacementMode){scene()?.cancelTreePlacement();setTreePlacementMode(false);setMessage("Tree layout saved on this device.");return;}
     const enabled=scene()?.setTreePlacementMode(true)??false;
     setTreePlacementMode(enabled);
-    if(enabled)setMessage("Drag an outer-garden tree to move it. Select a tree, then rotate it if needed.");
+    if(enabled)setMessage("Drag an edge or orchard tree to move it. Select a tree, then rotate it if needed.");
   };
   const rotateTreePlacement = () => {
     if(scene()?.rotateSelectedEdgeTree())setMessage("Tree rotated and saved on this device.");
-    else setMessage("Select an outer-garden tree first, then use Rotate.");
+    else setMessage("Select an edge or orchard tree first, then use Rotate.");
   };
   useEffect(()=>{if(game&&farmSceneReady)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,farmSceneReady,snapshot.season?.name]);
   useEffect(()=>{
@@ -428,7 +428,7 @@ export default function App() {
           <button type="button" onClick={()=>void act("water")} disabled={!selectedPlot?.cropId||selectedPlot.watered}><FarmIcon name="water" aria-hidden="true"/> Water</button>
           <button type="button" onClick={()=>void act("harvest")} disabled={!selectedPlot?.cropId||!selectedPlot.watered||!readyToHarvest}><FarmIcon name="harvest" aria-hidden="true"/> Harvest</button>
           <button type="button" className="world-dock-tools" onClick={()=>setFarmToolsOpen(open=>!open)} aria-expanded={farmToolsOpen}><FarmIcon name="toolbox" aria-hidden="true"/> {farmToolsOpen?"Close tools":"Farm tools"}</button>
-          <button type="button" className="world-dock-arrange" onClick={toggleTreePlacement} aria-pressed={treePlacementMode} title={treePlacementMode?"Finish arranging trees":"Arrange outer-garden trees"}>{treePlacementMode?"Done":"Arrange"}</button>
+          <button type="button" className="world-dock-arrange" onClick={toggleTreePlacement} aria-pressed={treePlacementMode} title={treePlacementMode?"Finish arranging trees":"Arrange farm trees"}>{treePlacementMode?"Done":"Arrange"}</button>
         </div>
         {farmToolsOpen && <><div className="farm-tools-overlay">
         <div className="notice-bar" role="status"><span><FarmIcon name="notice" aria-hidden="true"/></span>{message}</div>

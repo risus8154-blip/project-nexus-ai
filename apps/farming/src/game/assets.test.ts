@@ -54,7 +54,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('world-placement-controls');
     expect(appSource).toContain('Saved on this device');
     expect(appSource).toContain('onClick={rotateTreePlacement}');
-    expect(sceneSource).toContain('keydown-R");
+    expect(sceneSource).toContain('keydown-R');
     expect(sceneSource).toContain('window.localStorage.setItem(this.edgeTreeLayoutKey');
     expect(sceneSource).toContain('parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey))');
     expect(sceneSource).toContain('this.finishMovingEdgeTree(false)');

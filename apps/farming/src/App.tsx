@@ -408,12 +408,11 @@ export default function App() {
             {treePlacementMode ? <>
               <span className="world-placement-hint">Drag trees · R rotates · Saved on this device</span>
               <button type="button" onClick={rotateTreePlacement} title="Rotate selected tree">Rotate</button>
-              <button type="button" onClick={toggleTreePlacement} title="Finish arranging trees">Done</button>
+
             </> : <>
               <button type="button" onClick={()=>{scene()?.focusWorldLocation(790,290,1.0);scene()?.openWorldInterior("glasshouse");}} title="Explore the glasshouse"><FarmIcon name="glasshouse" aria-hidden="true"/> <span>Glasshouse</span></button>
               <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard"><FarmIcon name="apple" aria-hidden="true"/> <span>Orchard</span></button>
               <button type="button" onClick={()=>{scene()?.focusWorldLocation(1000,400,0.9);scene()?.openWorldInterior("market");}} title="Explore the orchard market"><FarmIcon name="market" aria-hidden="true"/> <span>Market</span></button>
-              <button type="button" onClick={toggleTreePlacement} title="Arrange outer-garden trees"><FarmIcon name="toolbox" aria-hidden="true"/> <span>Arrange</span></button>
             </>}
           </div>
           <div className="world-controls" aria-label="Farm camera controls">
@@ -429,6 +428,7 @@ export default function App() {
           <button type="button" onClick={()=>void act("water")} disabled={!selectedPlot?.cropId||selectedPlot.watered}><FarmIcon name="water" aria-hidden="true"/> Water</button>
           <button type="button" onClick={()=>void act("harvest")} disabled={!selectedPlot?.cropId||!selectedPlot.watered||!readyToHarvest}><FarmIcon name="harvest" aria-hidden="true"/> Harvest</button>
           <button type="button" className="world-dock-tools" onClick={()=>setFarmToolsOpen(open=>!open)} aria-expanded={farmToolsOpen}><FarmIcon name="toolbox" aria-hidden="true"/> {farmToolsOpen?"Close tools":"Farm tools"}</button>
+          <button type="button" className="world-dock-arrange" onClick={toggleTreePlacement} aria-pressed={treePlacementMode} title={treePlacementMode?"Finish arranging trees":"Arrange outer-garden trees"}>{treePlacementMode?"Done":"Arrange"}</button>
         </div>
         {farmToolsOpen && <><div className="farm-tools-overlay">
         <div className="notice-bar" role="status"><span><FarmIcon name="notice" aria-hidden="true"/></span>{message}</div>

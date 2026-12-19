@@ -1,3 +1,5 @@
+import { FarmIcon } from "./FarmIcon";
+
 type SkillNode = {
   id: string;
   name: string;
@@ -9,14 +11,14 @@ type SkillNode = {
 type SkillBranch = {
   id: string;
   title: string;
-  icon: string;
+  iconKey: string;
   description: string;
   nodes: SkillNode[];
 };
 
 const branches: SkillBranch[] = [
   {
-    id: "cultivation", title: "Cultivation", icon: "🌱",
+    id: "cultivation", title: "Cultivation", iconKey: "seedling",
     description: "Field crops, seasonal planting and orchard care.",
     nodes: [
       { id: "seedling", name: "Seedling", level: 1, detail: "Sunflower, potato and rhubarb", status: "live" },
@@ -26,7 +28,7 @@ const branches: SkillBranch[] = [
     ]
   },
   {
-    id: "husbandry", title: "Animal Husbandry", icon: "🐄",
+    id: "husbandry", title: "Animal Husbandry", iconKey: "cow",
     description: "Raise livestock, breed animals and improve farm buildings.",
     nodes: [
       { id: "poultry", name: "Poultry Keeper", level: 1, detail: "Raise chickens and collect eggs", status: "live" },
@@ -36,7 +38,7 @@ const branches: SkillBranch[] = [
     ]
   },
   {
-    id: "crafting", title: "Foraging & Crafting", icon: "🪓",
+    id: "crafting", title: "Foraging & Crafting", iconKey: "axe",
     description: "Gather materials, maintain tools and craft useful goods.",
     nodes: [
       { id: "woodcraft", name: "Woodcutter", level: 1, detail: "Axe and wood gathering", status: "live" },
@@ -46,7 +48,7 @@ const branches: SkillBranch[] = [
     ]
   },
   {
-    id: "exploration", title: "Exploration", icon: "🧭",
+    id: "exploration", title: "Exploration", iconKey: "pin",
     description: "Discover new places and learn specialist activities.",
     nodes: [
       { id: "pier", name: "Pier Visitor", level: 1, detail: "Fishing timing practice", status: "live" },
@@ -67,17 +69,17 @@ export function SkillTree({ xpLevel }: { xpLevel: number }) {
   return <section className="skill-tree-panel" id="skill-tree" aria-labelledby="skill-tree-title">
     <div className="skill-tree-heading">
       <div><span className="eyebrow">XP-BASED PROGRESSION</span><h2 id="skill-tree-title">Farmer Skill Tree</h2><p>Your server-earned XP level reveals the milestones already available in NOVARA.</p></div>
-      <span className="skill-tree-emblem" aria-hidden="true">🌟</span>
+      <span className="skill-tree-emblem" aria-hidden="true"><FarmIcon name="milestone" aria-hidden="true"/></span>
     </div>
     <div className="skill-tree-level"><span>Current farmer level</span><b>Level {safeLevel}</b></div>
     <div className="skill-tree-grid">
       {branches.map(branch => <section className="skill-branch" key={branch.id} aria-labelledby={`skill-${branch.id}`}>
-        <div className="skill-branch-title"><span aria-hidden="true">{branch.icon}</span><div><h3 id={`skill-${branch.id}`}>{branch.title}</h3><p>{branch.description}</p></div></div>
+        <div className="skill-branch-title"><span aria-hidden="true"><FarmIcon name={branch.iconKey} aria-hidden="true"/></span><div><h3 id={`skill-${branch.id}`}>{branch.title}</h3><p>{branch.description}</p></div></div>
         <ol className="skill-node-list">
           {branch.nodes.map(node => {
             const state = getSkillNodeState(safeLevel, node);
             return <li className={`skill-node skill-node--${state}`} key={node.id}>
-              <span className="skill-node-marker" aria-hidden="true">{state === "unlocked" ? "✓" : state === "roadmap" ? "◇" : "🔒"}</span>
+              <span className="skill-node-marker" aria-hidden="true"><FarmIcon name={state==="unlocked"?"check":state==="roadmap"?"milestone":"lock"} aria-hidden="true"/></span>
               <div><b>{node.name}</b><small>XP Level {node.level} · {node.detail}</small></div>
               <span className="skill-node-state">{state === "unlocked" ? "AVAILABLE" : state === "roadmap" ? "ROADMAP" : "LOCKED"}</span>
             </li>;

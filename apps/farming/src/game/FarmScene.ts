@@ -12,6 +12,7 @@ export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
   private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;item:Placeable}>=[];
   private movingEdgeTree:{index:number;valid:boolean}|null=null;
+  private edgeTreePlacementMode=false;
   private activeWorldGesture:{pointerId:number;lastX:number;lastY:number;downX:number;downY:number;moved:boolean}|null=null;
   private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
@@ -69,7 +70,7 @@ export class FarmScene extends Phaser.Scene {
     this.input.addPointer(1);
     this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
-    this.input.keyboard?.on("keydown-P",()=>{this.movingEdgeTree=null;EventBus.emit("farm-message","Tree placement: tap a highlighted edge tree, then drag it. Press P to exit.");});
+    this.input.keyboard?.on("keydown-P",()=>{this.edgeTreePlacementMode=!this.edgeTreePlacementMode;this.movingEdgeTree=null;EventBus.emit("farm-message",this.edgeTreePlacementMode?"Tree placement enabled: tap an outer-garden tree and drag it. Press P to exit.":"Tree placement disabled.");});
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
     this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
@@ -81,6 +82,10 @@ export class FarmScene extends Phaser.Scene {
         if(distance>0)this.pinchGesture={startDistance:distance,startZoom:this.cameras.main.zoom};
         this.activeWorldGesture=null;
         return;
+      }
+      if(this.edgeTreePlacementMode){
+        const nearest=this.movableEdgeTrees.map((entry,index)=>({index,distance:Phaser.Math.Distance.Between(pointer.worldX,pointer.worldY,entry.display.x,entry.display.y)})).filter(entry=>entry.distance<42).sort((a,b)=>a.distance-b.distance)[0];
+        if(nearest){this.movingEdgeTree={index:nearest.index,valid:true};return;}
       }
       this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
     });

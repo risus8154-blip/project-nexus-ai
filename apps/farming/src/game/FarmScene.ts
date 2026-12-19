@@ -117,7 +117,16 @@ export class FarmScene extends Phaser.Scene {
     });
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
     this.scale.on("resize",(gameSize:{width:number;height:number})=>{this.fitCameraToViewport(gameSize.width,gameSize.height);this.layoutBuildingInterior();});
-    this.time.delayedCall(0,()=>this.fitCameraToViewport());
+    // The scene can be created before Phaser's first DOM measurement on
+    // tall Telegram WebViews. Force a scale refresh, then fit again after the
+    // parent has been measured; otherwise the initial 560x520 boot size can
+    // be stretched to portrait CSS dimensions and crop the island.
+    this.scale.refresh();
+    this.time.delayedCall(120,()=>{
+      const size=this.scale.gameSize;
+      this.fitCameraToViewport(size.width,size.height);
+      this.layoutBuildingInterior();
+    });
     this.input.keyboard?.on("keydown-PLUS",()=>this.zoomCamera(0.15));
     this.input.keyboard?.on("keydown-MINUS",()=>this.zoomCamera(-0.15));
     this.input.keyboard?.on("keydown-HOME",()=>this.resetCamera());

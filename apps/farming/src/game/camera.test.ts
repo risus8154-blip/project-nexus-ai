@@ -8,7 +8,7 @@ import {
 
 describe("farm camera helpers", () => {
   it("clamps zoom to a safe mobile-friendly range", () => {
-    expect(clampFarmZoom(-3)).toBe(0.55);
+    expect(clampFarmZoom(-3)).toBe(0.18);
     expect(clampFarmZoom(9)).toBe(2.2);
     expect(clampFarmZoom(Number.NaN)).toBe(1);
   });

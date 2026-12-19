@@ -232,6 +232,7 @@ function BuildingArt({ name }: { name: string }) {
 }
 
 function UtilityArt({ name }: { name: string }) {
+  if(name==="token")return <><ellipse cx="44" cy="78" rx="22" ry="5" fill="#304b32" opacity=".2"/><circle cx="44" cy="43" r="28" fill="#8c642f" stroke="#634729" strokeWidth="4"/><circle cx="44" cy="40" r="24" fill="#e6bd59" stroke="#fff0b1" strokeWidth="2"/><circle cx="44" cy="40" r="18" fill="#f6d979" stroke="#b8873e" strokeWidth="2"/><path d="M44 27 Q55 27 55 36 Q55 43 44 44 Q33 45 34 54 Q35 62 47 59 Q53 58 55 54" fill="none" stroke="#805b30" strokeWidth="4"/><path d="M44 22 44 64" stroke="#805b30" strokeWidth="2"/></>;
   if(name==="heart")return <><path d="M44 75 15 48 Q8 27 27 23 Q39 21 44 36 Q50 20 64 23 Q82 29 73 49Z" fill="#d96e70" stroke="#874b48" strokeWidth="3"/><path d="M25 31 Q35 26 40 38" stroke="#f5b2a9" strokeWidth="4" fill="none"/></>;
   if(name==="lock")return <><ellipse cx="44" cy="78" rx="23" ry="5" fill="#304b32" opacity=".2"/><path d="M29 43 29 32 Q29 15 44 15 Q60 15 60 32 L60 44" fill="none" stroke="#8b6948" strokeWidth="8"/><path d="M23 40 65 40 69 72 44 82 19 72Z" fill="#c49a5e" stroke="#76533a" strokeWidth="3"/><circle cx="44" cy="55" r="5" fill="#684b35"/><path d="M44 58 41 66 47 66Z" fill="#684b35"/></>;
   if(name==="check")return <><ellipse cx="44" cy="78" rx="22" ry="5" fill="#304b32" opacity=".2"/><path d="M44 10 70 24 67 56 44 78 21 56 18 24Z" fill="#77a55b" stroke="#416f43" strokeWidth="3"/><path d="M29 43 40 55 60 31" fill="none" stroke="#f7f3d9" strokeWidth="7" strokeLinecap="square"/></>;

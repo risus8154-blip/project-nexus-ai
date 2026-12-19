@@ -177,6 +177,171 @@ export class FarmScene extends Phaser.Scene {
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
   }
+  private addExplorationWorld(){
+    // A new walkable countryside loop links the main farm to a glasshouse,
+    // fruit orchard and produce stall. It is visual/navigation-only.
+    const ground=this.add.graphics().setDepth(-4.35);
+    ground.fillStyle(0x6c9851,0.52);ground.fillEllipse(795,302,350,205);
+    ground.fillStyle(0xa6c978,0.35);ground.fillEllipse(790,294,310,174);
+    ground.fillStyle(0x719a54,0.46);ground.fillEllipse(860,683,420,300);
+    ground.fillStyle(0xa7c67a,0.24);ground.fillEllipse(858,675,382,264);
+    ground.fillStyle(0x526e43,0.18);ground.fillEllipse(986,438,210,105);
+    for(let i=0;i<58;i++){
+      const x=632+((i*79)%468),y=478+((i*53)%420);
+      if((x>690&&x<1050&&y>548&&y<810&&i%3!==0)||(x>680&&x<900&&y<360))continue;
+      ground.fillStyle(i%4===0?0x6d9851:i%4===1?0xb5d184:i%4===2?0x8eb967:0xd5dba0,0.65);
+      ground.fillEllipse(x,y,2+(i%3),1.5+(i%2));
+    }
+    for(let i=0;i<24;i++){
+      const x=660+((i*67)%430),y=520+((i*41)%370);
+      ground.fillStyle([0xf3d879,0xf3b6bd,0xfff2d1,0xc4d9ed][i%4],0.9);
+      ground.fillCircle(x,y,1.8+(i%3)*0.25);
+      ground.fillStyle(0x4e8749,0.95);ground.fillRect(x-0.5,y+2,1,3);
+    }
+    // Soft earth lips and repeating cobbles create a readable route to each area.
+    const paths=this.add.container(0,0).setDepth(-3.75);
+    const route=(x:number,y:number,width:number,height:number,angle=0)=>{
+      const shadow=this.add.ellipse(x,y+4,width+8,height+7,0x3c4f32,0.17).setRotation(angle);
+      const earth=this.add.tileSprite(x,y,width+5,height+5,"novara-tile-soil").setAlpha(0.38).setRotation(angle);
+      const stone=this.add.tileSprite(x,y,width,height,"novara-tile-cobble").setAlpha(0.98).setRotation(angle);
+      paths.add([shadow,earth,stone]);
+    };
+    route(590,325,150,23,-0.04);
+    route(705,350,24,95,-0.06);
+    route(765,423,132,22,0.04);
+    route(845,500,23,105,0.02);
+    route(920,560,155,22,-0.02);
+    route(890,705,25,130,0.03);
+    route(990,785,165,22,0.02);
+    // Raised stone plinth and original 2.5D glasshouse art.
+    this.add.ellipse(790,327,220,43,0x2e4430,0.26).setDepth(2.9);
+    const plinth=this.add.graphics().setDepth(3.05);
+    plinth.fillStyle(0x73513a,1);plinth.fillRoundedRect(691,302,198,33,5);
+    plinth.fillStyle(0xc8b58b,1);plinth.fillRoundedRect(696,298,188,29,4);
+    plinth.fillStyle(0xe5d6b0,0.94);plinth.fillRect(701,301,177,3);
+    for(let stone=0;stone<13;stone++){
+      const sx=700+stone*14;
+      plinth.fillStyle(stone%2?0x9b967d:0xbab08d,0.95);
+      plinth.fillRoundedRect(sx,320+(stone%2)*2,11,6,1);
+      plinth.fillStyle(0xe0d5b8,0.7);plinth.fillRect(sx+1,321+(stone%2)*2,5,1);
+    }
+    const glassGlow=this.add.ellipse(790,269,125,60,0xffdc92,0.13).setDepth(3.45);
+    this.tweens.add({targets:glassGlow,alpha:0.2,scaleX:1.08,duration:3300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const greenhouse=this.add.image(790,326,"novara-glasshouse").setDisplaySize(194,172).setOrigin(0.5,0.96).setDepth(3.85);
+    const greenhouseYard=this.add.graphics().setDepth(3.91);
+    greenhouseYard.fillStyle(0x73513a,1);greenhouseYard.fillRoundedRect(680,325,42,15,3);greenhouseYard.fillRoundedRect(858,325,43,15,3);
+    greenhouseYard.fillStyle(0xb47c4e,1);greenhouseYard.fillRect(683,326,36,4);greenhouseYard.fillRect(861,326,37,4);
+    for(let i=0;i<8;i++){
+      const x=686+i*3.8,y=322-(i%2)*2;
+      greenhouseYard.fillStyle([0xf2c86d,0xed9fa8,0xf3edcf,0xc4d8eb][i%4],0.98);
+      greenhouseYard.fillCircle(x,y,2.2);greenhouseYard.fillStyle(0x51864b,1);greenhouseYard.fillRect(x-0.5,y+2,1,4);
+    }
+    for(let i=0;i<5;i++){
+      const x=864+i*6,y=322-(i%2)*2;
+      greenhouseYard.fillStyle(i%2?0xf2c86d:0xed9fa8,0.98);greenhouseYard.fillCircle(x,y,2);
+      greenhouseYard.fillStyle(0x51864b,1);greenhouseYard.fillRect(x,y+2,1,4);
+    }
+    greenhouseYard.fillStyle(0x805438,1);greenhouseYard.fillRoundedRect(893,300,14,25,2);
+    greenhouseYard.fillStyle(0xb47b4a,1);greenhouseYard.fillRoundedRect(891,297,18,6,2);
+    greenhouseYard.lineStyle(1,0x704b35,0.9);greenhouseYard.lineBetween(897,302,897,321);
+    greenhouseYard.fillStyle(0x8fc4b3,0.95);greenhouseYard.fillRoundedRect(896,302,8,11,1);
+    this.events.on("novara-night-alpha",(alpha:number)=>{
+      glassGlow.setAlpha(0.08+alpha*0.23);
+      greenhouse.setTint(Phaser.Display.Color.GetColor(255-alpha*13,255-alpha*20,255-alpha*7));
+    });
+    // A low grape trellis adds a layered garden edge and a new walking landmark.
+    const trellis=this.add.graphics().setDepth(3.72);
+    trellis.fillStyle(0x4e6f43,0.2);trellis.fillEllipse(645,389,80,11);
+    trellis.lineStyle(3,0x79583a,0.96);trellis.lineBetween(615,357,615,398);trellis.lineBetween(675,357,675,398);
+    trellis.lineStyle(2,0xb78a5a,0.9);trellis.lineBetween(615,364,675,364);trellis.lineBetween(615,381,675,381);
+    for(let i=0;i<7;i++){
+      const x=620+i*8,y=367+(i%3)*6;
+      trellis.lineStyle(1.4,0x4a8047,0.95);trellis.lineBetween(x,359,x-2,394);
+      trellis.fillStyle(0x659b52,0.95);trellis.fillEllipse(x-4,y,8,4);trellis.fillEllipse(x+3,y+5,8,4);
+      trellis.fillStyle(i%2?0x825aa1:0x6e8fbd,0.98);trellis.fillCircle(x-2,y+2,2);trellis.fillCircle(x+3,y+6,2);
+    }
+    // Orchard rows have a soft clearing, low fences and a gently winding path.
+    const orchardFence=this.add.graphics().setDepth(3.3);
+    orchardFence.fillStyle(0x506744,0.16);orchardFence.fillEllipse(855,686,420,244);
+    orchardFence.lineStyle(4,0xe4d2a5,0.95);orchardFence.lineBetween(666,564,1062,564);orchardFence.lineBetween(666,564,666,811);orchardFence.lineBetween(1062,564,1062,811);orchardFence.lineBetween(666,811,1062,811);
+    for(let x=674;x<1060;x+=34){
+      orchardFence.fillStyle(0xf4e5c2,1);orchardFence.fillRoundedRect(x-3,555,6,20,2);orchardFence.fillRoundedRect(x-3,801,6,20,2);
+    }
+    for(let y=573;y<805;y+=35){
+      orchardFence.fillStyle(0xf4e5c2,1);orchardFence.fillRoundedRect(657,y-3,19,6,2);orchardFence.fillRoundedRect(1052,y-3,19,6,2);
+    }
+    const orchardTrees:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[
+      [710,625,0.92],[820,605,1.02],[955,630,0.94],[750,755,0.88],[895,760,1.04],[1010,744,0.91]
+    ];
+    orchardTrees.forEach(([x,y,scale],index)=>{
+      this.add.ellipse(x+3,y-4,62*scale,17*scale,0x2f4731,0.22).setDepth(3.42+y*0.0001);
+      const tree=this.add.image(x,y,"novara-orchard-tree").setDisplaySize(74*scale,96*scale).setOrigin(0.5,0.94).setDepth(3.5+y*0.0001);
+      if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.5:-1.5,duration:3100+index*190,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*120});
+    });
+    // Produce stall, warm lantern and fruit baskets make the far end readable.
+    this.add.ellipse(1000,458,148,23,0x334a32,0.23).setDepth(3.45);
+    this.add.image(1000,456,"novara-orchard-stall").setDisplaySize(156,122).setOrigin(0.5,0.94).setDepth(3.9);
+    const stallLantern=this.add.container(1000,391).setDepth(4.2);
+    const lanternArt=this.add.graphics();
+    lanternArt.fillStyle(0x765039,1);lanternArt.fillRoundedRect(-5,-9,10,14,2);
+    lanternArt.fillStyle(0xffdf98,0.9);lanternArt.fillRoundedRect(-3,-7,6,10,1);
+    stallLantern.add(lanternArt);
+    this.tweens.add({targets:stallLantern,angle:4,duration:1650,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const stallGlow=this.add.circle(1000,402,30,0xffd98a,0.07).setDepth(4.15);
+    this.events.on("novara-night-alpha",(alpha:number)=>stallGlow.setAlpha(alpha*0.5));
+    // An orchard keeper provides scale and gentle motion near the new greenhouse.
+    const keeper=this.add.container(700,465).setDepth(4.25);
+    const keeperShadow=this.add.ellipse(0,14,28,7,0x30462e,0.22);
+    const keeperBody=this.add.graphics();
+    keeperBody.fillStyle(0x3d6546,1);keeperBody.fillRoundedRect(-8,-16,16,20,3);
+    keeperBody.fillStyle(0x557d50,1);keeperBody.fillRoundedRect(-6,-15,12,16,2);
+    keeperBody.fillStyle(0xcaa269,1);keeperBody.fillRoundedRect(-7,-3,14,8,2);
+    keeperBody.fillStyle(0xf0d8b1,1);keeperBody.fillCircle(0,-24,8);
+    keeperBody.fillStyle(0x73513b,1);keeperBody.fillRect(-7,-31,14,5);keeperBody.fillTriangle(-10,-28,0,-36,10,-28);
+    keeperBody.fillStyle(0x4a3329,1);keeperBody.fillCircle(-3,-25,1);keeperBody.fillCircle(3,-25,1);
+    keeperBody.fillStyle(0xd68b75,1);keeperBody.fillEllipse(0,-20,4,2);
+    keeperBody.fillStyle(0x4c6f46,1);keeperBody.fillRect(-11,-14,4,13);keeperBody.fillRect(7,-14,4,13);
+    keeperBody.fillStyle(0x634a37,1);keeperBody.fillRoundedRect(-7,5,5,9,1);keeperBody.fillRoundedRect(2,5,5,9,1);
+    const keeperCan=this.add.graphics();
+    keeperCan.fillStyle(0x7e9fa0,1);keeperCan.fillRoundedRect(11,-7,12,9,2);
+    keeperCan.lineStyle(2,0x5e7e80,0.95);keeperCan.strokeRoundedRect(11,-7,12,9,2);keeperCan.lineBetween(22,-3,28,-7);keeperCan.lineBetween(28,-7,30,-5);
+    keeperCan.fillStyle(0xb4d6cc,0.95);keeperCan.fillCircle(17,-4,2);
+    keeper.add([keeperShadow,keeperBody,keeperCan]);
+    if(!this.reducedMotion){
+      this.tweens.add({targets:keeperBody,scaleY:1.025,duration:1550,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:keeperCan,angle:7,duration:1200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:keeper,y:463,duration:2350,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    // A short sprinkler arc animates around the orchard flower border.
+    const droplets=this.add.container(0,0).setDepth(4.3);
+    for(let i=0;i<5;i++){
+      const drop=this.add.ellipse(683+i*7,448-(i%3)*4,2,4,0x95dceb,0.75);
+      droplets.add(drop);
+      if(!this.reducedMotion)this.tweens.add({targets:drop,y:drop.y+13,alpha:0.1,duration:750+i*75,delay:i*160,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    // Additional orchard lamps share the same day/night signal as the farmhouse.
+    [[750,338],[1052,570]].forEach(([x,y],index)=>{
+      const glow=this.add.circle(x,y,26,0xffd98a,0.08).setDepth(4.45).setAlpha(0);
+      const core=this.add.circle(x,y,10,0xffe7ad,0.12).setDepth(4.46).setAlpha(0);
+      this.events.on("novara-night-alpha",(alpha:number)=>{glow.setAlpha(alpha*0.38);core.setAlpha(alpha*0.58);});
+      if(!this.reducedMotion)this.tweens.add({targets:[glow,core],scale:1.12,duration:1900+index*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    // A bench and a flower border make the orchard feel like a destination.
+    const bench=this.add.graphics().setDepth(4.05);
+    bench.fillStyle(0x4e422f,0.18);bench.fillEllipse(895,797,64,9);
+    bench.fillStyle(0x755039,1);bench.fillRoundedRect(867,779,58,7,2);
+    bench.fillStyle(0xb47c4c,1);bench.fillRoundedRect(870,777,52,5,2);
+    bench.fillStyle(0x765039,1);bench.fillRect(875,784,4,14);bench.fillRect(913,784,4,14);
+    bench.fillStyle(0xd4ab78,0.9);bench.fillRect(873,781,47,1);
+    const flowerbed=this.add.graphics().setDepth(4.02);
+    flowerbed.fillStyle(0x4e7c44,0.94);flowerbed.fillEllipse(866,814,42,10);
+    for(let i=0;i<7;i++){
+      const x=849+i*5.5;
+      flowerbed.lineStyle(1,0x4d8149,0.95);flowerbed.lineBetween(x,813,x-1,803-(i%2)*3);
+      flowerbed.fillStyle([0xf2c96d,0xf0a2b1,0xf2eee0][i%3],0.98);flowerbed.fillCircle(x-1,803-(i%2)*3,2.2);
+      flowerbed.fillStyle(0xfff5d2,0.92);flowerbed.fillCircle(x-1.2,803-(i%2)*3,0.7);
+    }
+  }
   private handleWorldTap(pointer:Phaser.Input.Pointer){
     if(this.interior){this.closeBuildingInterior();return;}
     const px=pointer.worldX,py=pointer.worldY;

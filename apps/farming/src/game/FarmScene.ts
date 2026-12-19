@@ -123,6 +123,17 @@ export class FarmScene extends Phaser.Scene {
     // be stretched to portrait CSS dimensions and crop the island.
     this.scale.refresh();
     this.time.delayedCall(120,()=>{
+      // Phaser's RESIZE mode can retain its 560x520 boot buffer when a
+      // Telegram WebView mounts the canvas into a fixed, full-screen parent.
+      // Read the actual parent box and resize the backing game buffer before
+      // fitting the camera; CSS-only stretching makes the island appear
+      // stranded in a corner even when the DOM canvas fills the phone.
+      const parentRect=this.game.canvas.parentElement?.getBoundingClientRect();
+      const measuredWidth=Math.max(1,Math.round(parentRect?.width||this.scale.gameSize.width));
+      const measuredHeight=Math.max(1,Math.round(parentRect?.height||this.scale.gameSize.height));
+      if(Math.abs(this.scale.gameSize.width-measuredWidth)>2||Math.abs(this.scale.gameSize.height-measuredHeight)>2){
+        this.scale.resize(measuredWidth,measuredHeight);
+      }
       const size=this.scale.gameSize;
       this.fitCameraToViewport(size.width,size.height);
       this.layoutBuildingInterior();

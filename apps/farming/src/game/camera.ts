@@ -14,6 +14,14 @@ export function clampFarmZoom(value: number): number {
   return Math.min(MAX_FARM_ZOOM, Math.max(MIN_FARM_ZOOM, value));
 }
 
+// Phaser Camera.setScroll() is expressed relative to the viewport's unscaled
+// pixel origin. With the default 0.5 camera origin, worldView starts at
+// scroll - viewport * (1 / zoom - 1) / 2. Clamp that rendered worldView,
+// not the raw scroll values, or portrait screens drift away from the island.
+function cameraWorldOffset(viewportSize: number, zoom: number): number {
+  return Math.max(1, viewportSize) * (1 / zoom - 1) / 2;
+}
+
 export function clampFarmCameraScroll(
   scrollX: number,
   scrollY: number,
@@ -23,17 +31,23 @@ export function clampFarmCameraScroll(
   bounds: FarmCameraBounds = FARM_CAMERA_BOUNDS
 ): { scrollX: number; scrollY: number } {
   const safeZoom = clampFarmZoom(zoom);
-  const visibleWidth = Math.max(1, viewportWidth) / safeZoom;
-  const visibleHeight = Math.max(1, viewportHeight) / safeZoom;
-  const maxX = bounds.x + bounds.width - visibleWidth;
-  const maxY = bounds.y + bounds.height - visibleHeight;
+  const width = Math.max(1, viewportWidth);
+  const height = Math.max(1, viewportHeight);
+  const visibleWidth = width / safeZoom;
+  const visibleHeight = height / safeZoom;
+  const offsetX = cameraWorldOffset(width, safeZoom);
+  const offsetY = cameraWorldOffset(height, safeZoom);
+  const minX = bounds.x + offsetX;
+  const minY = bounds.y + offsetY;
+  const maxX = bounds.x + bounds.width - visibleWidth + offsetX;
+  const maxY = bounds.y + bounds.height - visibleHeight + offsetY;
 
-  const nextX = maxX < bounds.x
-    ? bounds.x + (bounds.width - visibleWidth) / 2
-    : Math.min(maxX, Math.max(bounds.x, scrollX));
-  const nextY = maxY < bounds.y
-    ? bounds.y + (bounds.height - visibleHeight) / 2
-    : Math.min(maxY, Math.max(bounds.y, scrollY));
+  const nextX = maxX < minX
+    ? bounds.x + bounds.width / 2 - width / 2
+    : Math.min(maxX, Math.max(minX, scrollX));
+  const nextY = maxY < minY
+    ? bounds.y + bounds.height / 2 - height / 2
+    : Math.min(maxY, Math.max(minY, scrollY));
 
   return { scrollX: nextX, scrollY: nextY };
 }
@@ -51,12 +65,14 @@ export function farmCameraScrollAfterZoom(
 ): { scrollX: number; scrollY: number } {
   const fromZoom = clampFarmZoom(currentZoom);
   const toZoom = clampFarmZoom(nextZoom);
-  const worldAnchorX = scrollX + anchorX / fromZoom;
-  const worldAnchorY = scrollY + anchorY / fromZoom;
+  const originX = Math.max(1, viewportWidth) / 2;
+  const originY = Math.max(1, viewportHeight) / 2;
+  const worldAnchorX = scrollX + (anchorX - originX) / fromZoom + originX;
+  const worldAnchorY = scrollY + (anchorY - originY) / fromZoom + originY;
 
   return clampFarmCameraScroll(
-    worldAnchorX - anchorX / toZoom,
-    worldAnchorY - anchorY / toZoom,
+    worldAnchorX - (anchorX - originX) / toZoom - originX,
+    worldAnchorY - (anchorY - originY) / toZoom - originY,
     viewportWidth,
     viewportHeight,
     toZoom,
@@ -72,12 +88,14 @@ export function farmCameraScrollForCenter(
   zoom: number,
   bounds: FarmCameraBounds = FARM_CAMERA_BOUNDS
 ): { scrollX: number; scrollY: number } {
+  const width = Math.max(1, viewportWidth);
+  const height = Math.max(1, viewportHeight);
   const safeZoom = clampFarmZoom(zoom);
   return clampFarmCameraScroll(
-    centerX - Math.max(1, viewportWidth) / (2 * safeZoom),
-    centerY - Math.max(1, viewportHeight) / (2 * safeZoom),
-    viewportWidth,
-    viewportHeight,
+    centerX - width / 2,
+    centerY - height / 2,
+    width,
+    height,
     safeZoom,
     bounds
   );

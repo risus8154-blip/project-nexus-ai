@@ -50,22 +50,33 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const path = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.05, 64), mat("#d6bd88"));
     path.rotation.x = -Math.PI / 2; path.position.set(0, 1.045, 0); path.scale.set(1.1, 0.75, 1); scene.add(path);
     const trunkMat=mat("#80563a"), leafMats=[mat("#4f8b50"),mat("#6ca75a"),mat("#8bbd68")];
+    const windTrees:THREE.Group[]=[];
     const addTree=(x:number,z:number,s=1)=>{
+      const treeGroup=new THREE.Group();treeGroup.position.set(x,0,z);scene.add(treeGroup);windTrees.push(treeGroup);
       const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.24*s,1.5*s,8),trunkMat);
-      trunk.position.set(x,1.65*s,z); trunk.castShadow=true; scene.add(trunk);
+      trunk.position.y=1.65*s; trunk.castShadow=true; treeGroup.add(trunk);
       for(let i=0;i<3;i++){
         const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.8-i*.08)*s,2),leafMats[i]);
-        crown.position.set(x+(i-1)*.25*s,2.55*s+i*.28*s,z+(i%2)*.18*s);
-        crown.scale.set(1.05,.95,1); crown.castShadow=true; scene.add(crown);
+        crown.position.set((i-1)*.25*s,2.55*s+i*.28*s,(i%2)*.18*s);
+        crown.scale.set(1.05,.95,1); crown.castShadow=true; treeGroup.add(crown);
       }
     };
     [[-6,-3,1.1],[-7,2,.9],[6,-5,1.05],[7,1,.9],[4,6,.8],[-4,6,.85]].forEach(([x,z,s])=>addTree(x,z,s));
+    const addBush=(x:number,z:number,s=1)=>{
+      const bush=new THREE.Group();bush.position.set(x,1.02,z);scene.add(bush);
+      for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.32*s,12,10),leafMats[i%3]);leaf.position.set((i-2)*.25*s,(i%2)*.12*s,Math.sin(i*2)*.12*s);leaf.scale.set(1,.8,1);leaf.castShadow=true;bush.add(leaf);}
+    };
+    [[-5,1,.9],[5,-1,.8],[-2,6,.75],[6,4,.7]].forEach(([x,z,s])=>addBush(x,z,s));
+    const rockMat=mat("#9b9b88");
+    for(let i=0;i<9;i++){const a=i*2.4,r=8.2+(i%3)*.35;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.08,0),rockMat);rock.position.set(Math.cos(a)*r,1.03,Math.sin(a)*r*.75);rock.scale.set(1,.62,.8);rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;scene.add(rock);}
     const houseGroup=new THREE.Group(); houseGroup.position.set(-2.4,1.05,-2.1); scene.add(houseGroup);
     const house=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,2.7),mat("#f2d9a7")); house.position.y=1.1; house.castShadow=true; houseGroup.add(house);
     const roof=new THREE.Mesh(new THREE.ConeGeometry(2.35,1.55,4),mat("#a95e48")); roof.rotation.y=Math.PI/4; roof.position.y=2.85; roof.scale.set(1,1,0.9); roof.castShadow=true; houseGroup.add(roof);
     const door=new THREE.Mesh(new THREE.BoxGeometry(.62,1.25,.08),mat("#76503a")); door.position.set(.2,.62,1.39); houseGroup.add(door);
     const windowMat=new THREE.MeshStandardMaterial({color:"#9ed7e4",roughness:.2,metalness:.1});
-    for(const x of [-.95,1.05]){const w=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.07),windowMat);w.position.set(x,1.35,1.39);houseGroup.add(w);}
+    for(const x of [-.95,1.05]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.68,.68,.1),mat("#fff0cb"));frame.position.set(x,1.35,1.39);houseGroup.add(frame);const w=new THREE.Mesh(new THREE.BoxGeometry(.53,.53,.075),windowMat);w.position.set(x,1.35,1.45);houseGroup.add(w);}
+    const chimney=new THREE.Mesh(new THREE.BoxGeometry(.42,1.05,.48),mat("#b86f58"));chimney.position.set(-.85,3.05,-.55);chimney.castShadow=true;houseGroup.add(chimney);
+    const doorKnob=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat("#e7bd62",.32));doorKnob.position.set(.42,.63,1.45);houseGroup.add(doorKnob);
     const makeAnimal=(x:number,z:number,scale=1)=>{
       const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
       const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");
@@ -80,11 +91,25 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const cow=makeAnimal(2.7,2.3);
     const calf=makeAnimal(4.45,-1.45,.58);
     calf.rotation.y=-.35;
+    const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
+    const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
+    for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+      const x=-1.35+col*.66,z=-.72+row*.7;
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48+(col%2)*.12,7),mat("#4e8b4c"));stem.position.set(x,.38,z);cropBed.add(stem);
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat("#72a94e"));leaf.scale.set(1,.45,1.8);leaf.position.set(x-.13,.4,z);leaf.rotation.z=-.45;cropBed.add(leaf);
+      const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat("#e8a34e"));fruit.position.set(x,.62,z+.1);cropBed.add(fruit);
+    }
     const flowerMat=mat("#f4cf68");
     for(let i=0;i<24;i++){
       const a=i*2.399, r=4.2+(i%4)*.72, x=Math.cos(a)*r,z=Math.sin(a)*r*.76;
       const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.42,6),mat("#4d8b4d"));stem.position.set(x,1.25,z);scene.add(stem);
       const bloom=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),flowerMat);bloom.position.set(x,1.49,z);scene.add(bloom);
+    }
+    const cloudMat=new THREE.MeshStandardMaterial({color:"#f7fbf7",roughness:1});
+    const clouds:THREE.Group[]=[];
+    for(let i=0;i<4;i++){
+      const cloud=new THREE.Group();cloud.position.set(-13+i*8,8.5+(i%2)*1.2,-9-i*3);scene.add(cloud);clouds.push(cloud);
+      for(let p=0;p<4;p++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.8+(p%2)*.22,12,10),cloudMat);puff.position.set((p-1.5)*.68,(p%2)*.22,0);puff.scale.set(1,.65,.8);cloud.add(puff);}
     }
     const clock=new THREE.Clock();
     let frame=0, disposed=false, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
@@ -126,6 +151,9 @@ export function InfinityWorldPreview({ onClose }: Props) {
       positions.needsUpdate=true;oceanGeometry.computeVertexNormals();
       cow.position.y=1.08+Math.sin(t*2)*.035;calf.position.y=1.08+Math.sin(t*2.6+1.2)*.025;
       calf.rotation.y=-.35+Math.sin(t*.7)*.12;
+      windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
+      clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
+      cropBed.rotation.z=Math.sin(t*.9)*.006;
       renderer.render(scene,camera);};
     animate();
     return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};

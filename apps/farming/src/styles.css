@@ -1245,3 +1245,5 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 .infinity-preview__label{position:absolute;bottom:10px;left:10px;padding:7px 10px;border-radius:9px;background:#f9f5e4df;color:#4f6845;font-size:9px;font-weight:800;backdrop-filter:blur(8px)}
 .infinity-preview__error{position:absolute;inset:auto 12px 48px;padding:12px;border-radius:10px;background:#fff5e8;color:#8a4e2b;font-size:11px}
 @media(max-width:480px){.infinity-preview{inset:5px 5px 40px}.infinity-preview__top{top:7px;left:7px;right:7px;padding:7px}.infinity-preview__top b{font-size:8px}.infinity-preview__top small{font-size:8px}.infinity-preview__top button{font-size:9px;min-height:34px;padding:6px 8px}}
+
+.infinity-preview-loading{position:absolute;z-index:8;inset:0 0 43px;display:grid;place-items:center;background:#a9d9e8;color:#45633d;font-size:12px;font-weight:900}

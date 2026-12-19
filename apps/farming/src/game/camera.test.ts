@@ -33,12 +33,15 @@ describe("farm camera helpers", () => {
     expect(next.scrollY + anchor.y / 1.5).toBeCloseTo(260);
   });
 
-  it("allows a bounded camera jump into the expanded orchard world", () => {
-    expect(FARM_CAMERA_BOUNDS.x + FARM_CAMERA_BOUNDS.width).toBeGreaterThanOrEqual(1120);
-    expect(FARM_CAMERA_BOUNDS.y + FARM_CAMERA_BOUNDS.height).toBeGreaterThanOrEqual(952);
-    const orchard = clampFarmCameraScroll(790, 600, 390, 480, 1.05);
+  it("allows bounded camera jumps to the greenhouse, orchard and market on mobile", () => {
+    expect(FARM_CAMERA_BOUNDS.x + FARM_CAMERA_BOUNDS.width).toBeGreaterThanOrEqual(1600);
+    expect(FARM_CAMERA_BOUNDS.y + FARM_CAMERA_BOUNDS.height).toBeGreaterThanOrEqual(1450);
+    const orchard = clampFarmCameraScroll(650, 450, 390, 480, 1.05);
     expect(orchard.scrollX).toBeGreaterThan(560);
-    expect(orchard.scrollY).toBeGreaterThan(528);
+    expect(orchard.scrollY).toBeGreaterThan(400);
+    const market = clampFarmCameraScroll(560, 140, 390, 480, 0.9);
+    expect(market.scrollX).toBe(560);
+    expect(market.scrollY).toBe(140);
   });
 
   it("centres the viewport when it is larger than the available bounds", () => {

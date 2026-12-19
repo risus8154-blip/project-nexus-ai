@@ -64,7 +64,7 @@ export class FarmScene extends Phaser.Scene {
   }
   create(){
     this.input.addPointer(1);
-    this.cameras.main.setBackgroundColor("#8fbd69"); this.ensureTerrainTextures(); this.add.tileSprite(280,264,4200,3200,"novara-world-grass").setDepth(-12); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.addRexHud();
+    this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.addRexHud();
     this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
@@ -122,6 +122,45 @@ export class FarmScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-MINUS",()=>this.zoomCamera(-0.15));
     this.input.keyboard?.on("keydown-HOME",()=>this.resetCamera());
     EventBus.emit("farm-ready",this.getSnapshot());
+  }
+  private addOceanIslandBackdrop(){
+    // NOVARA's farm is a continuous island world: ocean surrounds a raised
+    // landmass, while all existing farm and exploration content stays intact.
+    this.cameras.main.setBackgroundColor("#397f9a");
+    const ocean=this.add.tileSprite(420,390,4200,3200,"novara-tile-water").setDepth(-22).setAlpha(1);
+    ocean.setTint(0x8ed7e6);
+    if(!this.reducedMotion)this.tweens.add({targets:ocean,tilePositionX:32,tilePositionY:-18,duration:24000,repeat:-1,ease:"Sine.InOut"});
+    const cliff=this.add.graphics().setDepth(-18);
+    cliff.fillStyle(0x344f4b,0.96);cliff.fillEllipse(420,397,1810,1420);
+    cliff.fillStyle(0x536f55,1);cliff.fillEllipse(420,377,1782,1392);
+    cliff.fillStyle(0x8a7654,1);cliff.fillEllipse(420,360,1750,1360);
+    cliff.fillStyle(0xc6b27e,1);cliff.fillEllipse(420,350,1726,1338);
+    cliff.fillStyle(0x9bc875,1);cliff.fillEllipse(420,338,1696,1310);
+    cliff.fillStyle(0x7fae5e,0.46);cliff.fillEllipse(420,338,1648,1260);
+    const rim=this.add.graphics().setDepth(-17.5);
+    rim.lineStyle(15,0x4b684f,0.9);rim.strokeEllipse(420,382,1792,1400);
+    rim.lineStyle(8,0x8b6948,0.96);rim.strokeEllipse(420,366,1752,1360);
+    rim.lineStyle(3,0xe4d09a,0.9);rim.strokeEllipse(420,352,1726,1338);
+    const meadow=this.add.tileSprite(420,338,1696,1310,"novara-world-grass").setDepth(-12);
+    const mask=this.make.graphics({x:0,y:0,add:false});
+    mask.fillStyle(0xffffff,1);mask.fillEllipse(420,338,1696,1310);
+    meadow.setMask(mask.createGeometryMask());
+    const surf=this.add.graphics().setDepth(-11.5);
+    surf.lineStyle(2,0xe2fbf4,0.74);surf.strokeEllipse(420,350,1734,1345);
+    surf.lineStyle(1,0x62c3d4,0.82);surf.strokeEllipse(420,350,1760,1370);
+    const foamSpots:Array<[number,number,number]>=[[-380,160,1],[-300,-170,0],[15,-300,1],[470,-315,0],[900,-205,1],[1210,90,0],[1290,450,1],[1150,800,0],[790,1030,1],[340,1055,0],[-110,980,1],[-390,690,0],[-455,430,1],[-430,290,0]];
+    foamSpots.forEach(([x,y,variant],i)=>{
+      const foam=this.add.ellipse(x,y,variant?34:23,variant?7:5,0xe8fbf3,0.72).setDepth(-11.2);
+      const glint=this.add.ellipse(x-5,y-1,variant?13:9,2,0xffffff,0.8).setDepth(-11.1);
+      if(!this.reducedMotion)this.tweens.add({targets:[foam,glint],x:x+(i%2?8:-7),alpha:0.3,duration:1900+(i%5)*260,yoyo:true,repeat:-1,delay:i*115,ease:"Sine.InOut"});
+    });
+    const waveLayer=this.add.container(0,0).setDepth(-20.5);
+    for(let i=0;i<18;i++){
+      const x=-500+((i*173)%1900),y=-300+((i*257)%1400);
+      const wave=this.add.ellipse(x,y,22+(i%4)*10,2,0xd7f4ec,0.26).setRotation((i%5-2)*0.12);
+      waveLayer.add(wave);
+      if(!this.reducedMotion)this.tweens.add({targets:wave,x:x+(i%2?26:-22),alpha:0.08,duration:2600+(i%6)*430,yoyo:true,repeat:-1,delay:i*120,ease:"Sine.InOut"});
+    }
   }
   private addWorldEdgeGarden(){
     const ground=this.add.graphics().setDepth(-4);

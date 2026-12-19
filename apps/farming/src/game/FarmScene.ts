@@ -511,7 +511,6 @@ export class FarmScene extends Phaser.Scene {
       scrollX:camera.scrollX,scrollY:camera.scrollY,
       worldView:{x:camera.worldView.x,y:camera.worldView.y,width:camera.worldView.width,height:camera.worldView.height},
       cameraOrigin:{x:camera.x,y:camera.y},
-      matrix:{a:camera.matrix.a,b:camera.matrix.b,c:camera.matrix.c,d:camera.matrix.d,e:camera.matrix.e,f:camera.matrix.f},
       worldBounds:FARM_WORLD_BOUNDS,cameraBounds:FARM_CAMERA_BOUNDS
     });
   }

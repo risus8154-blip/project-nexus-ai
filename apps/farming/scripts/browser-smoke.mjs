@@ -199,14 +199,14 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     // inside the mobile viewport: the 412px Pixel 7 layout cannot reach x=1120
     // at its fitted camera zoom without browser pointer coordinates being clamped.
     const treeStart=await worldToPage(710,625);
-    const treeDestination=await worldToPage(780,650);
+    const treeDestination=await worldToPage(600,650);
     await page.mouse.move(treeStart.x,treeStart.y);
     await page.mouse.down();
     await page.mouse.move(treeDestination.x,treeDestination.y,{steps:8});
     await page.mouse.up();
     const savedTreeLayout=await page.evaluate(()=>JSON.parse(localStorage.getItem("novara-farm-edge-tree-layout-v1")||"[]"));
     const movedOrchardTree=savedTreeLayout.find(item=>item.id==="orchard-tree-0");
-    if(!movedOrchardTree||Math.abs(movedOrchardTree.x-784)>1||movedOrchardTree.y!==656) {
+    if(!movedOrchardTree||Math.abs(movedOrchardTree.x-608)>1||movedOrchardTree.y!==656) {
       throw new Error(`[${name}] orchard tree did not commit a valid snapped device-local placement: ${JSON.stringify({movedOrchardTree,pointer:await canvas.getAttribute("data-placement-pointer"),camera:await canvas.getAttribute("data-farm-camera")})}`);
     }
     await page.getByRole("button",{name:"Done"}).click();
@@ -215,7 +215,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.locator("#farm-game canvas").waitFor({state:"visible",timeout:20000});
     await page.waitForTimeout(500);
     await page.getByRole("button",{name:/Arrange/}).click();
-    const restoredTreePoint=await worldToPage(784,615);
+    const restoredTreePoint=await worldToPage(608,615);
     await page.mouse.click(restoredTreePoint.x,restoredTreePoint.y);
     await page.locator(".world-placement-controls").getByRole("button",{name:"Rotate"}).click();
     const rotatedLayout=await page.evaluate(()=>JSON.parse(localStorage.getItem("novara-farm-edge-tree-layout-v1")||"[]"));

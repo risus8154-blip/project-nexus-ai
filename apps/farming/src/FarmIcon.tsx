@@ -52,6 +52,29 @@ function CropArt({ name }: { name: string }) {
       <path d="M31 38 58 38 54 65 44 75 34 64Z" fill={color} stroke="#805b43" strokeWidth="2"/>
       <path d="M35 43 52 43 48 62 43 69 39 62Z" fill="#f4d5a1" opacity=".26"/>
       <path d="M37 46 50 46M36 53 49 53M39 60 47 60" stroke="#704d38" strokeWidth="1.5" opacity=".55"/>
+    </> : name==="cauliflower" ? <>
+      <path d="M25 54 30 39 39 31 50 32 60 42 64 56 56 65 31 65Z" fill="#588b4a" stroke="#456e3e" strokeWidth="2"/>
+      <circle cx="36" cy="36" r="8" fill="#eee8d3" stroke="#a7a28c" strokeWidth="2"/><circle cx="47" cy="30" r="9" fill="#f8f1dd" stroke="#aaa48e" strokeWidth="2"/><circle cx="57" cy="39" r="8" fill="#e6dfca" stroke="#a59e89" strokeWidth="2"/><circle cx="43" cy="45" r="11" fill="#f5efdc" stroke="#aaa48d" strokeWidth="2"/><circle cx="58" cy="51" r="7" fill="#eee8d5" stroke="#aaa48d" strokeWidth="2"/>
+      <path d="M35 35 39 33M45 39 50 36M55 47 59 45" stroke="#fffdf0" strokeWidth="2"/>
+    </> : name==="artichoke" ? <>
+      <path d="M44 69 44 48M43 60 24 70 15 65 30 49M45 60 64 70 73 64 58 48" stroke="#477a45" strokeWidth="5" fill="none"/>
+      <path d="M44 15 59 27 63 42 54 59 44 68 34 59 25 42 29 27Z" fill="#5b9656" stroke="#3f7041" strokeWidth="2"/>
+      <path d="M44 20 50 34 44 50 38 34Z" fill="#90b96a" stroke="#477b45" strokeWidth="2"/>
+      <path d="M30 28 43 37 34 46 27 39M58 28 45 37 54 46 61 39M34 48 44 55 54 48 49 62 39 62Z" fill="#7eaa60" stroke="#477b45" strokeWidth="2"/>
+      <path d="M44 16 44 4" stroke="#5a8546" strokeWidth="3"/>
+    </> : name==="kale" ? <>
+      <path d="M44 68 44 37" stroke="#4a7842" strokeWidth="5"/>
+      <path d="M44 58 Q14 66 15 43 Q19 28 40 39 Q26 18 41 13 Q57 18 48 39 Q71 22 75 42 Q76 61 48 58Z" fill="#477e4d" stroke="#315f3b" strokeWidth="2"/>
+      <path d="M44 55 Q27 44 22 36 Q39 38 44 49 Q47 33 62 30 Q55 45 44 55Z" fill="#8ab96b"/>
+      <path d="M44 59 23 50M44 56 68 46M43 45 39 24" stroke="#b5d486" strokeWidth="2"/>
+    </> : name==="broccoli" ? <>
+      <path d="M42 49 36 71 52 71 47 49Z" fill="#8aaf5d" stroke="#547e45" strokeWidth="2"/>
+      <circle cx="32" cy="39" r="13" fill="#377443" stroke="#2c603b" strokeWidth="2"/><circle cx="45" cy="28" r="15" fill="#4a8b4d" stroke="#2c603b" strokeWidth="2"/><circle cx="59" cy="40" r="13" fill="#3a7845" stroke="#2c603b" strokeWidth="2"/>
+      <circle cx="40" cy="25" r="3" fill="#a9cf77"/><circle cx="56" cy="34" r="3" fill="#8fbd66"/><circle cx="30" cy="36" r="3" fill="#8fbd66"/>
+    </> : name==="cabbage" ? <>
+      <path d="M44 72 25 64 18 48 25 31 39 21 53 24 67 39 68 55 56 68Z" fill="#669b5a" stroke="#3f7147" strokeWidth="2"/>
+      <path d="M44 65 Q24 54 28 38 Q39 31 44 49 Q45 28 58 32 Q67 48 44 65Z" fill="#8cba6a" stroke="#4d824b" strokeWidth="2"/>
+      <path d="M44 62 44 38M44 55 32 43M45 53 57 39" stroke="#d1e2a0" strokeWidth="2"/>
     </> : round ? <>
       <path d="M30 38 34 29 45 25 56 29 61 39 59 53 48 62 35 57 28 48Z" fill={color} stroke="#79543d" strokeWidth="2"/>
       <path d="M34 35 43 29 51 31 55 38 47 42 36 41Z" fill="#fff2c6" opacity=".32"/>
@@ -209,7 +232,41 @@ function BuildingArt({ name }: { name: string }) {
     <path d="M12 40 44 18 77 40 44 58Z" fill="#b88a5e" stroke="#614a37" strokeWidth="2"/>
     <path d="M44 58 77 40 75 68 44 83Z" fill="#79563f"/>
     <path d="M44 58 13 40 13 68 44 83Z" fill="#9d7652"/>
-    {name==="glasshouse" ? <>
+    {name==="feed_mill" ? <>
+      <path d="M23 51 23 34 44 19 65 34 65 67 23 67Z" fill="#b98554" stroke="#684a34" strokeWidth="3"/>
+      <path d="M17 35 44 15 71 35" fill="none" stroke="#6e4b34" strokeWidth="5"/>
+      <path d="M32 48 56 48 56 67 32 67Z" fill="#76513a"/><path d="M35 51 53 51 53 64 35 64Z" fill="#d3bd8f"/>
+      <path d="M44 18 44 5M32 12 56 24M32 24 56 12" stroke="#6b5036" strokeWidth="4" strokeLinecap="square"/>
+      <circle cx="44" cy="18" r="5" fill="#d9ba81" stroke="#6b5036" strokeWidth="2"/>
+    </> : name==="vet_clinic" ? <>
+      <path d="M15 41 44 20 73 41 69 69 19 69Z" fill="#b9c7a0" stroke="#637653" strokeWidth="3"/>
+      <path d="M15 41 44 20 73 41" fill="none" stroke="#6d5338" strokeWidth="5"/>
+      <path d="M36 38 52 38 52 53 36 53Z" fill="#f4e8ca" stroke="#587652" strokeWidth="2"/>
+      <path d="M41 40 47 40 47 45 52 45 52 51 47 51 47 56 41 56 41 51 36 51 36 45 41 45Z" fill="#c75f51"/>
+      <path d="M25 54 35 54 35 69 25 69Z" fill="#8b6240"/><path d="M57 52 66 52 66 63 57 63Z" fill="#a8d8d0"/>
+    </> : name==="poultry_coop" ? <>
+      <path d="M13 42 44 20 76 42 73 70 15 70Z" fill="#c79a62" stroke="#6e4c35" strokeWidth="3"/>
+      <path d="M10 42 44 16 79 42" fill="#a74e42" stroke="#6f3c31" strokeWidth="3"/>
+      <path d="M34 50 54 50 54 70 34 70Z" fill="#77523a"/>
+      <path d="M21 46 29 46 29 55 21 55Z" fill="#a8d8d0" stroke="#805b3e" strokeWidth="2"/>
+      <path d="M39 55 49 55 49 63 39 63Z" fill="#d7b27b"/>
+      <path d="M18 72 70 72" stroke="#e2c08a" strokeWidth="4"/>
+    </> : name==="dairy_shed" ? <>
+      <path d="M14 42 44 20 74 42 70 70 18 70Z" fill="#d4c7a4" stroke="#6e593e" strokeWidth="3"/>
+      <path d="M14 42 44 20 74 42" fill="none" stroke="#81593b" strokeWidth="5"/>
+      <path d="M34 46 54 46 54 70 34 70Z" fill="#8c6040"/>
+      <path d="M20 48 29 48 29 59 20 59Z" fill="#9ed1d4" stroke="#557c74" strokeWidth="2"/>
+      <path d="M58 46 67 46 67 60 58 60Z" fill="#9ed1d4" stroke="#557c74" strokeWidth="2"/>
+      <path d="M44 8 Q54 8 54 18 L54 31 34 31 34 18 Q34 8 44 8Z" fill="#edf1e4" stroke="#77806b" strokeWidth="3"/>
+      <path d="M37 18 51 18" stroke="#9dc4bf" strokeWidth="3"/>
+    </> : name==="wool_loft" ? <>
+      <path d="M13 43 44 20 75 43 71 70 17 70Z" fill="#a77e56" stroke="#694d38" strokeWidth="3"/>
+      <path d="M9 43 44 15 79 43" fill="#725039" stroke="#583e2d" strokeWidth="3"/>
+      <path d="M25 39 63 39 63 54 25 54Z" fill="#d5c39e" stroke="#6e5036" strokeWidth="2"/>
+      <path d="M29 44 59 44M29 49 59 49" stroke="#9a805e" strokeWidth="2"/>
+      <path d="M35 54 35 70M53 54 53 70" stroke="#6c4d35" strokeWidth="4"/>
+      <path d="M19 70 69 70" stroke="#e1c38f" strokeWidth="4"/>
+    </> : name==="glasshouse" ? <>
       <path d="M23 39 44 25 66 39 66 58 44 70 23 58Z" fill="#a8d7d0" stroke="#476d61" strokeWidth="2"/>
       <path d="M44 26 44 68M23 39 66 58M66 39 23 58" stroke="#e9f2de" strokeWidth="2"/>
       <path d="M33 61 36 51 41 54 39 65M50 57 54 47 59 50 55 65" fill="#6b9e53" stroke="#426d47" strokeWidth="1.5"/>

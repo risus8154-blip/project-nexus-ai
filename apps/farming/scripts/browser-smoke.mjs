@@ -98,7 +98,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         throw new Error(`[${name}] Cloudflare Worker security headers are missing or incomplete: ${csp || "no CSP"}`);
       }
     }
-    await page.getByRole("heading", { name: "Meadowbrook Farm" }).waitFor({ state: "visible", timeout: 20000 });
+    await page.locator(".world-hud").waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#farm-game canvas").waitFor({ state: "visible", timeout: 20000 });
     await page.waitForTimeout(1800);
     const glasshouseJump=page.getByRole("button",{name:/Glasshouse/});
@@ -138,12 +138,12 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     const metrics = await page.evaluate(() => ({
       title: document.title,
       text: document.body.innerText.slice(0, 280),
-      playerName: document.querySelector(".player-chip")?.innerText || "",
-      playerLevel: document.querySelector(".player-chip small")?.textContent?.trim() || "",
-      seasonLabel: document.querySelector(".season-tag")?.innerText || "",
-      seasonClock: document.querySelector(".season-clock b")?.innerText || "",
-      xpProgress: document.querySelector(".resource-row .resource-card:nth-child(2) b")?.innerText || "",
-      tokenCount: document.querySelector(".resource-card.coin b")?.innerText || "",
+      playerName: document.querySelector(".world-hud-brand small")?.innerText || "",
+      playerLevel: document.querySelector(".world-hud-stat:nth-child(3) b")?.innerText || "",
+      seasonLabel: document.querySelector(".world-hud-season small")?.innerText || "",
+      seasonClock: document.querySelector(".world-hud-season b")?.innerText || "",
+      xpProgress: "",
+      tokenCount: document.querySelector(".world-hud-stat:nth-child(2) b")?.innerText || "",
       telegramInitDataPresent: Boolean(window.Telegram?.WebApp?.initData),
       bodyHeight: document.body.scrollHeight,
       bodyWidth: document.body.scrollWidth,
@@ -154,8 +154,8 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       bodyColor: getComputedStyle(document.body).backgroundColor
     }));
     console.log(`[${name}] render metrics: ${JSON.stringify(metrics)}`);
-    if (useTelegramSession && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42" || !metrics.seasonLabel.includes("SPRING") || !metrics.seasonClock.includes("Next season: Summer") || !metrics.playerLevel.includes("XP Level 1") || !metrics.playerLevel.includes("Land 1") || !metrics.xpProgress.includes("1206 XP"))) {
-      throw new Error(`[${name}] server-owned season, XP or land metadata was lost during Phaser startup: ${JSON.stringify(metrics)}`);
+    if (useTelegramSession && (!metrics.telegramInitDataPresent || !metrics.playerName.includes("Browser Farmer") || metrics.tokenCount !== "42" || !metrics.seasonLabel.includes("SPRING") || !metrics.seasonClock.includes("DAY 01") || !metrics.playerLevel.includes("1") || !metrics.playerLevel.includes("LAND 1"))) {
+      throw new Error(`[${name}] server-owned token, XP level, land level or season metadata was lost during Phaser startup: ${JSON.stringify(metrics)}`);
     }
     if (useTelegramSession) {
       await page.getByRole("button", { name: /Farm tools/ }).click();

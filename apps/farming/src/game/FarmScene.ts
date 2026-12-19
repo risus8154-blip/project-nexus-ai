@@ -107,7 +107,9 @@ export class FarmScene extends Phaser.Scene {
       if(this.movingEdgeTree){
         const entry=this.movableEdgeTrees[this.movingEdgeTree.index];
         if(entry){
-          const snapped=snapFarmPoint({x:pointer.worldX,y:pointer.worldY},16);
+          const worldPoint=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+          const snapped=snapFarmPoint({x:worldPoint.x,y:worldPoint.y},16);
+          this.game.canvas.dataset.placementMove=JSON.stringify({screen:{x:pointer.x,y:pointer.y},world:worldPoint,snapped});
           const candidate={...entry.item,...snapped};
           const result=canPlace(candidate,this.movableEdgeTrees.filter((_,i)=>i!==this.movingEdgeTree!.index).map(x=>x.item),FARM_WORLD_BOUNDS,16);
           this.movingEdgeTree.valid=result.ok;

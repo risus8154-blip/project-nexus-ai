@@ -61,7 +61,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(sceneSource).toContain('id:`orchard-tree-${index}`');
     expect(sceneSource).toContain('entry.seasonDecor=treeDecor');
     expect(sceneSource).toContain('entry.shadow?.setPosition(saved.x+(entry.shadowOffsetX||0),saved.y+(entry.shadowOffsetY||0))');
-    expect(sceneSource).toContain('if(!result.ok&&saved)');
+    expect(sceneSource).toContain('const invalidSavedIndex=invalid.findIndex');
     expect(sceneSource).toContain('[1100,835,"novara-pixel-willow",1.08,false]');
     expect(appSource).toContain('Drag an edge or orchard tree to move it.');
     expect(cssSource).toContain('.world-placement-controls');

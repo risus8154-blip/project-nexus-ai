@@ -504,6 +504,13 @@ export class FarmScene extends Phaser.Scene {
     camera.setZoom(fitZoom);
     const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
     camera.setScroll(scroll.scrollX,scroll.scrollY);
+    // Expose read-only camera diagnostics on the canvas for real-device smoke tests.
+    const canvas=this.game.canvas;
+    canvas.dataset.farmCamera=JSON.stringify({
+      viewportWidth:camera.width,viewportHeight:camera.height,zoom:camera.zoom,
+      scrollX:camera.scrollX,scrollY:camera.scrollY,
+      worldBounds:FARM_WORLD_BOUNDS,cameraBounds:FARM_CAMERA_BOUNDS
+    });
   }
   public zoomCamera(delta:number,anchorX=this.cameras.main.width/2,anchorY=this.cameras.main.height/2){
     const camera=this.cameras.main;

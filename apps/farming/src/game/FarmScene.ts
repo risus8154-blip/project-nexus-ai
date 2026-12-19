@@ -3,7 +3,7 @@ import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type P
 import { EventBus } from "./EventBus";
 import { findCourierRoute, findFarmerRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
-import { clampFarmCameraScroll, clampFarmZoom, farmCameraScrollAfterZoom, FARM_CAMERA_BOUNDS, FARM_WORLD_BOUNDS } from "./camera";
+import { clampFarmCameraScroll, clampFarmZoom, farmCameraScrollAfterZoom, farmCameraScrollForCenter, FARM_CAMERA_BOUNDS, FARM_WORLD_BOUNDS } from "./camera";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
@@ -469,10 +469,16 @@ export class FarmScene extends Phaser.Scene {
   }
   private fitCameraToViewport(width=this.scale.width,height=this.scale.height){
     const camera=this.cameras.main;
-    const fitZoom=Math.min(Math.max(1,width)/FARM_WORLD_BOUNDS.width,Math.max(1,height)/FARM_WORLD_BOUNDS.height);
-    camera.setZoom(clampFarmZoom(fitZoom));
-    camera.centerOn(FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2,FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2);
-    this.clampFarmCamera();
+    // Phaser's RESIZE scale mode can deliver the new gameSize one frame before
+    // camera.width/height reflect it. Calculate the fit and scroll from the
+    // same live dimensions so portrait devices centre the island correctly.
+    const viewportWidth=Math.max(1,width),viewportHeight=Math.max(1,height);
+    const fitZoom=clampFarmZoom(Math.min(viewportWidth/FARM_WORLD_BOUNDS.width,viewportHeight/FARM_WORLD_BOUNDS.height));
+    const centerX=FARM_WORLD_BOUNDS.x+FARM_WORLD_BOUNDS.width/2;
+    const centerY=FARM_WORLD_BOUNDS.y+FARM_WORLD_BOUNDS.height/2;
+    camera.setZoom(fitZoom);
+    const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
+    camera.setScroll(scroll.scrollX,scroll.scrollY);
   }
   public zoomCamera(delta:number,anchorX=this.cameras.main.width/2,anchorY=this.cameras.main.height/2){
     const camera=this.cameras.main;

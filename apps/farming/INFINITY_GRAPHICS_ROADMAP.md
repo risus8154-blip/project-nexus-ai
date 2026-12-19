@@ -10,7 +10,7 @@ This document defines the staged implementation path for the NOVARA INFINITY vis
 - React owns the HUD, inventory, shop, market, animal management and other contextual interfaces.
 - The existing Phaser world already contains authored island scenery, crops, buildings, animals, ambient effects, seasons, weather, camera navigation and movable tree/decor placement.
 - The current farm scene is a working 2D/2.5D implementation. It is not yet a physically rendered 3D world.
-- The existing farm package currently depends on Phaser, React and related UI/gameplay packages; a new 3D renderer has not yet been introduced.
+- The farm package now includes Three.js as an isolated proof-of-concept renderer dependency; the legacy Phaser scene remains the default gameplay renderer.
 
 ## Non-negotiable preservation
 
@@ -60,12 +60,15 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - Keep a regression checklist for farm plots, tree placement, interiors, animal management and all server-backed actions.
 
 ### Phase 1 — Isolated 3D renderer proof of concept
-- Build an isolated 3D scene that does not replace the production farm canvas.
-- Render a small island terrain, surrounding water, a few trees, one building and original cute animal models.
-- Add orbit/zoom controls with touch-safe input.
-- Add capability detection and graceful fallback.
-- Test asset loading, resizing, visibility changes, context loss and cleanup.
-- Benchmark mobile and desktop before expanding scope.
+- [x] Add Three.js as an isolated renderer dependency.
+- [x] Add an opt-in 3D lab overlay without replacing the Phaser gameplay canvas.
+- [x] Render a first 3D island scene with surrounding water, terrain, trees, a cottage, flowers and a simple original cow prototype.
+- [x] Add pointer orbit and wheel zoom controls.
+- [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
+- [ ] Test asset loading, resizing, visibility changes, WebGL context loss and recovery.
+- [ ] Benchmark mobile and desktop before expanding scope.
+
+The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It is a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
 
 ### Phase 2 — Environment and material quality
 - Replace primitive proof-of-concept meshes with original game-ready assets.
@@ -110,4 +113,4 @@ The 3D migration is not complete until:
 
 ## Current honest status
 
-The current repository is still using the Phaser 2.5D farm. This plan establishes the safe path toward the NOVARA INFINITY 1000X target. It does not claim that the target visuals, animal models, photorealistic materials or 3D renderer have been implemented yet.
+The default gameplay remains the Phaser 2.5D farm. An opt-in Three.js 3D lab preview is now implemented on the feature branch with procedural island, ocean, trees, cottage, flowers and a simple cow prototype. It has not yet been verified by the repository browser-smoke/build workflows in this turn, and it is not the finished Ultra Cute Realism target. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.

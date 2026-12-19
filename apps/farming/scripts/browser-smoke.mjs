@@ -180,7 +180,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     }
     // Drag a real orchard tree out of its authored row. The destination is
     // clear of the other registered trees and remains inside the farm bounds.
-    const treeStart=await worldToPage(710,585);
+    const treeStart=await worldToPage(710,615);
     const treeDestination=await worldToPage(1120,650);
     await page.mouse.move(treeStart.x,treeStart.y);
     await page.mouse.down();

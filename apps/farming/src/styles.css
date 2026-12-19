@@ -1231,3 +1231,17 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 
 .world-dock .world-dock-arrange{background:#e4efd9;border-color:#8ca873;color:#486a3f;box-shadow:0 2px 0 #c7d9b7}
 .world-dock .world-dock-arrange[aria-pressed="true"]{background:#fff0bd;border-color:#b88a39;color:#765a25}
+
+/* Isolated NOVARA Infinity real-time 3D renderer preview */
+.world-frame{position:relative}
+.infinity-preview{position:absolute;z-index:8;inset:9px 9px 43px;overflow:hidden;border:3px solid #6e8752;border-radius:12px;background:#a9d9e8;touch-action:pan-y}
+.infinity-preview__canvas{position:absolute;inset:0}
+.infinity-preview__canvas canvas{display:block;width:100%!important;height:100%!important;image-rendering:auto}
+.infinity-preview__top{position:absolute;z-index:2;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid #ffffff80;border-radius:12px;background:#f9f5e4df;backdrop-filter:blur(8px)}
+.infinity-preview__top>div{display:grid;gap:3px}
+.infinity-preview__top b{font-size:10px;letter-spacing:.09em;color:#45633d}
+.infinity-preview__top small{font-size:9px;color:#75846b}
+.infinity-preview__top button{min-height:36px;padding:7px 10px;border:0;border-radius:9px;background:#668d4e;color:#fff;font-size:10px;font-weight:800}
+.infinity-preview__label{position:absolute;bottom:10px;left:10px;padding:7px 10px;border-radius:9px;background:#f9f5e4df;color:#4f6845;font-size:9px;font-weight:800;backdrop-filter:blur(8px)}
+.infinity-preview__error{position:absolute;inset:auto 12px 48px;padding:12px;border-radius:10px;background:#fff5e8;color:#8a4e2b;font-size:11px}
+@media(max-width:480px){.infinity-preview{inset:5px 5px 40px}.infinity-preview__top{top:7px;left:7px;right:7px;padding:7px}.infinity-preview__top b{font-size:8px}.infinity-preview__top small{font-size:8px}.infinity-preview__top button{font-size:9px;min-height:34px;padding:6px 8px}}

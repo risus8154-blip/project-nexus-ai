@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
-import { canPlace, snapFarmPoint, type Placeable } from "./placement";
+import { canPlace, parseSavedLayout, rotatePlaceable, snapFarmPoint, type Placeable } from "./placement";
 import { findCourierRoute, findFarmerRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
 import { clampFarmCameraScroll, clampFarmZoom, farmCameraScrollAfterZoom, farmCameraScrollForCenter, FARM_CAMERA_BOUNDS, FARM_WORLD_BOUNDS } from "./camera";
@@ -12,7 +12,9 @@ export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
   private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;item:Placeable}>=[];
   private movingEdgeTree:{index:number;valid:boolean}|null=null;
+  private selectedEdgeTreeIndex:number|null=null;
   private edgeTreePlacementMode=false;
+  private readonly edgeTreeLayoutKey="novara-farm-edge-tree-layout-v1";
   private activeWorldGesture:{pointerId:number;lastX:number;lastY:number;downX:number;downY:number;moved:boolean}|null=null;
   private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
@@ -69,8 +71,12 @@ export class FarmScene extends Phaser.Scene {
   create(){
     this.input.addPointer(1);
     this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.addRexHud();
-    this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
-    this.input.keyboard?.on("keydown-P",()=>{this.edgeTreePlacementMode=!this.edgeTreePlacementMode;this.movingEdgeTree=null;EventBus.emit("farm-message",this.edgeTreePlacementMode?"Tree placement enabled: tap an outer-garden tree and drag it. Press P to exit.":"Tree placement disabled.");});
+    this.input.keyboard?.on("keydown-ESC",()=>{
+      if(this.movingEdgeTree||this.edgeTreePlacementMode)this.cancelTreePlacement();
+      else this.closeBuildingInterior();
+    });
+    this.input.keyboard?.on("keydown-P",()=>this.setTreePlacementMode(!this.edgeTreePlacementMode));
+    this.input.keyboard?.on("keydown-R",()=>this.rotateSelectedEdgeTree());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
     this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
@@ -85,7 +91,12 @@ export class FarmScene extends Phaser.Scene {
       }
       if(this.edgeTreePlacementMode){
         const nearest=this.movableEdgeTrees.map((entry,index)=>({index,distance:Phaser.Math.Distance.Between(pointer.worldX,pointer.worldY,entry.display.x,entry.display.y)})).filter(entry=>entry.distance<42).sort((a,b)=>a.distance-b.distance)[0];
-        if(nearest){this.movingEdgeTree={index:nearest.index,valid:true};return;}
+        if(nearest){
+          this.selectedEdgeTreeIndex=nearest.index;
+          this.movingEdgeTree={index:nearest.index,valid:true};
+          this.movableEdgeTrees[nearest.index].display.setTint(0xf1d06a);
+          return;
+        }
       }
       this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
     });
@@ -98,7 +109,7 @@ export class FarmScene extends Phaser.Scene {
           const result=canPlace(candidate,this.movableEdgeTrees.filter((_,i)=>i!==this.movingEdgeTree!.index).map(x=>x.item),FARM_WORLD_BOUNDS,16);
           this.movingEdgeTree.valid=result.ok;
           entry.display.setPosition(snapped.x,snapped.y);
-          entry.display.setTint(result.ok?0xffffff:0xe36b62);
+          entry.display.setTint(result.ok?0xf1d06a:0xe36b62);
         }
         return;
       }
@@ -123,17 +134,7 @@ export class FarmScene extends Phaser.Scene {
       gesture.lastX=pointer.x;gesture.lastY=pointer.y;
     });
     this.input.on("pointerup",(pointer:Phaser.Input.Pointer)=>{
-      if(this.movingEdgeTree){
-        const moving=this.movingEdgeTree;
-        const entry=this.movableEdgeTrees[moving.index];
-        if(entry){
-          if(moving.valid){entry.item={...entry.item,x:entry.display.x,y:entry.display.y};}
-          else entry.display.setPosition(entry.item.x,entry.item.y);
-          entry.display.clearTint();
-        }
-        this.movingEdgeTree=null;
-        return;
-      }
+      if(this.movingEdgeTree){this.finishMovingEdgeTree(true);return;}
       if(this.pinchGesture){this.pinchGesture=null;this.activeWorldGesture=null;return;}
       const gesture=this.activeWorldGesture;
       if(!gesture||gesture.pointerId!==pointer.id)return;
@@ -141,6 +142,7 @@ export class FarmScene extends Phaser.Scene {
       if(!gesture.moved)this.handleWorldTap(pointer);
     });
     this.input.on("pointerupoutside",(pointer:Phaser.Input.Pointer)=>{
+      if(this.movingEdgeTree)this.finishMovingEdgeTree(false);
       if(this.pinchGesture)this.pinchGesture=null;
       if(this.activeWorldGesture?.pointerId===pointer.id)this.activeWorldGesture=null;
     });
@@ -275,6 +277,7 @@ export class FarmScene extends Phaser.Scene {
       this.movableEdgeTrees.push({display:tree,item:{id:`edge-tree-${index}`,kind:"tree",x,y,width:48*scale,height:64*scale,rotation:0}});
       if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     });
+    this.restoreSavedEdgeTreeLayout();
   }
   private addExplorationWorld(){
     // A new walkable countryside loop links the main farm to a glasshouse,
@@ -491,6 +494,83 @@ export class FarmScene extends Phaser.Scene {
         this.tweens.add({targets:canopy,angle:index%2?1.8:-1.8,duration:3300+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*80});
       }
     });
+  }
+  setTreePlacementMode(enabled:boolean):boolean{
+    this.edgeTreePlacementMode=enabled;
+    if(!enabled){
+      if(this.movingEdgeTree)this.finishMovingEdgeTree(false);
+      this.selectedEdgeTreeIndex=null;
+      this.movableEdgeTrees.forEach(entry=>entry.display.clearTint());
+    }
+    return this.edgeTreePlacementMode;
+  }
+  rotateSelectedEdgeTree():boolean{
+    const index=this.selectedEdgeTreeIndex;
+    if(!this.edgeTreePlacementMode||index===null)return false;
+    const entry=this.movableEdgeTrees[index];
+    if(!entry)return false;
+    const rotated=rotatePlaceable(entry.item,1);
+    const result=canPlace(rotated,this.movableEdgeTrees.filter((_,i)=>i!==index).map(other=>other.item),FARM_WORLD_BOUNDS,16);
+    if(!result.ok)return false;
+    entry.item=result.item;
+    this.tweens.killTweensOf(entry.display);
+    entry.display.setAngle(entry.item.rotation).setTint(0xf1d06a);
+    if(entry.item.rotation===0&&!this.reducedMotion){
+      this.tweens.add({targets:entry.display,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    this.persistEdgeTreeLayout();
+    return true;
+  }
+  cancelTreePlacement(){
+    this.setTreePlacementMode(false);
+  }
+  private finishMovingEdgeTree(commit:boolean){
+    const moving=this.movingEdgeTree;
+    if(!moving)return;
+    const entry=this.movableEdgeTrees[moving.index];
+    if(entry){
+      if(commit&&moving.valid){entry.item={...entry.item,x:entry.display.x,y:entry.display.y};this.persistEdgeTreeLayout();}
+      else entry.display.setPosition(entry.item.x,entry.item.y);
+      entry.display.setTint(this.edgeTreePlacementMode&&this.selectedEdgeTreeIndex===moving.index?0xf1d06a:0xffffff);
+    }
+    this.movingEdgeTree=null;
+  }
+  private persistEdgeTreeLayout(){
+    try{
+      window.localStorage.setItem(this.edgeTreeLayoutKey,JSON.stringify(this.movableEdgeTrees.map(entry=>entry.item)));
+    }catch{
+      // Private browsing or storage quotas must never interrupt farm play.
+    }
+  }
+  private restoreSavedEdgeTreeLayout(){
+    try{
+      const parsed=parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey));
+      if(!parsed.length)return;
+      const savedById=new Map(parsed.map(item=>[item.id,item]));
+      if(this.movableEdgeTrees.some(entry=>!savedById.has(entry.item.id)))return;
+      const proposed=this.movableEdgeTrees.map(entry=>savedById.get(entry.item.id)!);
+      // Apply only a complete, collision-free layout; malformed or stale saves
+      // fall back to the authored starting positions without breaking startup.
+      const checked=proposed.reduce((accepted,item)=>{
+        const result=canPlace(item,accepted,FARM_WORLD_BOUNDS,16);
+        if(!result.ok)throw new Error("Invalid saved tree layout");
+        accepted.push(result.item);
+        return accepted;
+      },[] as Placeable[]);
+      const byId=new Map(checked.map(item=>[item.id,item]));
+      this.movableEdgeTrees.forEach((entry,index)=>{
+        const saved=byId.get(entry.item.id);
+        if(!saved)return;
+        entry.item=saved;
+        entry.display.setPosition(saved.x,saved.y).setAngle(saved.rotation);
+        if(saved.rotation!==0)this.tweens.killTweensOf(entry.display);
+        else if(!this.reducedMotion&&!this.tweens.isTweening(entry.display)){
+          this.tweens.add({targets:entry.display,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+        }
+      });
+    }catch{
+      // Ignore stale/corrupt local layouts and keep the original farm layout.
+    }
   }
   private handleWorldTap(pointer:Phaser.Input.Pointer){
     if(this.interior){

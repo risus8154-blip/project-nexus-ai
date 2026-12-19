@@ -375,6 +375,7 @@ export default function App() {
           <div className="world-place-controls" aria-label="Explore farm locations">
             <button type="button" onClick={()=>scene()?.focusWorldLocation(790,290,1.0)} title="Explore the glasshouse">🏡 <span>Glasshouse</span></button>
             <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard">🍐 <span>Orchard</span></button>
+            <button type="button" onClick={()=>scene()?.focusWorldLocation(1000,400,0.9)} title="Explore the orchard market">🧺 <span>Market</span></button>
           </div>
           <div className="world-controls" aria-label="Farm camera controls">
             <button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>scene()?.zoomCamera(-0.15)}>−</button>

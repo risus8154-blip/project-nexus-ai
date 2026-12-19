@@ -2420,9 +2420,10 @@ export class FarmScene extends Phaser.Scene {
         for(let slat=0;slat<4;slat++){g.fillStyle(0xd0a16a,0.9);g.fillRect(x+10+slat*26,y+17,3,14);}
       }
       // Fruit piles sit above the crate rims with a small highlight and stem.
+      const marketFruitColors=[0xd85d4d,0xe8b94e,0x78a75a,0xb875a2,0xe58a4d,0xc94d42];
       for(let fruit=0;fruit<12;fruit++){
         const x=163+(fruit%6)*46,y=238+Math.floor(fruit/6)*88;
-        const color=fruitColors[fruit%fruitColors.length];
+        const color=marketFruitColors[fruit%marketFruitColors.length];
         g.fillStyle(0x533d2d,0.2);g.fillEllipse(x+2,y+8,17,5);
         g.fillStyle(color);g.fillEllipse(x,y,16,13);
         g.fillStyle(0xffffff,0.3);g.fillEllipse(x-3,y-3,5,3);

@@ -8,6 +8,16 @@ const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const iconSource = readFileSync(resolve(process.cwd(), "src/FarmIcon.tsx"), "utf8");
+const cropCatalogueSource = readFileSync(resolve(process.cwd(), "src/game/crops.ts"), "utf8");
+const fishCatalogueSource = readFileSync(resolve(process.cwd(), "src/fishCatalog.ts"), "utf8");
+const animalYardSource = readFileSync(resolve(process.cwd(), "src/AnimalYard.tsx"), "utf8");
+const kitchenSource = readFileSync(resolve(process.cwd(), "src/CookingKitchen.tsx"), "utf8");
+const fishingSource = readFileSync(resolve(process.cwd(), "src/FishingPractice.tsx"), "utf8");
+const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
+const workshopSource = readFileSync(resolve(process.cwd(), "src/GatheringWorkshop.tsx"), "utf8");
+const skillTreeSource = readFileSync(resolve(process.cwd(), "src/SkillTree.tsx"), "utf8");
+
 const smokeSource = readFileSync(resolve(process.cwd(), "scripts/browser-smoke.mjs"), "utf8");
 const assetUrls = [...sceneSource.matchAll(/this\.load\.image\([^,]+,\s*["']([^"']+)["']\)/g)]
   .map((match) => match[1]);
@@ -431,4 +441,29 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain(".top-nav a{padding:6px 4px;font-size:8px}");
     expect(cssSource).toContain(".player-chip{gap:3px;padding:4px}");
   });
+  it("removes emoji glyphs from every farming graphic and uses original 2.5D SVG artwork", () => {
+    const uiSources = [
+      appSource, sceneSource, npcDeliverySource, fruitPatchSource, cssSource,
+      animalYardSource, kitchenSource, fishingSource, workshopSource, skillTreeSource,
+      cropCatalogueSource, fishCatalogueSource
+    ].join("\\n");
+    expect(uiSources).not.toMatch(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/u);
+    expect(uiSources).not.toMatch(/\\bemoji\\s*:|\\.emoji\\b/);
+    expect(iconSource).toContain("export function FarmIcon");
+    expect(iconSource).toContain('kind==="animal"');
+    expect(iconSource).toContain('kind==="crop"');
+    expect(iconSource).toContain('kind==="tool"');
+    expect(iconSource).toContain('kind==="fish"');
+    expect(iconSource).toContain('kind==="food"');
+    expect(iconSource).toContain('kind==="building"');
+    expect(iconSource).toContain('drop-shadow');
+    expect(iconSource).toContain('strokeWidth="3"');
+    expect(iconSource).toContain('fill="#fff2c6"');
+    expect(cropCatalogueSource).toContain("iconKey:string");
+    expect(fishCatalogueSource).toContain("iconKey: string");
+    expect(appSource).toContain('import { FarmIcon } from "./FarmIcon"');
+    expect(cssSource).toContain(".farm-icon{");
+    expect(cssSource).toContain(".fishing-bobber-core");
+  });
+
 });

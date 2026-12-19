@@ -42,12 +42,13 @@ export function findFarmerRoute(startX: number, startY: number, targetX: number,
   // New presentation-only landmarks have physical footprints. Clear lanes
   // remain open between the original farm, greenhouse, orchard and market.
   blockRect(25, 5, 33, 9); // Glasshouse walls and planting benches.
-  blockRect(34, 13, 35, 15); // Orchard produce stall.
-  blockRect(23, 20, 24, 22); // Pear tree trunk, western row.
-  blockRect(29, 18, 30, 20); // Pear tree trunk, central row.
-  blockRect(34, 22, 35, 24); // Pear tree trunk, eastern row.
-  blockRect(26, 27, 27, 29); // Southern row.
-  blockRect(33, 27, 34, 29);
+  blockRect(33, 14, 37, 16); // Orchard produce stall footprint.
+  blockRect(25, 22, 25, 22); // First orchard tree trunk.
+  blockRect(29, 21, 29, 21); // Second orchard tree trunk.
+  blockRect(34, 22, 34, 22); // Third orchard tree trunk.
+  blockRect(26, 26, 26, 26); // Fourth orchard tree trunk.
+  blockRect(31, 27, 31, 27); // Fifth orchard tree trunk.
+  blockRect(36, 26, 36, 26); // Sixth orchard tree trunk.
   for (const cell of collision) {
     if (![cell.x, cell.y, cell.width, cell.height].every(Number.isFinite) || cell.width <= 0 || cell.height <= 0) continue;
     const left = Math.max(0, Math.floor(cell.x / CELL_SIZE)), top = Math.max(0, Math.floor(cell.y / CELL_SIZE));

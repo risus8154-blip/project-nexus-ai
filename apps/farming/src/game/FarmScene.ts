@@ -616,7 +616,12 @@ export class FarmScene extends Phaser.Scene {
       const angle=(Math.PI*2*i)/9,particle=this.add.circle(x+Math.cos(angle)*7,y-8+Math.sin(angle)*4,2.5,color,0.95).setDepth(25);
       this.tweens.add({targets:particle,x:x+Math.cos(angle)*22,y:y-22+Math.sin(angle)*13,alpha:0,scale:0.2,duration:560+(i%3)*80,ease:"Cubic.Out",onComplete:()=>particle.destroy()});
     }
-    const hearts=this.add.text(x,y-30,"♥",{fontFamily:"Arial",fontSize:"15px",color:"#ffb1a8",stroke:"#6b4b3d",strokeThickness:2}).setOrigin(0.5).setDepth(26);
+    const hearts=this.add.container(x,y-30).setDepth(26);
+    const heartArt=this.add.graphics();
+    heartArt.fillStyle(0x8a4c46,0.9);heartArt.fillCircle(-4,0,5.5);heartArt.fillCircle(4,0,5.5);heartArt.fillTriangle(-9,1,9,1,0,12);
+    heartArt.fillStyle(0xffb1a8,1);heartArt.fillCircle(-4,-1,4.2);heartArt.fillCircle(4,-1,4.2);heartArt.fillTriangle(-7.5,0,7.5,0,0,9.5);
+    heartArt.fillStyle(0xffe1d0,0.85);heartArt.fillCircle(-5,-2,1.6);
+    hearts.add(heartArt);
     this.tweens.add({targets:hearts,y:y-54,alpha:0,duration:800,ease:"Sine.Out",onComplete:()=>hearts.destroy()});
   }
   private addFarmyardDetails(){
@@ -2847,7 +2852,7 @@ export class FarmScene extends Phaser.Scene {
       if(i===this.selected){g.lineStyle(2,0xfff3bd,1);g.strokeRoundedRect(x-7,y-7,78,78,9);}
     }
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);
-    this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
+    this.addFlowerEmblem(143,28,7,0xffd981);this.addFlowerEmblem(330,110,6,0xffe7a7);
     // Soft contact shadows and warm window bounce-light ground the licensed
     // building sprites in the terrain instead of letting them float above grass.
     const buildingShadows=this.add.graphics();
@@ -3256,6 +3261,18 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0xe9ffff,0.95);g.fillCircle(x+51,y+9,1.4);
       g.fillStyle(0x83d8e8,0.55);g.fillEllipse(center,y+48,24,4);
     }
+  }
+  private addFlowerEmblem(x:number,y:number,radius:number,color:number){
+    const art=this.add.graphics();
+    for(let petal=0;petal<8;petal++){
+      const angle=(Math.PI*2*petal)/8,px=x+Math.cos(angle)*radius*0.8,py=y+Math.sin(angle)*radius*0.8;
+      art.fillStyle(0x73543a,0.22);art.fillEllipse(px+0.6,py+1,radius*0.84,radius*0.66);
+      art.fillStyle(color,0.98);art.fillEllipse(px,py,radius*0.8,radius*0.63);
+      art.fillStyle(0xfff4cf,0.45);art.fillCircle(px-radius*0.13,py-radius*0.12,radius*0.12);
+    }
+    art.fillStyle(0xa8753d,1);art.fillCircle(x+1,y+1,radius*0.39);
+    art.fillStyle(0xfff0bd,1);art.fillCircle(x,y,radius*0.3);
+    this.board.add(art.setDepth(4));
   }
   private addLabel(text:string,x:number,y:number,size:number,color:number){const t=this.add.text(x,y,text,{fontFamily:"monospace",fontSize:size,color:"#"+color.toString(16).padStart(6,"0"),fontStyle:"bold",stroke:"#526c43",strokeThickness:2});this.board.add(t);}
 }

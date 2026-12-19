@@ -7,6 +7,14 @@ const baseOrigin = new URL(baseUrl).origin;
 const workerHostedSmoke = Boolean(process.env.NOVARA_FARMING_SMOKE_URL);
 await mkdir(output, { recursive: true });
 
+async function closeFarmToolsIfOpen(page) {
+  const toolsButton = page.locator(".world-dock-tools");
+  if (await toolsButton.getAttribute("aria-expanded") === "true") {
+    await toolsButton.click();
+    await page.locator(".world-place-controls").waitFor({ state: "visible", timeout: 5000 });
+  }
+}
+
 async function capture(name, options = {}, authenticatedTelegram = false) {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext(options);
@@ -119,7 +127,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await canvas.click({position:canvasCenter});
     await page.waitForTimeout(180);
     if(!(await page.locator("#shop").isVisible()))throw new Error(`[${name}] glasshouse interior did not open the real seed stall`);
-    await page.locator(".world-dock-tools").click();
+    await closeFarmToolsIfOpen(page);
     await page.evaluate(()=>window.scrollTo(0,0));
     await marketJump.click();
     await page.waitForTimeout(180);
@@ -128,7 +136,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await canvas.click({position:canvasCenter});
     await page.waitForTimeout(180);
     if(!(await page.locator("#player-market").isVisible()))throw new Error(`[${name}] orchard market interior did not open the real player marketplace`);
-    await page.locator(".world-dock-tools").click();
+    await closeFarmToolsIfOpen(page);
     await page.evaluate(()=>window.scrollTo(0,0));
     await orchardJump.click();
     await page.waitForTimeout(180);

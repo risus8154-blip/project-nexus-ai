@@ -20,11 +20,16 @@ describe("NOVARA Farming visual assets", () => {
     for (const asset of ["glasshouse.svg", "orchard-tree.svg", "orchard-stall.svg"]) {
       const file = resolve(publicRoot, "assets/novara-pixel/" + asset);
       expect(existsSync(file), "Missing original NOVARA art: " + asset).toBe(true);
-      expect(readFileSync(file, "utf8")).toMatch(/<svg\\b/);
+      expect(readFileSync(file, "utf8")).toMatch(/<svg\b/);
     }
     expect(sceneSource).toContain('"novara-glasshouse"');
     expect(sceneSource).toContain('"novara-orchard-tree"');
     expect(sceneSource).toContain('"novara-orchard-stall"');
+    expect(sceneSource).toContain("private addExplorationWorld()");
+    expect(sceneSource).toContain("this.focusWorldLocation");
+    expect(appSource).toContain('className="world-place-controls"');
+    expect(appSource).toContain("focusWorldLocation(790,290,1.0)");
+    expect(appSource).toContain("focusWorldLocation(860,680,0.9)");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {

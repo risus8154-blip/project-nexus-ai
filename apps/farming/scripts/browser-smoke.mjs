@@ -119,6 +119,9 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-glasshouse-interior.png`});
     await canvas.click({position:canvasCenter});
+    await page.waitForTimeout(160);
+    if(!(await page.locator("#shop").isVisible()))throw new Error(`[${name}] glasshouse interior did not open the real seed stall`);
+    await page.locator(".world-dock-tools").click();
     await marketJump.click();
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-market.png`});
@@ -126,6 +129,9 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-market-interior.png`});
     await canvas.click({position:canvasCenter});
+    await page.waitForTimeout(160);
+    if(!(await page.locator("#player-market").isVisible()))throw new Error(`[${name}] orchard market interior did not open the real player marketplace`);
+    await page.locator(".world-dock-tools").click();
     await orchardJump.click();
     await page.waitForTimeout(180);
     await page.screenshot({path:`${output}/${name}-orchard.png`});

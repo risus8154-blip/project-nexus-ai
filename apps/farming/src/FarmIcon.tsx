@@ -1,0 +1,216 @@
+import type { SVGProps } from "react";
+
+type ArtKind = "crop" | "animal" | "tool" | "fish" | "food" | "building" | "utility";
+type FarmIconProps = SVGProps<SVGSVGElement> & { name: string };
+
+const CROP_IDS = new Set(["sunflower","potato","rhubarb","pumpkin","zucchini","carrot","yam","cabbage","broccoli","soybean","beetroot","pepper","cauliflower","parsnip","eggplant","corn","onion","radish","wheat","turnip","kale","artichoke","barley","tomato","lemon","blueberry","orange","apple","banana"]);
+const ANIMALS = new Set(["chicken","sheep","cow","farmer","baker","elder","keeper","captain","trader","innkeeper"]);
+const TOOLS = new Set(["axe","pickaxe","sickle","rod","fishing-rod","feed","water","watering-can"]);
+const FISH = new Set(["silver-minnow","sunscale-perch","reed-carp","blueglass-trout","moonfin-koi","fish"]);
+const FOOD = new Set(["vegetable_stew","fruit_salad","farmhouse_omelette","egg","milk","wool","animal_feed"]);
+const BUILDINGS = new Set(["feed_mill","vet_clinic","poultry_coop","dairy_shed","wool_loft","barn","house","farmhouse","glasshouse","market","orchard-market","seed-stall","journal"]);
+
+function kindFor(name: string): ArtKind {
+  if (CROP_IDS.has(name)) return "crop";
+  if (ANIMALS.has(name)) return "animal";
+  if (TOOLS.has(name)) return "tool";
+  if (FISH.has(name)) return "fish";
+  if (FOOD.has(name)) return "food";
+  if (BUILDINGS.has(name)) return "building";
+  return "utility";
+}
+
+function CropArt({ name }: { name: string }) {
+  const colors: Record<string,string> = {
+    sunflower:"#e8b93f", potato:"#b88a58", rhubarb:"#9f536c", pumpkin:"#e58b35", zucchini:"#6f9e58",
+    carrot:"#e88c37", yam:"#9c765b", cabbage:"#77a65d", broccoli:"#50864b", soybean:"#9aa86d",
+    beetroot:"#a74970", pepper:"#559453", cauliflower:"#e4dfc7", parsnip:"#c5b28a", eggplant:"#75518d",
+    corn:"#e4bf45", onion:"#b695b0", radish:"#cf6d71", wheat:"#d6b65d", turnip:"#b4a1c2",
+    kale:"#4b8051", artichoke:"#64946a", barley:"#d0b36c", tomato:"#d95a4e", lemon:"#e5c34d",
+    blueberry:"#5269a8", orange:"#e18b39", apple:"#c6534b", banana:"#e5c44f"
+  };
+  const color = colors[name] || "#79a45b";
+  const leafy = ["rhubarb","cabbage","broccoli","soybean","pepper","cauliflower","kale","artichoke","zucchini"].includes(name);
+  const root = ["potato","carrot","yam","beetroot","parsnip","radish","turnip","onion"].includes(name);
+  const round = ["pumpkin","tomato","lemon","blueberry","orange","apple","pepper"].includes(name);
+  return <>
+    <ellipse cx="44" cy="78" rx="29" ry="6" fill="#304b32" opacity=".25"/>
+    <path d="M16 68 44 56 72 68 44 80Z" fill="#79543c"/>
+    <path d="M19 67 44 57 69 67 44 76Z" fill="#aa794d"/>
+    <path d="M23 65 44 58 65 65 44 71Z" fill="#d0a16b"/>
+    <path d="M44 66 44 35" stroke="#477b45" strokeWidth="5" strokeLinecap="square"/>
+    <path d="M42 52 25 42 18 47 35 59Z" fill="#4d854b"/>
+    <path d="M46 49 62 36 70 42 54 56Z" fill="#659d50"/>
+    <path d="M38 38 27 24 31 15 43 29Z" fill="#77a95a"/>
+    <path d="M48 36 60 19 69 22 56 41Z" fill="#548c49"/>
+    {leafy && <>
+      <path d="M44 40 25 29 26 18 42 29Z" fill="#679e54"/>
+      <path d="M45 36 54 16 65 17 55 36Z" fill="#8bb56b"/>
+      <path d="M40 36 20 35 15 26 37 28Z" fill="#79aa5b"/>
+    </>}
+    {root ? <>
+      <path d="M31 38 58 38 54 65 44 75 34 64Z" fill={color} stroke="#805b43" strokeWidth="2"/>
+      <path d="M35 43 52 43 48 62 43 69 39 62Z" fill="#f4d5a1" opacity=".26"/>
+      <path d="M37 46 50 46M36 53 49 53M39 60 47 60" stroke="#704d38" strokeWidth="1.5" opacity=".55"/>
+    </> : round ? <>
+      <path d="M30 38 34 29 45 25 56 29 61 39 59 53 48 62 35 57 28 48Z" fill={color} stroke="#79543d" strokeWidth="2"/>
+      <path d="M34 35 43 29 51 31 55 38 47 42 36 41Z" fill="#fff2c6" opacity=".32"/>
+      <path d="M44 29 47 21 53 19" stroke="#5a8248" strokeWidth="3" strokeLinecap="square"/>
+      {name==="pumpkin" && <path d="M43 29 36 33 35 49 42 59 46 29 52 33 54 49 48 60 58 52 59 39" fill="none" stroke="#a45d2d" strokeWidth="2" opacity=".7"/>}
+      {name==="blueberry" && <>
+        <circle cx="35" cy="44" r="5" fill="#6f86c1"/><circle cx="49" cy="47" r="5" fill="#344d8b"/><circle cx="43" cy="57" r="5" fill="#435c9d"/>
+      </>}
+    </> : name==="sunflower" ? <>
+      {Array.from({length:10},(_,i)=><ellipse key={i} cx="44" cy="25" rx="5" ry="12" fill={i%2?"#f6d56e":"#e9ad35"} transform={`rotate(${i*36} 44 38)`}/>)}
+      <circle cx="44" cy="38" r="12" fill="#70492e"/>
+      <circle cx="41" cy="35" r="3" fill="#a97a42"/><circle cx="48" cy="41" r="2" fill="#c49a55"/>
+    </> : name==="wheat"||name==="barley"||name==="corn" ? <>
+      <path d="M44 65 44 18" stroke="#638b45" strokeWidth="4"/>
+      {Array.from({length:5},(_,i)=><g key={i}><path d={`M44 ${24+i*7} q-13 -12 -15 -3 q5 9 15 8Z`} fill={i%2?"#d8bd68":"#e9cd79"}/><path d={`M45 ${28+i*7} q12 -12 15 -3 q-5 9 -15 8Z`} fill={i%2?"#b9974c":"#d6b45d"}/></g>)}
+    </> : <>
+      <path d="M29 44 37 30 51 28 61 39 57 53 43 59 31 54Z" fill={color} stroke="#79543d" strokeWidth="2"/>
+      <path d="M34 38 43 32 53 35 47 41Z" fill="#fff2c6" opacity=".35"/>
+    </>}
+  </>;
+}
+
+function AnimalArt({ name }: { name: string }) {
+  if (name==="farmer"||name==="baker"||name==="elder"||name==="keeper"||name==="captain"||name==="trader"||name==="innkeeper") return <>
+    <ellipse cx="44" cy="78" rx="20" ry="5" fill="#304b32" opacity=".22"/>
+    <path d="M27 75 30 52 58 52 62 75Z" fill={name==="baker"?"#d8c8ad":"#547c9c"}/>
+    <path d="M34 60 44 68 54 60 53 78 35 78Z" fill="#d9a078"/>
+    <ellipse cx="44" cy="38" rx="17" ry="19" fill="#dca77d" stroke="#805b43" strokeWidth="2"/>
+    <path d="M28 36 Q29 15 45 17 Q61 17 61 36 L57 29 32 29Z" fill={name==="baker"?"#e8e1d0":"#755039"}/>
+    <path d="M30 20 36 12 54 12 60 20 57 26 32 26Z" fill={name==="baker"?"#eee8d8":"#9b7048"} stroke="#6d5038" strokeWidth="2"/>
+    <circle cx="38" cy="39" r="2" fill="#3d392f"/><circle cx="51" cy="39" r="2" fill="#3d392f"/>
+    <path d="M39 48 Q44 52 50 47" fill="none" stroke="#8a4e48" strokeWidth="2"/>
+    <path d="M36 42 42 42M48 42 54 42" stroke="#fff1d2" strokeWidth="1.3"/>
+  </>;
+  const isCow=name==="cow";
+  const isSheep=name==="sheep";
+  return <>
+    <ellipse cx="44" cy="78" rx="32" ry="6" fill="#304b32" opacity=".25"/>
+    {isCow && <path d="M16 47 19 35 27 28 34 31 30 41 24 52Z" fill="#f2e9d9" stroke="#6c5947" strokeWidth="2"/>}
+    {isSheep && <>
+      {[[22,43],[34,31],[47,28],[59,37],[63,51],[50,58],[34,59],[20,54]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="12" fill={i%2?"#f5efe0":"#fff9eb"} stroke="#b8ae9a" strokeWidth="1.5"/>)}
+    </>}
+    <path d="M18 45 24 32 39 29 55 33 64 44 60 62 48 69 28 63Z" fill={isSheep?"#f5efe0":isCow?"#f4e9d6":"#f1d7a0"} stroke={isSheep?"#b8ae9a":"#76583f"} strokeWidth="2"/>
+    {isCow && <path d="M25 42 36 37 43 42 39 53 27 55Z M50 48 61 44 59 57 49 60Z" fill="#795541"/>}
+    {name==="chicken" ? <>
+      <path d="M25 49 33 36 49 34 60 44 56 61 42 67 29 61Z" fill="#f4e8d2" stroke="#856544" strokeWidth="2"/>
+      <path d="M49 37 53 22 64 28 62 42Z" fill="#f0d0a1" stroke="#856544" strokeWidth="2"/>
+      <path d="M53 21 57 13 61 20 66 16 65 25Z" fill="#c95b4d"/>
+      <path d="M61 31 74 36 61 41Z" fill="#e5a33c"/>
+      <circle cx="58" cy="29" r="2" fill="#392e29"/>
+      <path d="M36 65 34 76M48 65 50 76" stroke="#a86c3b" strokeWidth="3"/>
+    </> : <>
+      <path d="M56 38 62 28 69 30 72 41 65 52 56 52Z" fill={isSheep?"#f3ead9":"#f2e8d7"} stroke="#76583f" strokeWidth="2"/>
+      <ellipse cx="69" cy="43" rx="6" ry="4" fill="#cf9b78"/>
+      <circle cx="69" cy="38" r="1.8" fill="#362f2b"/>
+      {isCow&&<path d="M60 29 59 19 65 25M67 28 75 20 73 30" stroke="#8e7f66" strokeWidth="3" fill="none"/>}
+      <path d="M29 61 27 76M43 66 42 77M54 64 55 77" stroke={isSheep?"#6d5c4a":"#70533d"} strokeWidth="4"/>
+      <path d="M17 45 11 39 13 50" stroke="#76583f" strokeWidth="3" fill="none"/>
+    </>}
+    <path d="M22 39 31 34 43 32" stroke="#fff" strokeWidth="2" opacity=".5"/>
+  </>;
+}
+
+function ToolArt({ name }: { name: string }) {
+  if (name==="water"||name==="watering-can") return <>
+    <ellipse cx="44" cy="77" rx="25" ry="5" fill="#304b32" opacity=".2"/>
+    <path d="M24 36 57 36 61 62 27 62Z" fill="#8abbb4" stroke="#4b796f" strokeWidth="3"/>
+    <path d="M29 37 51 37 54 44 31 44Z" fill="#d0ece2"/>
+    <path d="M57 43 73 34 77 38 62 54" fill="#78a79f" stroke="#4b796f" strokeWidth="3"/>
+    <path d="M35 36 Q34 20 45 20 Q56 20 55 36" stroke="#76523a" strokeWidth="4" fill="none"/>
+    <path d="M75 42 82 50 79 57 74 50Z" fill="#7cc5dc"/>
+  </>;
+  if (name==="rod"||name==="fishing-rod") return <>
+    <path d="M22 69 67 14" stroke="#805637" strokeWidth="5" strokeLinecap="round"/>
+    <path d="M67 14 Q84 28 77 51 Q73 61 78 66" stroke="#d5c79b" strokeWidth="1.5" fill="none"/>
+    <path d="M65 21 76 31" stroke="#d7b77a" strokeWidth="3"/>
+    <path d="M18 70 30 78" stroke="#594433" strokeWidth="8" strokeLinecap="round"/>
+    <path d="M27 68 34 59" stroke="#d9bd8b" strokeWidth="3"/>
+  </>;
+  const toolColor=name==="axe"?"#9aa9ad":name==="pickaxe"?"#91a4ae":"#a0a66c";
+  return <>
+    <ellipse cx="44" cy="77" rx="24" ry="5" fill="#304b32" opacity=".22"/>
+    <path d="M24 70 65 25" stroke="#8b5c3a" strokeWidth="8" strokeLinecap="round"/>
+    <path d="M22 70 57 32" stroke="#c48a58" strokeWidth="3" strokeLinecap="round"/>
+    {name==="axe" ? <><path d="M48 35 55 10 77 14 73 38 59 44Z" fill={toolColor} stroke="#536b71" strokeWidth="3"/><path d="M57 16 73 19 69 30 57 34Z" fill="#e8f1e6"/></>
+      : name==="pickaxe" ? <><path d="M28 30 Q48 4 77 23 L72 32 Q51 18 34 39Z" fill={toolColor} stroke="#536b71" strokeWidth="3"/><path d="M51 22 69 24" stroke="#eaf1e9" strokeWidth="2"/></>
+      : <><path d="M49 26 Q68 13 76 32 Q68 47 58 42 L56 36 Q65 34 65 29 Q60 27 53 34Z" fill={toolColor} stroke="#536b71" strokeWidth="3"/><path d="M52 28 65 20" stroke="#eef2df" strokeWidth="2"/></>}
+  </>;
+}
+
+function FishArt({ name }: { name: string }) {
+  const main = name==="blueglass-trout"?"#6098b6":name==="sunscale-perch"?"#e6b552":name==="moonfin-koi"?"#d77b63":"#8aaebb";
+  return <>
+    <ellipse cx="44" cy="77" rx="28" ry="5" fill="#304b32" opacity=".2"/>
+    <path d="M15 48 4 31 5 64Z" fill="#6f8fa0" stroke="#4a6878" strokeWidth="2"/>
+    <path d="M19 43 39 30 63 36 76 49 62 64 38 68 18 56Z" fill={main} stroke="#4b6878" strokeWidth="2"/>
+    <path d="M39 31 48 17 58 37Z" fill="#779cac" stroke="#4b6878" strokeWidth="2"/>
+    <path d="M42 65 52 79 62 62Z" fill="#789aa7" stroke="#4b6878" strokeWidth="2"/>
+    <path d="M22 45 39 35 58 39 66 48 54 49 37 44Z" fill="#d8edf0" opacity=".35"/>
+    {Array.from({length:4},(_,i)=><path key={i} d={`M${34+i*7} 40 l-5 19`} stroke={name==="sunscale-perch"?"#f8e4a2":"#e5f2eb"} strokeWidth="2" opacity=".6"/>)}
+    <circle cx="64" cy="46" r="3" fill="#fff4dc"/><circle cx="65" cy="46" r="1.5" fill="#29393c"/>
+    <path d="M65 57 Q72 59 76 55" stroke="#4c6878" strokeWidth="1.5" fill="none"/>
+  </>;
+}
+
+function FoodArt({ name }: { name: string }) {
+  return <>
+    <ellipse cx="44" cy="76" rx="30" ry="6" fill="#304b32" opacity=".22"/>
+    <path d="M12 53 Q44 76 76 53 L69 69 Q44 86 19 69Z" fill="#9a6b49" stroke="#674a36" strokeWidth="2"/>
+    <path d="M12 48 Q44 69 76 48 Q73 67 44 73 Q15 67 12 48Z" fill="#e8d6ae" stroke="#9f7957" strokeWidth="2"/>
+    {name==="vegetable_stew" ? <>
+      <path d="M20 48 Q44 29 68 48 Q65 64 44 65 Q23 64 20 48Z" fill="#a65f3b"/>
+      <circle cx="32" cy="46" r="8" fill="#d98c43"/><circle cx="48" cy="42" r="7" fill="#83a655"/><circle cx="58" cy="52" r="7" fill="#d6b15a"/>
+      <path d="M28 42 33 38 37 44M46 39 52 35 55 43" stroke="#f4d28c" strokeWidth="2"/>
+    </> : name==="fruit_salad" ? <>
+      <circle cx="29" cy="48" r="9" fill="#cf5c4d"/><circle cx="45" cy="43" r="9" fill="#e6bb4d"/><circle cx="59" cy="51" r="9" fill="#6f9b58"/>
+      <path d="M27 38 30 33M44 34 46 29M58 42 61 36" stroke="#547b43" strokeWidth="3"/>
+    </> : <>
+      <path d="M21 52 Q30 27 48 36 Q64 31 68 53 Q54 67 35 62Z" fill="#e9c85e" stroke="#aa7c3a" strokeWidth="2"/>
+      <path d="M26 50 Q42 39 62 48" stroke="#fff0be" strokeWidth="4" fill="none"/>
+      <circle cx="38" cy="49" r="3" fill="#d96a43"/><circle cx="53" cy="46" r="3" fill="#6c9b52"/>
+    </>}
+  </>;
+}
+
+function BuildingArt({ name }: { name: string }) {
+  return <>
+    <ellipse cx="44" cy="78" rx="31" ry="6" fill="#304b32" opacity=".23"/>
+    <path d="M12 40 44 18 77 40 75 68 44 83 13 68Z" fill="#8b674b" stroke="#614a37" strokeWidth="2"/>
+    <path d="M12 40 44 18 77 40 44 58Z" fill="#b88a5e" stroke="#614a37" strokeWidth="2"/>
+    <path d="M44 58 77 40 75 68 44 83Z" fill="#79563f"/>
+    <path d="M44 58 13 40 13 68 44 83Z" fill="#9d7652"/>
+    {name==="glasshouse" ? <>
+      <path d="M23 39 44 25 66 39 66 58 44 70 23 58Z" fill="#a8d7d0" stroke="#476d61" strokeWidth="2"/>
+      <path d="M44 26 44 68M23 39 66 58M66 39 23 58" stroke="#e9f2de" strokeWidth="2"/>
+      <path d="M33 61 36 51 41 54 39 65M50 57 54 47 59 50 55 65" fill="#6b9e53" stroke="#426d47" strokeWidth="1.5"/>
+    </> : <>
+      <path d="M26 43 44 31 62 43 62 59 44 70 26 59Z" fill="#edd6a7" stroke="#74533b" strokeWidth="2"/>
+      <path d="M38 66 38 52 49 46 55 50 55 72 44 78Z" fill="#5c4432"/>
+      <path d="M31 44 44 35 57 44" fill="none" stroke="#fff0ca" strokeWidth="2"/>
+      <path d="M17 65 44 77 70 65" fill="none" stroke="#d4b17f" strokeWidth="2"/>
+    </>}
+  </>;
+}
+
+function UtilityArt({ name }: { name: string }) {
+  if (name==="water") return <><path d="M44 15 Q25 40 25 52 Q25 69 44 72 Q63 69 63 52 Q63 40 44 15Z" fill="#75bbd2" stroke="#3f7e95" strokeWidth="3"/><path d="M36 50 Q37 39 47 31" fill="none" stroke="#e2f5f5" strokeWidth="4" strokeLinecap="round"/></>;
+  if (name==="harvest"||name==="basket") return <><path d="M18 39 70 39 64 70 25 70Z" fill="#b9804d" stroke="#704d35" strokeWidth="3"/><path d="M24 39 Q44 5 65 39" fill="none" stroke="#80583b" strokeWidth="6"/><path d="M23 49 66 49M25 59 64 59" stroke="#e4bd80" strokeWidth="3"/><path d="M30 37 Q42 25 53 37" stroke="#699652" strokeWidth="5" fill="none"/></>;
+  if (name==="pin"||name==="location") return <><path d="M44 79 Q14 48 22 33 Q25 13 44 13 Q65 13 68 33 Q74 50 44 79Z" fill="#c75e4e" stroke="#75483b" strokeWidth="3"/><circle cx="44" cy="35" r="10" fill="#fff0d4" stroke="#75483b" strokeWidth="2"/></>;
+  if (name==="sun"||name==="weather") return <><circle cx="44" cy="45" r="17" fill="#efbd4d" stroke="#a9783d" strokeWidth="3"/>{Array.from({length:8},(_,i)=><path key={i} d="M44 9 44 19" stroke="#d99f38" strokeWidth="5" strokeLinecap="round" transform={`rotate(${i*45} 44 45)`}/>)}</>;
+  if (name==="journal"||name==="delivery"||name==="crate"||name==="market") return <><path d="M20 24 62 17 69 65 27 73Z" fill="#bb8954" stroke="#6d4b36" strokeWidth="3"/><path d="M27 29 59 24 64 61 32 66Z" fill="#f1dfb9"/><path d="M34 38 56 34M35 47 58 43M36 56 53 53" stroke="#9b704c" strokeWidth="3"/></>;
+  if (name==="notice"||name==="message") return <><path d="M15 22 73 22 73 59 48 59 32 73 32 59 15 59Z" fill="#e5d5ae" stroke="#8e6948" strokeWidth="3"/><path d="M26 35 62 35M26 45 53 45" stroke="#97704f" strokeWidth="3"/></>;
+  if (name==="seedling"||name==="plant") return <><path d="M44 68 44 36" stroke="#4f8247" strokeWidth="5"/><path d="M44 50 Q19 51 19 31 Q38 25 44 43 Q51 21 70 28 Q70 49 44 50Z" fill="#70a45a" stroke="#477a44" strokeWidth="2"/><path d="M45 42 60 31M42 46 27 37" stroke="#c0d88b" strokeWidth="2"/><path d="M20 71 44 62 68 71 44 81Z" fill="#9d704b"/></>;
+  return <><ellipse cx="44" cy="75" rx="25" ry="5" fill="#304b32" opacity=".2"/><path d="M18 63 44 31 70 63 44 77Z" fill="#81a65d" stroke="#547a45" strokeWidth="2"/><path d="M28 60 44 42 60 60 44 69Z" fill="#c5d98a"/></>;
+}
+
+export function FarmIcon({ name, className, ...props }: FarmIconProps) {
+  const kind = kindFor(name);
+  return <svg className={`farm-icon ${className || ""}`.trim()} viewBox="0 0 88 88" width="1em" height="1em" role="img" aria-label={name.replaceAll("_"," ").replaceAll("-"," ")} focusable="false" {...props}>
+    {kind==="crop" ? <CropArt name={name}/> : kind==="animal" ? <AnimalArt name={name}/> : kind==="tool" ? <ToolArt name={name}/> : kind==="fish" ? <FishArt name={name}/> : kind==="food" ? <FoodArt name={name}/> : kind==="building" ? <BuildingArt name={name}/> : <UtilityArt name={name}/>}
+  </svg>;
+}

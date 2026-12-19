@@ -374,6 +374,13 @@ export class FarmScene extends Phaser.Scene {
     camera.setZoom(nextZoom);camera.setScroll(scroll.scrollX,scroll.scrollY);
   }
   public resetCamera(){this.fitCameraToViewport();}
+  public focusWorldLocation(x:number,y:number,zoom=1.05){
+    const camera=this.cameras.main;
+    const nextZoom=clampFarmZoom(zoom);
+    camera.setZoom(nextZoom);
+    camera.centerOn(x,y);
+    this.clampFarmCamera();
+  }
   setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
   private createNightCycle(){
     // Keep the sky effects above the farm art but below building interiors and HUD.
@@ -2662,6 +2669,12 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x6e4932,0.55);g.fillRect(x+64,y+3,2,55);
       const soilTile=this.add.tileSprite(x,y,64,64,"novara-tile-soil").setOrigin(0).setAlpha(0.98);
       soilTiles.add(soilTile);
+      // A narrow bevel on the front rim makes the plot read as a raised bed
+      // rather than a flat UI tile, while keeping the crop hit area unchanged.
+      g.fillStyle(0x563c2b,0.92);g.fillRoundedRect(x-2,y+62,68,9,3);
+      g.fillStyle(0xb47c4e,0.98);g.fillRoundedRect(x,y+63,64,6,2);
+      g.lineStyle(1,0xe4c18a,0.85);g.lineBetween(x+4,y+63,x+60,y+63);
+      g.fillStyle(0x704a32,0.7);g.fillRect(x+5,y+67,54,1);
       g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
       g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
       if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}
@@ -2950,14 +2963,19 @@ export class FarmScene extends Phaser.Scene {
       const tall=id==="corn"||id==="wheat"||id==="barley";
       const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke"||id==="cauliflower";
       const stemTop=tall?(stage<=3?y+18:stage<=5?y+10:y+5):stage<=2?y+25:stage<=4?y+20:stage<=6?y+15:y+11;
-      g.fillStyle(0x376f42);g.fillRoundedRect(center-2,stemTop,4,y+43-stemTop,2);
+      const stemWidth=stage<=3?2:stage<=5?3:4;
+      g.fillStyle(0x315f39);g.fillRoundedRect(center-stemWidth/2+1,stemTop+1,stemWidth,y+43-stemTop,2);
+      g.fillStyle(0x4e8d4c);g.fillRoundedRect(center-stemWidth/2,stemTop,stemWidth,y+42-stemTop,2);
+      g.fillStyle(0xb4d887,0.58);g.fillRect(center-1,stemTop+2,1,Math.max(2,y+35-stemTop));
       // Alternating leaf pairs with highlights and darker undersides.
       const leafRows=stage<=2?1:stage<=4?2:stage<=6?(leafy?4:3):leafy?5:4;
       for(let row=0;row<leafRows;row++){
         const ly=stemTop+7+row*(leafy?7:8);
         const spread=stage<=2?7:stage<=4?10:stage<=6?14:leafy?18:16;
+        g.fillStyle(0x315f39,0.94);g.fillEllipse(center-spread,ly+3,19,10);
         g.fillStyle(0x3f7e45);g.fillEllipse(center-spread,ly+2,18,9);
         g.fillStyle(0x69a95a);g.fillEllipse(center-spread+1,ly,15,7);
+        g.fillStyle(0x315f39,0.94);g.fillEllipse(center+spread,ly+3,19,10);
         g.fillStyle(0x3f7e45);g.fillEllipse(center+spread,ly+2,18,9);
         g.fillStyle(0x78b967);g.fillEllipse(center+spread-1,ly,15,7);
         g.lineStyle(1,0x9bc979,0.8);

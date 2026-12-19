@@ -57,6 +57,7 @@ export default function App() {
   const [game,setGame] = useState<Phaser.Game | null>(null);
   const [farmSceneReady,setFarmSceneReady] = useState(false);
   const [farmToolsOpen,setFarmToolsOpen] = useState(false);
+  const [treePlacementMode,setTreePlacementMode] = useState(false);
   const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=(data.plots||[]).find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:current.selected,fruitPlots:(data.fruitPlots||[]).map(p=>({...p})),seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
@@ -223,6 +224,16 @@ export default function App() {
     };
   },[authState,farmLoaded]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
+  const toggleTreePlacement = () => {
+    if(treePlacementMode){scene()?.cancelTreePlacement();setTreePlacementMode(false);setMessage("Tree layout saved on this device.");return;}
+    const enabled=scene()?.setTreePlacementMode(true)??false;
+    setTreePlacementMode(enabled);
+    if(enabled)setMessage("Drag an outer-garden tree to move it. Select a tree, then rotate it if needed.");
+  };
+  const rotateTreePlacement = () => {
+    if(scene()?.rotateSelectedEdgeTree())setMessage("Tree rotated and saved on this device.");
+    else setMessage("Select an outer-garden tree first, then use Rotate.");
+  };
   useEffect(()=>{if(game&&farmSceneReady)scene()?.setSeason(snapshot.season?.name??"Spring");},[game,farmSceneReady,snapshot.season?.name]);
   useEffect(()=>{
     if(!game||!farmSceneReady)return;
@@ -388,10 +399,17 @@ export default function App() {
             <div className="world-hud-stat"><small>LEVEL</small><b>{snapshot.xpLevel} <i>· LAND {snapshot.landLevel}</i></b></div>
             <div className="world-hud-stat world-hud-season"><small>{snapshot.season?.name?.toUpperCase()||"SEASON"}</small><b>DAY {String(snapshot.season?.day||1).padStart(2,"0")}</b></div>
           </div>
-          <div className="world-place-controls" aria-label="Explore farm locations">
-            <button type="button" onClick={()=>{scene()?.focusWorldLocation(790,290,1.0);scene()?.openWorldInterior("glasshouse");}} title="Explore the glasshouse"><FarmIcon name="glasshouse" aria-hidden="true"/> <span>Glasshouse</span></button>
-            <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard"><FarmIcon name="apple" aria-hidden="true"/> <span>Orchard</span></button>
-            <button type="button" onClick={()=>{scene()?.focusWorldLocation(1000,400,0.9);scene()?.openWorldInterior("market");}} title="Explore the orchard market"><FarmIcon name="market" aria-hidden="true"/> <span>Market</span></button>
+          <div className={treePlacementMode?"world-place-controls world-placement-controls":"world-place-controls"} aria-label={treePlacementMode?"Tree arrangement controls":"Explore farm locations"}>
+            {treePlacementMode ? <>
+              <span className="world-placement-hint">Drag trees · R rotates · Saved on this device</span>
+              <button type="button" onClick={rotateTreePlacement} title="Rotate selected tree">Rotate</button>
+              <button type="button" onClick={toggleTreePlacement} title="Finish arranging trees">Done</button>
+            </> : <>
+              <button type="button" onClick={()=>{scene()?.focusWorldLocation(790,290,1.0);scene()?.openWorldInterior("glasshouse");}} title="Explore the glasshouse"><FarmIcon name="glasshouse" aria-hidden="true"/> <span>Glasshouse</span></button>
+              <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard"><FarmIcon name="apple" aria-hidden="true"/> <span>Orchard</span></button>
+              <button type="button" onClick={()=>{scene()?.focusWorldLocation(1000,400,0.9);scene()?.openWorldInterior("market");}} title="Explore the orchard market"><FarmIcon name="market" aria-hidden="true"/> <span>Market</span></button>
+              <button type="button" onClick={toggleTreePlacement} title="Arrange outer-garden trees"><FarmIcon name="toolbox" aria-hidden="true"/> <span>Arrange</span></button>
+            </>}
           </div>
           <div className="world-controls" aria-label="Farm camera controls">
             <button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>scene()?.zoomCamera(-0.15)}>−</button>

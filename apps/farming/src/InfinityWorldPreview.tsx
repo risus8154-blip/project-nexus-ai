@@ -344,7 +344,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
       }
       windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
-      feedProps.forEach((station,i)=>{station.rotation.y=Math.sin(t*.55+i)*.012;});
+      feedProps.forEach((station,i)=>{station.rotation.y=(station.userData.userRotationY||0)+Math.sin(t*.55+i)*.012;});
       cropBed.rotation.z=Math.sin(t*.9)*.006;
       cropPlants.forEach((plant,i)=>{plant.rotation.z=Math.sin(t*1.25+i*.72)*.035;plant.rotation.x=Math.cos(t*1.05+i*.61)*.018;});
       flowerGroups.forEach((flower,i)=>{flower.rotation.z=Math.sin(t*1.1+i*.83)*.055;flower.rotation.x=Math.cos(t*.9+i*.67)*.025;});
@@ -371,7 +371,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
   return <div className="infinity-preview" role="region" aria-label="NOVARA Infinity 3D world preview">
     <div className="infinity-preview__canvas" ref={hostRef}/>
     <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag objects to move · Select then rotate · Drag empty space to orbit</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
-    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current)selectedObjectRef.current.rotation.y+=Math.PI/4;}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
+    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
     <div className="infinity-preview__label">Living island prototype · real-time 3D</div>

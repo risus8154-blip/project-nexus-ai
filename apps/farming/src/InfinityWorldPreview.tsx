@@ -204,8 +204,9 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const flowerCount=lowPower?14:24;
     for(let i=0;i<flowerCount;i++){
       const a=i*2.399, r=4.2+(i%4)*.72, x=Math.cos(a)*r,z=Math.sin(a)*r*.76;
-      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.42,6),flowerStemMat);stem.position.set(x,1.25,z);scene.add(stem);
-      const bloomGroup=new THREE.Group();bloomGroup.position.set(x,1.49,z);scene.add(bloomGroup);flowerGroups.push(bloomGroup);
+      const flowerGroup=new THREE.Group();flowerGroup.position.set(x,1.03,z);scene.add(flowerGroup);flowerGroups.push(flowerGroup);
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.42,6),flowerStemMat);stem.position.y=.22;flowerGroup.add(stem);
+      const bloomGroup=new THREE.Group();bloomGroup.position.y=.46;flowerGroup.add(bloomGroup);
       const center=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),flowerMat);center.castShadow=true;bloomGroup.add(center);
       for(let petal=0;petal<5;petal++){
         const angle=petal*Math.PI*2/5;
@@ -229,8 +230,43 @@ export function InfinityWorldPreview({ onClose }: Props) {
     let pinchStart=0,pinchDistance=27;
     let pointerStartX=0,pointerStartY=0;
     const raycaster=new THREE.Raycaster();
-    const movableProps:[THREE.Group,string][]=[...windTrees.map((item,index)=>[item,`Tree ${index+1}`] as [THREE.Group,string]),...bushProps.map((item,index)=>[item,`Bush ${index+1}`] as [THREE.Group,string]),...rockProps.map((item,index)=>[item,`Rock ${index+1}`] as [THREE.Group,string]),[houseGroup,"Farmhouse"],...feedProps.map((item,index)=>[item,`Feed station ${index+1}`] as [THREE.Group,string]),[cropBed,"Crop bed"]];
+    const movableProps:[THREE.Group,string][]=[...windTrees.map((item,index)=>[item,`Tree ${index+1}`] as [THREE.Group,string]),...bushProps.map((item,index)=>[item,`Bush ${index+1}`] as [THREE.Group,string]),...rockProps.map((item,index)=>[item,`Rock ${index+1}`] as [THREE.Group,string]),...flowerGroups.map((item,index)=>[item,`Flower ${index+1}`] as [THREE.Group,string]),[houseGroup,"Farmhouse"],...feedProps.map((item,index)=>[item,`Feed station ${index+1}`] as [THREE.Group,string]),[cropBed,"Crop bed"]];
     const movableTargets=movableProps.map(([group])=>group);
+    const placementStorageKey="novara.infinity.preview.placements.v1";
+    type SavedPlacement={x:number;z:number;rotationY:number};
+    const readSavedPlacements=():Record<string,SavedPlacement>=>{
+      try{
+        const raw=window.localStorage.getItem(placementStorageKey);
+        if(!raw)return {};
+        const parsed=JSON.parse(raw) as Record<string,Partial<SavedPlacement>>;
+        if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {};
+        const valid:Record<string,SavedPlacement>={};
+        for(const [name,value] of Object.entries(parsed)){
+          if(typeof value?.x==="number"&&Number.isFinite(value.x)&&typeof value?.z==="number"&&Number.isFinite(value.z)&&typeof value?.rotationY==="number"&&Number.isFinite(value.rotationY)){
+            valid[name]={x:THREE.MathUtils.clamp(value.x,-8.2,8.2),z:THREE.MathUtils.clamp(value.z,-6.2,6.2),rotationY:value.rotationY};
+          }
+        }
+        return valid;
+      }catch{return {};}
+    };
+    const savedPlacements=readSavedPlacements();
+    movableProps.forEach(([group,label])=>{
+      const saved=savedPlacements[label];
+      if(!saved)return;
+      group.position.x=saved.x;group.position.z=saved.z;
+      group.userData.userRotationY=saved.rotationY;group.rotation.y=saved.rotationY;
+    });
+    const savePlacements=()=>{
+      try{
+        const snapshot:Record<string,SavedPlacement>={};
+        movableProps.forEach(([group,label])=>{
+          snapshot[label]={x:group.position.x,z:group.position.z,rotationY:group.userData.userRotationY||0};
+        });
+        window.localStorage.setItem(placementStorageKey,JSON.stringify(snapshot));
+      }catch{
+        setInteractionMessage("Could not save this layout on this device.");
+      }
+    };
     const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.08);
     const dragPoint=new THREE.Vector3();
     const dragOffset=new THREE.Vector3();
@@ -293,6 +329,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
           }
         }
       }
+      if(movingProp)savePlacements();
       activePointers.delete(e.pointerId);movingProp=null;if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
     };
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
@@ -373,9 +410,9 @@ export function InfinityWorldPreview({ onClose }: Props) {
   return <div className="infinity-preview" role="region" aria-label="NOVARA Infinity 3D world preview">
     <div className="infinity-preview__canvas" ref={hostRef}/>
     <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag objects to move · Select then rotate · Drag empty space to orbit</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
-    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
+    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, bush, rock, flower, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacements();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
-    <div className="infinity-preview__label">Living island prototype · real-time 3D</div>
+    <div className="infinity-preview__label">Living island prototype · real-time 3D · Layout auto-saves on this device</div>
   </div>;
 }

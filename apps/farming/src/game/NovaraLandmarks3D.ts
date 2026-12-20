@@ -64,7 +64,7 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
       sprout.scale.set(.7, 1.5, .7); sprout.position.set(-1.02 + i * .62, .98, -.52 + p * .34); greenhouse.add(sprout);
     }
   }
-  const vent = addBox(greenhouse, 1.1, .1, .35, timberLight, 0, 3.08, 0); vent.rotation.z = -.12;
+  addBox(greenhouse, 1.1, .1, .35, timberLight, 0, 3.08, 0).rotation.z = -.12;
 
   // Timber barn with stone footings, board siding, loft doors and roof shingles.
   const barn = new THREE.Group(); barn.position.set(-5.0, 1.03, -3.8); barn.rotation.y = -.12; scene.add(barn); groups.push(barn);

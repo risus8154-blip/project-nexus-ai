@@ -125,7 +125,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const chimney=new THREE.Mesh(new THREE.BoxGeometry(.42,1.05,.48),mat("#b86f58"));chimney.position.set(-.85,3.05,-.55);chimney.castShadow=true;houseGroup.add(chimney);
     const doorKnob=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat("#e7bd62",.32));doorKnob.position.set(.42,.63,1.45);houseGroup.add(doorKnob);
     // Detailed original glasshouse, barn, market stall and path lanterns enrich the 3D island.
-    const landmarkSet=addNovaraLandmarks(scene,lowPower);
+    addNovaraLandmarks(scene,lowPower);
     const makeAnimal=(x:number,z:number,scale=1)=>{
       const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
       const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");

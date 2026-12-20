@@ -203,6 +203,21 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         crown.position.set(Math.cos(angle)*.42*s,2.55*s+(i%2)*.38*s,Math.sin(angle)*.34*s);
         crown.scale.set(1.08,.92,1); crown.castShadow=true; crown.receiveShadow=true; treeGroup.add(crown);
       }
+      // Individually modeled leaf blades add a crisp botanical edge over the rounded canopy.
+      const canopyLeafCount=lowPower?10:22;
+      for(let leafIndex=0;leafIndex<canopyLeafCount;leafIndex++){
+        const angle=leafIndex*2.399;
+        const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22*s,12,9),leafMats[leafIndex%leafMats.length]);
+        leaf.scale.set(.48,1.55,.24);
+        leaf.position.set(Math.cos(angle)*(.48+(leafIndex%3)*.12)*s,2.62*s+(leafIndex%5)*.13*s,Math.sin(angle)*(.4+(leafIndex%2)*.12)*s);
+        leaf.rotation.set(Math.sin(angle)*.5,angle,-.35+Math.cos(angle)*.45);
+        leaf.castShadow=true;treeGroup.add(leaf);
+        if(!lowPower && leafIndex%2===0){
+          const vein=new THREE.Mesh(new THREE.CylinderGeometry(.006*s,.009*s,.24*s,5),mat("#b1ca78"));
+          vein.position.copy(leaf.position).add(new THREE.Vector3(0,.015*s,.012*s));
+          vein.rotation.copy(leaf.rotation);treeGroup.add(vein);
+        }
+      }
       if(!lowPower){
         const fruitMat=mat("#d96e4e");
         for(let fruitIndex=0;fruitIndex<5;fruitIndex++){
@@ -518,9 +533,24 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         for(let side=-1;side<=1;side+=2){
           const leaf=new THREE.Mesh(new THREE.SphereGeometry(.11,12,9),cropLeafMat);
           leaf.scale.set(1.35,.38,.72);leaf.position.set(side*.09,.17,side*.035);leaf.rotation.z=side*.45;plant.add(leaf);
+          if(!lowPower){
+            const leafVein=new THREE.Mesh(new THREE.CylinderGeometry(.004,.006,.17,5),mat("#b6d17c"));
+            leafVein.position.set(side*.105,.19,side*.04);leafVein.rotation.z=side*.45;plant.add(leafVein);
+          }
         }
         const fruit=new THREE.Mesh(new THREE.SphereGeometry(.085,14,10),cropFruitMats[(index+plantIndex)%cropFruitMats.length]);
-        fruit.position.set(0,.32,.015);plant.add(fruit);
+        fruit.position.set(0,.32,.015);fruit.castShadow=true;plant.add(fruit);
+        if(!lowPower){
+          const stem=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.075,6),mat("#765239"));
+          stem.position.set(0,.405,.015);stem.rotation.z=-.16;plant.add(stem);
+          const crown=new THREE.Group();crown.position.set(0,.37,.015);
+          for(let sepal=0;sepal<4;sepal++){
+            const blade=new THREE.Mesh(new THREE.ConeGeometry(.018,.055,5),mat("#477c3e"));
+            const a=sepal*Math.PI/2;blade.position.set(Math.cos(a)*.025,.005,Math.sin(a)*.025);
+            blade.rotation.z=Math.cos(a)*.8;blade.rotation.x=Math.sin(a)*.8;crown.add(blade);
+          }
+          plant.add(crown);
+        }
       }
       cropVisual.visible=!!plotsRef.current[index]?.cropId;
       plot.userData.cropVisual=cropVisual;

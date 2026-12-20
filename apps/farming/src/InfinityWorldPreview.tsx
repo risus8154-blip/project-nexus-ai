@@ -175,6 +175,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         patch.position.set(px,py,pz);patch.scale.set(sx,sy,.075);group.add(patch);
       }
       const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),white);head.position.set(.65,1.12,.05);head.castShadow=true;group.add(head);
+      const legs:THREE.Mesh[]=[],eyes:THREE.Mesh[]=[];
       const forehead=new THREE.Mesh(new THREE.SphereGeometry(.18,14,10),patchMat);forehead.position.set(.72,1.42,.04);forehead.scale.set(1,.7,.8);group.add(forehead);
       for(const side of [-1,1]){
         const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);
@@ -184,7 +185,6 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       }
       const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
       for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);nostril.position.set(1.18,1.03,side*.12);group.add(nostril);}
-      const legs:THREE.Mesh[]=[],eyes:THREE.Mesh[]=[];
       for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){
         const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);
         const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,10),dark);hoof.position.set(dx,.045,dz);group.add(hoof);

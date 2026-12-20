@@ -1,16 +1,25 @@
 import Phaser from "phaser";
 import { CROPS, cropStage, cropVisualStage, emptyPlots, type FieldCropId, type PlotState } from "./crops";
 import { EventBus } from "./EventBus";
+import { canPlace, parseSavedLayout, rotatePlaceable, snapFarmPoint, type Placeable } from "./placement";
 import { findCourierRoute, findFarmerRoute } from "./navigation";
 import { extractLdtkLevelData, extractLdtkTiles } from "./ldtk";
+import { clampFarmCameraScroll, clampFarmZoom, farmCameraScrollAfterZoom, farmCameraScrollForCenter, FARM_CAMERA_BOUNDS, FARM_WORLD_BOUNDS } from "./camera";
 
 const C = { grass:0x8fbd69, grassLight:0xb6d58a, grassDark:0x679750, soil:0x916044, soilLight:0xc08a5a, cream:0xfff4d4, water:0x8ed9e7, wood:0x9b6946, outline:0x536d43, leaf:0x4f8c4d, flower:0xf8d46d };
 
 export class FarmScene extends Phaser.Scene {
   private reducedMotion=false;
+  private movableEdgeTrees:Array<{display:Phaser.GameObjects.Image;shadow?:Phaser.GameObjects.Ellipse;shadowOffsetX?:number;shadowOffsetY?:number;seasonDecor?:Phaser.GameObjects.Container;depthByY?:{base:number;factor:number};shadowDepthByY?:{base:number;factor:number};redrawable?:boolean;item:Placeable}>=[];
+  private movingEdgeTree:{index:number;valid:boolean}|null=null;
+  private selectedEdgeTreeIndex:number|null=null;
+  private edgeTreePlacementMode=false;
+  private readonly edgeTreeLayoutKey="novara-farm-edge-tree-layout-v1";
+  private activeWorldGesture:{pointerId:number;lastX:number;lastY:number;downX:number;downY:number;moved:boolean}|null=null;
+  private pinchGesture:{startDistance:number;startZoom:number}|null=null;
   private plots:PlotState[]=emptyPlots(); private selected=0; private selectedSeed:FieldCropId="sunflower";
   private inventory:Record<string,number>={}; private seeds:Record<string,number>={sunflower:4,potato:3,rhubarb:1,};
-  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
+  private tokens=30; private xp=0; private market:Array<{id:string;itemId:string;quantity:number;priceEach:number;sellerName?:string}>=[]; private board!:Phaser.GameObjects.Container; private staticLayer!:Phaser.GameObjects.Container; private ambient!:Phaser.GameObjects.Container; private interior?:Phaser.GameObjects.Container; private interiorKind?:"farmhouse"|"barn"|"glasshouse"|"market"; private farmerActor?:Phaser.GameObjects.Container; private farmerShadow?:Phaser.GameObjects.Ellipse; private farmerSprite?:Phaser.GameObjects.Sprite; private lastStageSignature=""; private waterFlowTween?:Phaser.Tweens.Tween; private seasonName:"Spring"|"Summer"|"Autumn"|"Winter"="Spring"; private weatherLayer?:Phaser.GameObjects.Container; private orchardSeasonLayer?:Phaser.GameObjects.Container; private worldHour=12; private nightOverlay?:Phaser.GameObjects.Rectangle; private nightSky?:Phaser.GameObjects.Container; private farmerIdleTween?:Phaser.Tweens.Tween; private farmerTool?:Phaser.GameObjects.Graphics; private guideCourier?:Phaser.GameObjects.Container; private courierDialogue?:Phaser.GameObjects.Container;
   constructor(){super("FarmScene");}
   preload(){
     this.load.json("novara-ldtk-meadowbrook",`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`);
@@ -18,6 +27,7 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-tile-soil","/farming/assets/novara-pixel/tiles/soil.svg");
     this.load.image("novara-tile-cobble","/farming/assets/novara-pixel/tiles/cobble.svg");
     this.load.image("novara-tile-water","/farming/assets/novara-pixel/tiles/water.svg");
+    this.load.image("novara-world-grass",`${import.meta.env.BASE_URL}assets/novara-pixel/tiles/grass.svg`);
     this.load.image("novara-pixel-cottage","/farming/assets/novara-pixel/house_cottage.png");
     this.load.image("novara-pixel-barn","/farming/assets/novara-pixel/farm_red_barn.png");
     this.load.image("novara-pixel-oak","/farming/assets/novara-pixel/tree_oak.png");
@@ -27,6 +37,9 @@ export class FarmScene extends Phaser.Scene {
     this.load.image("novara-pixel-autumn","/farming/assets/novara-pixel/tree_autumn.png");
     this.load.image("novara-pixel-lamp","/farming/assets/novara-pixel/lamp_post.png");
     this.load.image("novara-pixel-mushroom","/farming/assets/novara-pixel/mushroom_giant.png");
+    this.load.image("novara-glasshouse","/farming/assets/novara-pixel/glasshouse.svg");
+    this.load.image("novara-orchard-tree","/farming/assets/novara-pixel/orchard-tree.svg");
+    this.load.image("novara-orchard-stall","/farming/assets/novara-pixel/orchard-stall.svg");
   }
   // SVG terrain images are preferred, but the farm must remain visible if a CDN,
   // browser decoder or static-file host fails to load one. Build tiny local pixel
@@ -53,34 +66,647 @@ export class FarmScene extends Phaser.Scene {
     make("novara-tile-soil",16,16,["#916044"],2);
     make("novara-tile-cobble",16,16,["#b9a47d"],3);
     make("novara-tile-water",16,16,["#79c8d8"],4);
+    make("novara-world-grass",16,16,["#8fbd69"],5);
   }
   create(){
-    this.cameras.main.setBackgroundColor("#9bd8e8"); this.ensureTerrainTextures(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addRexHud();
-    this.input.keyboard?.on("keydown-ESC",()=>this.closeBuildingInterior());
+    this.input.addPointer(1);
+    this.ensureTerrainTextures(); this.addOceanIslandBackdrop(); this.addWorldEdgeGarden(); this.createFarmerSpriteSheet(); this.board=this.add.container(0,0); this.staticLayer=this.add.container(0,0).setDepth(3.5); this.drawWorld(); this.addGroundDetails(); this.addMeadowRimDetails(); this.addPathsideFlora(); this.addPondBankPolish(); this.addFishingPierLandmark(); this.addForestFloorAccents(); this.addMeadowGrassClumps(); this.addTreeBaseDetails(); this.addForestSquirrel();this.addPathsideHedgehog(); this.addScarecrowLandmark(); this.addBarnWeatherVane(); this.drawAmbientLife();this.addMeadowBirds();this.addFlowerMeadows();this.addEnvironmentEffects();this.createSeasonWeather(); this.addFarmerCharacter(); this.addChickenCompanion(); this.addCowCompanion(); this.addSheepCompanion(); this.addFeedingStations(); this.addFarmyardDetails(); this.addGardenEquipmentDetails(); this.addWaterCollectionStation(); this.addGardenAtmosphere(); this.addVillageWayfinder(); this.addApiaryDetails(); this.addBridgeLanterns(); this.addGuideCourier(); this.createNightCycle(); this.addNightLandmarkLights(); this.addExplorationWorld(); this.restoreSavedEdgeTreeLayout(); this.addRexHud();
+    this.input.keyboard?.on("keydown-ESC",()=>{
+      if(this.movingEdgeTree||this.edgeTreePlacementMode)this.cancelTreePlacement();
+      else this.closeBuildingInterior();
+    });
+    this.input.keyboard?.on("keydown-P",()=>this.setTreePlacementMode(!this.edgeTreePlacementMode));
+    this.input.keyboard?.on("keydown-R",()=>this.rotateSelectedEdgeTree());
     this.input.keyboard?.on("keydown-LEFT",()=>this.movePlotSelection(-1,0));
     this.input.keyboard?.on("keydown-RIGHT",()=>this.movePlotSelection(1,0));
     this.input.keyboard?.on("keydown-UP",()=>this.movePlotSelection(0,-1));
     this.input.keyboard?.on("keydown-DOWN",()=>this.movePlotSelection(0,1));
     this.input.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
-      if(this.interior){this.closeBuildingInterior();return;}
-      const px=pointer.worldX,py=pointer.worldY;
-      if(this.guideCourier&&Phaser.Math.Distance.Between(px,py,this.guideCourier.x,this.guideCourier.y)<24){this.showCourierDialogue();return;}
-      if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
-      if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
-      if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
-      if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
-      const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
-      if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;this.moveFarmerTo(104+col*76+32,164+row*76+72);EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();return;}
-      this.moveFarmerTo(px,py);
+      const first=this.input.pointer1,second=this.input.pointer2;
+      if(first.isDown&&second.isDown){
+        const distance=Phaser.Math.Distance.Between(first.x,first.y,second.x,second.y);
+        if(distance>0)this.pinchGesture={startDistance:distance,startZoom:this.cameras.main.zoom};
+        this.activeWorldGesture=null;
+        return;
+      }
+      if(this.edgeTreePlacementMode){
+        const worldPoint=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+        const nearest=this.movableEdgeTrees.map((entry,index)=>({index,id:entry.item.id,distance:Phaser.Math.Distance.Between(worldPoint.x,worldPoint.y,entry.display.x,entry.display.y),contains:entry.display.getBounds().contains(worldPoint.x,worldPoint.y),x:entry.display.x,y:entry.display.y})).filter(entry=>entry.contains||entry.distance<42).sort((a,b)=>(a.contains?0:1)-(b.contains?0:1)||a.distance-b.distance)[0];
+        this.game.canvas.dataset.placementPointer=JSON.stringify({screen:{x:pointer.x,y:pointer.y},world:{x:worldPoint.x,y:worldPoint.y},nearest});
+        if(nearest){
+          this.selectedEdgeTreeIndex=nearest.index;
+          this.movingEdgeTree={index:nearest.index,valid:true};
+          this.movableEdgeTrees[nearest.index].display.setTint(0xf1d06a);
+          return;
+        }
+        return;
+      }
+      this.activeWorldGesture={pointerId:pointer.id,lastX:pointer.x,lastY:pointer.y,downX:pointer.x,downY:pointer.y,moved:false};
+    });
+    this.input.on("pointermove",(pointer:Phaser.Input.Pointer)=>{
+      if(this.movingEdgeTree){
+        const entry=this.movableEdgeTrees[this.movingEdgeTree.index];
+        if(entry){
+          const worldPoint=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+          const snapped=snapFarmPoint({x:worldPoint.x,y:worldPoint.y},16);
+          this.game.canvas.dataset.placementMove=JSON.stringify({screen:{x:pointer.x,y:pointer.y},world:worldPoint,snapped});
+          const candidate={...entry.item,...snapped};
+          const result=canPlace(candidate,this.movableEdgeTrees.filter((_,i)=>i!==this.movingEdgeTree!.index).map(x=>x.item),FARM_WORLD_BOUNDS,16);
+          this.movingEdgeTree.valid=result.ok;
+          entry.display.setPosition(snapped.x,snapped.y);
+          entry.shadow?.setPosition(snapped.x+(entry.shadowOffsetX||0),snapped.y+(entry.shadowOffsetY||0));
+          entry.seasonDecor?.setPosition(snapped.x,snapped.y);
+          if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+snapped.y*entry.depthByY.factor);
+          if(entry.shadowDepthByY)entry.shadow?.setDepth(entry.shadowDepthByY.base+snapped.y*entry.shadowDepthByY.factor);
+          entry.display.setTint(result.ok?0xf1d06a:0xe36b62);
+        }
+        return;
+      }
+      if(this.pinchGesture){
+        const first=this.input.pointer1,second=this.input.pointer2;
+        if(first.isDown&&second.isDown){
+          const distance=Phaser.Math.Distance.Between(first.x,first.y,second.x,second.y);
+          const targetZoom=clampFarmZoom(this.pinchGesture.startZoom*distance/this.pinchGesture.startDistance);
+          this.zoomCamera(targetZoom-this.cameras.main.zoom,(first.x+second.x)/2,(first.y+second.y)/2);
+        }
+        return;
+      }
+      const gesture=this.activeWorldGesture;
+      if(!gesture||gesture.pointerId!==pointer.id||!pointer.isDown)return;
+      const dx=pointer.x-gesture.lastX,dy=pointer.y-gesture.lastY;
+      if(!gesture.moved&&Phaser.Math.Distance.Between(pointer.x,pointer.y,gesture.downX,gesture.downY)>6)gesture.moved=true;
+      if(gesture.moved){
+        const camera=this.cameras.main;
+        camera.setScroll(camera.scrollX-dx/camera.zoom,camera.scrollY-dy/camera.zoom);
+        this.clampFarmCamera();
+      }
+      gesture.lastX=pointer.x;gesture.lastY=pointer.y;
+    });
+    this.input.on("pointerup",(pointer:Phaser.Input.Pointer)=>{
+      if(this.movingEdgeTree){this.finishMovingEdgeTree(true);return;}
+      if(this.pinchGesture){this.pinchGesture=null;this.activeWorldGesture=null;return;}
+      const gesture=this.activeWorldGesture;
+      if(!gesture||gesture.pointerId!==pointer.id)return;
+      this.activeWorldGesture=null;
+      if(!gesture.moved&&!this.edgeTreePlacementMode)this.handleWorldTap(pointer);
+    });
+    this.input.on("pointerupoutside",(pointer:Phaser.Input.Pointer)=>{
+      if(this.movingEdgeTree)this.finishMovingEdgeTree(false);
+      if(this.pinchGesture)this.pinchGesture=null;
+      if(this.activeWorldGesture?.pointerId===pointer.id)this.activeWorldGesture=null;
+    });
+    this.input.on("wheel",(pointer:Phaser.Input.Pointer,_over:Phaser.GameObjects.GameObject[],_deltaX:number,deltaY:number)=>{
+      this.zoomCamera(deltaY>0?-0.12:0.12,pointer.x,pointer.y);
     });
     this.time.addEvent({delay:1000,loop:true,callback:()=>{const signature=this.getCropStageSignature();if(signature!==this.lastStageSignature){this.drawWorld();EventBus.emit("farm-state",this.getSnapshot());}}});
+    this.scale.on("resize",(gameSize:{width:number;height:number})=>{this.fitCameraToViewport(gameSize.width,gameSize.height);this.layoutBuildingInterior();});
+    // worldView is recalculated by Phaser during rendering, not synchronously
+    // by setScroll/setZoom. Publish diagnostics after each rendered frame so
+    // browser smoke tests observe the camera transform that was actually drawn.
+    this.events.on("postrender",()=>this.updateCameraDiagnostics());
+    // The scene can be created before Phaser's first DOM measurement on
+    // tall Telegram WebViews. Force a scale refresh, then fit again after the
+    // parent has been measured; otherwise the initial 560x520 boot size can
+    // be stretched to portrait CSS dimensions and crop the island.
+    this.scale.refresh();
+    this.time.delayedCall(120,()=>{
+      // Phaser's RESIZE mode can retain its 560x520 boot buffer when a
+      // Telegram WebView mounts the canvas into a fixed, full-screen parent.
+      // Read the actual parent box and resize the backing game buffer before
+      // fitting the camera; CSS-only stretching makes the island appear
+      // stranded in a corner even when the DOM canvas fills the phone.
+      const parentRect=this.game.canvas.parentElement?.getBoundingClientRect();
+      const measuredWidth=Math.max(1,Math.round(parentRect?.width||this.scale.gameSize.width));
+      const measuredHeight=Math.max(1,Math.round(parentRect?.height||this.scale.gameSize.height));
+      if(Math.abs(this.scale.gameSize.width-measuredWidth)>2||Math.abs(this.scale.gameSize.height-measuredHeight)>2){
+        this.scale.resize(measuredWidth,measuredHeight);
+      }
+      const size=this.scale.gameSize;
+      this.fitCameraToViewport(size.width,size.height);
+      this.layoutBuildingInterior();
+    });
+    this.input.keyboard?.on("keydown-PLUS",()=>this.zoomCamera(0.15));
+    this.input.keyboard?.on("keydown-MINUS",()=>this.zoomCamera(-0.15));
+    this.input.keyboard?.on("keydown-HOME",()=>this.resetCamera());
     EventBus.emit("farm-ready",this.getSnapshot());
   }
-  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();}
+  private addOceanIslandBackdrop(){
+    // NOVARA's farm is a continuous island world: ocean surrounds a raised
+    // landmass, while all existing farm and exploration content stays intact.
+    this.cameras.main.setBackgroundColor("#397f9a");
+    const ocean=this.add.tileSprite(420,390,4200,3200,"novara-tile-water").setDepth(-22).setAlpha(1);
+    ocean.setTint(0x8ed7e6);
+    if(!this.reducedMotion)this.tweens.add({targets:ocean,tilePositionX:32,tilePositionY:-18,duration:24000,repeat:-1,ease:"Sine.InOut"});
+    const cliff=this.add.graphics().setDepth(-18);
+    cliff.fillStyle(0x344f4b,0.96);cliff.fillEllipse(420,397,1810,1420);
+    cliff.fillStyle(0x536f55,1);cliff.fillEllipse(420,377,1782,1392);
+    cliff.fillStyle(0x8a7654,1);cliff.fillEllipse(420,360,1750,1360);
+    cliff.fillStyle(0xc6b27e,1);cliff.fillEllipse(420,350,1726,1338);
+    cliff.fillStyle(0x9bc875,1);cliff.fillEllipse(420,338,1696,1310);
+    cliff.fillStyle(0x7fae5e,0.46);cliff.fillEllipse(420,338,1648,1260);
+    const rim=this.add.graphics().setDepth(-17.5);
+    rim.lineStyle(15,0x4b684f,0.9);rim.strokeEllipse(420,382,1792,1400);
+    rim.lineStyle(8,0x8b6948,0.96);rim.strokeEllipse(420,366,1752,1360);
+    rim.lineStyle(3,0xe4d09a,0.9);rim.strokeEllipse(420,352,1726,1338);
+    const meadow=this.add.tileSprite(420,338,1696,1310,"novara-world-grass").setDepth(-12);
+    const mask=this.make.graphics({x:0,y:0});
+    mask.fillStyle(0xffffff,1);mask.fillEllipse(420,338,1696,1310);
+    meadow.setMask(mask.createGeometryMask());
+    const surf=this.add.graphics().setDepth(-11.5);
+    surf.lineStyle(2,0xe2fbf4,0.74);surf.strokeEllipse(420,350,1734,1345);
+    surf.lineStyle(1,0x62c3d4,0.82);surf.strokeEllipse(420,350,1760,1370);
+    const foamSpots:Array<[number,number,number]>=[[-380,160,1],[-300,-170,0],[15,-300,1],[470,-315,0],[900,-205,1],[1210,90,0],[1290,450,1],[1150,800,0],[790,1030,1],[340,1055,0],[-110,980,1],[-390,690,0],[-455,430,1],[-430,290,0]];
+    foamSpots.forEach(([x,y,variant],i)=>{
+      const foam=this.add.ellipse(x,y,variant?34:23,variant?7:5,0xe8fbf3,0.72).setDepth(-11.2);
+      const glint=this.add.ellipse(x-5,y-1,variant?13:9,2,0xffffff,0.8).setDepth(-11.1);
+      if(!this.reducedMotion)this.tweens.add({targets:[foam,glint],x:x+(i%2?8:-7),alpha:0.3,duration:1900+(i%5)*260,yoyo:true,repeat:-1,delay:i*115,ease:"Sine.InOut"});
+    });
+    const waveLayer=this.add.container(0,0).setDepth(-20.5);
+    for(let i=0;i<18;i++){
+      const x=-500+((i*173)%1900),y=-300+((i*257)%1400);
+      const wave=this.add.ellipse(x,y,22+(i%4)*10,2,0xd7f4ec,0.26).setRotation((i%5-2)*0.12);
+      waveLayer.add(wave);
+      if(!this.reducedMotion)this.tweens.add({targets:wave,x:x+(i%2?26:-22),alpha:0.08,duration:2600+(i%6)*430,yoyo:true,repeat:-1,delay:i*120,ease:"Sine.InOut"});
+    }
+  }
+  private addWorldEdgeGarden(){
+    const ground=this.add.graphics().setDepth(-4);
+    const patches:[number,number,number,number][]=[[-250,-55,230,92],[650,-45,240,100],[-250,565,250,100],[650,570,250,110],[-110,255,92,180],[610,260,100,170]];
+    patches.forEach(([x,y,w,h],index)=>{
+      ground.fillStyle(index%2?0x719c52:0x9bc978,0.42);ground.fillEllipse(x+w/2,y+h/2,w,h);
+      ground.lineStyle(2,0x638b4a,0.24);ground.strokeEllipse(x+w/2,y+h/2,w-8,h-8);
+      for(let i=0;i<14;i++){
+        const fx=x+12+((i*37+index*13)%(Math.max(20,w-24)));
+        const fy=y+10+((i*23+index*19)%(Math.max(20,h-20)));
+        ground.fillStyle(i%4===0?0xffe6a0:i%4===1?0xf5f0cb:i%4===2?0xd4e7a0:0xf1b2a6,0.78);ground.fillCircle(fx,fy,i%5===0?2:1.6);
+      }
+    });
+    const stones:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [-300,150],[-270,180],[790,165],[820,188],[-285,620],[-255,650],[780,615],[815,640]
+    ];
+    stones.forEach(([x,y],index)=>{
+      ground.fillStyle(0x536d43,0.2);ground.fillEllipse(x+2,y+5,19,8);
+      ground.fillStyle(index%2?0xa9a18b:0xc6b995,0.96);ground.fillEllipse(x,y,15,8);
+      ground.fillStyle(0xe4dcc6,0.62);ground.fillEllipse(x-3,y-2,6,2);
+    });
+    const edgeFlowers=this.add.graphics().setDepth(-3.8);
+    const flowerClusters:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [-325,285],[-300,330],[765,280],[805,320],[-315,700],[-260,745],[760,690],[800,750]
+    ];
+    flowerClusters.forEach(([x,y],index)=>{
+      for(let i=0;i<7;i++){
+        const px=x+(i%3)*7-6,py=y+Math.floor(i/3)*6-(i%2)*2;
+        edgeFlowers.fillStyle(0x4f8c4d,1);edgeFlowers.fillRect(px,py+2,1,4);
+        edgeFlowers.fillStyle([0xf6d879,0xf4b4af,0xf3eee0,0xb9d8ef][(i+index)%4],0.96);
+        edgeFlowers.fillCircle(px,py,2);
+        edgeFlowers.fillStyle(0xfff6dd,0.9);edgeFlowers.fillCircle(px,py,0.8);
+      }
+    });
+    const edgeTrees:[number,number,string,number,boolean][]=[
+      [-145,66,"novara-pixel-oak",1.25,false],
+      [690,52,"novara-pixel-cherry",1.2,true],
+      [-150,472,"novara-pixel-willow",1.22,true],
+      [694,492,"novara-pixel-autumn",1.2,false],
+      [-350,-230,"novara-pixel-cherry",1.0,false],
+      [825,-235,"novara-pixel-oak",0.95,true],
+      [-360,735,"novara-pixel-autumn",1.02,true],
+      [1100,835,"novara-pixel-willow",1.08,false],
+      [-390,300,"novara-pixel-oak",0.82,true],
+      [930,360,"novara-pixel-cherry",0.86,false],
+      [90,835,"novara-pixel-willow",0.92,true],
+      [575,840,"novara-pixel-autumn",0.9,false]
+    ];
+    edgeTrees.forEach(([x,y,key,scale,flip],index)=>{
+      if(!this.textures.exists(key))return;
+      const shadow=this.add.ellipse(x+5,y+15,52,15,0x385d3b,0.2).setDepth(-3.2);
+      const tree=this.add.image(x,y,key).setDepth(-3).setScale(scale).setFlipX(flip);
+      // The outer-garden trees are the first safe placement group. Their
+      // footprints are conservative collision boxes; animated canopy sway
+      // remains visual and does not affect placement geometry.
+      this.movableEdgeTrees.push({display:tree,shadow,shadowOffsetX:5,shadowOffsetY:15,item:{id:`edge-tree-${index}`,kind:"tree",x,y,width:48*scale,height:64*scale,rotation:0}});
+      if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+  }
+  private addExplorationWorld(){
+    // A new walkable countryside loop links the main farm to a glasshouse,
+    // fruit orchard and produce stall. It is visual/navigation-only.
+    const ground=this.add.graphics().setDepth(-4.35);
+    ground.fillStyle(0x6c9851,0.52);ground.fillEllipse(795,302,350,205);
+    ground.fillStyle(0xa6c978,0.35);ground.fillEllipse(790,294,310,174);
+    ground.fillStyle(0x719a54,0.46);ground.fillEllipse(860,683,420,300);
+    ground.fillStyle(0xa7c67a,0.24);ground.fillEllipse(858,675,382,264);
+    ground.fillStyle(0x526e43,0.18);ground.fillEllipse(986,438,210,105);
+    for(let i=0;i<58;i++){
+      const x=632+((i*79)%468),y=478+((i*53)%420);
+      if((x>690&&x<1050&&y>548&&y<810&&i%3!==0)||(x>680&&x<900&&y<360))continue;
+      ground.fillStyle(i%4===0?0x6d9851:i%4===1?0xb5d184:i%4===2?0x8eb967:0xd5dba0,0.65);
+      ground.fillEllipse(x,y,2+(i%3),1.5+(i%2));
+    }
+    for(let i=0;i<24;i++){
+      const x=660+((i*67)%430),y=520+((i*41)%370);
+      ground.fillStyle([0xf3d879,0xf3b6bd,0xfff2d1,0xc4d9ed][i%4],0.9);
+      ground.fillCircle(x,y,1.8+(i%3)*0.25);
+      ground.fillStyle(0x4e8749,0.95);ground.fillRect(x-0.5,y+2,1,3);
+    }
+    // Soft earth lips and repeating cobbles create a readable route to each area.
+    const paths=this.add.container(0,0).setDepth(-3.75);
+    const route=(x:number,y:number,width:number,height:number,angle=0)=>{
+      const shadow=this.add.ellipse(x,y+4,width+8,height+7,0x3c4f32,0.17).setRotation(angle);
+      const earth=this.add.tileSprite(x,y,width+5,height+5,"novara-tile-soil").setAlpha(0.38).setRotation(angle);
+      const stone=this.add.tileSprite(x,y,width,height,"novara-tile-cobble").setAlpha(0.98).setRotation(angle);
+      paths.add([shadow,earth,stone]);
+    };
+    route(590,325,150,23,-0.04);
+    route(705,350,24,95,-0.06);
+    route(765,423,132,22,0.04);
+    route(845,500,23,105,0.02);
+    route(920,560,155,22,-0.02);
+    route(890,705,25,130,0.03);
+    route(990,785,165,22,0.02);
+    // Raised stone plinth and original 2.5D glasshouse art.
+    this.add.ellipse(790,327,220,43,0x2e4430,0.26).setDepth(2.9);
+    const plinth=this.add.graphics().setDepth(3.05);
+    plinth.fillStyle(0x73513a,1);plinth.fillRoundedRect(691,302,198,33,5);
+    plinth.fillStyle(0xc8b58b,1);plinth.fillRoundedRect(696,298,188,29,4);
+    plinth.fillStyle(0xe5d6b0,0.94);plinth.fillRect(701,301,177,3);
+    for(let stone=0;stone<13;stone++){
+      const sx=700+stone*14;
+      plinth.fillStyle(stone%2?0x9b967d:0xbab08d,0.95);
+      plinth.fillRoundedRect(sx,320+(stone%2)*2,11,6,1);
+      plinth.fillStyle(0xe0d5b8,0.7);plinth.fillRect(sx+1,321+(stone%2)*2,5,1);
+    }
+    const glassGlow=this.add.ellipse(790,269,125,60,0xffdc92,0.13).setDepth(3.45);
+    this.tweens.add({targets:glassGlow,alpha:0.2,scaleX:1.08,duration:3300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const greenhouse=this.add.image(790,326,"novara-glasshouse").setDisplaySize(194,172).setOrigin(0.5,0.96).setDepth(3.85);
+    const greenhouseYard=this.add.graphics().setDepth(3.91);
+    greenhouseYard.fillStyle(0x73513a,1);greenhouseYard.fillRoundedRect(680,325,42,15,3);greenhouseYard.fillRoundedRect(858,325,43,15,3);
+    greenhouseYard.fillStyle(0xb47c4e,1);greenhouseYard.fillRect(683,326,36,4);greenhouseYard.fillRect(861,326,37,4);
+    for(let i=0;i<8;i++){
+      const x=686+i*3.8,y=322-(i%2)*2;
+      greenhouseYard.fillStyle([0xf2c86d,0xed9fa8,0xf3edcf,0xc4d8eb][i%4],0.98);
+      greenhouseYard.fillCircle(x,y,2.2);greenhouseYard.fillStyle(0x51864b,1);greenhouseYard.fillRect(x-0.5,y+2,1,4);
+    }
+    for(let i=0;i<5;i++){
+      const x=864+i*6,y=322-(i%2)*2;
+      greenhouseYard.fillStyle(i%2?0xf2c86d:0xed9fa8,0.98);greenhouseYard.fillCircle(x,y,2);
+      greenhouseYard.fillStyle(0x51864b,1);greenhouseYard.fillRect(x,y+2,1,4);
+    }
+    greenhouseYard.fillStyle(0x805438,1);greenhouseYard.fillRoundedRect(893,300,14,25,2);
+    greenhouseYard.fillStyle(0xb47b4a,1);greenhouseYard.fillRoundedRect(891,297,18,6,2);
+    greenhouseYard.lineStyle(1,0x704b35,0.9);greenhouseYard.lineBetween(897,302,897,321);
+    greenhouseYard.fillStyle(0x8fc4b3,0.95);greenhouseYard.fillRoundedRect(896,302,8,11,1);
+    this.events.on("novara-night-alpha",(alpha:number)=>{
+      glassGlow.setAlpha(0.08+alpha*0.23);
+      greenhouse.setTint(Phaser.Display.Color.GetColor(255-alpha*13,255-alpha*20,255-alpha*7));
+    });
+    // A low grape trellis adds a layered garden edge and a new walking landmark.
+    const trellis=this.add.graphics().setDepth(3.72);
+    trellis.fillStyle(0x4e6f43,0.2);trellis.fillEllipse(645,389,80,11);
+    trellis.lineStyle(3,0x79583a,0.96);trellis.lineBetween(615,357,615,398);trellis.lineBetween(675,357,675,398);
+    trellis.lineStyle(2,0xb78a5a,0.9);trellis.lineBetween(615,364,675,364);trellis.lineBetween(615,381,675,381);
+    for(let i=0;i<7;i++){
+      const x=620+i*8,y=367+(i%3)*6;
+      trellis.lineStyle(1.4,0x4a8047,0.95);trellis.lineBetween(x,359,x-2,394);
+      trellis.fillStyle(0x659b52,0.95);trellis.fillEllipse(x-4,y,8,4);trellis.fillEllipse(x+3,y+5,8,4);
+      trellis.fillStyle(i%2?0x825aa1:0x6e8fbd,0.98);trellis.fillCircle(x-2,y+2,2);trellis.fillCircle(x+3,y+6,2);
+    }
+    // Orchard rows have a soft clearing, low fences and a gently winding path.
+    const orchardFence=this.add.graphics().setDepth(3.3);
+    orchardFence.fillStyle(0x506744,0.16);orchardFence.fillEllipse(855,686,420,244);
+    orchardFence.lineStyle(4,0xe4d2a5,0.95);
+    orchardFence.lineBetween(666,564,834,564);orchardFence.lineBetween(914,564,1062,564);
+    orchardFence.lineBetween(666,564,666,811);orchardFence.lineBetween(1062,564,1062,811);orchardFence.lineBetween(666,811,1062,811);
+    orchardFence.fillStyle(0x765039,1);orchardFence.fillRoundedRect(830,552,7,25,2);orchardFence.fillRoundedRect(911,552,7,25,2);
+    orchardFence.lineStyle(2,0xb98555,0.95);orchardFence.lineBetween(837,558,911,558);orchardFence.lineBetween(837,569,911,569);
+    for(let x=674;x<1060;x+=34){
+      orchardFence.fillStyle(0xf4e5c2,1);orchardFence.fillRoundedRect(x-3,555,6,20,2);orchardFence.fillRoundedRect(x-3,801,6,20,2);
+    }
+    for(let y=573;y<805;y+=35){
+      orchardFence.fillStyle(0xf4e5c2,1);orchardFence.fillRoundedRect(657,y-3,19,6,2);orchardFence.fillRoundedRect(1052,y-3,19,6,2);
+    }
+    const orchardTrees:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[
+      [710,625,0.92],[820,605,1.02],[955,630,0.94],[750,755,0.88],[895,760,1.04],[1010,744,0.91]
+    ];
+    orchardTrees.forEach(([x,y,scale],index)=>{
+      const shadow=this.add.ellipse(x+3,y-4,62*scale,17*scale,0x2f4731,0.22).setDepth(3.42+y*0.0001);
+      const tree=this.add.image(x,y,"novara-orchard-tree").setDisplaySize(74*scale,96*scale).setOrigin(0.5,0.94).setDepth(3.5+y*0.0001);
+      this.movableEdgeTrees.push({display:tree,shadow,shadowOffsetX:3,shadowOffsetY:-4,depthByY:{base:3.5,factor:0.0001},shadowDepthByY:{base:3.42,factor:0.0001},item:{id:`orchard-tree-${index}`,kind:"tree",x,y,width:74*scale,height:96*scale,rotation:0}});
+      if(!this.reducedMotion)this.tweens.add({targets:tree,angle:index%2?1.5:-1.5,duration:3100+index*190,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*120});
+    });
+    this.createOrchardSeasonDecor();
+    // Produce stall, warm lantern and fruit baskets make the far end readable.
+    this.add.ellipse(1000,458,148,23,0x334a32,0.23).setDepth(3.45);
+    this.add.image(1000,456,"novara-orchard-stall").setDisplaySize(156,122).setOrigin(0.5,0.94).setDepth(3.9);
+    const stallLantern=this.add.container(1000,391).setDepth(4.2);
+    const lanternArt=this.add.graphics();
+    lanternArt.fillStyle(0x765039,1);lanternArt.fillRoundedRect(-5,-9,10,14,2);
+    lanternArt.fillStyle(0xffdf98,0.9);lanternArt.fillRoundedRect(-3,-7,6,10,1);
+    stallLantern.add(lanternArt);
+    this.tweens.add({targets:stallLantern,angle:4,duration:1650,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    const stallGlow=this.add.circle(1000,402,30,0xffd98a,0.07).setDepth(4.15);
+    this.events.on("novara-night-alpha",(alpha:number)=>stallGlow.setAlpha(alpha*0.5));
+    // An orchard keeper provides scale and gentle motion near the new greenhouse.
+    const keeper=this.add.container(700,465).setDepth(4.25);
+    const keeperShadow=this.add.ellipse(0,14,28,7,0x30462e,0.22);
+    const keeperBody=this.add.graphics();
+    keeperBody.fillStyle(0x3d6546,1);keeperBody.fillRoundedRect(-8,-16,16,20,3);
+    keeperBody.fillStyle(0x557d50,1);keeperBody.fillRoundedRect(-6,-15,12,16,2);
+    keeperBody.fillStyle(0xcaa269,1);keeperBody.fillRoundedRect(-7,-3,14,8,2);
+    keeperBody.fillStyle(0xf0d8b1,1);keeperBody.fillCircle(0,-24,8);
+    keeperBody.fillStyle(0x73513b,1);keeperBody.fillRect(-7,-31,14,5);keeperBody.fillTriangle(-10,-28,0,-36,10,-28);
+    keeperBody.fillStyle(0x4a3329,1);keeperBody.fillCircle(-3,-25,1);keeperBody.fillCircle(3,-25,1);
+    keeperBody.fillStyle(0xd68b75,1);keeperBody.fillEllipse(0,-20,4,2);
+    keeperBody.fillStyle(0x4c6f46,1);keeperBody.fillRect(-11,-14,4,13);keeperBody.fillRect(7,-14,4,13);
+    keeperBody.fillStyle(0x634a37,1);keeperBody.fillRoundedRect(-7,5,5,9,1);keeperBody.fillRoundedRect(2,5,5,9,1);
+    const keeperCan=this.add.graphics();
+    keeperCan.fillStyle(0x7e9fa0,1);keeperCan.fillRoundedRect(11,-7,12,9,2);
+    keeperCan.lineStyle(2,0x5e7e80,0.95);keeperCan.strokeRoundedRect(11,-7,12,9,2);keeperCan.lineBetween(22,-3,28,-7);keeperCan.lineBetween(28,-7,30,-5);
+    keeperCan.fillStyle(0xb4d6cc,0.95);keeperCan.fillCircle(17,-4,2);
+    keeper.add([keeperShadow,keeperBody,keeperCan]);
+    if(!this.reducedMotion){
+      this.tweens.add({targets:keeperBody,scaleY:1.025,duration:1550,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:keeperCan,angle:7,duration:1200,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+      this.tweens.add({targets:keeper,y:463,duration:2350,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    // A short sprinkler arc animates around the orchard flower border.
+    const droplets=this.add.container(0,0).setDepth(4.3);
+    for(let i=0;i<5;i++){
+      const drop=this.add.ellipse(683+i*7,448-(i%3)*4,2,4,0x95dceb,0.75);
+      droplets.add(drop);
+      if(!this.reducedMotion)this.tweens.add({targets:drop,y:drop.y+13,alpha:0.1,duration:750+i*75,delay:i*160,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    // Additional orchard lamps share the same day/night signal as the farmhouse.
+    [[750,338],[1052,570]].forEach(([x,y],index)=>{
+      const glow=this.add.circle(x,y,26,0xffd98a,0.08).setDepth(4.45).setAlpha(0);
+      const core=this.add.circle(x,y,10,0xffe7ad,0.12).setDepth(4.46).setAlpha(0);
+      this.events.on("novara-night-alpha",(alpha:number)=>{glow.setAlpha(alpha*0.38);core.setAlpha(alpha*0.58);});
+      if(!this.reducedMotion)this.tweens.add({targets:[glow,core],scale:1.12,duration:1900+index*220,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    });
+    // A bench and a flower border make the orchard feel like a destination.
+    const bench=this.add.graphics().setDepth(4.05);
+    bench.fillStyle(0x4e422f,0.18);bench.fillEllipse(895,797,64,9);
+    bench.fillStyle(0x755039,1);bench.fillRoundedRect(867,779,58,7,2);
+    bench.fillStyle(0xb47c4c,1);bench.fillRoundedRect(870,777,52,5,2);
+    bench.fillStyle(0x765039,1);bench.fillRect(875,784,4,14);bench.fillRect(913,784,4,14);
+    bench.fillStyle(0xd4ab78,0.9);bench.fillRect(873,781,47,1);
+    const flowerbed=this.add.graphics().setDepth(4.02);
+    flowerbed.fillStyle(0x4e7c44,0.94);flowerbed.fillEllipse(866,814,42,10);
+    for(let i=0;i<7;i++){
+      const x=849+i*5.5;
+      flowerbed.lineStyle(1,0x4d8149,0.95);flowerbed.lineBetween(x,813,x-1,803-(i%2)*3);
+      flowerbed.fillStyle([0xf2c96d,0xf0a2b1,0xf2eee0][i%3],0.98);flowerbed.fillCircle(x-1,803-(i%2)*3,2.2);
+      flowerbed.fillStyle(0xfff5d2,0.92);flowerbed.fillCircle(x-1.2,803-(i%2)*3,0.7);
+    }
+    this.setWorldTime(this.worldHour);
+  }
+  private createOrchardSeasonDecor(){
+    if(this.orchardSeasonLayer){
+      for(const child of [...this.orchardSeasonLayer.list]){
+        if(child instanceof Phaser.GameObjects.Container){
+          for(const nested of [...child.list])this.tweens.killTweensOf(nested);
+        }
+        this.tweens.killTweensOf(child);
+      }
+      this.orchardSeasonLayer.destroy(true);
+      this.orchardSeasonLayer=undefined;
+    }
+    const layer=this.add.container(0,0).setDepth(3.64);
+    this.orchardSeasonLayer=layer;
+    const trees:[[number,number],[number,number],[number,number],[number,number],[number,number],[number,number]]=[
+      [710,625],[820,605],[955,630],[750,755],[895,760],[1010,744]
+    ];
+    trees.forEach(([defaultX,defaultY],index)=>{
+      const entry=this.movableEdgeTrees.find(item=>item.item.id===`orchard-tree-${index}`);
+      const x=entry?.item.x??defaultX,y=entry?.item.y??defaultY;
+      const treeDecor=this.add.container(x,y);
+      const canopy=this.add.graphics();
+      if(this.seasonName==="Spring"){
+        for(let petal=0;petal<7;petal++){
+          const px=-18+((petal*13+index*7)%38),py=-81+((petal*9+index*5)%24);
+          canopy.fillStyle(petal%3===0?0xfff3dc:petal%2?0xf2afc2:0xffd9e5,0.92);
+          canopy.fillCircle(px,py,2.2);
+          canopy.fillStyle(0xfff4cb,0.95);canopy.fillCircle(px-0.3,py-0.2,0.8);
+        }
+      }else if(this.seasonName==="Summer"){
+        for(let fruit=0;fruit<4;fruit++){
+          const px=-13+((fruit*13+index*5)%27),py=-59+((fruit*7+index*3)%20);
+          canopy.fillStyle(0xe6bd60,0.98);canopy.fillEllipse(px,py,5,7);
+          canopy.fillStyle(0xffe7a4,0.9);canopy.fillRect(px-1,py-2,1,3);
+          canopy.fillStyle(0x4e8346,1);canopy.fillRect(px,py-6,2,3);
+        }
+      }else if(this.seasonName==="Autumn"){
+        for(let leaf=0;leaf<6;leaf++){
+          const px=-20+((leaf*11+index*9)%42),py=-53+((leaf*9+index*4)%54);
+          canopy.fillStyle([0xe68b3b,0xe3bd59,0xb85c45][(leaf+index)%3],0.95);
+          canopy.fillEllipse(px,py,5,3);
+          canopy.fillStyle(0x8a5a39,0.75);canopy.fillRect(px,py-1,2,1);
+        }
+      }else{
+        canopy.fillStyle(0xf5fbff,0.88);
+        canopy.fillEllipse(-10,-68,20,5);canopy.fillEllipse(9,-58,18,4);
+        canopy.fillStyle(0xe2edf0,0.92);canopy.fillEllipse(0,-46,29,4);
+      }
+      treeDecor.add(canopy);
+      layer.add(treeDecor);
+      if(entry)entry.seasonDecor=treeDecor;
+      if(!this.reducedMotion&&this.seasonName!=="Winter"){
+        this.tweens.add({targets:canopy,angle:index%2?1.8:-1.8,duration:3300+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut",delay:index*80});
+      }
+    });
+  }
+  setTreePlacementMode(enabled:boolean):boolean{
+    this.edgeTreePlacementMode=enabled;
+    EventBus.emit("tree-placement-mode",enabled);
+    if(!enabled){
+      if(this.movingEdgeTree)this.finishMovingEdgeTree(false);
+      this.selectedEdgeTreeIndex=null;
+      this.movableEdgeTrees.forEach(entry=>entry.display.clearTint());
+    }
+    return this.edgeTreePlacementMode;
+  }
+  rotateSelectedEdgeTree():boolean{
+    const index=this.selectedEdgeTreeIndex;
+    if(!this.edgeTreePlacementMode||index===null)return false;
+    const entry=this.movableEdgeTrees[index];
+    if(!entry)return false;
+    const rotated=rotatePlaceable(entry.item,1);
+    const result=canPlace(rotated,this.movableEdgeTrees.filter((_,i)=>i!==index).map(other=>other.item),FARM_WORLD_BOUNDS,16);
+    if(!result.ok)return false;
+    entry.item=result.item;
+    this.tweens.killTweensOf(entry.display);
+    entry.display.setAngle(entry.item.rotation).setTint(0xf1d06a);
+    entry.seasonDecor?.setAngle(entry.item.rotation);
+    if(entry.item.rotation===0&&!this.reducedMotion){
+      this.tweens.add({targets:entry.display,angle:index%2?1.2:-1.2,duration:2600+index*210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    this.persistEdgeTreeLayout();
+    return true;
+  }
+  cancelTreePlacement(){
+    this.setTreePlacementMode(false);
+  }
+  private finishMovingEdgeTree(commit:boolean){
+    const moving=this.movingEdgeTree;
+    if(!moving)return;
+    const entry=this.movableEdgeTrees[moving.index];
+    if(entry){
+      if(commit&&moving.valid){entry.item={...entry.item,x:entry.display.x,y:entry.display.y};this.persistEdgeTreeLayout();}
+      else entry.display.setPosition(entry.item.x,entry.item.y);
+      entry.shadow?.setPosition(entry.item.x+(entry.shadowOffsetX||0),entry.item.y+(entry.shadowOffsetY||0));
+      entry.seasonDecor?.setPosition(entry.item.x,entry.item.y).setAngle(entry.item.rotation);
+      if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+entry.item.y*entry.depthByY.factor);
+      if(entry.shadowDepthByY)entry.shadow?.setDepth(entry.shadowDepthByY.base+entry.item.y*entry.shadowDepthByY.factor);
+      entry.display.setTint(this.edgeTreePlacementMode&&this.selectedEdgeTreeIndex===moving.index?0xf1d06a:0xffffff);
+    }
+    this.movingEdgeTree=null;
+  }
+  private persistEdgeTreeLayout(){
+    try{
+      window.localStorage.setItem(this.edgeTreeLayoutKey,JSON.stringify(this.movableEdgeTrees.map(entry=>entry.item)));
+    }catch{
+      // Private browsing or storage quotas must never interrupt farm play.
+    }
+  }
+  private restoreSavedEdgeTreeLayout(){
+    try{
+      const parsed=parseSavedLayout(window.localStorage.getItem(this.edgeTreeLayoutKey));
+      if(!parsed.length)return;
+      const savedById=new Map(parsed.map(item=>[item.id,item]));
+      // Start with the complete saved layout, then selectively reset only
+      // invalid saved objects. This supports older saves and trees moved as a
+      // group without discarding every valid placement when one item conflicts.
+      const layout=this.movableEdgeTrees.map(entry=>savedById.get(entry.item.id)??entry.item);
+      for(let pass=0;pass<layout.length;pass++){
+        const invalid=layout.map((item,index)=>!canPlace(item,layout.filter((_,other)=>other!==index),FARM_WORLD_BOUNDS,16).ok);
+        if(!invalid.some(Boolean))break;
+        const invalidSavedIndex=invalid.findIndex((isInvalid,index)=>isInvalid&&savedById.has(layout[index].id));
+        if(invalidSavedIndex<0)throw new Error("Invalid authored tree layout");
+        layout[invalidSavedIndex]=this.movableEdgeTrees[invalidSavedIndex].item;
+      }
+      const checked=layout.map((item,index)=>{
+        const result=canPlace(item,layout.filter((_,other)=>other!==index),FARM_WORLD_BOUNDS,16);
+        if(!result.ok)throw new Error("Invalid authored tree layout");
+        return savedById.has(item.id)?result.item:item;
+      });
+      const byId=new Map(checked.map(item=>[item.id,item]));
+      this.movableEdgeTrees.forEach(entry=>{
+        const saved=byId.get(entry.item.id);
+        if(!saved)return;
+        entry.item=saved;
+        entry.display.setPosition(saved.x,saved.y).setAngle(saved.rotation);
+        entry.shadow?.setPosition(saved.x+(entry.shadowOffsetX||0),saved.y+(entry.shadowOffsetY||0));
+        entry.seasonDecor?.setPosition(saved.x,saved.y).setAngle(saved.rotation);
+        if(entry.depthByY)entry.display.setDepth(entry.depthByY.base+saved.y*entry.depthByY.factor);
+        if(entry.shadowDepthByY)entry.shadow?.setDepth(entry.shadowDepthByY.base+saved.y*entry.shadowDepthByY.factor);
+        if(saved.rotation!==0)this.tweens.killTweensOf(entry.display);
+        // The authored sway tween is already active for unrotated trees.
+      });
+    }catch{
+      // Ignore stale/corrupt local layouts and keep the original farm layout.
+    }
+  }
+  private handleWorldTap(pointer:Phaser.Input.Pointer){
+    if(this.interior){
+      const room=this.interiorKind;
+      this.closeBuildingInterior();
+      if(room==="glasshouse")EventBus.emit("open-farm-tools","seeds");
+      if(room==="market")EventBus.emit("open-farm-tools","market");
+      return;
+    }
+    const px=pointer.worldX,py=pointer.worldY;
+    if(this.guideCourier&&Phaser.Math.Distance.Between(px,py,this.guideCourier.x,this.guideCourier.y)<24){this.showCourierDialogue();return;}
+    if(px>=330&&px<=390&&py>=145&&py<=185){this.animateFeedingStation(360,166,0xf0d18a);return;}
+    if(px>=414&&px<=474&&py>=398&&py<=438){this.animateFeedingStation(444,418,0xb6d58a);return;}
+    if(px>=383&&px<=531&&py>=23&&py<=128){this.openBuildingInterior("farmhouse");return;}
+    if(px>=174&&px<=274&&py>=62&&py<=120){this.openBuildingInterior("barn");return;}
+    if(px>=690&&px<=900&&py>=150&&py<=340){
+      this.openBuildingInterior("glasshouse");
+      this.moveFarmerTo(790,350);return;
+    }
+    if(px>=920&&px<=1085&&py>=330&&py<=465){
+      this.openBuildingInterior("market");
+      this.moveFarmerTo(1000,500);return;
+    }
+    if(px>=665&&px<=1070&&py>=560&&py<=820){
+      this.showWorldLandmarkDialogue("MEADOWBROOK ORCHARD","Fruit trees change with the seasons. Follow the stone path to the market.",860,650);
+      this.moveFarmerTo(px,py);return;
+    }
+    const col=Math.floor((pointer.worldX-104)/76),row=Math.floor((pointer.worldY-164)/76);
+    if(col>=0&&col<4&&row>=0&&row<4){this.selected=row*4+col;this.moveFarmerTo(104+col*76+32,164+row*76+72);EventBus.emit("plot-selected",this.selected,this.plots[this.selected],this.getSnapshot());this.drawWorld();return;}
+    this.moveFarmerTo(px,py);
+  }
+  private clampFarmCamera(){
+    const camera=this.cameras.main;
+    const scroll=clampFarmCameraScroll(camera.scrollX,camera.scrollY,camera.width,camera.height,camera.zoom,FARM_CAMERA_BOUNDS);
+    camera.setScroll(scroll.scrollX,scroll.scrollY);
+  }
+  private fitCameraToViewport(width=this.scale.width,height=this.scale.height){
+    const camera=this.cameras.main;
+    // Phaser's RESIZE scale mode can deliver the new gameSize one frame before
+    // camera.width/height reflect it. Calculate the fit and scroll from the
+    // same live dimensions so portrait devices centre the island correctly.
+    const viewportWidth=Math.max(1,width),viewportHeight=Math.max(1,height);
+    // Keep the camera's actual viewport in lockstep with the RESIZE event.
+    // On some Telegram WebViews the canvas CSS box resizes before Phaser's
+    // camera viewport does; scroll calculations alone cannot correct that
+    // mismatch because rendering still uses the stale camera rectangle.
+    camera.setViewport(0,0,viewportWidth,viewportHeight);
+    const fullWorldFit=Math.min(viewportWidth/FARM_WORLD_BOUNDS.width,viewportHeight/FARM_WORLD_BOUNDS.height);
+    // Portrait phones need a wider farm view than the desktop homestead
+    // frame: the tall island should remain legible without cropping the crop
+    // beds, orchard and connected paths. Keep a moderate zoom so players can
+    // still identify the farm world at phone scale, then pan/pinch to explore.
+    const isPortraitPhone=viewportWidth<=760;
+    const responsiveFit=isPortraitPhone?Math.max(fullWorldFit,0.52):Math.max(fullWorldFit,0.88);
+    const fitZoom=clampFarmZoom(responsiveFit);
+    // The island centre is the portrait anchor; desktop keeps the homestead
+    // slightly right of centre to balance its wider viewport.
+    const centerX=isPortraitPhone?420:500;
+    const centerY=isPortraitPhone?338:450;
+    camera.setZoom(fitZoom);
+    const scroll=farmCameraScrollForCenter(centerX,centerY,viewportWidth,viewportHeight,fitZoom,FARM_CAMERA_BOUNDS);
+    camera.setScroll(scroll.scrollX,scroll.scrollY);
+    // Rebuild the camera transform immediately after changing its viewport,
+    // zoom and scroll. Telegram WebViews can capture the first frame while
+    // Phaser still holds the previous worldView/matrix from a location jump.
+    camera.preRender();
+    this.updateCameraDiagnostics();
+  }
+  private updateCameraDiagnostics(){
+    const camera=this.cameras.main;
+    const canvas=this.game.canvas;
+    canvas.dataset.farmCamera=JSON.stringify({
+      viewportWidth:camera.width,viewportHeight:camera.height,zoom:camera.zoom,
+      scrollX:camera.scrollX,scrollY:camera.scrollY,
+      worldView:{x:camera.worldView.x,y:camera.worldView.y,width:camera.worldView.width,height:camera.worldView.height},
+      cameraOrigin:{x:camera.originX,y:camera.originY},
+      worldBounds:FARM_WORLD_BOUNDS,cameraBounds:FARM_CAMERA_BOUNDS
+    });
+  }
+  public zoomCamera(delta:number,anchorX=this.cameras.main.width/2,anchorY=this.cameras.main.height/2){
+    const camera=this.cameras.main;
+    const nextZoom=clampFarmZoom(camera.zoom+delta);
+    const scroll=farmCameraScrollAfterZoom(camera.scrollX,camera.scrollY,anchorX,anchorY,camera.zoom,nextZoom,camera.width,camera.height,FARM_CAMERA_BOUNDS);
+    camera.setZoom(nextZoom);camera.setScroll(scroll.scrollX,scroll.scrollY);
+  }
+  public resetCamera(){this.fitCameraToViewport();}
+  public openWorldInterior(kind:"farmhouse"|"barn"|"glasshouse"|"market"){this.openBuildingInterior(kind);}
+  public focusWorldLocation(x:number,y:number,zoom=1.05){
+    const camera=this.cameras.main;
+    // Desktop viewports are much wider than the authored island, so apply a
+    // stronger destination zoom there. Portrait phones keep the caller's
+    // carefully framed zoom to avoid cropping the orchard rows.
+    const responsiveZoom=zoom*(camera.width>760?1.8:1);
+    const nextZoom=clampFarmZoom(responsiveZoom);
+    camera.setZoom(nextZoom);
+    camera.centerOn(x,y);
+    this.clampFarmCamera();
+  }
+  setSeason(name:"Spring"|"Summer"|"Autumn"|"Winter"){if(this.seasonName===name)return;this.seasonName=name;this.drawWorld();this.createSeasonWeather();this.createOrchardSeasonDecor();}
   private createNightCycle(){
     // Keep the sky effects above the farm art but below building interiors and HUD.
     // These layers are created once, so crop redraws never reset the night ambience.
-    this.nightOverlay=this.add.rectangle(280,260,560,520,0x101a3b,1).setOrigin(0.5).setDepth(18).setAlpha(0);
+    this.nightOverlay=this.add.rectangle(280,260,4200,3200,0x101a3b,1).setOrigin(0.5).setDepth(18).setAlpha(0);
     const sky=this.add.container(0,0).setDepth(19).setAlpha(0);
     this.nightSky=sky;
     const moon=this.add.graphics();
@@ -88,8 +714,8 @@ export class FarmScene extends Phaser.Scene {
     moon.fillStyle(0x101a3b,0.92);moon.fillCircle(476,37,12);
     moon.fillStyle(0xf6edc5,0.5);moon.fillCircle(451,51,1.4);moon.fillCircle(489,59,1);
     sky.add(moon);
-    for(let i=0;i<26;i++){
-      const x=18+((i*83)%520),y=12+((i*47)%145);
+    for(let i=0;i<52;i++){
+      const x=18+((i*83)%1090),y=12+((i*47)%910);
       const star=this.add.circle(x,y,0.8+(i%3)*0.45,0xfff4cf,0.9);
       sky.add(star);
       this.tweens.add({targets:star,alpha:0.22,scale:0.65,duration:900+(i%5)*260,yoyo:true,repeat:-1,delay:i*95,ease:"Sine.InOut"});
@@ -111,9 +737,13 @@ export class FarmScene extends Phaser.Scene {
   private addNightLandmarkLights(){
     // Small pools of warm light sit above the night tint, making the lamp and
     // glowing mushroom readable after dusk without changing gameplay state.
-    const lights:[[number,number,number,number],[number,number,number,number]]=[
+    const lights:Array<[number,number,number,number]>=[
       [345,139,0xffd98a,34],
-      [482,389,0xb9e99a,27]
+      [482,389,0xb9e99a,27],
+      [790,270,0xffd98a,52],
+      [1000,402,0xffd98a,34],
+      [1052,570,0xffcf78,38],
+      [750,338,0xffd98a,30]
     ];
     lights.forEach(([x,y,color,radius],index)=>{
       const halo=this.add.circle(x,y,radius,color,0.075).setDepth(20).setAlpha(0);
@@ -241,7 +871,12 @@ export class FarmScene extends Phaser.Scene {
       const angle=(Math.PI*2*i)/9,particle=this.add.circle(x+Math.cos(angle)*7,y-8+Math.sin(angle)*4,2.5,color,0.95).setDepth(25);
       this.tweens.add({targets:particle,x:x+Math.cos(angle)*22,y:y-22+Math.sin(angle)*13,alpha:0,scale:0.2,duration:560+(i%3)*80,ease:"Cubic.Out",onComplete:()=>particle.destroy()});
     }
-    const hearts=this.add.text(x,y-30,"♥",{fontFamily:"Arial",fontSize:"15px",color:"#ffb1a8",stroke:"#6b4b3d",strokeThickness:2}).setOrigin(0.5).setDepth(26);
+    const hearts=this.add.container(x,y-30).setDepth(26);
+    const heartArt=this.add.graphics();
+    heartArt.fillStyle(0x8a4c46,0.9);heartArt.fillCircle(-4,0,5.5);heartArt.fillCircle(4,0,5.5);heartArt.fillTriangle(-9,1,9,1,0,12);
+    heartArt.fillStyle(0xffb1a8,1);heartArt.fillCircle(-4,-1,4.2);heartArt.fillCircle(4,-1,4.2);heartArt.fillTriangle(-7.5,0,7.5,0,0,9.5);
+    heartArt.fillStyle(0xffe1d0,0.85);heartArt.fillCircle(-5,-2,1.6);
+    hearts.add(heartArt);
     this.tweens.add({targets:hearts,y:y-54,alpha:0,duration:800,ease:"Sine.Out",onComplete:()=>hearts.destroy()});
   }
   private addFarmyardDetails(){
@@ -633,7 +1268,7 @@ export class FarmScene extends Phaser.Scene {
   }
   private moveFarmerTo(x:number,y:number){
     if(!this.farmerActor||!this.farmerShadow||!this.farmerSprite)return;
-    const targetX=Phaser.Math.Clamp(x,28,516),targetY=Phaser.Math.Clamp(y,142,480);
+    const targetX=Phaser.Math.Clamp(x,28,1092),targetY=Phaser.Math.Clamp(y,28,924);
     const distance=Phaser.Math.Distance.Between(this.farmerActor.x,this.farmerActor.y,targetX,targetY);
     if(distance<8)return;
     const authoredMap=this.cache.json.get("novara-ldtk-meadowbrook");
@@ -1475,7 +2110,7 @@ export class FarmScene extends Phaser.Scene {
     this.weatherLayer=layer;
     if(this.reducedMotion)return;
     const makeDrifter=(index:number,color:number,kind:"snow"|"leaf"|"rain"|"pollen")=>{
-      const x=12+((index*71)%536),startY=-12-((index*37)%500);
+      const x=12+((index*131)%1080),startY=-12-((index*97)%930);
       let particle:Phaser.GameObjects.Shape;
       if(kind==="snow"){
         particle=this.add.circle(x,startY,1.5+(index%3)*0.7,color,0.82);
@@ -1491,8 +2126,8 @@ export class FarmScene extends Phaser.Scene {
       layer.add(particle);
       const duration=kind==="rain"?1100+(index%5)*180:kind==="leaf"?6500+(index%5)*900:kind==="pollen"?5900+(index%5)*520:5200+(index%6)*650;
       const drift=kind==="rain"?-10+(index%4)*4:kind==="leaf"?34+(index%5)*13:kind==="pollen"?25+(index%5)*9:12+(index%4)*8;
-      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?540:535,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:kind==="pollen"?110:0),alpha:kind==="leaf"?0.45:kind==="pollen"?0.3:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
-        particle.setPosition(12+((index*71)%536),-14);
+      this.tweens.add({targets:particle,x:x+drift,y:kind==="rain"?980:970,angle:particle.angle+(kind==="leaf"?240:kind==="snow"?45:kind==="pollen"?110:0),alpha:kind==="leaf"?0.45:kind==="pollen"?0.3:0.85,duration,delay:index*95,repeat:-1,ease:"Linear",onRepeat:()=>{
+        particle.setPosition(12+((index*131)%1080),-14);
         particle.setAlpha(kind==="leaf"?0.9:kind==="snow"?0.82:kind==="pollen"?0.62:0.5);
       }});
     };
@@ -1508,8 +2143,8 @@ export class FarmScene extends Phaser.Scene {
       for(let i=0;i<16;i++)makeDrifter(i,0xc6e8f4,"rain");
       // Tiny puddle rings on exposed paths make rain feel connected to the ground.
       // They stay faint and outside crop beds to preserve gameplay readability.
-      for(let i=0;i<6;i++){
-        const x=[62,286,318,526,78,548][i],y=[176,146,462,330,448,190][i];
+      for(let i=0;i<10;i++){
+        const x=[62,286,318,526,78,548,690,820,960,1030][i],y=[176,146,462,330,448,190,366,446,582,760][i];
         const splash=this.add.ellipse(x,y,4,2,0xc9f0f5,0).setStrokeStyle(1,0xe6fbff,0.5);
         layer.add(splash);
         this.tweens.add({targets:splash,scaleX:2.8,scaleY:1.7,alpha:0,duration:1450,delay:i*235,repeat:-1,ease:"Sine.Out"});
@@ -1521,7 +2156,7 @@ export class FarmScene extends Phaser.Scene {
     if(this.seasonName==="Autumn"||this.seasonName==="Winter"){
       const gust=this.add.graphics();
       gust.lineStyle(1,this.seasonName==="Winter"?0xe8f5fa:0xf2d9a7,0.22);
-      for(let i=0;i<5;i++){const y=70+i*82;gust.lineBetween(-18,y,18,y-3);gust.lineBetween(530,y+25,565,y+21);}
+      for(let i=0;i<10;i++){const y=50+i*88;gust.lineBetween(-18,y,18,y-3);gust.lineBetween(1098,y+25,1135,y+21);}
       layer.add(gust);
       this.tweens.add({targets:gust,x:12,alpha:0.45,duration:2300,yoyo:true,repeat:-1,ease:"Sine.InOut"});
     }
@@ -1816,6 +2451,32 @@ export class FarmScene extends Phaser.Scene {
     };
     step();
   }
+  private showWorldLandmarkDialogue(title:string,messageText:string,x:number,y:number){
+    this.courierDialogue?.destroy(true);
+    const bubble=this.add.container(x,y).setDepth(55);
+    const panel=this.add.graphics();
+    panel.fillStyle(0x49392d,0.25);panel.fillRoundedRect(-99,-32,198,62,8);
+    panel.fillStyle(0xfff4d4,0.98);panel.fillRoundedRect(-97,-34,194,60,7);
+    panel.lineStyle(1.5,0x8b6545,0.95);panel.strokeRoundedRect(-97,-34,194,60,7);
+    panel.fillStyle(0xfff4d4,0.98);panel.fillTriangle(-9,25,2,25,-3,34);
+    panel.lineStyle(1,0x8b6545,0.85);panel.lineBetween(-9,25,-3,34);panel.lineBetween(-3,34,2,25);
+    const titleText=this.add.text(0,-21,title,{
+      fontFamily:"monospace",fontSize:"9px",fontStyle:"bold",color:"#557548",
+      align:"center",wordWrap:{width:174}
+    }).setOrigin(0.5);
+    const bodyText=this.add.text(0,3,messageText,{
+      fontFamily:"Arial",fontSize:"8px",fontStyle:"bold",color:"#5b4634",
+      align:"center",wordWrap:{width:174},lineSpacing:1
+    }).setOrigin(0.5);
+    bubble.add([panel,titleText,bodyText]);
+    this.courierDialogue=bubble;
+    this.tweens.add({targets:bubble,y:y-5,alpha:0.98,duration:150,ease:"Sine.Out"});
+    this.time.delayedCall(2800,()=>{
+      if(!bubble.active)return;
+      this.tweens.add({targets:bubble,alpha:0,y:y-12,duration:180,ease:"Sine.In",onComplete:()=>bubble.destroy()});
+      if(this.courierDialogue===bubble)this.courierDialogue=undefined;
+    });
+  }
   private showCourierDialogue(){
     if(!this.guideCourier||!this.scene.isActive())return;
     this.courierDialogue?.destroy(true);
@@ -1844,11 +2505,14 @@ export class FarmScene extends Phaser.Scene {
   private closeBuildingInterior(){
     this.interior?.destroy(true);
     this.interior=undefined;
+    this.interiorKind=undefined;
   }
-  private openBuildingInterior(kind:"farmhouse"|"barn"){
+  private openBuildingInterior(kind:"farmhouse"|"barn"|"glasshouse"|"market"){
     this.closeBuildingInterior();
-    const panel=this.add.container(0,0).setDepth(80);
+    const panel=this.add.container(0,0).setDepth(80).setScrollFactor(0);
     this.interior=panel;
+    this.interiorKind=kind;
+    this.layoutBuildingInterior();
     const g=this.add.graphics();
     panel.add(g);
     // A framed, pixel-art room overlay that stays separate from the farm redraw layer.
@@ -1888,7 +2552,7 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0x9a6946);g.fillRoundedRect(222,98,25,18,3);g.fillStyle(0xd4b27b);g.fillRect(225,101,19,3);g.fillRect(225,108,19,3);
       // Window glow gives the room a warm focal point.
       g.fillStyle(0xffe6a0,0.12);g.fillRect(404,102,48,40);
-    }else{
+    }else if(kind==="barn"){
       // Barn interior: hay loft, feed sacks, tool rack, stalls and timber beams.
       g.fillStyle(0x8a583b);g.fillRect(95,104,370,12);g.fillRect(95,224,370,10);
       g.lineStyle(5,0x754a35);g.lineBetween(112,90,112,410);g.lineBetween(448,90,448,410);g.lineBetween(112,224,448,224);
@@ -1919,6 +2583,102 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(0xc5a16b);g.fillCircle(tx,219,3);
       }
       g.fillStyle(0xffe0a0,0.1);g.fillRect(365,108,72,55);
+    }else if(kind==="glasshouse"){
+      // Detailed seedling nursery with glass roof, benches, trays and growing rows.
+      g.fillStyle(0x9acfc0,0.28);g.fillRoundedRect(96,94,368,292,8);
+      g.lineStyle(5,0x557e68,0.95);g.strokeRoundedRect(96,94,368,292,8);
+      g.lineStyle(3,0xe7f4d9,0.8);
+      for(let x=132;x<456;x+=54)g.lineBetween(x,98,x,382);
+      g.lineBetween(100,152,460,152);g.lineBetween(100,220,460,220);
+      g.fillStyle(0x6e5139);g.fillRoundedRect(116,176,328,18,4);
+      g.fillStyle(0xc49a62);g.fillRoundedRect(121,171,318,8,2);
+      g.fillStyle(0x6e5139);g.fillRoundedRect(116,286,328,18,4);
+      g.fillStyle(0xc49a62);g.fillRoundedRect(121,281,318,8,2);
+      for(let row=0;row<2;row++)for(let i=0;i<11;i++){
+        const x=130+i*28,y=row===0?163:273;
+        g.fillStyle(0x76533a);g.fillRoundedRect(x-8,y+14,17,12,2);
+        g.fillStyle([0x719d55,0x8abf68,0x5c8d4b][i%3]);g.fillEllipse(x,y+6,15,11);
+        g.fillStyle(i%3===0?0xf2d56e:0xe6b7a8);g.fillCircle(x-3,y+3,3);g.fillCircle(x+3,y+2,3);
+      }
+      g.fillStyle(0x9c7048);g.fillRoundedRect(184,330,192,34,5);
+      g.fillStyle(0xe0c48f);g.fillRoundedRect(192,335,176,23,3);
+      for(let i=0;i<6;i++){g.fillStyle(0x6e9b55);g.fillEllipse(205+i*28,345,16,10);g.fillStyle(0xb5d77c);g.fillCircle(205+i*28,341,3);}
+      g.fillStyle(0x8b5d3c);g.fillRoundedRect(418,104,26,50,4);
+      g.fillStyle(0xb6d9d0);g.fillRoundedRect(422,109,18,38,3);
+      this.addInteriorText(panel,"NOVARA GLASSHOUSE",280,88,17,"#426d54");
+      this.addInteriorText(panel,"Seedling nursery  •  seasonal growing beds",280,405,10,"#426d54");
+      g.fillStyle(0xf2dfad,0.7);g.fillRoundedRect(112,118,86,24,4);
+      g.fillStyle(0x54754c);g.fillRect(119,124,72,3);g.fillRect(119,132,48,3);
+      g.fillStyle(0xffe9a7,0.12);g.fillCircle(280,238,90);
+    }else{
+      // Visual shopfront only; actual player trades remain in the secure Market panel.
+      g.fillStyle(0x9d6946);g.fillRoundedRect(112,108,336,274,7);
+      g.fillStyle(0xe7c894);g.fillRoundedRect(122,118,316,254,4);
+      g.fillStyle(0x9a5c43);g.fillRoundedRect(136,137,288,54,5);
+      g.fillStyle(0xf1d5a1);g.fillRoundedRect(144,145,272,38,3);
+      this.addInteriorText(panel,"MEADOWBROOK ORCHARD MARKET",280,164,13,"#694b34");
+      g.fillStyle(0x765039);g.fillRoundedRect(142,226,276,22,4);
+      g.fillStyle(0xb7824e);g.fillRoundedRect(150,220,260,10,3);
+      const fruitColors=[0xd85d4d,0xe8b94e,0x78a75a,0xb875a2,0xe58a4d,0xc94d42];
+      for(let i=0;i<18;i++){
+        const x=164+(i%9)*28,y=207+Math.floor(i/9)*37;
+        g.fillStyle(fruitColors[i%fruitColors.length]);g.fillCircle(x,y,8);
+        g.fillStyle(0x4e8547);g.fillRect(x-1,y-11,2,5);
+      }
+      g.fillStyle(0x8b5a3c);g.fillRoundedRect(166,294,228,52,5);
+      g.fillStyle(0xe4c28c);g.fillRoundedRect(174,301,212,37,3);
+      for(let i=0;i<5;i++){g.fillStyle(0x8c603f);g.fillRoundedRect(184+i*39,307,30,25,3);g.fillStyle(fruitColors[i],1);g.fillCircle(199+i*39,319,7);}
+      this.addInteriorText(panel,"FRESH HARVEST  •  VILLAGE EXCHANGE",280,405,10,"#694b34");
+      g.fillStyle(0x7a9c55);g.fillRoundedRect(150,355,260,18,4);
+      this.addInteriorText(panel,"Use Farm tools > NOVARA Market to trade",280,364,8,"#fff4d4");
+    }
+    // 2.5D depth pass: cast shadows, bevelled furniture faces and crisp top-plane highlights.
+    if(kind==="glasshouse"){
+      g.fillStyle(0x4b5c43,0.2);g.fillEllipse(280,392,330,18);
+      for(let bed=0;bed<3;bed++){
+        const bx=112+bed*116,by=370+(bed%2)*12;
+        g.fillStyle(0x765039,0.24);g.fillRoundedRect(bx+4,by+8,98,16,3);
+        g.fillStyle(0x755039);g.fillRoundedRect(bx,by,98,15,3);
+        g.fillStyle(0xcda36a);g.fillRoundedRect(bx+3,by-4,92,8,2);
+        g.fillStyle(0x4f7147);g.fillRect(bx+5,by+3,88,3);
+        for(let plant=0;plant<5;plant++){
+          const px=bx+13+plant*17,py=by-8-(plant%2)*2;
+          g.fillStyle(0x477d48);g.fillEllipse(px-4,py,12,6);
+          g.fillStyle(0x78a95b);g.fillEllipse(px+3,py-2,12,6);
+          g.fillStyle(0xb4d27a);g.fillRect(px,py-6,2,7);
+        }
+        g.lineStyle(1,0xe8d2a4,0.8);g.lineBetween(bx+4,by+1,bx+94,by+1);
+        g.lineStyle(1,0x4e382b,0.8);g.lineBetween(bx+2,by+12,bx+96,by+12);
+      }
+      // Roof rafters converge in perspective toward the greenhouse back wall.
+      g.lineStyle(2,0xf4f4dc,0.52);
+      for(let beam=0;beam<5;beam++){const x=112+beam*82;g.lineBetween(x,98,280+(x-280)*0.52,148);}
+      g.fillStyle(0xf4f7dc,0.12);g.fillTriangle(105,99,455,99,280,154);
+    }else if(kind==="market"){
+      g.fillStyle(0x4b382b,0.22);g.fillEllipse(280,382,310,18);
+      // Timber produce crates have visible front faces, side planes and top rims.
+      for(let crate=0;crate<4;crate++){
+        const x=146+(crate%2)*144,y=250+Math.floor(crate/2)*88;
+        g.fillStyle(0x5b402e,0.22);g.fillRoundedRect(x+8,y+8,112,58,4);
+        g.fillStyle(0x9b6b42);g.fillRect(x,y,108,48);
+        g.fillStyle(0xc49358);g.fillTriangle(x,y,x+108,y,x+96,y-12);
+        g.fillStyle(0x704b32);g.fillTriangle(x+108,y,x+108,y+48,x+96,y+36);
+        g.fillStyle(0xb9824e);g.fillRect(x,y+5,108,5);
+        g.fillStyle(0x805536);g.fillRect(x+6,y+14,96,3);g.fillRect(x+6,y+34,96,3);
+        g.lineStyle(2,0xe0b87a,0.85);g.strokeRect(x+2,y+3,103,42);
+        for(let slat=0;slat<4;slat++){g.fillStyle(0xd0a16a,0.9);g.fillRect(x+10+slat*26,y+17,3,14);}
+      }
+      // Fruit piles sit above the crate rims with a small highlight and stem.
+      const marketFruitColors=[0xd85d4d,0xe8b94e,0x78a75a,0xb875a2,0xe58a4d,0xc94d42];
+      for(let fruit=0;fruit<12;fruit++){
+        const x=163+(fruit%6)*46,y=238+Math.floor(fruit/6)*88;
+        const color=marketFruitColors[fruit%marketFruitColors.length];
+        g.fillStyle(0x533d2d,0.2);g.fillEllipse(x+2,y+8,17,5);
+        g.fillStyle(color);g.fillEllipse(x,y,16,13);
+        g.fillStyle(0xffffff,0.3);g.fillEllipse(x-3,y-3,5,3);
+        g.lineStyle(2,0x4f7842);g.lineBetween(x,y-7,x+1,y-11);
+      }
+      g.fillStyle(0xf3d6a0,0.22);g.fillTriangle(125,130,435,130,280,194);
     }
     // NOVARA interior detail pass: timber trim and subtle wall-mounted accents.
     g.lineStyle(1,0xb58a5c,0.55);g.strokeRect(88,82,384,346);
@@ -1944,6 +2704,13 @@ export class FarmScene extends Phaser.Scene {
     g.fillStyle(0xe7c98f);g.fillRoundedRect(251,423,58,10,2);
     this.addInteriorText(panel,"TAP ANYWHERE OR PRESS ESC TO EXIT",280,476,10,"#fff4d4");
   }
+  private layoutBuildingInterior(){
+    if(!this.interior?.active)return;
+    const scale=Math.min((this.scale.width-20)/560,(this.scale.height-20)/520);
+    const safeScale=Phaser.Math.Clamp(scale,0.45,1.5);
+    this.interior.setScale(safeScale);
+    this.interior.setPosition((this.scale.width-560*safeScale)/2,(this.scale.height-520*safeScale)/2);
+  }
   private addInteriorText(parent:Phaser.GameObjects.Container,value:string,x:number,y:number,size:number,color:string){
     const label=this.add.text(x,y,value,{fontFamily:"monospace",fontSize:size,color,fontStyle:"bold",stroke:"#f2e5c9",strokeThickness:1}).setOrigin(0.5);
     parent.add(label);
@@ -1963,6 +2730,8 @@ export class FarmScene extends Phaser.Scene {
   private drawFlower(g:Phaser.GameObjects.Graphics,x:number,y:number,color:number){g.fillStyle(0x4f8c4d);g.fillRect(x,y,2,9);g.fillStyle(color);g.fillCircle(x+1,y,3);g.fillStyle(0xfff4d4);g.fillCircle(x+1,y,1);}
   private getCropStageSignature(){return this.plots.map(plot=>cropVisualStage(plot)).join("");}
   private clearRedrawableBoard(){
+    // Remove registry references to board props before their display objects are destroyed.
+    this.movableEdgeTrees=this.movableEdgeTrees.filter(entry=>!entry.redrawable);
     // Board decorations create looping tweens (trees, glints and ambient
     // lights). Kill tweens for every nested child before destroying the old
     // board so crop/season redraws cannot leave orphaned animation work behind.
@@ -2305,6 +3074,8 @@ export class FarmScene extends Phaser.Scene {
     const mushroom=this.add.image(482,399,"novara-pixel-mushroom").setScale(1.25).setOrigin(0.5,0.82);
     const lamp=this.add.image(345,150,"novara-pixel-lamp").setScale(1.55).setOrigin(0.5,0.82);
     this.board.add([well,mushroom,lamp]);
+    this.movableEdgeTrees.push({display:mushroom,redrawable:true,item:{id:"garden-mushroom",kind:"decoration",x:482,y:399,width:66,height:70,rotation:0}});
+    this.movableEdgeTrees.push({display:lamp,redrawable:true,item:{id:"garden-lamp",kind:"decoration",x:345,y:150,width:38,height:72,rotation:0}});
     // A faint water glimmer inside the stone well makes the landmark feel alive.
     const wellWater=this.add.ellipse(133,101,15,4,0x8ed9e7,0.62).setDepth(3);
     const wellGlint=this.add.ellipse(130,100,5,1.4,0xeaffff,0.8).setDepth(3.1);
@@ -2347,13 +3118,25 @@ export class FarmScene extends Phaser.Scene {
     }else{
       for(let i=0;i<28;i++){const x=12+((i*79)%536),y=156+((i*61)%340);if(x>98&&x<420&&y>155&&y<470)continue;g.fillStyle(0xeaf5f7,0.9);g.fillCircle(x,y,2+(i%2));g.fillStyle(0xc8dce3,0.75);g.fillRect(x-2,y+2,5,1);}
     }
-    // garden plots with wooden edging
+    // Raised garden beds cast contact shadows and exposed timber side faces.
     for(let i=0;i<16;i++){
       const col=i%4,row=Math.floor(i/4),x=104+col*76,y=164+row*76,p=this.plots[i],stage=cropVisualStage(p);
+      g.fillStyle(0x3e342b,0.22);g.fillEllipse(x+32,y+67,80,13);
+      g.fillStyle(0x523a2a,0.9);g.fillRoundedRect(x-3,y+58,70,11,4);
+      g.fillStyle(0x9a6943,0.98);g.fillRoundedRect(x-2,y+57,68,8,3);
+      g.fillStyle(0xc58f5c,0.95);g.fillRect(x+1,y+58,62,2);
       g.fillStyle(i===this.selected?0xffd86e:0x76503a);g.fillRoundedRect(x-5,y-5,74,74,8);
       g.fillStyle(0xd1a16b);g.fillRoundedRect(x-2,y-2,68,68,6);
+      g.fillStyle(0xf0c98d,0.58);g.fillRect(x+2,y-1,61,2);
+      g.fillStyle(0x6e4932,0.55);g.fillRect(x+64,y+3,2,55);
       const soilTile=this.add.tileSprite(x,y,64,64,"novara-tile-soil").setOrigin(0).setAlpha(0.98);
       soilTiles.add(soilTile);
+      // A narrow bevel on the front rim makes the plot read as a raised bed
+      // rather than a flat UI tile, while keeping the crop hit area unchanged.
+      g.fillStyle(0x563c2b,0.92);g.fillRoundedRect(x-2,y+62,68,9,3);
+      g.fillStyle(0xb47c4e,0.98);g.fillRoundedRect(x,y+63,64,6,2);
+      g.lineStyle(1,0xe4c18a,0.85);g.lineBetween(x+4,y+63,x+60,y+63);
+      g.fillStyle(0x704a32,0.7);g.fillRect(x+5,y+67,54,1);
       g.lineStyle(2,0x684832,0.75);g.strokeRoundedRect(x,y,64,64,5);
       g.fillStyle(C.soilLight,.42);for(let k=0;k<5;k++)g.fillRect(x+6+k*12,y+10+(k%2)*22,6,3);
       if(p.cropId)this.drawCrop(g,p.cropId,stage,x,y,p.watered);else{g.fillStyle(0xe6c28d,.45);g.fillCircle(x+32,y+32,4);}
@@ -2378,7 +3161,7 @@ export class FarmScene extends Phaser.Scene {
       if(i===this.selected){g.lineStyle(2,0xfff3bd,1);g.strokeRoundedRect(x-7,y-7,78,78,9);}
     }
     this.addLabel("MEADOWBROOK",199,495,11,0x557144);
-    this.addLabel("✿",143,28,17,0xfff1c9);this.addLabel("✿",330,110,15,0xfff1c9);
+    this.addFlowerEmblem(143,28,7,0xffd981);this.addFlowerEmblem(330,110,6,0xffe7a7);
     // Soft contact shadows and warm window bounce-light ground the licensed
     // building sprites in the terrain instead of letting them float above grass.
     const buildingShadows=this.add.graphics();
@@ -2533,6 +3316,7 @@ export class FarmScene extends Phaser.Scene {
     // outside this redrawable board prevents duplicate layers and tween leaks.
 
     this.addSeasonalLandmarkDecor();
+    if(!this.movingEdgeTree)this.restoreSavedEdgeTreeLayout();
     this.lastStageSignature=this.getCropStageSignature();
   }
   private addSeasonalLandmarkDecor(){
@@ -2641,15 +3425,20 @@ export class FarmScene extends Phaser.Scene {
     } else if(stage>=2) {
       const tall=id==="corn"||id==="wheat"||id==="barley";
       const leafy=id==="cabbage"||id==="kale"||id==="broccoli"||id==="artichoke"||id==="cauliflower";
-      const stemTop=tall?y+5:stage<=3?y+20:stage<=5?y+15:y+13;
-      g.fillStyle(0x376f42);g.fillRoundedRect(center-2,stemTop,4,y+43-stemTop,2);
+      const stemTop=tall?(stage<=3?y+18:stage<=5?y+10:y+5):stage<=2?y+25:stage<=4?y+20:stage<=6?y+15:y+11;
+      const stemWidth=stage<=3?2:stage<=5?3:4;
+      g.fillStyle(0x315f39);g.fillRoundedRect(center-stemWidth/2+1,stemTop+1,stemWidth,y+43-stemTop,2);
+      g.fillStyle(0x4e8d4c);g.fillRoundedRect(center-stemWidth/2,stemTop,stemWidth,y+42-stemTop,2);
+      g.fillStyle(0xb4d887,0.58);g.fillRect(center-1,stemTop+2,1,Math.max(2,y+35-stemTop));
       // Alternating leaf pairs with highlights and darker undersides.
-      const leafRows=stage<=3?2:stage<=5?3:leafy?4:3;
+      const leafRows=stage<=2?1:stage<=4?2:stage<=6?(leafy?4:3):leafy?5:4;
       for(let row=0;row<leafRows;row++){
         const ly=stemTop+7+row*(leafy?7:8);
-        const spread=stage<=3?10:stage<=5?12:leafy?17:14;
+        const spread=stage<=2?7:stage<=4?10:stage<=6?14:leafy?18:16;
+        g.fillStyle(0x315f39,0.94);g.fillEllipse(center-spread,ly+3,19,10);
         g.fillStyle(0x3f7e45);g.fillEllipse(center-spread,ly+2,18,9);
         g.fillStyle(0x69a95a);g.fillEllipse(center-spread+1,ly,15,7);
+        g.fillStyle(0x315f39,0.94);g.fillEllipse(center+spread,ly+3,19,10);
         g.fillStyle(0x3f7e45);g.fillEllipse(center+spread,ly+2,18,9);
         g.fillStyle(0x78b967);g.fillEllipse(center+spread-1,ly,15,7);
         g.lineStyle(1,0x9bc979,0.8);
@@ -2665,7 +3454,9 @@ export class FarmScene extends Phaser.Scene {
         g.fillStyle(id==="corn"?0x75a94c:0xd2b15e);
         for(let stalk=0;stalk<3;stalk++){
           const sx=center-11+stalk*11;
-          g.fillRoundedRect(sx-1,y+8,3,35,1);
+          const stalkTop=stage<=3?y+20:stage<=5?y+13:y+8;
+          const stalkHeight=stage<=3?21:stage<=5?28:35;
+          g.fillRoundedRect(sx-1,stalkTop,3,stalkHeight,1);
           if(stage>=6){
             g.fillStyle(id==="corn"?0xf0cd54:0xe7cb78);
             g.fillEllipse(sx+1,y+14+(stalk%2)*4,7,15);
@@ -2780,6 +3571,18 @@ export class FarmScene extends Phaser.Scene {
       g.fillStyle(0xe9ffff,0.95);g.fillCircle(x+51,y+9,1.4);
       g.fillStyle(0x83d8e8,0.55);g.fillEllipse(center,y+48,24,4);
     }
+  }
+  private addFlowerEmblem(x:number,y:number,radius:number,color:number){
+    const art=this.add.graphics();
+    for(let petal=0;petal<8;petal++){
+      const angle=(Math.PI*2*petal)/8,px=x+Math.cos(angle)*radius*0.8,py=y+Math.sin(angle)*radius*0.8;
+      art.fillStyle(0x73543a,0.22);art.fillEllipse(px+0.6,py+1,radius*0.84,radius*0.66);
+      art.fillStyle(color,0.98);art.fillEllipse(px,py,radius*0.8,radius*0.63);
+      art.fillStyle(0xfff4cf,0.45);art.fillCircle(px-radius*0.13,py-radius*0.12,radius*0.12);
+    }
+    art.fillStyle(0xa8753d,1);art.fillCircle(x+1,y+1,radius*0.39);
+    art.fillStyle(0xfff0bd,1);art.fillCircle(x,y,radius*0.3);
+    this.board.add(art.setDepth(4));
   }
   private addLabel(text:string,x:number,y:number,size:number,color:number){const t=this.add.text(x,y,text,{fontFamily:"monospace",fontSize:size,color:"#"+color.toString(16).padStart(6,"0"),fontStyle:"bold",stroke:"#526c43",strokeThickness:2});this.board.add(t);}
 }

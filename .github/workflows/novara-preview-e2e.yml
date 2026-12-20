@@ -19,7 +19,16 @@ on:
       - supabase/**
       - docs/**
   push:
-    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load]
+    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load, feature/novara-farm-world-immersion]
+    paths:
+      - .github/workflows/novara-preview-e2e.yml
+      - apps/farming/**
+      - worker/**
+      - wrangler.staging.jsonc
+      - index.html
+      - scripts/**
+      - tests/**
+      - supabase/**
   workflow_dispatch:
 
 permissions:
@@ -59,7 +68,7 @@ jobs:
       group: novara-staging-worker-deploy
       cancel-in-progress: false
     # Shared Staging is never deployed from pull_request events. PRs run the static-checks job only.
-    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main' || github.ref == 'refs/heads/test/novara-staging-auth-farming-load')
+    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main' || github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-farm-world-immersion')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:

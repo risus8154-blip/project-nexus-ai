@@ -1,0 +1,453 @@
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
+
+type Props = { onClose: () => void; sessionToken?: string };
+
+export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState("");
+  const [interactionMessage, setInteractionMessage] = useState("");
+  const [selectedPropLabel, setSelectedPropLabel] = useState("");
+  const selectedObjectRef = useRef<THREE.Group | null>(null);
+  const savePlacementsRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const device = navigator as Navigator & { deviceMemory?: number };
+    const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || (device.deviceMemory ?? 8) <= 4;
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: false, powerPreference: "low-power" });
+    } catch {
+      setError("3D graphics are unavailable in this browser. Return to the farm to continue playing.");
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.domElement.style.touchAction = "none";
+    renderer.domElement.style.display = "block";
+    host.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#a9d9e8");
+    scene.fog = new THREE.Fog("#a9d9e8", 34, 85);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+    camera.position.set(17, 15, 21);
+    const hemi = new THREE.HemisphereLight("#e9f7ff", "#687d4d", 2.1);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight("#fff0cf", 3.1);
+    sun.position.set(-9, 18, 11);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(lowPower ? 512 : 1024, lowPower ? 512 : 1024);
+    sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
+    sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+    scene.add(sun);
+    const moon = new THREE.Mesh(
+      new THREE.SphereGeometry(1.05, 24, 18),
+      new THREE.MeshStandardMaterial({ color: "#e8f0ff", emissive: "#9fb8e8", emissiveIntensity: 1.25, roughness: 0.9 })
+    );
+    scene.add(moon);
+    const starPositions: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      const a = i * 2.399, y = 5.5 + (i % 9) * 0.62, r = 24 + (i % 5) * 2.1;
+      starPositions.push(Math.cos(a) * r, y, Math.sin(a) * r);
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: "#fff4cf", size: 0.16, transparent: true, opacity: 0 }));
+    scene.add(stars);
+    const daySky = new THREE.Color("#a9d9e8"), nightSky = new THREE.Color("#172747");
+    const dayFog = new THREE.Color("#a9d9e8"), nightFog = new THREE.Color("#263858");
+    const skyColor = new THREE.Color(), fogColor = new THREE.Color();
+    const mat = (color: string, roughness = 0.86) => new THREE.MeshStandardMaterial({ color, roughness });
+    const oceanMat = new THREE.MeshStandardMaterial({ color: "#4fa9bd", roughness: 0.28, metalness: 0.12 });
+    const oceanSegments = lowPower ? 40 : 72;
+    const oceanGeometry = new THREE.PlaneGeometry(180, 180, oceanSegments, oceanSegments);
+    const oceanBase = Float32Array.from(oceanGeometry.attributes.position.array as ArrayLike<number>);
+    const ocean = new THREE.Mesh(oceanGeometry, oceanMat);
+    ocean.rotation.x = -Math.PI / 2; ocean.position.y = -1.35; scene.add(ocean);
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 11.2, 1.9, 64, 1), mat("#8b7654"));
+    island.position.y = -0.25; island.scale.z = 0.78; island.receiveShadow = true; scene.add(island);
+    const meadow = new THREE.Mesh(new THREE.CylinderGeometry(10.1, 10.1, 0.42, 64), mat("#91bd69"));
+    meadow.position.y = 0.82; meadow.scale.z = 0.78; meadow.receiveShadow = true; scene.add(meadow);
+    const path = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.05, 64), mat("#d6bd88"));
+    path.rotation.x = -Math.PI / 2; path.position.set(0, 1.045, 0); path.scale.set(1.1, 0.75, 1); scene.add(path);
+    const trunkMat=mat("#80563a"), leafMats=[mat("#4f8b50"),mat("#6ca75a"),mat("#8bbd68")];
+    const windTrees:THREE.Group[]=[];
+    const addTree=(x:number,z:number,s=1)=>{
+      const treeGroup=new THREE.Group();treeGroup.position.set(x,0,z);scene.add(treeGroup);windTrees.push(treeGroup);
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.24*s,1.5*s,8),trunkMat);
+      trunk.position.y=1.65*s; trunk.castShadow=true; treeGroup.add(trunk);
+      for(let i=0;i<3;i++){
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.8-i*.08)*s,2),leafMats[i]);
+        crown.position.set((i-1)*.25*s,2.55*s+i*.28*s,(i%2)*.18*s);
+        crown.scale.set(1.05,.95,1); crown.castShadow=true; treeGroup.add(crown);
+      }
+    };
+    [[-6,-3,1.1],[-7,2,.9],[6,-5,1.05],[7,1,.9],[4,6,.8],[-4,6,.85]].forEach(([x,z,s])=>addTree(x,z,s));
+    const bushProps:THREE.Group[]=[];
+    const addBush=(x:number,z:number,s=1)=>{
+      const bush=new THREE.Group();bush.position.set(x,1.02,z);scene.add(bush);bushProps.push(bush);
+      for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.32*s,12,10),leafMats[i%3]);leaf.position.set((i-2)*.25*s,(i%2)*.12*s,Math.sin(i*2)*.12*s);leaf.scale.set(1,.8,1);leaf.castShadow=true;bush.add(leaf);}
+    };
+    [[-5,1,.9],[5,-1,.8],[-2,6,.75],[6,4,.7]].forEach(([x,z,s])=>addBush(x,z,s));
+    const rockMat=mat("#9b9b88");
+    const rockProps:THREE.Group[]=[];
+    for(let i=0;i<9;i++){const a=i*2.4,r=8.2+(i%3)*.35;const rockGroup=new THREE.Group();rockGroup.position.set(Math.cos(a)*r,1.03,Math.sin(a)*r*.75);scene.add(rockGroup);rockProps.push(rockGroup);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.08,0),rockMat);rock.scale.set(1,.62,.8);rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;rockGroup.add(rock);}
+    const houseGroup=new THREE.Group(); houseGroup.position.set(-2.4,1.05,-2.1); scene.add(houseGroup);
+    const house=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,2.7),mat("#f2d9a7")); house.position.y=1.1; house.castShadow=true; houseGroup.add(house);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(2.35,1.55,4),mat("#a95e48")); roof.rotation.y=Math.PI/4; roof.position.y=2.85; roof.scale.set(1,1,0.9); roof.castShadow=true; houseGroup.add(roof);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(.62,1.25,.08),mat("#76503a")); door.position.set(.2,.62,1.39); houseGroup.add(door);
+    const windowMat=new THREE.MeshStandardMaterial({color:"#9ed7e4",roughness:.2,metalness:.1});
+    for(const x of [-.95,1.05]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.68,.68,.1),mat("#fff0cb"));frame.position.set(x,1.35,1.39);houseGroup.add(frame);const w=new THREE.Mesh(new THREE.BoxGeometry(.53,.53,.075),windowMat);w.position.set(x,1.35,1.45);houseGroup.add(w);}
+    const chimney=new THREE.Mesh(new THREE.BoxGeometry(.42,1.05,.48),mat("#b86f58"));chimney.position.set(-.85,3.05,-.55);chimney.castShadow=true;houseGroup.add(chimney);
+    const doorKnob=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat("#e7bd62",.32));doorKnob.position.set(.42,.63,1.45);houseGroup.add(doorKnob);
+    const makeAnimal=(x:number,z:number,scale=1)=>{
+      const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
+      const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");
+      const body=new THREE.Mesh(new THREE.SphereGeometry(.78,24,18),white);body.scale.set(1.15,.78,.72);body.position.y=.78;body.castShadow=true;group.add(body);
+      // Distinctive dairy-cow markings are attached to the body surface.
+      const patchMat=mat("#51463f");
+      for(const [px,py,pz,sx,sy] of [[-.34,.98,-.49,.29,.31],[.36,.86,-.49,.23,.27],[-.18,.98,.49,.25,.3],[.43,.82,.49,.2,.24]] as number[][]){
+        const patch=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),patchMat);
+        patch.position.set(px,py,pz);patch.scale.set(sx,sy,.075);group.add(patch);
+      }
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),white);head.position.set(.65,1.12,.05);head.castShadow=true;group.add(head);
+      const forehead=new THREE.Mesh(new THREE.SphereGeometry(.18,14,10),patchMat);forehead.position.set(.72,1.42,.04);forehead.scale.set(1,.7,.8);group.add(forehead);
+      for(const side of [-1,1]){
+        const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);
+        const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,10),mat("#e6d8b9"));horn.position.set(.45,1.62,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;group.add(horn);
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),dark);eye.position.set(.86,1.24,side*.34);group.add(eye);
+        const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat("#ffffff"));glint.position.set(.88,1.265,side*.39);group.add(glint);
+      }
+      const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
+      for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);nostril.position.set(1.18,1.03,side*.12);group.add(nostril);}
+      const legs:THREE.Mesh[]=[];
+      for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){
+        const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);
+        const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,10),dark);hoof.position.set(dx,.045,dz);group.add(hoof);
+      }
+      const udder=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),pink);udder.scale.set(1,.72,1);udder.position.set(-.05,.31,0);group.add(udder);
+      for(const side of [-1,1])for(const offset of [-.08,.08]){const teat=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.13,8),pink);teat.position.set(-.05+offset,.19,side*.09);group.add(teat);}
+      const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
+      tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
+      const tuft=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);tuft.position.set(-1.2,.62,0);tuft.scale.set(.8,1.4,.8);group.add(tuft);
+      group.userData.legs=legs;group.userData.head=head;group.userData.tail=tail;
+      return group;
+    };
+    const cow=makeAnimal(2.7,2.3);
+    const calf=makeAnimal(4.45,-1.45,.58);
+    cow.userData.animalName="Cow"; calf.userData.animalName="Calf";
+    calf.rotation.y=-.35;
+    // Original procedural chicken and rabbit prototypes for the living-world scene.
+    const chicken=new THREE.Group();chicken.position.set(-4.2,1.08,2.8);scene.add(chicken);
+    const feather=mat("#fff8e9"), beakMat=mat("#e8a34b"), combMat=mat("#c94e45");
+    const chickBody=new THREE.Mesh(new THREE.SphereGeometry(.43,18,14),feather);chickBody.scale.set(1.1,.9,.86);chickBody.position.y=.48;chickBody.castShadow=true;chicken.add(chickBody);
+    const chickHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),feather);chickHead.position.set(.28,.82,0);chicken.add(chickHead);
+    const chickBeak=new THREE.Mesh(new THREE.ConeGeometry(.105,.24,5),beakMat);chickBeak.rotation.z=-Math.PI/2;chickBeak.position.set(.53,.78,.02);chicken.add(chickBeak);
+    const chickComb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),combMat);chickComb.scale.set(.7,1.3,.65);chickComb.position.set(.25,1.08,0);chicken.add(chickComb);
+    const chickEyes:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),mat("#352e2a"));eye.position.set(.38,.87,side*.19);chicken.add(eye);chickEyes.push(eye);}
+    const tailFeathers=new THREE.Group();tailFeathers.position.set(-.4,.62,0);chicken.add(tailFeathers);
+    for(let i=0;i<3;i++){const featherTip=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),feather);featherTip.scale.set(.65,1.8,.6);featherTip.position.set(-.1-i*.07,.15,(i-1)*.13);featherTip.rotation.z=-.65;tailFeathers.add(featherTip);}
+    const chickWings:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);}
+    const chickLegs:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);}
+    chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.animalName="Chicken";
+    const rabbit=new THREE.Group();rabbit.position.set(-1.4,1.08,4.5);scene.add(rabbit);
+    const rabbitFur=mat("#d9c6ae"), innerEar=mat("#e9a7a1");
+    const rabbitBody=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),rabbitFur);rabbitBody.scale.set(1.25,.86,.82);rabbitBody.position.y=.48;rabbitBody.castShadow=true;rabbit.add(rabbitBody);
+    const rabbitHead=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),rabbitFur);rabbitHead.position.set(.38,.83,0);rabbit.add(rabbitHead);
+    const ears:THREE.Group[]=[];
+    for(const side of [-1,1]){const earGroup=new THREE.Group();earGroup.position.set(.32,.99,side*.16);rabbit.add(earGroup);const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),rabbitFur);ear.scale.set(.72,2.25,.55);ear.position.y=.3;earGroup.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),innerEar);inner.scale.set(.7,2,.35);inner.position.set(0,.31,.09);earGroup.add(inner);ears.push(earGroup);}
+    const rabbitTail=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),mat("#f8eee2"));rabbitTail.position.set(-.58,.53,0);rabbit.add(rabbitTail);
+    const rabbitEyes:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat("#40352f"));eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
+    const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
+    for(const side of [-1,1])for(let i=0;i<2;i++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,5),mat("#9e8d7b"));whisker.position.set(.62,.72+i*.045,side*.16);whisker.rotation.z=Math.PI/2;whisker.rotation.x=side*.2;rabbit.add(whisker);}
+    rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;rabbit.userData.animalName="Rabbit";
+    // In-world food props: decorative feed stations; tapping an animal triggers a short feeding response.
+    const feedProps:THREE.Group[]=[];
+    const makeFeedStation=(x:number,z:number,kind:"hay"|"grain")=>{
+      const station=new THREE.Group();station.position.set(x,1.08,z);scene.add(station);feedProps.push(station);
+      const wood=mat("#8b6241"),woodLight=mat("#b78658"),food=mat(kind==="hay"?"#c9a34f":"#d8bd78");
+      const trough=new THREE.Mesh(new THREE.BoxGeometry(kind==="hay"?1.15:.78,.22,.58),wood);trough.position.y=.18;station.add(trough);
+      const rim=new THREE.Mesh(new THREE.BoxGeometry(kind==="hay"?1.22:.84,.08,.64),woodLight);rim.position.y=.32;station.add(rim);
+      for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.38,.1),wood);leg.position.set(side*.43,0,0);station.add(leg);}
+      if(kind==="hay"){
+        for(let i=0;i<5;i++){const straw=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.12),food);straw.position.set((i-2)*.16,.38,Math.sin(i*2)*.08);straw.rotation.z=(i%2?-.18:.18);station.add(straw);}
+      }else{
+        for(let i=0;i<9;i++){const grain=new THREE.Mesh(new THREE.SphereGeometry(.045,7,6),food);grain.position.set(Math.sin(i*2.4)*.25,.39,Math.cos(i*2.4)*.16);station.add(grain);}
+      }
+      return station;
+    };
+    makeFeedStation(3.55,2.55,"hay");
+    makeFeedStation(-4.2,3.75,"grain");
+    makeFeedStation(-1.4,5.35,"grain");
+    const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
+    const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
+    const cropPlants:THREE.Group[]=[];
+    for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+      const x=-1.35+col*.66,z=-.72+row*.7;
+      const plant=new THREE.Group();plant.position.set(x,0,z);cropBed.add(plant);cropPlants.push(plant);
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48+(col%2)*.12,7),mat("#4e8b4c"));stem.position.y=.38;plant.add(stem);
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat("#72a94e"));leaf.scale.set(1,.45,1.8);leaf.position.set(-.13,.4,0);leaf.rotation.z=-.45;plant.add(leaf);
+      const secondLeaf=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),mat("#83b95b"));secondLeaf.scale.set(1,.42,1.6);secondLeaf.position.set(.13,.34,.02);secondLeaf.rotation.z=.5;plant.add(secondLeaf);
+      const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat("#e8a34e"));fruit.position.set(0,.62,.1);plant.add(fruit);
+    }
+    const flowerGroups:THREE.Group[]=[];
+    const flowerMat=mat("#f4cf68"), petalMat=mat("#fff0b8"), flowerStemMat=mat("#4d8b4d");
+    const flowerCount=lowPower?14:24;
+    for(let i=0;i<flowerCount;i++){
+      const a=i*2.399, r=4.2+(i%4)*.72, x=Math.cos(a)*r,z=Math.sin(a)*r*.76;
+      const flowerGroup=new THREE.Group();flowerGroup.position.set(x,1.03,z);scene.add(flowerGroup);flowerGroups.push(flowerGroup);
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.42,6),flowerStemMat);stem.position.y=.22;flowerGroup.add(stem);
+      const bloomGroup=new THREE.Group();bloomGroup.position.y=.46;flowerGroup.add(bloomGroup);
+      const center=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),flowerMat);center.castShadow=true;bloomGroup.add(center);
+      for(let petal=0;petal<5;petal++){
+        const angle=petal*Math.PI*2/5;
+        const petalMesh=new THREE.Mesh(new THREE.SphereGeometry(.085,9,7),petalMat);
+        petalMesh.scale.set(.78,1.12,.62);
+        petalMesh.position.set(Math.cos(angle)*.105,Math.sin(angle)*.105,0);
+        petalMesh.rotation.z=angle-Math.PI/2;
+        bloomGroup.add(petalMesh);
+      }
+    }
+    const cloudMat=new THREE.MeshStandardMaterial({color:"#f7fbf7",roughness:1});
+    const clouds:THREE.Group[]=[];
+    for(let i=0;i<4;i++){
+      const cloud=new THREE.Group();cloud.position.set(-13+i*8,8.5+(i%2)*1.2,-9-i*3);scene.add(cloud);clouds.push(cloud);
+      for(let p=0;p<4;p++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.8+(p%2)*.22,12,10),cloudMat);puff.position.set((p-1.5)*.68,(p%2)*.22,0);puff.scale.set(1,.65,.8);cloud.add(puff);}
+    }
+    const clock=new THREE.Clock();
+    const sunsetColor = new THREE.Color("#f5a875");
+    let frame=0, disposed=false, animationRunning=true, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
+    let layoutInteractionStarted=false;
+    let cloudSaveQueue:Promise<void>=Promise.resolve();
+    const activePointers=new Map<number,{x:number;y:number}>();
+    let pinchStart=0,pinchDistance=27;
+    let pointerStartX=0,pointerStartY=0;
+    const raycaster=new THREE.Raycaster();
+    const movableProps:[THREE.Group,string][]=[...windTrees.map((item,index)=>[item,`Tree ${index+1}`] as [THREE.Group,string]),...bushProps.map((item,index)=>[item,`Bush ${index+1}`] as [THREE.Group,string]),...rockProps.map((item,index)=>[item,`Rock ${index+1}`] as [THREE.Group,string]),...flowerGroups.map((item,index)=>[item,`Flower ${index+1}`] as [THREE.Group,string]),[houseGroup,"Farmhouse"],...feedProps.map((item,index)=>[item,`Feed station ${index+1}`] as [THREE.Group,string]),[cropBed,"Crop bed"]];
+    const movableTargets=movableProps.map(([group])=>group);
+    const placementStorageKey="novara.infinity.preview.placements.v1";
+    type SavedPlacement={x:number;z:number;rotationY:number};
+    const readSavedPlacements=():Record<string,SavedPlacement>=>{
+      try{
+        const raw=window.localStorage.getItem(placementStorageKey);
+        if(!raw)return {};
+        const parsed=JSON.parse(raw) as Record<string,Partial<SavedPlacement>>;
+        if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {};
+        const valid:Record<string,SavedPlacement>={};
+        for(const [name,value] of Object.entries(parsed)){
+          if(typeof value?.x==="number"&&Number.isFinite(value.x)&&typeof value?.z==="number"&&Number.isFinite(value.z)&&typeof value?.rotationY==="number"&&Number.isFinite(value.rotationY)){
+            valid[name]={x:THREE.MathUtils.clamp(value.x,-8.2,8.2),z:THREE.MathUtils.clamp(value.z,-6.2,6.2),rotationY:value.rotationY};
+          }
+        }
+        return valid;
+      }catch{return {};}
+    };
+    const savedPlacements=readSavedPlacements();
+    movableProps.forEach(([group,label])=>{
+      const saved=savedPlacements[label];
+      if(!saved)return;
+      group.position.x=saved.x;group.position.z=saved.z;
+      group.userData.userRotationY=saved.rotationY;group.rotation.y=saved.rotationY;
+    });
+    const savePlacements=()=>{
+      const snapshot:Record<string,SavedPlacement>={};
+      movableProps.forEach(([group,label])=>{
+        snapshot[label]={x:group.position.x,z:group.position.z,rotationY:THREE.MathUtils.euclideanModulo(group.userData.userRotationY||0,Math.PI*2)};
+      });
+      try{
+        window.localStorage.setItem(placementStorageKey,JSON.stringify(snapshot));
+      }catch{
+        setInteractionMessage("Could not save this layout on this device.");
+      }
+      if(sessionToken){
+        const cloudSnapshot=snapshot as FarmWorldLayout;
+        cloudSaveQueue=cloudSaveQueue.then(()=>saveFarmingWorldLayout(sessionToken,cloudSnapshot)).then(()=>{
+          if(!disposed)setInteractionMessage("Farm layout synced to your Telegram account.");
+        }).catch(()=>{
+          if(!disposed)setInteractionMessage("Cloud sync unavailable; layout remains saved on this device.");
+        });
+      }
+    };
+    savePlacementsRef.current=savePlacements;
+    if(sessionToken){
+      getFarmingWorldLayout(sessionToken).then(remoteLayout=>{
+        if(disposed||layoutInteractionStarted)return;
+        if(Object.keys(remoteLayout).length){
+          movableProps.forEach(([group,label])=>{
+            const saved=remoteLayout[label];
+            if(!saved||typeof saved.x!=="number"||typeof saved.z!=="number"||typeof saved.rotationY!=="number")return;
+            group.position.x=THREE.MathUtils.clamp(saved.x,-8.2,8.2);
+            group.position.z=THREE.MathUtils.clamp(saved.z,-6.2,6.2);
+            group.userData.userRotationY=THREE.MathUtils.euclideanModulo(saved.rotationY,Math.PI*2);
+            group.rotation.y=group.userData.userRotationY;
+          });
+          try{window.localStorage.setItem(placementStorageKey,JSON.stringify(remoteLayout));}catch{/* Cloud copy remains authoritative. */}
+          setInteractionMessage("Farm layout restored from your Telegram account.");
+        }else{
+          savePlacements();
+        }
+      }).catch(()=>{
+        if(!disposed)setInteractionMessage("Cloud sync unavailable; using this device's saved layout.");
+      });
+    }
+    const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.08);
+    const dragPoint=new THREE.Vector3();
+    const dragOffset=new THREE.Vector3();
+    let movingProp:THREE.Group|null=null;
+    const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.72,.88,40),new THREE.MeshBasicMaterial({color:"#ffe08a",side:THREE.DoubleSide,transparent:true,opacity:.9}));
+    selectedRing.rotation.x=-Math.PI/2;selectedRing.position.y=1.09;selectedRing.visible=false;scene.add(selectedRing);
+    const screenRay=(e:PointerEvent)=>{const rect=renderer.domElement.getBoundingClientRect();const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);};
+    const animalTargets=[cow,calf,chicken,rabbit];
+    const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
+    const target=new THREE.Vector3(0,1,0);
+    const updateCamera=()=>{camera.position.set(Math.sin(azimuth)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
+    updateCamera();
+    const resize=()=>{if(!host)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+    const down=(e:PointerEvent)=>{
+      layoutInteractionStarted=true;
+      activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      renderer.domElement.setPointerCapture(e.pointerId);
+      if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;pointerStartX=e.clientX;pointerStartY=e.clientY;
+        screenRay(e);const propHit=raycaster.intersectObjects(movableTargets,true)[0];movingProp=null;
+        if(propHit){let root:THREE.Object3D|null=propHit.object;while(root&&!movableTargets.includes(root as THREE.Group))root=root.parent;
+          if(root){movingProp=root as THREE.Group;selectedObjectRef.current=movingProp;const entry=movableProps.find(([group])=>group===movingProp);setSelectedPropLabel(entry?.[1]||"Farm object");
+            if(raycaster.ray.intersectPlane(groundPlane,dragPoint))dragOffset.set(movingProp.position.x-dragPoint.x,0,movingProp.position.z-dragPoint.z);
+            selectedRing.visible=true;selectedRing.position.set(movingProp.position.x,1.09,movingProp.position.z);
+          }
+        }
+      }
+      if(activePointers.size===2){
+        const pts=[...activePointers.values()];
+        pinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+        pinchDistance=distance;dragging=false;
+      }
+    };
+    const move=(e:PointerEvent)=>{
+      if(!activePointers.has(e.pointerId))return;
+      activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(activePointers.size>=2){
+        const pts=[...activePointers.values()];
+        const span=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+        if(pinchStart>0)distance=Math.max(17,Math.min(42,pinchDistance*pinchStart/Math.max(1,span)));
+        updateCamera();return;
+      }
+      if(!dragging)return;
+      if(movingProp){screenRay(e);if(raycaster.ray.intersectPlane(groundPlane,dragPoint)){
+        const x=THREE.MathUtils.clamp(dragPoint.x+dragOffset.x,-8.2,8.2),z=THREE.MathUtils.clamp(dragPoint.z+dragOffset.z,-6.2,6.2);
+        movingProp.position.x=x;movingProp.position.z=z;selectedRing.position.set(x,1.09,z);
+      }return;}
+      azimuth-=(e.clientX-lastX)*.006;elevation=Math.max(.18,Math.min(1.15,elevation+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;updateCamera();
+    };
+    const up=(e:PointerEvent)=>{
+      const wasTap=activePointers.size===1&&Math.hypot(e.clientX-pointerStartX,e.clientY-pointerStartY)<7;
+      if(wasTap){
+        screenRay(e);
+        const hit=movingProp?null:raycaster.intersectObjects(animalTargets,true)[0];
+        if(hit){
+          let animal:THREE.Object3D|null=hit.object;
+          while(animal&&!animalTargets.includes(animal as THREE.Group))animal=animal.parent;
+          if(animal){
+            animalFeedUntil(animal as THREE.Group);
+            setInteractionMessage(animal.userData.animalName+" is happy to see you!");
+            window.setTimeout(()=>setInteractionMessage(""),1900);
+          }
+        }
+      }
+      if(movingProp)savePlacements();
+      activePointers.delete(e.pointerId);movingProp=null;if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
+    };
+    const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
+    renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
+    const observer=new ResizeObserver(resize);observer.observe(host);resize();
+    const animate=()=>{if(disposed||document.hidden){animationRunning=false;return;}animationRunning=true;frame=requestAnimationFrame(animate);const t=prefersReducedMotion?0:clock.getElapsedTime();
+      // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
+      const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
+      const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
+      sun.position.set(Math.cos(cycle*Math.PI*2)*18,Math.max(-3,sunHeight*24),Math.sin(cycle*Math.PI*2)*14);
+      sun.intensity=.18+daylight*2.95;
+      sun.color.set("#fff0cf").lerp(sunsetColor,Math.max(0,1-daylight)*.52);
+      hemi.intensity=.48+daylight*1.62;
+      skyColor.copy(nightSky).lerp(daySky,Math.min(1,Math.max(0,(daylight-.04)/.72)));
+      fogColor.copy(nightFog).lerp(dayFog,Math.min(1,Math.max(0,(daylight-.04)/.72)));
+      scene.background=skyColor; (scene.fog as THREE.Fog).color.copy(fogColor);
+      const night=1-Math.min(1,Math.max(0,(daylight-.02)/.42));
+      moon.position.set(-Math.cos(cycle*Math.PI*2)*24,Math.max(2,Math.sin(cycle*Math.PI*2)*22),-Math.sin(cycle*Math.PI*2)*18);
+      moon.visible=night>.12; stars.material.opacity=night*.92;
+      oceanMat.color.setHSL(.53,.42,.5+Math.sin(t*.35)*.025);
+      const positions=oceanGeometry.attributes.position;
+      for(let i=0;i<positions.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];positions.setZ(i,Math.sin(x*.105+t*.72)*.075+Math.cos(y*.12+t*.58)*.055);}
+      positions.needsUpdate=true;oceanGeometry.computeVertexNormals();
+      cow.position.y=1.08+Math.sin(t*2)*.035;calf.position.y=1.08+Math.sin(t*2.6+1.2)*.025;
+      calf.rotation.y=-.35+Math.sin(t*.7)*.12;
+      // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
+      chicken.position.x=-4.2+Math.sin(t*.42)*.24;chicken.position.z=2.8+Math.cos(t*.36)*.18;
+      chicken.rotation.y=Math.sin(t*.55)*.16;
+      const chickenFeeding=t<(chicken.userData.feedUntil||0);
+      if(chickenFeeding){chicken.rotation.y+=Math.sin(t*9)*.12;}
+      chicken.position.y=1.08+Math.abs(Math.sin(t*2.1))*.035+(chickenFeeding?Math.abs(Math.sin(t*8))*.045:0);
+      (chicken.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*3.2+index*Math.PI)*.18;});
+      (chicken.userData.wings as THREE.Mesh[]).forEach((wing,index)=>{wing.rotation.x=Math.sin(t*2.1+index)*.12;});
+      rabbit.position.x=-1.4+Math.sin(t*.31+1)*.2;rabbit.position.z=4.5+Math.cos(t*.28)*.16;
+      const rabbitFeeding=t<(rabbit.userData.feedUntil||0);
+      rabbit.position.y=1.08+Math.max(0,Math.sin(t*1.45+1))*.07+(rabbitFeeding?Math.abs(Math.sin(t*8))*.08:0);
+      rabbit.rotation.y=Math.sin(t*.4+1)*.12+(rabbitFeeding?Math.sin(t*7)*.1:0);
+      (rabbit.userData.ears as THREE.Group[]).forEach((ear,index)=>{ear.rotation.z=Math.sin(t*1.5+index)*.09;});
+      (rabbit.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.8)*.035;
+      for(const [animal,phase,speed] of [[cow,0,1.65],[calf,1.1,2.05]] as [THREE.Group,number,number][]){
+        const legs=animal.userData.legs as THREE.Mesh[];
+        legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});
+        const head=animal.userData.head as THREE.Mesh;
+        const grazing=Math.max(0,Math.sin(t*.42+phase*.7));
+        const feeding=t<(animal.userData.feedUntil||0);
+        head.rotation.z=Math.sin(t*.9+phase)*.045+grazing*.12+(feeding?Math.abs(Math.sin(t*7+phase))*.18:0);
+        head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08+(feeding?Math.abs(Math.sin(t*7+phase))*.16:0);
+        const tail=animal.userData.tail as THREE.Mesh;
+        tail.rotation.x=Math.sin(t*2.3+phase)*.24;
+        tail.rotation.z=-.38+Math.sin(t*1.4+phase)*.18;
+      }
+      windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
+      clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
+      feedProps.forEach((station,i)=>{station.rotation.y=(station.userData.userRotationY||0)+Math.sin(t*.55+i)*.012;});
+      cropBed.rotation.z=Math.sin(t*.9)*.006;
+      cropPlants.forEach((plant,i)=>{plant.rotation.z=Math.sin(t*1.25+i*.72)*.035;plant.rotation.x=Math.cos(t*1.05+i*.61)*.018;});
+      flowerGroups.forEach((flower,i)=>{flower.rotation.z=Math.sin(t*1.1+i*.83)*.055;flower.rotation.x=Math.cos(t*.9+i*.67)*.025;});
+      renderer.render(scene,camera);};
+    const onVisibilityChange=()=>{
+      if(document.hidden){cancelAnimationFrame(frame);animationRunning=false;return;}
+      clock.start();
+      if(!animationRunning&&!disposed){animationRunning=true;frame=requestAnimationFrame(animate);}
+    };
+    const onContextLost=(event:Event)=>{
+      event.preventDefault();cancelAnimationFrame(frame);animationRunning=false;
+      setError("3D graphics paused after a browser graphics reset. Trying to restore the world…");
+    };
+    const onContextRestored=()=>{
+      setError("");
+      if(!document.hidden&&!disposed){clock.start();animationRunning=true;frame=requestAnimationFrame(animate);}
+    };
+    document.addEventListener("visibilitychange",onVisibilityChange);
+    renderer.domElement.addEventListener("webglcontextlost",onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
+    animate();
+    return ()=>{disposed=true;savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+  },[]);
+  return <div className="infinity-preview" role="region" aria-label="NOVARA Infinity 3D world preview">
+    <div className="infinity-preview__canvas" ref={hostRef}/>
+    <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag objects to move · Select then rotate · Drag empty space to orbit</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
+    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, bush, rock, flower, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
+    {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
+    {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
+    <div className="infinity-preview__label">Living island prototype · real-time 3D · {sessionToken ? "Layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
+  </div>;
+}

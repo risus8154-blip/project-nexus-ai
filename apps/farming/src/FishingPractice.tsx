@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FarmIcon } from "./FarmIcon";
 import {
   getFarmingFishingState,
   submitFarmingFishingAction,
@@ -149,7 +150,7 @@ export function FishingPractice({ sessionToken = "" }: { sessionToken?: string }
   const bait = fishingState?.bait || 0;
 
   return <section className="side-card fishing-practice" id="fishing-practice" aria-labelledby="fishing-title">
-    <div className="side-heading"><div><span className="eyebrow">MEADOWBROOK PIER</span><h3 id="fishing-title">Fishing & Angling</h3></div><span aria-hidden="true">🎣</span></div>
+    <div className="side-heading"><div><span className="eyebrow">MEADOWBROOK PIER</span><h3 id="fishing-title">Fishing & Angling</h3></div><span aria-hidden="true"><FarmIcon name="fishing-rod" /></span></div>
     <p className="side-intro">Buy your gear with NOVARA, cast at a local habitat and reel in only during the server's bite window.</p>
     {sessionToken && <div className="fishing-live-controls">
       <div className="fishing-live-stats">
@@ -159,9 +160,9 @@ export function FishingPractice({ sessionToken = "" }: { sessionToken?: string }
       <p className="fishing-message" role="status" aria-live="polite">{serverMessage}</p>
       {!fishingState ? <button onClick={()=>void refreshFishing()} disabled={!!serverPending}>Retry secure fishing connection</button> : <>
         <div className="action-row">
-          {!rodOwned ? <button className="action-primary" onClick={()=>void runFishingAction("buy_rod")} disabled={!!serverPending}>Buy rod · 20 ✿</button>
-            : <button onClick={()=>void runFishingAction("repair_rod")} disabled={!!serverPending||rodDurability>=30}>Repair rod · 5 ✿</button>}
-          <button onClick={()=>void runFishingAction("buy_bait",{quantity:5})} disabled={!!serverPending}>Buy 5 bait · 5 ✿</button>
+          {!rodOwned ? <button className="action-primary" onClick={()=>void runFishingAction("buy_rod")} disabled={!!serverPending}>Buy rod · 20 NOVARA</button>
+            : <button onClick={()=>void runFishingAction("repair_rod")} disabled={!!serverPending||rodDurability>=30}>Repair rod · 5 NOVARA</button>}
+          <button onClick={()=>void runFishingAction("buy_bait",{quantity:5})} disabled={!!serverPending}>Buy 5 bait · 5 NOVARA</button>
         </div>
         {activeCast ? <div className="fishing-server-cast">
           <b>{FISH_HABITAT_LABELS[activeCast.habitat]}</b>
@@ -172,7 +173,7 @@ export function FishingPractice({ sessionToken = "" }: { sessionToken?: string }
           {(["pond","river","woodland-water"] as Habitat[]).map(habitat=><button key={habitat}
             onClick={()=>void runFishingAction("cast",{habitat})}
             disabled={!!serverPending||!rodOwned||rodDurability<=0||bait<=0}>
-            🎣 Cast at {FISH_HABITAT_LABELS[habitat]}
+            <FarmIcon name="fishing-rod" aria-hidden="true"/> Cast at {FISH_HABITAT_LABELS[habitat]}
           </button>)}
         </div>}
         <small className="fishing-disclaimer">Live catches, bait consumption, rod durability and XP are validated by the server. NOVARA fishing migration must be applied before this service becomes active.</small>
@@ -180,20 +181,20 @@ export function FishingPractice({ sessionToken = "" }: { sessionToken?: string }
     </div>}
     <details className="fishing-practice-disclosure">
       <summary>Timing practice (no rewards)</summary>
-      <div className={`fishing-water fishing-water--${phase}`} aria-hidden="true"><span className="fishing-bobber">🔴</span><span className="fishing-ripple">〰</span></div>
+      <div className={`fishing-water fishing-water--${phase}`} aria-hidden="true"><span className="fishing-bobber"><span className="fishing-bobber-core"/></span><span className="fishing-ripple"/></div>
       <p className="fishing-message" role="status" aria-live="polite">{message}</p>
       <div className="fishing-stats"><span>Practice casts <b>{casts}</b></span><span>Good timing <b>{practiceCatches}</b></span></div>
       <div className="action-row">
-        <button className="action-primary" onClick={cast} disabled={phase === "waiting" || phase === "bite"}>🎣 Cast line</button>
+        <button className="action-primary" onClick={cast} disabled={phase === "waiting" || phase === "bite"}><FarmIcon name="fishing-rod" aria-hidden="true"/> Cast line</button>
         <button className="action-harvest" onClick={reel} disabled={phase !== "bite"}>Reel in!</button>
       </div>
       {(phase === "caught" || phase === "missed") && <button className="fishing-reset" onClick={reset}>Practice again</button>}
     </details>
     <details className="fishing-field-guide">
-      <summary>🐟 Fisherman's field guide <span>{NOVARA_FISH_CATALOGUE.length} species planned</span></summary>
+      <summary>Fisherman's field guide <span>{NOVARA_FISH_CATALOGUE.length} species planned</span></summary>
       <ul aria-label="NOVARA fish species catalogue">
         {NOVARA_FISH_CATALOGUE.map(fish => <li key={fish.id}>
-          <span className="fishing-guide-art" aria-hidden="true">{fish.emoji}</span>
+          <span className="fishing-guide-art" aria-hidden="true"><FarmIcon name={fish.iconKey} aria-hidden="true"/></span>
           <span className="fishing-guide-copy"><b>{fish.name}</b><small>{FISH_HABITAT_LABELS[fish.habitat]} · {fish.rarity}</small><small>{fish.note}</small></span>
         </li>)}
       </ul>

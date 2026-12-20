@@ -1,0 +1,129 @@
+# NOVARA INFINITY 1000X — Graphics Transformation Plan
+
+## Status
+
+This document defines the staged implementation path for the NOVARA INFINITY visual direction. It is a technical plan, not a claim that the 3D transformation is already complete.
+
+## Existing architecture inspected
+
+- The current farming world is rendered by Phaser 3.90 in `src/game/FarmScene.ts`.
+- React owns the HUD, inventory, shop, market, animal management and other contextual interfaces.
+- The existing Phaser world already contains authored island scenery, crops, buildings, animals, ambient effects, seasons, weather, camera navigation and movable tree/decor placement.
+- The current farm scene is a working 2D/2.5D implementation. It is not yet a physically rendered 3D world.
+- The farm package now includes Three.js as an isolated proof-of-concept renderer dependency; the legacy Phaser scene remains the default gameplay renderer.
+
+## Non-negotiable preservation
+
+1. Keep the existing Phaser scene and gameplay operational during the migration.
+2. Keep Mining, Wallet, Telegram authentication, player progress, farming rules, inventory, market and server-authoritative economy unchanged.
+3. Do not add new token rewards, costs, crop rules, animal rewards or progression changes as part of graphics work.
+4. Keep all work on `feature/novara-farm-world-immersion` and the existing draft PR #208.
+5. Do not merge or deploy to production without explicit approval.
+6. No emoji artwork. Use original NOVARA assets or properly licensed assets.
+7. Never describe a placeholder, static render or non-interactive preview as a completed 3D game.
+
+## Target rendering architecture
+
+Adopt a progressive hybrid renderer rather than replacing the working game in one risky rewrite.
+
+### Renderer evaluation
+
+Evaluate Three.js with WebGL 2 as the initial broadly compatible interactive 3D path, with WebGPU as an optional enhancement only after browser/device capability testing. Keep Phaser responsible for existing gameplay until equivalent interactions have been ported and verified.
+
+The renderer decision must be validated against:
+- Telegram Android WebView and iOS WebView compatibility.
+- Desktop Chromium.
+- GPU memory and device thermal limits.
+- Loading size and startup time.
+- Touch and pointer input.
+- Accessibility and reduced-motion preferences.
+- Rendering fallback and recovery.
+
+Do not add heavyweight rendering dependencies until a tested prototype demonstrates that the dependency and bundle cost are justified.
+
+## Visual direction: Ultra Cute Realism
+
+- Physically believable materials with warm, friendly colour grading.
+- Realistic animal anatomy with expressive, charming faces.
+- Natural vegetation, detailed bark, leaf shapes and gentle wind motion.
+- Fresh, tactile fruit and vegetable materials with restrained surface imperfections.
+- Handcrafted buildings with believable wood, stone, glass, fabric and metal.
+- Soft cinematic lighting without excessive bloom or harsh contrast.
+- A calm, magical island atmosphere that remains readable during normal gameplay.
+
+## Implementation phases
+
+### Phase 0 — Baseline and safeguards
+- Capture current desktop and mobile screenshots.
+- Record current build, unit-test and browser-smoke results.
+- Record existing interaction and performance baselines.
+- Keep a regression checklist for farm plots, tree placement, interiors, animal management and all server-backed actions.
+
+### Phase 1 — Isolated 3D renderer proof of concept
+- [x] Add Three.js as an isolated renderer dependency.
+- [x] Add an opt-in 3D lab overlay without replacing the Phaser gameplay canvas.
+- [x] Render a first 3D island scene with surrounding water, terrain, trees, a cottage, flowers and a simple original cow prototype.
+- [x] Add pointer orbit, wheel zoom and two-finger pinch camera controls.
+- [x] Add animated subdivided ocean surface with procedural low-amplitude waves.
+- [x] Add a second, scaled baby-calf prototype beside the adult cow.
+- [x] Add lightweight procedural idle motion for both cow prototypes: alternating leg sway, head dips and tail flicks.
+- [x] Add original procedural chicken and rabbit prototypes with subtle idle movement.
+- [x] Add cow/calf coat patches, horns, expressive eyes, muzzle/nostrils, hooves and udder details.
+- [x] Add chicken facial details and tail feathers; add rabbit eyes, nose and whiskers.
+- [x] Add gentle grazing motion and varied chicken/rabbit idle movement.
+- [x] Add gentle tree-canopy sway, drifting cloud groups, bushes, rocks and a small crop bed.
+- [x] Replace simple flower-ball placeholders with layered five-petal flower heads and shared materials; reduce flower count on low-power devices.
+- [x] Add subtle wind-driven sway to individual crop plants and flower heads, keeping the motion visual-only and independent of game economy state.\n- [x] Add in-world hay and grain feed-station props near the animal areas.\n- [x] Add tap-to-interact animal responses with short feeding-style head/bob animations and accessible status feedback.\n- [ ] Connect feed props to real inventory-backed feeding actions only after server-authoritative action parity and explicit economy rules are implemented; current props and reactions are visual-only.
+- [x] Add cottage window frames, chimney and door hardware details.
+- [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
+- [x] Pause the 3D render loop while the document is backgrounded and resume with a reset clock when visible.
+- [x] Handle WebGL context-loss/restoration events with a recoverable status message and render-loop restart.
+- [ ] Test asset loading, resizing, visibility changes and WebGL context recovery on real Telegram WebViews.
+- [ ] Benchmark mobile and desktop before expanding scope.
+
+The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It now includes basic procedural idle movement for the cow and calf (leg sway, grazing-like head dips and tail flicks), plus more expressive cow/calf anatomy details, chicken face/tail-feather details and rabbit eyes/nose/whiskers. Chicken and rabbit prototypes have gentle bobbing and movement variation. In-world hay/grain stations are decorative props; tapping an animal triggers a temporary feeding-style response but does not consume inventory or grant rewards. In-world hay/grain stations are decorative props; tapping an animal triggers a temporary feeding-style response but does not consume inventory or grant rewards. These remain lightweight procedural prototypes, not production skeletal rigs, robust locomotion, pathfinding or animal AI. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
+
+### Phase 2 — Environment and material quality
+- Replace primitive proof-of-concept meshes with original game-ready assets.
+- Add physically based terrain, wood, stone, glass, foliage and water materials.
+- Add lighting, shadows, sky and atmospheric depth.
+- Add LOD, instancing and compressed assets.
+
+### Phase 3 — Living creatures and vegetation
+- Introduce original chicken, chick, rabbit, duck, sheep and cow models.
+- Add skeletal or procedural animation, idle variation and lightweight behaviour states.
+- Add tree, flower and crop models with wind response.
+- Preserve existing animal ownership and server-authoritative animal actions.
+
+### Phase 4 — World interaction migration
+- Port object selection, movement, rotation, farming actions and building interactions only after parity tests exist.
+- Keep the existing gameplay action APIs and authoritative validation.
+- Migrate one interaction family at a time.
+
+### Phase 5 — Atmosphere and advanced rendering
+- Add day/night, weather, seasonal appearance, particles, reflections and optional volumetric effects.
+- Use advanced techniques only when supported and measurably beneficial.
+- Keep visual weather separate from economy and crop timing unless an independently approved gameplay change is made.
+
+### Phase 6 — Acceptance and rollout
+- Verify Android, iOS and desktop browser behaviour.
+- Capture and inspect actual screenshots.
+- Measure FPS/frame time, memory, bundle size, loading time and thermal behaviour.
+- Run gameplay, security and server-contract regression tests.
+- Keep the legacy renderer available until the 3D implementation passes the agreed acceptance criteria.
+
+## Acceptance criteria
+
+The 3D migration is not complete until:
+- The world is genuinely rendered in 3D and remains interactive.
+- Animals and objects have working animations, not just static models.
+- Existing farm interactions work without economic or data regressions.
+- Mobile fallback works on devices without WebGPU.
+- Desktop and mobile screenshots have been inspected.
+- Browser smoke, unit tests and build checks pass.
+- Performance is measured on representative devices.
+- No production deployment has occurred without explicit approval.
+
+## Current honest status
+
+The default gameplay remains the Phaser 2.5D farm. An opt-in Three.js 3D lab preview is implemented on the feature branch with a procedural island, animated ocean, trees with wind sway, drifting clouds, bushes, rocks, crop bed, detailed cottage and adult-cow/calf prototypes. Two-finger pinch zoom is supported in addition to pointer orbit and wheel zoom. This is still procedural prototype art; final detailed assets, full animal rigs/AI, gameplay interaction parity and device performance validation remain pending. The browser-smoke workflow passed on commit `dfccaa44e047e63eba3e684690a5510187b7c9af`, including desktop, Pixel 7 and Telegram-authenticated startup coverage; the smoke also verifies that the opt-in 3D lab opens and returns to the Phaser farm. This verifies the current prototype integration and tested navigation path, not final art quality or production gameplay parity. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.

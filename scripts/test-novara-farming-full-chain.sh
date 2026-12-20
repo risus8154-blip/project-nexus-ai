@@ -88,6 +88,9 @@ done
 # Additional tracked helper with no separate Staging history row; its RPC is present on Staging.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261214_novara_farming_daily_token_reward_claim.sql"
 
+# Forward-only account-scoped cosmetic layout persistence, isolated from game economy state.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261220_novara_farming_world_layout_cloud_sync.sql"
+
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $verify$
 DECLARE
@@ -105,20 +108,36 @@ BEGIN
   WHERE n.nspname='public' AND c.relkind='r' AND c.relname LIKE 'novara_farm%'
     AND NOT c.relrowsecurity;
 
-  IF v_tables <> 27 THEN
-    RAISE EXCEPTION 'Expected 27 Farming tables, found %', v_tables;
+  IF v_tables <> 28 THEN
+    RAISE EXCEPTION 'Expected 28 Farming tables including the world layout store, found %', v_tables;
   END IF;
   IF v_unprotected <> 0 THEN
     RAISE EXCEPTION 'Found % Farming tables without RLS', v_unprotected;
   END IF;
+  IF has_table_privilege('service_role','public.novara_farm_world_layouts','SELECT')
+     OR has_table_privilege('anon','public.novara_farm_world_layouts','SELECT')
+     OR has_table_privilege('authenticated','public.novara_farm_world_layouts','SELECT') THEN
+    RAISE EXCEPTION 'World layout table must be accessible only through the reviewed security-definer RPCs';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.novara_farm_world_layout_get(bigint)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_farm_world_layout_get(bigint)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_farm_world_layout_get(bigint)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'World layout RPC grants are not restricted to service_role';
+  END IF;
   IF to_regprocedure('public.novara_farm_claim_chore(bigint,text,uuid)') IS NULL
      OR to_regprocedure('public.novara_farm_claim_delivery(bigint,integer,uuid)') IS NULL
      OR to_regprocedure('public.novara_farm_award_xp(bigint,integer)') IS NULL
-     OR to_regprocedure('public.novara_farm_claim_daily_token_reward(bigint,uuid)') IS NULL THEN
-    RAISE EXCEPTION 'Required Farming claim/XP RPC is missing';
+     OR to_regprocedure('public.novara_farm_claim_daily_token_reward(bigint,uuid)') IS NULL
+      OR to_regclass('public.novara_farm_world_layouts') IS NULL
+      OR to_regprocedure('public.novara_farm_world_layout_get(bigint)') IS NULL
+      OR to_regprocedure('public.novara_farm_world_layout_save(bigint,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'Required Farming claim/XP/world-layout RPC is missing';
   END IF;
 END
 $verify$;
 
-SELECT 'NOVARA 49-entry Farming/Championship migration replay plus daily-reward helper: PASS' AS result;
+SELECT 'NOVARA Farming/Championship migration replay plus daily-reward and world-layout cloud-sync migrations: PASS' AS result;
 SQL

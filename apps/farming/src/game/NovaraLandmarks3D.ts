@@ -9,7 +9,6 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const timber = material("#68432e");
   const timberLight = material("#a8794e");
-  const plaster = material("#f0d9ad");
   const roof = material("#934d3e");
   const roofLight = material("#b96650");
   const glass = new THREE.MeshPhysicalMaterial({ color: "#9bd7dc", roughness: 0.16, metalness: 0.04, transparent: true, opacity: 0.48, transmission: 0.18 });

@@ -556,6 +556,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(landmarksSource).toContain("decorative world geometry only; it never blocks movement");
   });
 
+  it("adds lightweight animated ocean ripples and close-up cloven hoof details", () => {
+    expect(previewSource).toContain("const waterRipples:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[]");
+    expect(previewSource).toContain("const rippleCount=lowPower?3:6");
+    expect(previewSource).toContain("waterRipples.forEach(({mesh,phase,material})=>");
+    expect(previewSource).toContain("material.opacity=(1-pulse)*.2");
+    expect(previewSource).toContain("Split rounded toe lobes and a narrow cleft");
+    expect(previewSource).toContain("const hoofCleft=new THREE.Mesh");
+  });
+
   it("adds close-zoom 3D crop leaf veins, fruit stems, botanical calyxes and soil clods", () => {
     expect(previewSource).toContain("Close-zoom crop craftsmanship: raised leaf veins, petioles and a botanical fruit calyx.");
     expect(previewSource).toContain("new THREE.TubeGeometry(veinCurve,8,.009,5,false)");

@@ -82,6 +82,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const dayFog = new THREE.Color("#a9d9e8"), nightFog = new THREE.Color("#263858");
     const skyColor = new THREE.Color(), fogColor = new THREE.Color();
     const mat = (color: string, roughness = 0.86) => new THREE.MeshStandardMaterial({ color, roughness });
+    const eyeGloss = new THREE.MeshPhysicalMaterial({color:"#241d1a",roughness:.16,clearcoat:.9,clearcoatRoughness:.1});
     const oceanMat = new THREE.MeshStandardMaterial({ color: "#4fa9bd", roughness: 0.28, metalness: 0.12 });
     const oceanSegments = lowPower ? 40 : 72;
     const oceanGeometry = new THREE.PlaneGeometry(180, 180, oceanSegments, oceanSegments);
@@ -178,7 +179,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       for(const side of [-1,1]){
         const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);
         const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,10),mat("#e6d8b9"));horn.position.set(.45,1.62,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;group.add(horn);
-        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),dark);eye.position.set(.86,1.24,side*.34);group.add(eye);eyes.push(eye);
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),eyeGloss);eye.position.set(.86,1.24,side*.34);group.add(eye);eyes.push(eye);
         const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat("#ffffff"));glint.position.set(.88,1.265,side*.39);group.add(glint);
       }
       const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
@@ -208,7 +209,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const chickBeak=new THREE.Mesh(new THREE.ConeGeometry(.105,.24,5),beakMat);chickBeak.rotation.z=-Math.PI/2;chickBeak.position.set(.53,.78,.02);chicken.add(chickBeak);
     const chickComb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),combMat);chickComb.scale.set(.7,1.3,.65);chickComb.position.set(.25,1.08,0);chicken.add(chickComb);
     const chickEyes:THREE.Mesh[]=[];
-    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),mat("#352e2a"));eye.position.set(.38,.87,side*.19);chicken.add(eye);chickEyes.push(eye);}
+    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),eyeGloss);eye.position.set(.38,.87,side*.19);chicken.add(eye);chickEyes.push(eye);}
     const tailFeathers=new THREE.Group();tailFeathers.position.set(-.4,.62,0);chicken.add(tailFeathers);
     for(let i=0;i<3;i++){const featherTip=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),feather);featherTip.scale.set(.65,1.8,.6);featherTip.position.set(-.1-i*.07,.15,(i-1)*.13);featherTip.rotation.z=-.65;tailFeathers.add(featherTip);}
     const chickWings:THREE.Mesh[]=[];
@@ -239,7 +240,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     for(const side of [-1,1]){
       const ear=new THREE.Mesh(new THREE.SphereGeometry(.15,12,9),faceMat);ear.scale.set(1.7,.42,.65);ear.position.set(.55,1.08,side*.29);ear.rotation.x=side*.25;sheep.add(ear);sheepEars.push(ear);
       const inner=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),innerEarMat);inner.scale.set(1.4,.35,.5);inner.position.set(.57,1.1,side*.34);sheep.add(inner);
-      const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),hoofMat);eye.position.set(.89,1.04,side*.24);sheep.add(eye);sheepEyes.push(eye);
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),eyeGloss);eye.position.set(.89,1.04,side*.24);sheep.add(eye);sheepEyes.push(eye);
     }
     const sheepLegs:THREE.Mesh[]=[];
     for(const [dx,dz] of [[-.42,-.27],[.42,-.27],[-.42,.27],[.42,.27]]){
@@ -256,7 +257,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       {group:chicken,type:"chicken",baby:false},{group:sheep,type:"sheep",baby:false}
     ];
     const rabbitEyes:THREE.Mesh[]=[];
-    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat("#40352f"));eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
+    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),eyeGloss);eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
     const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
     for(const side of [-1,1])for(let i=0;i<2;i++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,5),mat("#9e8d7b"));whisker.position.set(.62,.72+i*.045,side*.16);whisker.rotation.z=Math.PI/2;whisker.rotation.x=side*.2;rabbit.add(whisker);}
     rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;rabbit.userData.animalName="Rabbit";

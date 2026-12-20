@@ -323,7 +323,25 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const tailFeathers=new THREE.Group();tailFeathers.position.set(-.4,.62,0);chicken.add(tailFeathers);
     for(let i=0;i<3;i++){const featherTip=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),feather);featherTip.scale.set(.65,1.8,.6);featherTip.position.set(-.1-i*.07,.15,(i-1)*.13);featherTip.rotation.z=-.65;tailFeathers.add(featherTip);}
     const chickWings:THREE.Mesh[]=[];
-    for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);}
+    const wingFeatherMat=mat("#eee4d2");
+    for(const side of [-1,1]){
+      const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);
+      // Individually layered flight feathers follow each wing's curved outer edge.
+      const featherCount=lowPower?3:5;
+      for(let featherIndex=0;featherIndex<featherCount;featherIndex++){
+        const flightFeather=new THREE.Mesh(new THREE.SphereGeometry(.075,9,7),wingFeatherMat);
+        flightFeather.scale.set(.62,1.55,.48);
+        flightFeather.position.set(-.13+featherIndex*.055,.43+featherIndex*.035,side*(.37+featherIndex*.012));
+        flightFeather.rotation.z=-.35+featherIndex*.12;chicken.add(flightFeather);
+      }
+    }
+    // Small breast plumage adds a soft layered transition beneath the beak.
+    for(let featherIndex=0;featherIndex<(lowPower?3:6);featherIndex++){
+      const breastFeather=new THREE.Mesh(new THREE.SphereGeometry(.065,8,7),feather);
+      breastFeather.scale.set(.72,1.25,.5);
+      breastFeather.position.set(.34-featherIndex*.035,.55-(featherIndex%2)*.075,(featherIndex%3-1)*.105);
+      breastFeather.rotation.z=-.2;chicken.add(breastFeather);
+    }
     const chickLegs:THREE.Mesh[]=[];
     for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);}
     chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.eyes=chickEyes;chicken.userData.animalName="Chicken";
@@ -343,6 +361,14 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const wool=new THREE.Mesh(new THREE.SphereGeometry(.22+(tuft%4)*.018,12,10),fleeceMat);
       wool.position.set(Math.cos(angle)*ring,.72+Math.sin(tuft*1.7)*.38,Math.sin(angle)*.43);
       wool.scale.set(1,.92,.86);wool.castShadow=true;sheep.add(wool);
+    }
+    // Fine layered fleece curls break up the smooth silhouette at close camera distance.
+    const fleeceCurls=lowPower?12:24;
+    for(let curl=0;curl<fleeceCurls;curl++){
+      const angle=curl*2.399,band=curl%3;
+      const curlMesh=new THREE.Mesh(new THREE.SphereGeometry(.082+(curl%4)*.009,10,8),fleeceMat);
+      curlMesh.position.set(Math.cos(angle)*(.73+band*.018),.7+Math.sin(curl*1.37)*.39,Math.sin(angle)*.53);
+      curlMesh.scale.set(1,.88,.82);curlMesh.castShadow=true;sheep.add(curlMesh);
     }
     const sheepHead=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),faceMat);sheepHead.position.set(.72,.98,.02);sheepHead.castShadow=true;sheep.add(sheepHead);
     const sheepMuzzle=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),innerEarMat);sheepMuzzle.scale.set(1,.72,.85);sheepMuzzle.position.set(.94,.83,.04);sheep.add(sheepMuzzle);

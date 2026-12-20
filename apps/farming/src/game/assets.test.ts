@@ -93,6 +93,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("Bark ridges and angled limbs");
     expect(previewSource).toContain("interiorShelf");
     expect(previewSource).toContain("interiorLamp");
+    expect(previewSource).toContain("Sheep idle/graze cycle");
+    expect(previewSource).toContain("sheep.userData.legs");
     expect(previewSource).toContain("fruitColors");
     expect(landmarkSource).toContain("Recessed, warmly lit barn interior");
     expect(landmarkSource).toContain("stacked hay bales");

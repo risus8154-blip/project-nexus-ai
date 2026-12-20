@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
+import type { PlotState } from "./game/crops";
 
-type Props = { onClose: () => void; sessionToken?: string };
+type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; onPlotSelect: (index: number) => void };
 
-export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
+export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, onPlotSelect }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
   const [selectedPropLabel, setSelectedPropLabel] = useState("");
   const selectedObjectRef = useRef<THREE.Group | null>(null);
   const savePlacementsRef = useRef<(() => void) | null>(null);
+  const plotMeshesRef = useRef<THREE.Group[]>([]);
+  const plotsRef = useRef(plots); plotsRef.current = plots;
+  const selectedPlotRef = useRef(selectedPlot); selectedPlotRef.current = selectedPlot;
+  const onPlotSelectRef = useRef(onPlotSelect); onPlotSelectRef.current = onPlotSelect;
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -203,6 +208,39 @@ export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
       const secondLeaf=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),mat("#83b95b"));secondLeaf.scale.set(1,.42,1.6);secondLeaf.position.set(.13,.34,.02);secondLeaf.rotation.z=.5;plant.add(secondLeaf);
       const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat("#e8a34e"));fruit.position.set(0,.62,.1);plant.add(fruit);
     }
+    // Sixteen selectable 3D growing beds replace the legacy 2D plot grid.
+    const plotTargets:THREE.Group[]=[];
+    const plotSoilMat=mat("#765039");
+    const plotEdgeMat=mat("#b88b58");
+    const cropLeafMat=mat("#4f984b");
+    const cropFruitMats=["#e7a34d","#c8a64a","#a8b85b","#cf7655"].map(color=>mat(color));
+    for(let index=0;index<16;index++){
+      const row=Math.floor(index/4),col=index%4;
+      const plot=new THREE.Group();
+      plot.position.set(1.3-1.48+col*.98,1.08,-5.3-.86+row*.58);
+      plot.userData.plotIndex=index;
+      const soilMesh=new THREE.Mesh(new THREE.BoxGeometry(.88,.13,.49),plotSoilMat);
+      soilMesh.position.y=.07;soilMesh.receiveShadow=true;soilMesh.castShadow=true;plot.add(soilMesh);
+      const edge=new THREE.Mesh(new THREE.BoxGeometry(.94,.055,.55),plotEdgeMat);
+      edge.position.y=.025;plot.add(edge);
+      const cropVisual=new THREE.Group();cropVisual.position.y=.13;plot.add(cropVisual);
+      for(let plantIndex=0;plantIndex<3;plantIndex++){
+        const plant=new THREE.Group();plant.position.set((plantIndex-1)*.22,0,(plantIndex%2?-.07:.07));cropVisual.add(plant);
+        const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.25+(plantIndex%2)*.08,8),cropLeafMat);
+        stem.position.y=.15;plant.add(stem);
+        for(let side=-1;side<=1;side+=2){
+          const leaf=new THREE.Mesh(new THREE.SphereGeometry(.11,12,9),cropLeafMat);
+          leaf.scale.set(1.35,.38,.72);leaf.position.set(side*.09,.17,side*.035);leaf.rotation.z=side*.45;plant.add(leaf);
+        }
+        const fruit=new THREE.Mesh(new THREE.SphereGeometry(.085,14,10),cropFruitMats[(index+plantIndex)%cropFruitMats.length]);
+        fruit.position.set(0,.32,.015);plant.add(fruit);
+      }
+      cropVisual.visible=!!plotsRef.current[index]?.cropId;
+      plot.userData.cropVisual=cropVisual;
+      plot.userData.soilMaterial=soilMesh.material;
+      plotTargets.push(plot);scene.add(plot);
+    }
+    plotMeshesRef.current=plotTargets;
     const flowerGroups:THREE.Group[]=[];
     const flowerMat=mat("#f4cf68"), petalMat=mat("#fff0b8"), flowerStemMat=mat("#4d8b4d");
     const flowerCount=lowPower?14:24;
@@ -355,6 +393,12 @@ export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
       const wasTap=activePointers.size===1&&Math.hypot(e.clientX-pointerStartX,e.clientY-pointerStartY)<7;
       if(wasTap){
         screenRay(e);
+        const plotHit=movingProp?null:raycaster.intersectObjects(plotTargets,true)[0];
+        if(plotHit){
+          let plotRoot:THREE.Object3D|null=plotHit.object;
+          while(plotRoot&&!plotTargets.includes(plotRoot as THREE.Group))plotRoot=plotRoot.parent;
+          if(plotRoot){const index=Number(plotRoot.userData.plotIndex);onPlotSelectRef.current(index);setInteractionMessage("Garden plot "+(index+1)+" selected.");window.setTimeout(()=>setInteractionMessage(""),1200);}
+        }
         const hit=movingProp?null:raycaster.intersectObjects(animalTargets,true)[0];
         if(hit){
           let animal:THREE.Object3D|null=hit.object;
@@ -442,14 +486,14 @@ export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
-  return <div className="infinity-preview" role="region" aria-label="NOVARA Infinity 3D world preview">
+  return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag objects to move · Select then rotate · Drag empty space to orbit</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
-    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, bush, rock, flower, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
+    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Tap a soil bed to select · Drag to orbit · Pinch or wheel to zoom · Drag props to arrange</small></div></div>
+    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a garden plot, tree, animal, farmhouse or decoration"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
-    <div className="infinity-preview__label">Living island prototype · real-time 3D · {sessionToken ? "Layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
+    <div className="infinity-preview__label">Interactive 3D world · {sessionToken ? "Layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
   </div>;
 }

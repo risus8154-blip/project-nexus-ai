@@ -449,6 +449,15 @@ describe("NOVARA Farming visual assets", () => {
 
 
 
+  it("supports closer high-detail camera inspection without near-plane clipping", () => {
+    expect(previewSource).toContain('new THREE.Fog("#a9d9e8", 46, 105)');
+    expect(previewSource).toContain("new THREE.PerspectiveCamera(38, 1, 0.05, 140)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(distance+delta,11.5,46)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(nextDistance,11.5,46)");
+    expect(previewSource).toContain("Math.max(11.5,Math.min(46,pinchDistance");
+    expect(previewSource).toContain("Math.max(11.5,Math.min(46,distance+e.deltaY*.018))");
+  });
+
   it("improves 3D daylight fill, close-range shadow definition and stable material exposure", () => {
     expect(previewSource).toContain('const fillLight = new THREE.DirectionalLight("#d8edff", lowPower ? 0.28 : 0.42)');
     expect(previewSource).toContain("fillLight.intensity=(lowPower?.18:.28)+daylight*(lowPower?.16:.22)");

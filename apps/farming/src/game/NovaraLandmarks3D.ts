@@ -76,12 +76,27 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
     addBox(barn, .045, 2.05, .045, timberLight, x, 1.28, -1.25);
   }
   for (const x of [-1.5, 1.5]) for (const z of [-1.2, 1.2]) addBox(barn, .18, 2.4, .18, timber, x, 1.25, z);
-  addBox(barn, 1.42, 1.75, .12, timber, 0, 1.08, 1.3);
-  addBox(barn, .1, 1.72, .14, timberLight, 0, 1.08, 1.38);
-  for (const x of [-.62, .62]) {
+  // Recessed, warmly lit barn interior with split doors and stacked hay bales.
+  addBox(barn, 1.48, 1.82, .055, material("#34291f"), 0, 1.08, 1.255);
+  addBox(barn, .62, 1.65, .11, timber, -.39, 1.08, 1.34);
+  addBox(barn, .62, 1.65, .11, timber, .39, 1.08, 1.34);
+  for (const x of [-.39, .39]) {
+    addBox(barn, .055, 1.5, .14, timberLight, x, 1.08, 1.41);
     const hinge = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), material("#d8b66c", .35, .5));
-    hinge.position.set(x, 1.08, 1.4); barn.add(hinge);
+    hinge.position.set(x * 1.65, 1.08, 1.42); barn.add(hinge);
   }
+  const hayMat=material("#c5a45d");
+  for(let bale=0;bale<3;bale++){
+    const hay=new THREE.Mesh(new THREE.BoxGeometry(.48,.34,.42),hayMat);
+    hay.position.set(-.45+(bale%2)*.48,.38+Math.floor(bale/2)*.34,.82);
+    hay.rotation.y=(bale%2)*.12;hay.castShadow=true;barn.add(hay);
+    for(let strand=0;strand<3;strand++){
+      const twine=new THREE.Mesh(new THREE.BoxGeometry(.5,.018,.44),material("#8d7448"));
+      twine.position.set(hay.position.x,hay.position.y-.08+strand*.08,hay.position.z+.01);barn.add(twine);
+    }
+  }
+  const barnLamp=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshBasicMaterial({color:"#ffd18a"}));
+  barnLamp.position.set(0,1.85,.95);barn.add(barnLamp);
   addRoof(barn, 3.5, 3.0, 2.55);
   addBox(barn, .72, .56, .1, timber, 0, 2.42, 1.27);
   for (const x of [-.22, .22]) addBox(barn, .055, .42, .13, timberLight, x, 2.42, 1.34);

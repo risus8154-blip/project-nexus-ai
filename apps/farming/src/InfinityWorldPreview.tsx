@@ -93,6 +93,31 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     island.position.y = -0.25; island.scale.z = 0.78; island.receiveShadow = true; scene.add(island);
     const meadow = new THREE.Mesh(new THREE.CylinderGeometry(10.1, 10.1, 0.42, 64), mat("#91bd69"));
     meadow.position.y = 0.82; meadow.scale.z = 0.78; meadow.receiveShadow = true; scene.add(meadow);
+    // Layered shoreline transition: a pale sand lip and individually shaped stones
+    // give the island a readable silhouette when the camera moves close.
+    const shoreFoam = new THREE.Mesh(
+      new THREE.TorusGeometry(10.55, 0.12, 8, lowPower ? 72 : 112),
+      new THREE.MeshStandardMaterial({ color: "#d7e8d0", roughness: 0.94, transparent: true, opacity: 0.82 })
+    );
+    shoreFoam.rotation.x = -Math.PI / 2; shoreFoam.position.y = -0.88; shoreFoam.scale.set(1, 0.78, 1); scene.add(shoreFoam);
+    const sandLip = new THREE.Mesh(
+      new THREE.TorusGeometry(10.28, 0.22, 8, lowPower ? 64 : 96),
+      mat("#c8ad7d", 0.98)
+    );
+    sandLip.rotation.x = -Math.PI / 2; sandLip.position.y = -0.73; sandLip.scale.set(1, 0.78, 1); scene.add(sandLip);
+    const shoreStoneMats = [mat("#9b927b", 0.96), mat("#b8aa8d", 0.98), mat("#777b6a", 0.92)];
+    const shoreStoneCount = lowPower ? 18 : 36;
+    for (let i = 0; i < shoreStoneCount; i++) {
+      const angle = i * Math.PI * (3 - Math.sqrt(5));
+      const radius = 10.05 + (i % 3) * 0.16;
+      const stone = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.16 + (i % 4) * 0.035, 0),
+        shoreStoneMats[i % shoreStoneMats.length]
+      );
+      stone.position.set(Math.cos(angle) * radius, -0.72 + (i % 2) * 0.045, Math.sin(angle) * radius * 0.78);
+      stone.rotation.set(i * 0.31, angle, i * 0.17);
+      stone.scale.set(1.35, 0.62, 0.92); stone.castShadow = true; stone.receiveShadow = true; scene.add(stone);
+    }
     const path = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.05, 64), mat("#d6bd88"));
     path.rotation.x = -Math.PI / 2; path.position.set(0, 1.045, 0); path.scale.set(1.1, 0.75, 1); scene.add(path);
     const trunkMat=mat("#80563a"), leafMats=[mat("#4f8b50"),mat("#6ca75a"),mat("#8bbd68")];

@@ -1288,3 +1288,5 @@ html,body,#root{width:100%;min-height:100%;margin:0}
 .farm-shell--3d .infinity-preview__controls{position:absolute;z-index:34;right:12px;top:max(66px,calc(env(safe-area-inset-top) + 62px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:min(330px,calc(100% - 24px));padding:6px;border:1px solid #ffffffa8;border-radius:13px;background:#fff8e9d9;backdrop-filter:blur(9px)}
 .farm-shell--3d .infinity-preview__controls button{min-height:36px;padding:6px 10px;border:1px solid #d9cba9;border-radius:9px;background:#fffdf5;color:#46613b;font-size:10px;font-weight:900}
 @media(max-width:600px){.farm-shell--3d .infinity-preview__controls{top:auto;right:8px;bottom:calc(135px + env(safe-area-inset-bottom));max-width:calc(100% - 16px);gap:4px}.farm-shell--3d .infinity-preview__controls button{min-height:34px;padding:5px 8px;font-size:9px}}
+
+.farm-shell--3d .infinity-preview__canvas canvas:focus-visible{outline:3px solid #ffe08a;outline-offset:-4px}

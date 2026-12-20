@@ -358,7 +358,20 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const chickBody=new THREE.Mesh(new THREE.SphereGeometry(.43,18,14),feather);chickBody.scale.set(1.1,.9,.86);chickBody.position.y=.48;chickBody.castShadow=true;chicken.add(chickBody);
     const chickHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),feather);chickHead.position.set(.28,.82,0);chicken.add(chickHead);
     const chickBeak=new THREE.Mesh(new THREE.ConeGeometry(.105,.24,5),beakMat);chickBeak.rotation.z=-Math.PI/2;chickBeak.position.set(.53,.78,.02);chicken.add(chickBeak);
+    // Close-up poultry details: a lower mandible, nostrils, scalloped comb and paired wattles.
+    const lowerBeak=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),mat("#d58b37"));
+    lowerBeak.scale.set(1.25,.42,.78);lowerBeak.position.set(.49,.695,.02);chicken.add(lowerBeak);
+    for(const side of [-1,1]){
+      const nostril=new THREE.Mesh(new THREE.SphereGeometry(.012,7,6),mat("#80552f"));
+      nostril.position.set(.57,.817,side*.047);chicken.add(nostril);
+      const wattle=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),combMat);
+      wattle.scale.set(.58,1.25,.62);wattle.position.set(.43,.64,side*.085);chicken.add(wattle);
+    }
     const chickComb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),combMat);chickComb.scale.set(.7,1.3,.65);chickComb.position.set(.25,1.08,0);chicken.add(chickComb);
+    for(let lobe=0;lobe<3;lobe++){
+      const combLobe=new THREE.Mesh(new THREE.SphereGeometry(.075,9,7),combMat);
+      combLobe.scale.set(.82,1.2,.78);combLobe.position.set(.18+lobe*.075,1.145-(lobe===1?.012:0),0);chicken.add(combLobe);
+    }
     const chickEyes:THREE.Mesh[]=[];
     for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),eyeGloss);eye.position.set(.38,.87,side*.19);chicken.add(eye);chickEyes.push(eye);}
     const tailFeathers=new THREE.Group();tailFeathers.position.set(-.4,.62,0);chicken.add(tailFeathers);
@@ -384,7 +397,22 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       breastFeather.rotation.z=-.2;chicken.add(breastFeather);
     }
     const chickLegs:THREE.Mesh[]=[];
-    for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);}
+    for(const side of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);
+      leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);
+      const foot=new THREE.Group();foot.position.set(.18,.025,side*.14);chicken.add(foot);
+      const footPad=new THREE.Mesh(new THREE.SphereGeometry(.095,10,8),beakMat);
+      footPad.scale.set(1.35,.28,.72);foot.add(footPad);
+      for(let toe=0;toe<3;toe++){
+        const toeMesh=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.19,7),beakMat);
+        toeMesh.rotation.z=Math.PI/2-.16;toeMesh.rotation.y=(toe-1)*.3;
+        toeMesh.position.set(.085,.002,(toe-1)*.075);foot.add(toeMesh);
+        const claw=new THREE.Mesh(new THREE.ConeGeometry(.018,.055,6),mat("#d8c6a2"));
+        claw.rotation.z=-Math.PI/2;claw.position.set(.18,.002,(toe-1)*.075);foot.add(claw);
+      }
+      const rearToe=new THREE.Mesh(new THREE.CylinderGeometry(.018,.027,.12,6),beakMat);
+      rearToe.rotation.z=-Math.PI/2;rearToe.position.set(-.08,.002,side*.025);foot.add(rearToe);
+    }
     chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.eyes=chickEyes;chicken.userData.animalName="Chicken";
     const rabbit=new THREE.Group();rabbit.position.set(-1.4,1.08,4.5);scene.add(rabbit);
     const rabbitFur=mat("#d9c6ae"), innerEar=mat("#e9a7a1");

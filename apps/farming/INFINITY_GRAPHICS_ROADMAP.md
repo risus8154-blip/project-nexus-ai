@@ -68,6 +68,9 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [x] Add a second, scaled baby-calf prototype beside the adult cow.
 - [x] Add lightweight procedural idle motion for both cow prototypes: alternating leg sway, head dips and tail flicks.
 - [x] Add original procedural chicken and rabbit prototypes with subtle idle movement.
+- [x] Add cow/calf coat patches, horns, expressive eyes, muzzle/nostrils, hooves and udder details.
+- [x] Add chicken facial details and tail feathers; add rabbit eyes, nose and whiskers.
+- [x] Add gentle grazing motion and varied chicken/rabbit idle movement.
 - [x] Add gentle tree-canopy sway, drifting cloud groups, bushes, rocks and a small crop bed.
 - [x] Add cottage window frames, chimney and door hardware details.
 - [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
@@ -76,7 +79,7 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [ ] Test asset loading, resizing, visibility changes and WebGL context recovery on real Telegram WebViews.
 - [ ] Benchmark mobile and desktop before expanding scope.
 
-The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It now includes basic procedural idle movement for the cow and calf (leg sway, head dips and tail flicks), plus chicken and rabbit prototypes with simple movement variation. These are lightweight procedural prototypes, not production skeletal rigs, robust locomotion, pathfinding or animal AI. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
+The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It now includes basic procedural idle movement for the cow and calf (leg sway, grazing-like head dips and tail flicks), plus more expressive cow/calf anatomy details, chicken face/tail-feather details and rabbit eyes/nose/whiskers. Chicken and rabbit prototypes have gentle bobbing and movement variation. These remain lightweight procedural prototypes, not production skeletal rigs, robust locomotion, pathfinding or animal AI. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
 
 ### Phase 2 — Environment and material quality
 - Replace primitive proof-of-concept meshes with original game-ready assets.

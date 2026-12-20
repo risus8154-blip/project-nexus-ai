@@ -556,6 +556,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(landmarksSource).toContain("decorative world geometry only; it never blocks movement");
   });
 
+  it("adds close-zoom 3D crop leaf veins, fruit stems, botanical calyxes and soil clods", () => {
+    expect(previewSource).toContain("Close-zoom crop craftsmanship: raised leaf veins, petioles and a botanical fruit calyx.");
+    expect(previewSource).toContain("new THREE.TubeGeometry(veinCurve,8,.009,5,false)");
+    expect(previewSource).toContain("const fruitStem=new THREE.Mesh");
+    expect(previewSource).toContain("const calyx=new THREE.Group()");
+    expect(previewSource).toContain("new THREE.DodecahedronGeometry(.035+(clod%2)*.012,0)");
+    expect(previewSource).toContain("if(!lowPower)");
+  });
+
   it("adds close-zoom farmhouse craftsmanship and forked orchard tree geometry", () => {
     expect(previewSource).toContain("Forked secondary limbs, bark knots and leaf sprays");
     expect(previewSource).toContain("const barkKnot=new THREE.Mesh");

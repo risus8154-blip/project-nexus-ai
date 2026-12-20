@@ -449,6 +449,15 @@ describe("NOVARA Farming visual assets", () => {
 
 
 
+  it("adds a wet-sand waterline and gently shimmering broken shoreline foam", () => {
+    expect(previewSource).toContain("const wetSand = new THREE.Mesh(");
+    expect(previewSource).toContain("new THREE.TorusGeometry(10.43, 0.075");
+    expect(previewSource).toContain("const foamFragments:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[]");
+    expect(previewSource).toContain("const foamFragmentCount=lowPower?8:16");
+    expect(previewSource).toContain("foamFragments.forEach(({mesh,phase,material})=>");
+    expect(previewSource).toContain("material.opacity=.24+shimmer*.28");
+  });
+
   it("adds a layered 3D shoreline with foam, sand and individually shaped stones", () => {
     expect(previewSource).toContain("const shoreFoam = new THREE.Mesh(");
     expect(previewSource).toContain("new THREE.TorusGeometry(10.55, 0.12");

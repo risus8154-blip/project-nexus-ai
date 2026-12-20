@@ -1247,3 +1247,36 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 @media(max-width:480px){.infinity-preview{inset:5px 5px 40px}.infinity-preview__top{top:7px;left:7px;right:7px;padding:7px}.infinity-preview__top b{font-size:8px}.infinity-preview__top small{font-size:8px}.infinity-preview__top button{font-size:9px;min-height:34px;padding:6px 8px}}
 
 .infinity-preview-loading{position:absolute;z-index:8;inset:0 0 43px;display:grid;place-items:center;background:#a9d9e8;color:#45633d;font-size:12px;font-weight:900}
+
+
+/* Full-screen 3D world migration: Three.js is the primary farm renderer. */
+html,body,#root{width:100%;min-height:100%;margin:0}
+.farm-shell--3d{position:relative;width:100%;height:100dvh;min-height:100svh;overflow:hidden;padding:0;background:#a9d9e8}
+.farm-shell--3d .game-topbar{position:absolute;z-index:42;top:0;left:0;right:0;height:58px;padding:6px 14px;border:0;background:linear-gradient(180deg,#f7f3e5e8 0%,#f7f3e5a8 72%,transparent 100%);pointer-events:none}
+.farm-shell--3d .game-topbar a,.farm-shell--3d .game-topbar button,.farm-shell--3d .player-chip{pointer-events:auto}
+.farm-shell--3d .top-nav{display:none}
+.farm-shell--3d .player-chip{background:#fff9e8e8;border-color:#d5c9a9}
+.farm-shell--3d .welcome-strip,.farm-shell--3d>.resource-row,.farm-shell--3d .section-title,.farm-shell--3d .world-caption,.farm-shell--3d .farm-footer{display:none!important}
+.farm-shell--3d .main-layout{display:block;width:100%;height:100%;margin:0;padding:0}
+.farm-shell--3d .farm-column{width:100%;height:100%;margin:0;padding:0}
+.farm-shell--3d .world-frame{position:fixed;z-index:1;inset:0;width:100%;height:100dvh;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#a9d9e8}
+.farm-shell--3d .world-frame #farm-game{display:none!important}
+.farm-shell--3d .infinity-preview,.farm-shell--3d .infinity-preview--primary{position:absolute;z-index:4;inset:0;overflow:hidden;border:0;border-radius:0;background:#a9d9e8;touch-action:none}
+.farm-shell--3d .infinity-preview__canvas{position:absolute;inset:0}
+.farm-shell--3d .infinity-preview__canvas canvas{width:100%!important;height:100%!important;image-rendering:auto;touch-action:none}
+.farm-shell--3d .infinity-preview__top{top:max(66px,calc(env(safe-area-inset-top) + 62px));left:12px;right:auto;max-width:min(430px,calc(100% - 24px));padding:8px 12px;pointer-events:none}
+.farm-shell--3d .infinity-preview__top b{font-size:10px}
+.farm-shell--3d .infinity-preview__top small{font-size:9px}
+.farm-shell--3d .infinity-preview__label{z-index:32;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;max-width:min(75vw,420px);font-size:10px}
+.farm-shell--3d .infinity-preview__error{z-index:50;bottom:100px}
+.farm-shell--3d .world-hud{position:fixed;z-index:35;top:auto;bottom:calc(80px + env(safe-area-inset-bottom));left:12px;transform:none;max-width:calc(100% - 24px)}
+.farm-shell--3d .world-controls{position:fixed;z-index:36;top:auto;right:12px;bottom:calc(78px + env(safe-area-inset-bottom))}
+.farm-shell--3d .world-place-controls{position:fixed;z-index:36;top:auto;left:12px;bottom:calc(132px + env(safe-area-inset-bottom))}
+.farm-shell--3d .world-dock{position:fixed;z-index:38;left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));justify-content:center;margin:0;padding:8px;border:1px solid #c7b78f;border-radius:15px;background:#fff8e9e8;box-shadow:0 5px 22px #172b1e44;backdrop-filter:blur(10px)}
+.farm-shell--3d .world-dock-selection{min-width:95px}
+.farm-shell--3d .main-layout--tools-open .world-frame{display:block!important}
+.farm-shell--3d .main-layout--tools-open .world-dock{display:none!important}
+.farm-shell--3d .farm-tools-overlay{position:fixed;z-index:60;top:max(66px,calc(env(safe-area-inset-top) + 62px));right:10px;bottom:10px;width:min(460px,calc(100vw - 20px));max-height:none;overflow:auto;padding:12px;border:1px solid #cbbd99;border-radius:18px;background:#f8f4e9f2;box-shadow:0 16px 48px #14251e66;backdrop-filter:blur(14px)}
+.farm-shell--3d .main-layout--tools-open .world-hud{display:none}
+.farm-shell--3d .main-layout--tools-open .side-column{display:none!important}
+@media(max-width:600px){.farm-shell--3d .game-topbar{height:54px;padding:5px 9px}.farm-shell--3d .world-hud{left:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100% - 16px)}.farm-shell--3d .world-controls{right:8px;bottom:calc(78px + env(safe-area-inset-bottom))}.farm-shell--3d .world-place-controls{left:8px;bottom:calc(132px + env(safe-area-inset-bottom))}.farm-shell--3d .world-dock{left:6px;right:6px;gap:4px;padding:6px}.farm-shell--3d .world-dock-selection{min-width:68px}.farm-shell--3d .world-dock button{font-size:9px;padding:7px 8px}.farm-shell--3d .farm-tools-overlay{top:60px;right:6px;bottom:6px;width:calc(100vw - 12px);padding:9px}}

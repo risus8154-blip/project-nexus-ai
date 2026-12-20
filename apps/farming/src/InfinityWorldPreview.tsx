@@ -7,6 +7,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
+  const [selectedPropLabel, setSelectedPropLabel] = useState("");
+  const selectedObjectRef = useRef<THREE.Group | null>(null);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -225,6 +227,15 @@ export function InfinityWorldPreview({ onClose }: Props) {
     let pinchStart=0,pinchDistance=27;
     let pointerStartX=0,pointerStartY=0;
     const raycaster=new THREE.Raycaster();
+    const movableProps:[THREE.Group,string][]=[...windTrees.map((item,index)=>[item,`Tree ${index+1}`] as [THREE.Group,string]),[houseGroup,"Farmhouse"],...feedProps.map((item,index)=>[item,`Feed station ${index+1}`] as [THREE.Group,string]),[cropBed,"Crop bed"]];
+    const movableTargets=movableProps.map(([group])=>group);
+    const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.08);
+    const dragPoint=new THREE.Vector3();
+    const dragOffset=new THREE.Vector3();
+    let movingProp:THREE.Group|null=null;
+    const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.72,.88,40),new THREE.MeshBasicMaterial({color:"#ffe08a",side:THREE.DoubleSide,transparent:true,opacity:.9}));
+    selectedRing.rotation.x=-Math.PI/2;selectedRing.position.y=1.09;selectedRing.visible=false;scene.add(selectedRing);
+    const screenRay=(e:PointerEvent)=>{const rect=renderer.domElement.getBoundingClientRect();const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);};
     const animalTargets=[cow,calf,chicken,rabbit];
     const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
     const target=new THREE.Vector3(0,1,0);
@@ -234,7 +245,15 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const down=(e:PointerEvent)=>{
       activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       renderer.domElement.setPointerCapture(e.pointerId);
-      if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;pointerStartX=e.clientX;pointerStartY=e.clientY;}
+      if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;pointerStartX=e.clientX;pointerStartY=e.clientY;
+        screenRay(e);const propHit=raycaster.intersectObjects(movableTargets,true)[0];movingProp=null;
+        if(propHit){let root:THREE.Object3D|null=propHit.object;while(root&&!movableTargets.includes(root as THREE.Group))root=root.parent;
+          if(root){movingProp=root as THREE.Group;selectedObjectRef.current=movingProp;const entry=movableProps.find(([group])=>group===movingProp);setSelectedPropLabel(entry?.[1]||"Farm object");
+            if(raycaster.ray.intersectPlane(groundPlane,dragPoint))dragOffset.set(movingProp.position.x-dragPoint.x,0,movingProp.position.z-dragPoint.z);
+            selectedRing.visible=true;selectedRing.position.set(movingProp.position.x,1.09,movingProp.position.z);
+          }
+        }
+      }
       if(activePointers.size===2){
         const pts=[...activePointers.values()];
         pinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
@@ -251,15 +270,17 @@ export function InfinityWorldPreview({ onClose }: Props) {
         updateCamera();return;
       }
       if(!dragging)return;
+      if(movingProp){screenRay(e);if(raycaster.ray.intersectPlane(groundPlane,dragPoint)){
+        const x=THREE.MathUtils.clamp(dragPoint.x+dragOffset.x,-8.2,8.2),z=THREE.MathUtils.clamp(dragPoint.z+dragOffset.z,-6.2,6.2);
+        movingProp.position.x=x;movingProp.position.z=z;selectedRing.position.set(x,1.09,z);
+      }return;}
       azimuth-=(e.clientX-lastX)*.006;elevation=Math.max(.18,Math.min(1.15,elevation+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;updateCamera();
     };
     const up=(e:PointerEvent)=>{
       const wasTap=activePointers.size===1&&Math.hypot(e.clientX-pointerStartX,e.clientY-pointerStartY)<7;
       if(wasTap){
-        const rect=renderer.domElement.getBoundingClientRect();
-        const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
-        raycaster.setFromCamera(pointer,camera);
-        const hit=raycaster.intersectObjects(animalTargets,true)[0];
+        screenRay(e);
+        const hit=movingProp?null:raycaster.intersectObjects(animalTargets,true)[0];
         if(hit){
           let animal:THREE.Object3D|null=hit.object;
           while(animal&&!animalTargets.includes(animal as THREE.Group))animal=animal.parent;
@@ -270,7 +291,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
           }
         }
       }
-      activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
+      activePointers.delete(e.pointerId);movingProp=null;if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
     };
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
@@ -349,7 +370,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
   },[]);
   return <div className="infinity-preview" role="region" aria-label="NOVARA Infinity 3D world preview">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag to orbit · Pinch or scroll to zoom</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
+    <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag objects to move · Select then rotate · Drag empty space to orbit</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
+    <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current)selectedObjectRef.current.rotation.y+=Math.PI/4;}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
     <div className="infinity-preview__label">Living island prototype · real-time 3D</div>

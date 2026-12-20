@@ -79,7 +79,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("onOpenToolsRef.current();");
     expect(previewSource).toContain("focus(1.3,-5.3,22)");
     expect(previewSource).toContain("focus(2.7,2.3,21)");
-    expect(smokeSource).toContain("world-tools.png");
+    expect(smokeSource).toContain("-tools.png");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {

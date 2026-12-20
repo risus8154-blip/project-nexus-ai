@@ -538,4 +538,11 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("eye.scale.y=blink");
   });
 
+
+  it("adds a shaped muzzle, lower jaw and curved mouth to cow and calf models", () => {
+    expect(previewSource).toContain("const lowerJaw=new THREE.Mesh(new THREE.SphereGeometry(.16");
+    expect(previewSource).toContain("const mouthCurve=new THREE.CatmullRomCurve3");
+    expect(previewSource).toContain("new THREE.TubeGeometry(mouthCurve,12,.012,6,false)");
+  });
+
 });

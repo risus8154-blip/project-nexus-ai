@@ -102,7 +102,11 @@ export function InfinityWorldPreview({ onClose }: Props) {
       for(const dx of [-.27,.27]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),pink);ear.scale.set(1,.55,1.4);ear.position.set(.6+dx,1.48,.04);group.add(ear);}
       const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),pink);muzzle.scale.set(1,.7,.8);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
       for(const [dx,dz] of [[.5,-.32],[.82,.34]]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),dark);eye.position.set(dx,1.22,dz);group.add(eye);}
-      for(const [dx,dz] of [[-.42,-.28],[.45,-.28]]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);}
+      const legs:THREE.Mesh[]=[];
+      for(const [dx,dz] of [[-.42,-.28],[.45,-.28]]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);}
+      const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
+      tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
+      group.userData.legs=legs;group.userData.head=head;group.userData.tail=tail;
       return group;
     };
     const cow=makeAnimal(2.7,2.3);
@@ -182,6 +186,16 @@ export function InfinityWorldPreview({ onClose }: Props) {
       positions.needsUpdate=true;oceanGeometry.computeVertexNormals();
       cow.position.y=1.08+Math.sin(t*2)*.035;calf.position.y=1.08+Math.sin(t*2.6+1.2)*.025;
       calf.rotation.y=-.35+Math.sin(t*.7)*.12;
+      // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
+      for(const [animal,phase,speed] of [[cow,0,1.65],[calf,1.1,2.05]] as [THREE.Group,number,number][]){
+        const legs=animal.userData.legs as THREE.Mesh[];
+        legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});
+        const head=animal.userData.head as THREE.Mesh;
+        head.rotation.z=Math.sin(t*.9+phase)*.045;
+        const tail=animal.userData.tail as THREE.Mesh;
+        tail.rotation.x=Math.sin(t*2.3+phase)*.24;
+        tail.rotation.z=-.38+Math.sin(t*1.4+phase)*.18;
+      }
       windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
       cropBed.rotation.z=Math.sin(t*.9)*.006;

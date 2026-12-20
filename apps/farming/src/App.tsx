@@ -400,7 +400,7 @@ export default function App() {
         <div className="world-frame">
           <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
 
-          {infinityPreviewOpen && <Suspense fallback={<div className="infinity-preview-loading">Preparing the 3D island…</div>}><InfinityWorldPreview onClose={()=>setInfinityPreviewOpen(false)} /></Suspense>}
+          {infinityPreviewOpen && <Suspense fallback={<div className="infinity-preview-loading">Preparing the 3D island…</div>}><InfinityWorldPreview sessionToken={sessionToken} onClose={()=>setInfinityPreviewOpen(false)} /></Suspense>}
           <div className="world-hud" aria-label="Farmer status">
             <div className="world-hud-brand"><b>NOVARA</b><small>{displayName}</small></div>
             <div className="world-hud-stat"><small>NOVARA</small><b>{snapshot.tokens}</b></div>

@@ -116,6 +116,23 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       mat("#c8ad7d", 0.98)
     );
     sandLip.rotation.x = -Math.PI / 2; sandLip.position.y = -0.73; sandLip.scale.set(1, 0.78, 1); scene.add(sandLip);
+    // A darker wet-sand band and broken foamlets create a more natural waterline.
+    const wetSand = new THREE.Mesh(
+      new THREE.TorusGeometry(10.43, 0.075, 6, lowPower ? 64 : 96),
+      new THREE.MeshStandardMaterial({ color: "#8f9a78", roughness: 0.42, metalness: 0.04 })
+    );
+    wetSand.rotation.x = -Math.PI / 2; wetSand.position.y = -0.805; wetSand.scale.set(1, 0.78, 1); scene.add(wetSand);
+    const foamFragments:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[];
+    const foamFragmentCount=lowPower?8:16;
+    for(let foamIndex=0;foamIndex<foamFragmentCount;foamIndex++){
+      const angle=foamIndex/foamFragmentCount*Math.PI*2;
+      const arcMaterial=new THREE.MeshBasicMaterial({color:"#eff8e9",transparent:true,opacity:.46,depthWrite:false});
+      const arc=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,5,12,Math.PI*(.22+(foamIndex%3)*.035)),arcMaterial);
+      arc.rotation.x=-Math.PI/2;arc.rotation.z=angle;
+      arc.position.set(Math.cos(angle)*10.53,-.855,Math.sin(angle)*10.53*.78);
+      arc.scale.set(1,.78,1);scene.add(arc);
+      foamFragments.push({mesh:arc,phase:foamIndex/foamFragmentCount,material:arcMaterial});
+    }
     const shoreStoneMats = [mat("#9b927b", 0.96), mat("#b8aa8d", 0.98), mat("#777b6a", 0.92)];
     const shoreStoneCount = lowPower ? 18 : 36;
     for (let i = 0; i < shoreStoneCount; i++) {
@@ -714,6 +731,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         const size=.72+pulse*1.35;
         mesh.scale.set(size,size,size);
         material.opacity=(1-pulse)*.2;
+      });
+      foamFragments.forEach(({mesh,phase,material})=>{
+        const shimmer=.5+.5*Math.sin(t*1.15+phase*Math.PI*2);
+        material.opacity=.24+shimmer*.28;
+        mesh.position.y=-.855+Math.sin(t*.8+phase*6.28)*.012;
       });
       const positions=oceanGeometry.attributes.position;
       for(let i=0;i<positions.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];positions.setZ(i,Math.sin(x*.105+t*.72)*.075+Math.cos(y*.12+t*.58)*.055);}

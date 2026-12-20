@@ -131,6 +131,66 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
     }
   }
 
+  // Orchard boundary: a handcrafted timber fence with joinery, iron pegs and climbing ivy.
+  // This is decorative world geometry only; it never blocks movement or changes farming rules.
+  const orchardFence = new THREE.Group(); orchardFence.position.set(7.25, 1.03, -0.35); orchardFence.rotation.y = -0.08; scene.add(orchardFence); groups.push(orchardFence);
+  const fenceWood = material("#795337"), fenceEdge = material("#b58a5e"), iron = material("#5c6460", .38, .62);
+  const fencePosts = lowPower ? 5 : 7;
+  const fenceLength = 3.9;
+  for (let i = 0; i < fencePosts; i++) {
+    const z = -fenceLength / 2 + i * fenceLength / (fencePosts - 1);
+    const post = addBox(orchardFence, .19, 1.38, .19, fenceWood, 0, .69, z, true);
+    post.rotation.x = (i % 2 ? 1 : -1) * .025;
+    addBox(orchardFence, .25, .12, .25, fenceEdge, 0, 1.4, z, true);
+    for (const y of [.58, 1.08]) {
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .035, 10), iron);
+      peg.rotation.x = Math.PI / 2; peg.position.set(.105, y, z); orchardFence.add(peg);
+    }
+  }
+  for (const y of [.48, .98]) {
+    const rail = addBox(orchardFence, .13, .16, fenceLength + .12, fenceEdge, 0, y, 0, true);
+    rail.position.x = -.005;
+  }
+  const ivyMat = material("#477b45"), ivyLight = material("#78a85c");
+  const ivyCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.12, .18, -1.8), new THREE.Vector3(-.17, .55, -1.35),
+    new THREE.Vector3(-.13, .4, -.72), new THREE.Vector3(-.16, .9, -.18),
+    new THREE.Vector3(-.12, .64, .45), new THREE.Vector3(-.16, 1.15, 1.05),
+    new THREE.Vector3(-.1, .86, 1.75)
+  ]);
+  const ivyStem = new THREE.Mesh(new THREE.TubeGeometry(ivyCurve, 36, .025, 6, false), ivyMat);
+  orchardFence.add(ivyStem);
+  const ivyLeaves = lowPower ? 9 : 18;
+  for (let i = 0; i < ivyLeaves; i++) {
+    const t = (i + .5) / ivyLeaves, point = ivyCurve.getPoint(t);
+    const leafMesh = new THREE.Mesh(new THREE.SphereGeometry(.105, 10, 8), i % 3 ? ivyMat : ivyLight);
+    leafMesh.position.copy(point);
+    leafMesh.position.x += (i % 2 ? .12 : -.12);
+    leafMesh.scale.set(.62, 1.35, .28);
+    leafMesh.rotation.z = (i % 2 ? 1 : -1) * .58;
+    orchardFence.add(leafMesh);
+  }
+  // A small stone-edged herb bed anchors the fence and adds close-up leaf silhouettes.
+  const herbBed = new THREE.Group(); herbBed.position.set(-.52, .08, 1.85); orchardFence.add(herbBed);
+  const bedSoil = new THREE.Mesh(new THREE.BoxGeometry(.82, .16, .62), material("#76563a"));
+  bedSoil.position.y = .13; bedSoil.castShadow = true; herbBed.add(bedSoil);
+  for (let edge = 0; edge < 4; edge++) {
+    const stoneEdge = new THREE.Mesh(new THREE.BoxGeometry(edge < 2 ? .9 : .12, .12, edge < 2 ? .12 : .66), stone);
+    stoneEdge.position.set(0, .19, edge === 0 ? -.34 : edge === 1 ? .34 : 0);
+    if (edge >= 2) stoneEdge.position.x = edge === 2 ? -.45 : .45;
+    herbBed.add(stoneEdge);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = -.3 + i * .15, z = (i % 2 ? .08 : -.08);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.018, .026, .34 + (i % 3) * .07, 7), ivyMat);
+    stem.position.set(x, .42, z); stem.rotation.z = (i - 2) * .09; herbBed.add(stem);
+    for (const side of [-1, 1]) {
+      const leafMesh = new THREE.Mesh(new THREE.SphereGeometry(.095, 10, 8), i % 2 ? ivyLight : leaf);
+      leafMesh.position.set(x + side * .09, .43 + (i % 3) * .035, z + side * .035);
+      leafMesh.scale.set(.52, 1.35, .32); leafMesh.rotation.z = side * .7; herbBed.add(leafMesh);
+    }
+  }
+
   // Small path lanterns and stone edging make the landmarks read as one place.
   for (const [x, z] of [[3.4, -3.2], [-3.4, -3.2], [0, 4.7], [0, -6.2]] as number[][]) {
     const lamp = new THREE.Group(); lamp.position.set(x, 1.03, z); scene.add(lamp); groups.push(lamp);

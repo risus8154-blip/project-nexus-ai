@@ -100,10 +100,34 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const treeGroup=new THREE.Group();treeGroup.position.set(x,0,z);scene.add(treeGroup);windTrees.push(treeGroup);
       const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.24*s,1.5*s,8),trunkMat);
       trunk.position.y=1.65*s; trunk.castShadow=true; treeGroup.add(trunk);
-      for(let i=0;i<3;i++){
-        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.8-i*.08)*s,2),leafMats[i]);
-        crown.position.set((i-1)*.25*s,2.55*s+i*.28*s,(i%2)*.18*s);
-        crown.scale.set(1.05,.95,1); crown.castShadow=true; treeGroup.add(crown);
+      // Bark ridges and angled limbs give the trunk a natural silhouette at close zoom.
+      for(let ridge=0;ridge<7;ridge++){
+        const angle=ridge*Math.PI*2/7;
+        const bark=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.026*s,1.05*s,5),mat("#a0714c"));
+        bark.position.set(Math.cos(angle)*.145*s,1.65*s,Math.sin(angle)*.145*s);
+        bark.rotation.z=Math.cos(angle)*.12; bark.castShadow=true; treeGroup.add(bark);
+      }
+      for(let limb=0;limb<4;limb++){
+        const angle=limb*Math.PI/2+.35;
+        const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055*s,.11*s,.92*s,7),trunkMat);
+        branch.position.set(Math.cos(angle)*.43*s,2.15*s,Math.sin(angle)*.43*s);
+        branch.rotation.z=Math.cos(angle)*-.62; branch.rotation.x=Math.sin(angle)*.62;
+        branch.castShadow=true; treeGroup.add(branch);
+      }
+      for(let i=0;i<5;i++){
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.68-i*.035)*s,2),leafMats[i%3]);
+        const angle=i*Math.PI*2/5;
+        crown.position.set(Math.cos(angle)*.42*s,2.55*s+(i%2)*.38*s,Math.sin(angle)*.34*s);
+        crown.scale.set(1.08,.92,1); crown.castShadow=true; crown.receiveShadow=true; treeGroup.add(crown);
+      }
+      if(!lowPower){
+        const fruitMat=mat("#d96e4e");
+        for(let fruitIndex=0;fruitIndex<5;fruitIndex++){
+          const angle=fruitIndex*Math.PI*2/5;
+          const fruit=new THREE.Mesh(new THREE.SphereGeometry(.095*s,10,8),fruitMat);
+          fruit.position.set(Math.cos(angle)*.68*s,2.35*s+(fruitIndex%2)*.25*s,Math.sin(angle)*.55*s);
+          fruit.castShadow=true; treeGroup.add(fruit);
+        }
       }
     };
     [[-6,-3,1.1],[-7,2,.9],[6,-5,1.05],[7,1,.9],[4,6,.8],[-4,6,.85]].forEach(([x,z,s])=>addTree(x,z,s));
@@ -120,8 +144,21 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const house=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,2.7),mat("#f2d9a7")); house.position.y=1.1; house.castShadow=true; houseGroup.add(house);
     const roof=new THREE.Mesh(new THREE.ConeGeometry(2.35,1.55,4),mat("#a95e48")); roof.rotation.y=Math.PI/4; roof.position.y=2.85; roof.scale.set(1,1,0.9); roof.castShadow=true; houseGroup.add(roof);
     const door=new THREE.Mesh(new THREE.BoxGeometry(.62,1.25,.08),mat("#76503a")); door.position.set(.2,.62,1.39); houseGroup.add(door);
-    const windowMat=new THREE.MeshStandardMaterial({color:"#9ed7e4",roughness:.2,metalness:.1});
-    for(const x of [-.95,1.05]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.68,.68,.1),mat("#fff0cb"));frame.position.set(x,1.35,1.39);houseGroup.add(frame);const w=new THREE.Mesh(new THREE.BoxGeometry(.53,.53,.075),windowMat);w.position.set(x,1.35,1.45);houseGroup.add(w);}
+    const porchStep=new THREE.Mesh(new THREE.BoxGeometry(1.05,.16,.48),mat("#b7a184"));porchStep.position.set(.2,.08,1.66);porchStep.receiveShadow=true;houseGroup.add(porchStep);
+    const warmInterior=new THREE.Mesh(new THREE.PlaneGeometry(.48,.92),new THREE.MeshBasicMaterial({color:"#ffc978"}));warmInterior.position.set(.2,.66,1.345);houseGroup.add(warmInterior);
+    const doorPanel=new THREE.Mesh(new THREE.BoxGeometry(.62,1.25,.045),mat("#76503a"));doorPanel.position.set(.2,.62,1.435);doorPanel.rotation.y=-.22;houseGroup.add(doorPanel);
+    const doorInset=new THREE.Mesh(new THREE.BoxGeometry(.34,.48,.018),mat("#966746"));doorInset.position.set(.2,.78,1.465);doorInset.rotation.y=-.22;houseGroup.add(doorInset);
+    const windowMat=new THREE.MeshStandardMaterial({color:"#9ed7e4",roughness:.2,metalness:.1,emissive:"#31505a",emissiveIntensity:.12});
+    for(const x of [-.95,1.05]){
+      const frame=new THREE.Mesh(new THREE.BoxGeometry(.68,.68,.1),mat("#fff0cb"));frame.position.set(x,1.35,1.39);houseGroup.add(frame);
+      const w=new THREE.Mesh(new THREE.BoxGeometry(.53,.53,.075),windowMat);w.position.set(x,1.35,1.45);houseGroup.add(w);
+      for(const offset of [-.025,.025]){
+        const mullion=new THREE.Mesh(new THREE.BoxGeometry(.045,.56,.035),mat("#fff0cb"));mullion.position.set(x+offset,1.35,1.49);houseGroup.add(mullion);
+      }
+      const crossbar=new THREE.Mesh(new THREE.BoxGeometry(.58,.045,.035),mat("#fff0cb"));crossbar.position.set(x,1.35,1.49);houseGroup.add(crossbar);
+    }
+    const interiorShelf=new THREE.Mesh(new THREE.BoxGeometry(.9,.09,.22),mat("#80563a"));interiorShelf.position.set(-.9,1.02,.92);houseGroup.add(interiorShelf);
+    const interiorLamp=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshBasicMaterial({color:"#ffd58b"}));interiorLamp.position.set(-.9,1.38,.96);houseGroup.add(interiorLamp);
     const chimney=new THREE.Mesh(new THREE.BoxGeometry(.42,1.05,.48),mat("#b86f58"));chimney.position.set(-.85,3.05,-.55);chimney.castShadow=true;houseGroup.add(chimney);
     const doorKnob=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat("#e7bd62",.32));doorKnob.position.set(.42,.63,1.45);houseGroup.add(doorKnob);
     // Detailed original glasshouse, barn, market stall and path lanterns enrich the 3D island.
@@ -249,7 +286,17 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48+(col%2)*.12,7),mat("#4e8b4c"));stem.position.y=.38;plant.add(stem);
       const leaf=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat("#72a94e"));leaf.scale.set(1,.45,1.8);leaf.position.set(-.13,.4,0);leaf.rotation.z=-.45;plant.add(leaf);
       const secondLeaf=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),mat("#83b95b"));secondLeaf.scale.set(1,.42,1.6);secondLeaf.position.set(.13,.34,.02);secondLeaf.rotation.z=.5;plant.add(secondLeaf);
-      const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat("#e8a34e"));fruit.position.set(0,.62,.1);plant.add(fruit);
+      const cropType=(row+col)%4;
+      const fruitColors=["#e8a34e","#d95f48","#a8bd55","#8c72b2"];
+      const fruitRadius=cropType===1 ? .13 : .16;
+      const fruit=new THREE.Mesh(new THREE.SphereGeometry(fruitRadius,16,12),mat(fruitColors[cropType],.48));
+      fruit.position.set(0,.62,.1);fruit.castShadow=true;plant.add(fruit);
+      if(cropType===0||cropType===1){
+        const fruitPair=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),mat(fruitColors[cropType],.48));
+        fruitPair.position.set(.15,.55,-.08);plant.add(fruitPair);
+      }
+      const mulch=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat("#9a7651"));
+      mulch.scale.set(1,.12,.7);mulch.position.y=.08;plant.add(mulch);
     }
     // Sixteen selectable 3D growing beds replace the legacy 2D plot grid.
     const plotTargets:THREE.Group[]=[];

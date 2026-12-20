@@ -24,7 +24,9 @@ export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
       setError("3D graphics are unavailable in this browser. Return to the farm to continue playing.");
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5));
+    // Keep the WebGL drawing buffer sharp on high-DPI phones without an unbounded GPU cost.
+    const devicePixelRatio = window.devicePixelRatio || 1;
+    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, lowPower ? 1.5 : 1.75), lowPower ? 1.75 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;

@@ -6,6 +6,7 @@ const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
 const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
 const previewSource = readFileSync(resolve(process.cwd(), "src/InfinityWorldPreview.tsx"), "utf8");
+const landmarksSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
@@ -543,6 +544,16 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("const lowerJaw=new THREE.Mesh(new THREE.SphereGeometry(.16");
     expect(previewSource).toContain("const mouthCurve=new THREE.CatmullRomCurve3");
     expect(previewSource).toContain("new THREE.TubeGeometry(mouthCurve,12,.012,6,false)");
+  });
+
+  it("adds a detailed interactive-world orchard fence with iron joinery, climbing ivy and a herb bed", () => {
+    expect(landmarksSource).toContain("const orchardFence = new THREE.Group()");
+    expect(landmarksSource).toContain("const fencePosts = lowPower ? 5 : 7");
+    expect(landmarksSource).toContain("const ivyStem = new THREE.Mesh(new THREE.TubeGeometry");
+    expect(landmarksSource).toContain("const ivyLeaves = lowPower ? 9 : 18");
+    expect(landmarksSource).toContain("const herbBed = new THREE.Group()");
+    expect(landmarksSource).toContain("const bedSoil = new THREE.Mesh(new THREE.BoxGeometry(.82, .16, .62)");
+    expect(landmarksSource).toContain("decorative world geometry only; it never blocks movement");
   });
 
 });

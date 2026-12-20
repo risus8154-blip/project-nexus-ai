@@ -18,7 +18,6 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   const selectedPlotRef = useRef(selectedPlot); selectedPlotRef.current = selectedPlot;
   const onPlotSelectRef = useRef(onPlotSelect); onPlotSelectRef.current = onPlotSelect;
   const onOpenToolsRef = useRef(onOpenTools); onOpenToolsRef.current = onOpenTools;
-  const animalsRef = useRef(animals); animalsRef.current = animals;
   const animalModelsRef = useRef<Array<{group:THREE.Group;type:AnimalType;baby:boolean}>>([]);
   const cameraControlsRef = useRef<{zoom:(delta:number)=>void;reset:()=>void;focus:(x:number,z:number,distance:number)=>void}|null>(null);
   useEffect(() => {
@@ -215,7 +214,6 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       {group:cow,type:"cow",baby:false},{group:calf,type:"cow",baby:true},
       {group:chicken,type:"chicken",baby:false},{group:sheep,type:"sheep",baby:false}
     ];
-    const rabbitIsAmbientWildlife=true;
     const rabbitEyes:THREE.Mesh[]=[];
     for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat("#40352f"));eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
     const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);

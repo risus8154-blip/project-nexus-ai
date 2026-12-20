@@ -401,7 +401,7 @@ export default function App() {
         <div className="world-frame">
           <div id="farm-game" aria-hidden="true"/>
 
-          {infinityPreviewOpen && <Suspense fallback={<div className="infinity-preview-loading">Preparing your 3D farm world…</div>}><InfinityWorldPreview sessionToken={sessionToken} plots={snapshot.plots} selectedPlot={snapshot.selected} onPlotSelect={(index)=>setSnapshot(current=>({...current,selected:index}))} onOpenTools={()=>setFarmToolsOpen(true)} /></Suspense>}
+          {infinityPreviewOpen && <Suspense fallback={<div className="infinity-preview-loading">Preparing your 3D farm world…</div>}><InfinityWorldPreview sessionToken={sessionToken} plots={snapshot.plots} selectedPlot={snapshot.selected} animals={snapshot.animals} onPlotSelect={(index)=>setSnapshot(current=>({...current,selected:index}))} onOpenTools={()=>setFarmToolsOpen(true)} /></Suspense>}
           <div className="world-hud" aria-label="Farmer status">
             <div className="world-hud-brand"><b>NOVARA</b><small>{displayName}</small></div>
             <div className="world-hud-stat"><small>NOVARA</small><b>{snapshot.tokens}</b></div>

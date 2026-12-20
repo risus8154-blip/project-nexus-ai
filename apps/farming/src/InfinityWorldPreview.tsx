@@ -89,6 +89,17 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const oceanBase = Float32Array.from(oceanGeometry.attributes.position.array as ArrayLike<number>);
     const ocean = new THREE.Mesh(oceanGeometry, oceanMat);
     ocean.rotation.x = -Math.PI / 2; ocean.position.y = -1.35; scene.add(ocean);
+    // Soft expanding surface rings add readable water movement without expensive shader passes.
+    const waterRipples:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[];
+    const rippleCount=lowPower?3:6;
+    for(let rippleIndex=0;rippleIndex<rippleCount;rippleIndex++){
+      const rippleMaterial=new THREE.MeshBasicMaterial({color:"#d7f3e9",transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide});
+      const ripple=new THREE.Mesh(new THREE.TorusGeometry(.42,.012,5,lowPower?20:32),rippleMaterial);
+      const angle=rippleIndex*2.399;
+      ripple.rotation.x=-Math.PI/2;
+      ripple.position.set(Math.cos(angle)*(12.2+(rippleIndex%2)*1.2),-1.29,Math.sin(angle)*(9.5+(rippleIndex%3)*1.1));
+      scene.add(ripple);waterRipples.push({mesh:ripple,phase:rippleIndex/rippleCount,material:rippleMaterial});
+    }
     const island = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 11.2, 1.9, 64, 1), mat("#8b7654"));
     island.position.y = -0.25; island.scale.z = 0.78; island.receiveShadow = true; scene.add(island);
     const meadow = new THREE.Mesh(new THREE.CylinderGeometry(10.1, 10.1, 0.42, 64), mat("#91bd69"));
@@ -280,6 +291,13 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){
         const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);
         const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,10),dark);hoof.position.set(dx,.045,dz);group.add(hoof);
+        // Split rounded toe lobes and a narrow cleft make each hoof legible at close zoom.
+        for(const toeSide of [-1,1]){
+          const toe=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),dark);
+          toe.scale.set(1,.62,.72);toe.position.set(dx+.035,.038,dz+toeSide*.052);toe.castShadow=true;group.add(toe);
+        }
+        const hoofCleft=new THREE.Mesh(new THREE.BoxGeometry(.012,.052,.012),mat("#292b29"));
+        hoofCleft.position.set(dx+.105,.045,dz);group.add(hoofCleft);
       }
       const udder=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),pink);udder.scale.set(1,.72,1);udder.position.set(-.05,.31,0);group.add(udder);
       for(const side of [-1,1])for(const offset of [-.08,.08]){const teat=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.13,8),pink);teat.position.set(-.05+offset,.19,side*.09);group.add(teat);}
@@ -665,6 +683,12 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       moon.position.set(-Math.cos(cycle*Math.PI*2)*24,Math.max(2,Math.sin(cycle*Math.PI*2)*22),-Math.sin(cycle*Math.PI*2)*18);
       moon.visible=night>.12; stars.material.opacity=night*.92;
       oceanMat.color.setHSL(.53,.42,.5+Math.sin(t*.35)*.025);
+      waterRipples.forEach(({mesh,phase,material})=>{
+        const pulse=(t*.22+phase)%1;
+        const size=.72+pulse*1.35;
+        mesh.scale.set(size,size,size);
+        material.opacity=(1-pulse)*.2;
+      });
       const positions=oceanGeometry.attributes.position;
       for(let i=0;i<positions.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];positions.setZ(i,Math.sin(x*.105+t*.72)*.075+Math.cos(y*.12+t*.58)*.055);}
       positions.needsUpdate=true;oceanGeometry.computeVertexNormals();

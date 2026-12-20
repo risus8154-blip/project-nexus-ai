@@ -242,9 +242,11 @@ export function InfinityWorldPreview({ onClose }: Props) {
       // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
       chicken.position.x=-4.2+Math.sin(t*.42)*.24;chicken.position.z=2.8+Math.cos(t*.36)*.18;
       chicken.rotation.y=Math.sin(t*.55)*.16;
+      chicken.position.y=1.08+Math.abs(Math.sin(t*2.1))*.035;
       (chicken.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*3.2+index*Math.PI)*.18;});
       (chicken.userData.wings as THREE.Mesh[]).forEach((wing,index)=>{wing.rotation.x=Math.sin(t*2.1+index)*.12;});
       rabbit.position.x=-1.4+Math.sin(t*.31+1)*.2;rabbit.position.z=4.5+Math.cos(t*.28)*.16;
+      rabbit.position.y=1.08+Math.max(0,Math.sin(t*1.45+1))*.07;
       rabbit.rotation.y=Math.sin(t*.4+1)*.12;
       (rabbit.userData.ears as THREE.Group[]).forEach((ear,index)=>{ear.rotation.z=Math.sin(t*1.5+index)*.09;});
       (rabbit.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.8)*.035;
@@ -252,7 +254,9 @@ export function InfinityWorldPreview({ onClose }: Props) {
         const legs=animal.userData.legs as THREE.Mesh[];
         legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});
         const head=animal.userData.head as THREE.Mesh;
-        head.rotation.z=Math.sin(t*.9+phase)*.045;
+        const grazing=Math.max(0,Math.sin(t*.42+phase*.7));
+        head.rotation.z=Math.sin(t*.9+phase)*.045+grazing*.12;
+        head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08;
         const tail=animal.userData.tail as THREE.Mesh;
         tail.rotation.x=Math.sin(t*2.3+phase)*.24;
         tail.rotation.z=-.38+Math.sin(t*1.4+phase)*.18;

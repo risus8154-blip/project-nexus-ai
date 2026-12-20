@@ -393,6 +393,18 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const ears:THREE.Group[]=[];
     for(const side of [-1,1]){const earGroup=new THREE.Group();earGroup.position.set(.32,.99,side*.16);rabbit.add(earGroup);const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),rabbitFur);ear.scale.set(.72,2.25,.55);ear.position.y=.3;earGroup.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),innerEar);inner.scale.set(.7,2,.35);inner.position.set(0,.31,.09);earGroup.add(inner);ears.push(earGroup);}
     const rabbitTail=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),mat("#f8eee2"));rabbitTail.position.set(-.58,.53,0);rabbit.add(rabbitTail);
+    // Soft paw pads and toe shapes give the rabbit a readable grounded silhouette.
+    const rabbitPawMat=mat("#c8ad98"),rabbitPadMat=mat("#8f7066");
+    for(const [px,pz] of [[-.38,-.25],[-.38,.25],[.42,-.25],[.42,.25]]){
+      const paw=new THREE.Mesh(new THREE.SphereGeometry(.17,12,9),rabbitPawMat);
+      paw.scale.set(1.2,.48,.9);paw.position.set(px,.12,pz);rabbit.add(paw);
+      for(let toe=0;toe<3;toe++){
+        const toePad=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),rabbitPadMat);
+        toePad.scale.set(1,.55,.8);toePad.position.set(px+.1,.105,pz+(toe-1)*.075);rabbit.add(toePad);
+      }
+    }
+    const rabbitMouth=new THREE.Mesh(new THREE.TorusGeometry(.055,.009,5,12,Math.PI),rabbitPadMat);
+    rabbitMouth.position.set(.68,.7,.025);rabbitMouth.rotation.y=Math.PI/2;rabbit.add(rabbitMouth);
     // Sheep model: layered fleece tufts, shaped muzzle, ears and articulated legs.
     const sheep=new THREE.Group();sheep.position.set(5.2,1.08,1.45);scene.add(sheep);
     const fleeceMat=mat("#f5eee0"),faceMat=mat("#6d5148"),innerEarMat=mat("#c98f88"),hoofMat=mat("#51423a");
@@ -413,6 +425,15 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     }
     const sheepHead=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),faceMat);sheepHead.position.set(.72,.98,.02);sheepHead.castShadow=true;sheep.add(sheepHead);
     const sheepMuzzle=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),innerEarMat);sheepMuzzle.scale.set(1,.72,.85);sheepMuzzle.position.set(.94,.83,.04);sheep.add(sheepMuzzle);
+    const sheepNoseMat=mat("#493b3a");
+    for(const side of [-1,1]){
+      const nostril=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),sheepNoseMat);
+      nostril.position.set(1.095,.87,.04+side*.075);nostril.scale.set(.7,1,.65);sheep.add(nostril);
+    }
+    const sheepSmileCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.105,.78,-.07),new THREE.Vector3(1.13,.755,.0),new THREE.Vector3(1.105,.78,.07)
+    ]);
+    sheep.add(new THREE.Mesh(new THREE.TubeGeometry(sheepSmileCurve,8,.008,5,false),sheepNoseMat));
     const sheepEars:THREE.Mesh[]=[] , sheepEyes:THREE.Mesh[]=[];
     for(const side of [-1,1]){
       const ear=new THREE.Mesh(new THREE.SphereGeometry(.15,12,9),faceMat);ear.scale.set(1.7,.42,.65);ear.position.set(.55,1.08,side*.29);ear.rotation.x=side*.25;sheep.add(ear);sheepEars.push(ear);

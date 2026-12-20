@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 import type { PlotState } from "./game/crops";
 
-type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; onPlotSelect: (index: number) => void };
+type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
-export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, onPlotSelect }: Props) {
+export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, onPlotSelect, onOpenTools }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
@@ -16,6 +16,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
   const plotsRef = useRef(plots); plotsRef.current = plots;
   const selectedPlotRef = useRef(selectedPlot); selectedPlotRef.current = selectedPlot;
   const onPlotSelectRef = useRef(onPlotSelect); onPlotSelectRef.current = onPlotSelect;
+  const onOpenToolsRef = useRef(onOpenTools); onOpenToolsRef.current = onOpenTools;
+  const cameraControlsRef = useRef<{zoom:(delta:number)=>void;reset:()=>void;focus:(x:number,z:number,distance:number)=>void}|null>(null);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -351,8 +353,13 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     const animalTargets=[cow,calf,chicken,rabbit];
     const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
     const target=new THREE.Vector3(0,1,0);
-    const updateCamera=()=>{camera.position.set(Math.sin(azimuth)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
+    const updateCamera=()=>{camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*distance,target.y+Math.sin(elevation)*distance,target.z+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
     updateCamera();
+    cameraControlsRef.current={
+      zoom:(delta)=>{distance=THREE.MathUtils.clamp(distance+delta,17,42);updateCamera();},
+      reset:()=>{azimuth=.68;elevation=.58;distance=27;target.set(0,1,0);updateCamera();},
+      focus:(x,z,nextDistance)=>{target.set(x,1,z);distance=THREE.MathUtils.clamp(nextDistance,17,42);updateCamera();}
+    };
     const resize=()=>{if(!host)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
     const down=(e:PointerEvent)=>{
       layoutInteractionStarted=true;
@@ -405,7 +412,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
           while(animal&&!animalTargets.includes(animal as THREE.Group))animal=animal.parent;
           if(animal){
             animalFeedUntil(animal as THREE.Group);
-            setInteractionMessage(animal.userData.animalName+" is happy to see you!");
+            onOpenToolsRef.current();
+            setInteractionMessage(animal.userData.animalName+" selected · animal care panel opened.");
             window.setTimeout(()=>setInteractionMessage(""),1900);
           }
         }
@@ -486,7 +494,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;cameraControlsRef.current=null;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   useEffect(()=>{
     plotMeshesRef.current.forEach((plot,index)=>{
@@ -504,6 +512,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
     <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Tap a soil bed to select · Drag to orbit · Pinch or wheel to zoom · Drag props to arrange</small></div></div>
+    <div className="infinity-preview__controls" role="group" aria-label="3D world camera controls"><button type="button" aria-label="Zoom out" onClick={()=>cameraControlsRef.current?.zoom(2)}>−</button><button type="button" aria-label="Reset camera" onClick={()=>cameraControlsRef.current?.reset()}>Fit</button><button type="button" aria-label="Zoom in" onClick={()=>cameraControlsRef.current?.zoom(-2)}>+</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(1.3,-5.3,22)}>Garden</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(2.7,2.3,21)}>Animals</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(-2.4,-2.1,20)}>Home</button></div>
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a garden plot, tree, animal, farmhouse or decoration"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}

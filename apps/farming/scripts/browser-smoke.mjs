@@ -111,9 +111,11 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       }
     }
     if (viewport.bodyWidth > viewport.width + 2 || viewport.bodyHeight > viewport.height + 2) throw new Error(`[${name}] 3D world layout overflows viewport: ${JSON.stringify(viewport)}`);
-    if (!(await page.getByRole("button", { name: "3D World" }).isVisible())) throw new Error(`[${name}] primary 3D world control is missing`);
+    if (!(await page.locator(".infinity-preview__controls").isVisible())) throw new Error(`[${name}] native 3D camera controls are missing`);
+    for (const label of ["Zoom in", "Zoom out", "Reset camera", "Garden", "Animals", "Home"]) {
+      if (!(await page.getByRole("button", { name: label }).isVisible())) throw new Error(`[${name}] 3D camera control is missing: ${label}`);
+    }
     if (!(await page.getByRole("button", { name: /Plant/ }).isVisible())) throw new Error(`[${name}] quick plant action is missing`);
-    if (!(await page.getByRole("button", { name: /Arrange/ }).isVisible())) throw new Error(`[${name}] object arrangement control is missing`);
     await page.screenshot({ path: `${output}/${name}-world.png` });
     const metrics = await page.evaluate(() => ({
       title: document.title,

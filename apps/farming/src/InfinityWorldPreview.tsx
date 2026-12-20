@@ -200,10 +200,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         patch.position.set(px,py,pz);patch.scale.set(sx,sy,.075);group.add(patch);
       }
       const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),white);head.position.set(.65,1.12,.05);head.castShadow=true;group.add(head);
-      const legs:THREE.Mesh[]=[],eyes:THREE.Mesh[]=[];
+      const legs:THREE.Mesh[]=[],eyes:THREE.Mesh[]=[],ears:THREE.Mesh[]=[];
       const forehead=new THREE.Mesh(new THREE.SphereGeometry(.18,14,10),patchMat);forehead.position.set(.72,1.42,.04);forehead.scale.set(1,.7,.8);group.add(forehead);
       for(const side of [-1,1]){
-        const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);
+        const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);ears.push(ear);
+        const innerEar=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),pink);innerEar.scale.set(1.35,.28,.55);innerEar.position.set(.57,1.355,side*.475);group.add(innerEar);
         const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,10),mat("#e6d8b9"));horn.position.set(.45,1.62,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;group.add(horn);
         const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),eyeGloss);eye.position.set(.86,1.24,side*.34);group.add(eye);eyes.push(eye);
         const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat("#ffffff"));glint.position.set(.88,1.265,side*.39);group.add(glint);
@@ -219,7 +220,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
       tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
       const tuft=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);tuft.position.set(-1.2,.62,0);tuft.scale.set(.8,1.4,.8);group.add(tuft);
-      group.userData.legs=legs;group.userData.eyes=eyes;group.userData.head=head;group.userData.tail=tail;
+      group.userData.legs=legs;group.userData.eyes=eyes;group.userData.ears=ears;group.userData.head=head;group.userData.tail=tail;
       return group;
     };
     const cow=makeAnimal(2.7,2.3);
@@ -608,6 +609,9 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         const tail=animal.userData.tail as THREE.Mesh;
         tail.rotation.x=Math.sin(t*2.3+phase)*.24;
         tail.rotation.z=-.38+Math.sin(t*1.4+phase)*.18;
+        (animal.userData.ears as THREE.Mesh[]).forEach((ear,index)=>{ear.rotation.x=(index===0?-1:1)*.18+Math.sin(t*1.7+phase+index)*.09;});
+        const blink=Math.sin(t*.29+phase+1.7)>.997?.12:1;
+        (animal.userData.eyes as THREE.Mesh[]).forEach(eye=>{eye.scale.y=blink;});
       }
       windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});

@@ -41,6 +41,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     renderer.toneMappingExposure = 1.08;
     renderer.domElement.style.touchAction = "none";
     renderer.domElement.style.display = "block";
+    renderer.domElement.tabIndex = 0;
+    renderer.domElement.setAttribute("role","group");
+    renderer.domElement.setAttribute("aria-label","Interactive 3D farm world with sixteen garden plots, animals and movable objects");
+    renderer.domElement.setAttribute("aria-describedby","farm-keyboard-help");
+    renderer.domElement.setAttribute("aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -");
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#a9d9e8");
@@ -422,6 +427,17 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
       activePointers.delete(e.pointerId);movingProp=null;if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
     };
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
+    const keydown=(e:KeyboardEvent)=>{
+      if(e.key==="ArrowLeft"){e.preventDefault();azimuth-=.08;updateCamera();}
+      else if(e.key==="ArrowRight"){e.preventDefault();azimuth+=.08;updateCamera();}
+      else if(e.key==="ArrowUp"){e.preventDefault();elevation=Math.min(1.15,elevation+.05);updateCamera();}
+      else if(e.key==="ArrowDown"){e.preventDefault();elevation=Math.max(.18,elevation-.05);updateCamera();}
+      else if(e.key==="+"||e.key==="="){e.preventDefault();distance=Math.max(17,distance-1.5);updateCamera();}
+      else if(e.key==="-"){e.preventDefault();distance=Math.min(42,distance+1.5);updateCamera();}
+      else if(e.key==="Home"){e.preventDefault();azimuth=.68;elevation=.58;distance=27;target.set(0,1,0);updateCamera();}
+      else if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenToolsRef.current();setInteractionMessage("Farm management opened.");}
+    };
+    renderer.domElement.addEventListener("keydown",keydown);
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
     const animate=()=>{if(disposed||document.hidden){animationRunning=false;return;}animationRunning=true;frame=requestAnimationFrame(animate);const t=prefersReducedMotion?0:clock.getElapsedTime();
@@ -494,7 +510,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;cameraControlsRef.current=null;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;cameraControlsRef.current=null;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   useEffect(()=>{
     plotMeshesRef.current.forEach((plot,index)=>{
@@ -511,6 +527,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
   },[plots,selectedPlot]);
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
+    <span className="sr-only" id="farm-keyboard-help">Focus the 3D world and use arrow keys to orbit, plus and minus to zoom, Home to reset the camera, Enter or Space to open farm management, and tap a plot to select it.</span>
     <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Tap a soil bed to select · Drag to orbit · Pinch or wheel to zoom · Drag props to arrange</small></div></div>
     <div className="infinity-preview__controls" role="group" aria-label="3D world camera controls"><button type="button" aria-label="Zoom out" onClick={()=>cameraControlsRef.current?.zoom(2)}>−</button><button type="button" aria-label="Reset camera" onClick={()=>cameraControlsRef.current?.reset()}>Fit</button><button type="button" aria-label="Zoom in" onClick={()=>cameraControlsRef.current?.zoom(-2)}>+</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(1.3,-5.3,22)}>Garden</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(2.7,2.3,21)}>Animals</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(-2.4,-2.1,20)}>Home</button></div>
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a garden plot, tree, animal, farmhouse or decoration"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>

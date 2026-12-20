@@ -9,14 +9,17 @@ export function InfinityWorldPreview({ onClose }: Props) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const device = navigator as Navigator & { deviceMemory?: number };
+    const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || (device.deviceMemory ?? 8) <= 4;
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+      renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: false, powerPreference: "low-power" });
     } catch {
       setError("3D graphics are unavailable in this browser. Return to the farm to continue playing.");
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -33,7 +36,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const sun = new THREE.DirectionalLight("#fff0cf", 3.1);
     sun.position.set(-9, 18, 11);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(lowPower ? 512 : 1024, lowPower ? 512 : 1024);
     sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
     sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
     scene.add(sun);
@@ -56,7 +59,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const skyColor = new THREE.Color(), fogColor = new THREE.Color();
     const mat = (color: string, roughness = 0.86) => new THREE.MeshStandardMaterial({ color, roughness });
     const oceanMat = new THREE.MeshStandardMaterial({ color: "#4fa9bd", roughness: 0.28, metalness: 0.12 });
-    const oceanGeometry = new THREE.PlaneGeometry(180, 180, 72, 72);
+    const oceanSegments = lowPower ? 40 : 72;
+    const oceanGeometry = new THREE.PlaneGeometry(180, 180, oceanSegments, oceanSegments);
     const oceanBase = Float32Array.from(oceanGeometry.attributes.position.array as ArrayLike<number>);
     const ocean = new THREE.Mesh(oceanGeometry, oceanMat);
     ocean.rotation.x = -Math.PI / 2; ocean.position.y = -1.35; scene.add(ocean);
@@ -153,6 +157,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
       for(let p=0;p<4;p++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.8+(p%2)*.22,12,10),cloudMat);puff.position.set((p-1.5)*.68,(p%2)*.22,0);puff.scale.set(1,.65,.8);cloud.add(puff);}
     }
     const clock=new THREE.Clock();
+    const sunsetColor = new THREE.Color("#f5a875");
     let frame=0, disposed=false, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
     const activePointers=new Map<number,{x:number;y:number}>();
     let pinchStart=0,pinchDistance=27;
@@ -186,13 +191,13 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
-    const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();
+    const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);const t=prefersReducedMotion?0:clock.getElapsedTime();
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
       const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
       const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
       sun.position.set(Math.cos(cycle*Math.PI*2)*18,Math.max(-3,sunHeight*24),Math.sin(cycle*Math.PI*2)*14);
       sun.intensity=.18+daylight*2.95;
-      sun.color.set("#fff0cf").lerp(new THREE.Color("#f5a875"),Math.max(0,1-daylight)*.52);
+      sun.color.set("#fff0cf").lerp(sunsetColor,Math.max(0,1-daylight)*.52);
       hemi.intensity=.48+daylight*1.62;
       skyColor.copy(nightSky).lerp(daySky,Math.min(1,Math.max(0,(daylight-.04)/.72)));
       fogColor.copy(nightFog).lerp(dayFog,Math.min(1,Math.max(0,(daylight-.04)/.72)));

@@ -449,6 +449,15 @@ describe("NOVARA Farming visual assets", () => {
 
 
 
+  it("improves 3D daylight fill, close-range shadow definition and stable material exposure", () => {
+    expect(previewSource).toContain('const fillLight = new THREE.DirectionalLight("#d8edff", lowPower ? 0.28 : 0.42)');
+    expect(previewSource).toContain("fillLight.intensity=(lowPower?.18:.28)+daylight*(lowPower?.16:.22)");
+    expect(previewSource).toContain("sun.shadow.mapSize.set(lowPower ? 512 : 2048");
+    expect(previewSource).toContain("sun.shadow.camera.left = -16; sun.shadow.camera.right = 16");
+    expect(previewSource).toContain("sun.shadow.normalBias = 0.035");
+    expect(previewSource).toContain("renderer.toneMappingExposure = 1.12");
+  });
+
   it("adds a wet-sand waterline and gently shimmering broken shoreline foam", () => {
     expect(previewSource).toContain("const wetSand = new THREE.Mesh(");
     expect(previewSource).toContain("new THREE.TorusGeometry(10.43, 0.075");

@@ -103,7 +103,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
       const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),pink);muzzle.scale.set(1,.7,.8);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
       for(const [dx,dz] of [[.5,-.32],[.82,.34]]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),dark);eye.position.set(dx,1.22,dz);group.add(eye);}
       const legs:THREE.Mesh[]=[];
-      for(const [dx,dz] of [[-.42,-.28],[.45,-.28]]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);}
+      for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);}
       const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
       tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
       group.userData.legs=legs;group.userData.head=head;group.userData.tail=tail;

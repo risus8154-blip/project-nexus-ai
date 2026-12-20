@@ -178,12 +178,12 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       for(const side of [-1,1]){
         const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);
         const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,10),mat("#e6d8b9"));horn.position.set(.45,1.62,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;group.add(horn);
-        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),dark);eye.position.set(.86,1.24,side*.34);group.add(eye);
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),dark);eye.position.set(.86,1.24,side*.34);group.add(eye);eyes.push(eye);
         const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat("#ffffff"));glint.position.set(.88,1.265,side*.39);group.add(glint);
       }
       const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
       for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);nostril.position.set(1.18,1.03,side*.12);group.add(nostril);}
-      const legs:THREE.Mesh[]=[];
+      const legs:THREE.Mesh[]=[],eyes:THREE.Mesh[]=[];
       for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){
         const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);
         const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,10),dark);hoof.position.set(dx,.045,dz);group.add(hoof);
@@ -193,7 +193,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
       tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
       const tuft=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);tuft.position.set(-1.2,.62,0);tuft.scale.set(.8,1.4,.8);group.add(tuft);
-      group.userData.legs=legs;group.userData.head=head;group.userData.tail=tail;
+      group.userData.legs=legs;group.userData.eyes=eyes;group.userData.head=head;group.userData.tail=tail;
       return group;
     };
     const cow=makeAnimal(2.7,2.3);
@@ -215,7 +215,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);}
     const chickLegs:THREE.Mesh[]=[];
     for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);}
-    chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.animalName="Chicken";
+    chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.eyes=chickEyes;chicken.userData.animalName="Chicken";
     const rabbit=new THREE.Group();rabbit.position.set(-1.4,1.08,4.5);scene.add(rabbit);
     const rabbitFur=mat("#d9c6ae"), innerEar=mat("#e9a7a1");
     const rabbitBody=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),rabbitFur);rabbitBody.scale.set(1.25,.86,.82);rabbitBody.position.y=.48;rabbitBody.castShadow=true;rabbit.add(rabbitBody);
@@ -235,17 +235,18 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     }
     const sheepHead=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),faceMat);sheepHead.position.set(.72,.98,.02);sheepHead.castShadow=true;sheep.add(sheepHead);
     const sheepMuzzle=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),innerEarMat);sheepMuzzle.scale.set(1,.72,.85);sheepMuzzle.position.set(.94,.83,.04);sheep.add(sheepMuzzle);
+    const sheepEars:THREE.Mesh[]=[] , sheepEyes:THREE.Mesh[]=[];
     for(const side of [-1,1]){
-      const ear=new THREE.Mesh(new THREE.SphereGeometry(.15,12,9),faceMat);ear.scale.set(1.7,.42,.65);ear.position.set(.55,1.08,side*.29);ear.rotation.x=side*.25;sheep.add(ear);
+      const ear=new THREE.Mesh(new THREE.SphereGeometry(.15,12,9),faceMat);ear.scale.set(1.7,.42,.65);ear.position.set(.55,1.08,side*.29);ear.rotation.x=side*.25;sheep.add(ear);sheepEars.push(ear);
       const inner=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),innerEarMat);inner.scale.set(1.4,.35,.5);inner.position.set(.57,1.1,side*.34);sheep.add(inner);
-      const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),hoofMat);eye.position.set(.89,1.04,side*.24);sheep.add(eye);
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),hoofMat);eye.position.set(.89,1.04,side*.24);sheep.add(eye);sheepEyes.push(eye);
     }
     const sheepLegs:THREE.Mesh[]=[];
     for(const [dx,dz] of [[-.42,-.27],[.42,-.27],[-.42,.27],[.42,.27]]){
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.43,9),faceMat);leg.position.set(dx,.25,dz);sheep.add(leg);sheepLegs.push(leg);
       const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.09,8),hoofMat);hoof.position.set(dx,.035,dz);sheep.add(hoof);
     }
-    sheep.userData.legs=sheepLegs;sheep.userData.head=sheepHead;sheep.userData.animalName="Sheep";
+    sheep.userData.legs=sheepLegs;sheep.userData.eyes=sheepEyes;sheep.userData.ears=sheepEars;sheep.userData.head=sheepHead;sheep.userData.animalName="Sheep";
     sheep.userData.animalType="sheep";
     cow.userData.animalType="cow";calf.userData.animalType="cow";cow.userData.baby=false;calf.userData.baby=true;
     chicken.userData.animalType="chicken";chicken.userData.baby=false;
@@ -548,6 +549,13 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       sheep.rotation.y=Math.sin(t*.38+.8)*.1;
       (sheep.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*2.5+index*Math.PI)*.1;});
       (sheep.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.72+.4)*.045+Math.max(0,Math.sin(t*.36))* .075;
+      (sheep.userData.ears as THREE.Mesh[]).forEach((ear,index)=>{ear.rotation.z=Math.sin(t*1.35+index*Math.PI)*.08;});
+      const sheepBlink=(Math.sin(t*.37+2.1)>.997)? .12:1;
+      (sheep.userData.eyes as THREE.Mesh[]).forEach(eye=>{eye.scale.y=sheepBlink;});
+      const rabbitBlink=(Math.sin(t*.31+1.2)>.997)? .12:1;
+      rabbitEyes.forEach(eye=>{eye.scale.y=rabbitBlink;});
+      const chickenBlink=(Math.sin(t*.43+2.8)>.997)? .12:1;
+      chickEyes.forEach(eye=>{eye.scale.y=chickenBlink;});
       calf.rotation.y=-.35+Math.sin(t*.7)*.12;
       // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
       chicken.position.x=-4.2+Math.sin(t*.42)*.24;chicken.position.z=2.8+Math.cos(t*.36)*.18;

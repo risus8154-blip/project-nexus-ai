@@ -497,7 +497,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
       if(soil){
         const selected=index===selectedPlot;
         soil.emissive.set(selected?"#463017":state?.watered?"#163c54":"#000000");
-        soil.emissiveIntensity=selected?.22:state?.watered?.12:0;
+        soil.emissiveIntensity=selected?0.22:state?.watered?0.12:0;
       }
     });
   },[plots,selectedPlot]);

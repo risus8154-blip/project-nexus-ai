@@ -34,6 +34,24 @@ async function handleFarmingState(request, env) {
   const state = await farmingStateForUser(env, session.userId);
   return json(state.body, state.ok ? 200 : state.status);
 }
+async function handleFarmingWorldLayout(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (body.action === "get") {
+    const result = await supabaseRpc(env, "novara_farm_world_layout_get", {
+      p_telegram_user_id: session.userId
+    });
+    return json(result, result?.ok ? 200 : 403);
+  }
+  if (body.action === "save" && body.layout && typeof body.layout === "object" && !Array.isArray(body.layout)) {
+    const result = await supabaseRpc(env, "novara_farm_world_layout_save", {
+      p_telegram_user_id: session.userId,
+      p_layout: body.layout
+    });
+    return json(result, result?.ok ? 200 : 400);
+  }
+  return json({ ok: false, code: "invalid_world_layout_request" }, 400);
+}
 async function handleFarmingDeliveryClaim(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -292,6 +310,7 @@ async function handleFarmingSell(request, env) {
 
   const routes = {
     "/api/farming/state": handleFarmingState,
+    "/api/farming/world-layout": handleFarmingWorldLayout,
     "/api/farming/upgrade": handleFarmingUpgrade,
     "/api/farming/action": handleFarmingAction,
     "/api/farming/fruit-action": handleFarmingFruitAction,

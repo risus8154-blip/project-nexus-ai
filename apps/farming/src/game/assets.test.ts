@@ -91,7 +91,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(landmarkSource).toContain("MeshPhysicalMaterial");
     expect(landmarkSource).toContain("transmission: 0.18");
     expect(previewSource).toContain("Bark ridges and angled limbs");
-    expect(previewSource).toContain("Warmly lit furniture silhouettes");
+    expect(previewSource).toContain("interiorShelf");
+    expect(previewSource).toContain("interiorLamp");
     expect(previewSource).toContain("fruitColors");
     expect(landmarkSource).toContain("Recessed, warmly lit barn interior");
     expect(landmarkSource).toContain("stacked hay bales");

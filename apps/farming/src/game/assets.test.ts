@@ -609,6 +609,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("if(!lowPower)");
   });
 
+  it("adds close-up chicken beak, comb, wattle, nostril and articulated foot details", () => {
+    expect(previewSource).toContain("Close-up poultry details: a lower mandible, nostrils, scalloped comb and paired wattles.");
+    expect(previewSource).toContain("const lowerBeak=new THREE.Mesh");
+    expect(previewSource).toContain("const wattle=new THREE.Mesh");
+    expect(previewSource).toContain("const combLobe=new THREE.Mesh");
+    expect(previewSource).toContain("const footPad=new THREE.Mesh");
+    expect(previewSource).toContain("const rearToe=new THREE.Mesh");
+  });
+
   it("adds close-up rabbit paw and sheep facial geometry", () => {
     expect(previewSource).toContain("Soft paw pads and toe shapes give the rabbit a readable grounded silhouette");
     expect(previewSource).toContain("const rabbitPawMat=mat");

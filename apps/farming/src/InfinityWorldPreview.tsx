@@ -112,6 +112,26 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const cow=makeAnimal(2.7,2.3);
     const calf=makeAnimal(4.45,-1.45,.58);
     calf.rotation.y=-.35;
+    // Original procedural chicken and rabbit prototypes for the living-world scene.
+    const chicken=new THREE.Group();chicken.position.set(-4.2,1.08,2.8);scene.add(chicken);
+    const feather=mat("#fff8e9"), beakMat=mat("#e8a34b"), combMat=mat("#c94e45");
+    const chickBody=new THREE.Mesh(new THREE.SphereGeometry(.43,18,14),feather);chickBody.scale.set(1.1,.9,.86);chickBody.position.y=.48;chickBody.castShadow=true;chicken.add(chickBody);
+    const chickHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),feather);chickHead.position.set(.28,.82,0);chicken.add(chickHead);
+    const chickBeak=new THREE.Mesh(new THREE.ConeGeometry(.105,.24,5),beakMat);chickBeak.rotation.z=-Math.PI/2;chickBeak.position.set(.53,.78,.02);chicken.add(chickBeak);
+    const chickComb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),combMat);chickComb.scale.set(.7,1.3,.65);chickComb.position.set(.25,1.08,0);chicken.add(chickComb);
+    const chickWings:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);}
+    const chickLegs:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);}
+    chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;
+    const rabbit=new THREE.Group();rabbit.position.set(-1.4,1.08,4.5);scene.add(rabbit);
+    const rabbitFur=mat("#d9c6ae"), innerEar=mat("#e9a7a1");
+    const rabbitBody=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),rabbitFur);rabbitBody.scale.set(1.25,.86,.82);rabbitBody.position.y=.48;rabbitBody.castShadow=true;rabbit.add(rabbitBody);
+    const rabbitHead=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),rabbitFur);rabbitHead.position.set(.38,.83,0);rabbit.add(rabbitHead);
+    const ears:THREE.Group[]=[];
+    for(const side of [-1,1]){const earGroup=new THREE.Group();earGroup.position.set(.32,.99,side*.16);rabbit.add(earGroup);const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),rabbitFur);ear.scale.set(.72,2.25,.55);ear.position.y=.3;earGroup.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),innerEar);inner.scale.set(.7,2,.35);inner.position.set(0,.31,.09);earGroup.add(inner);ears.push(earGroup);}
+    const rabbitTail=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),mat("#f8eee2"));rabbitTail.position.set(-.58,.53,0);rabbit.add(rabbitTail);
+    rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;
     const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
     const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
     for(let row=0;row<3;row++)for(let col=0;col<5;col++){
@@ -187,6 +207,14 @@ export function InfinityWorldPreview({ onClose }: Props) {
       cow.position.y=1.08+Math.sin(t*2)*.035;calf.position.y=1.08+Math.sin(t*2.6+1.2)*.025;
       calf.rotation.y=-.35+Math.sin(t*.7)*.12;
       // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
+      chicken.position.x=-4.2+Math.sin(t*.42)*.24;chicken.position.z=2.8+Math.cos(t*.36)*.18;
+      chicken.rotation.y=Math.sin(t*.55)*.16;
+      (chicken.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*3.2+index*Math.PI)*.18;});
+      (chicken.userData.wings as THREE.Mesh[]).forEach((wing,index)=>{wing.rotation.x=Math.sin(t*2.1+index)*.12;});
+      rabbit.position.x=-1.4+Math.sin(t*.31+1)*.2;rabbit.position.z=4.5+Math.cos(t*.28)*.16;
+      rabbit.rotation.y=Math.sin(t*.4+1)*.12;
+      (rabbit.userData.ears as THREE.Group[]).forEach((ear,index)=>{ear.rotation.z=Math.sin(t*1.5+index)*.09;});
+      (rabbit.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.8)*.035;
       for(const [animal,phase,speed] of [[cow,0,1.65],[calf,1.1,2.05]] as [THREE.Group,number,number][]){
         const legs=animal.userData.legs as THREE.Mesh[];
         legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});

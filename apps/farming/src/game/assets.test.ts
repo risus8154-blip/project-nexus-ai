@@ -82,6 +82,17 @@ describe("NOVARA Farming visual assets", () => {
     expect(smokeSource).toContain("-tools.png");
   });
 
+  it("builds original detailed 3D landmarks for the island", () => {
+    const landmarkSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
+    expect(previewSource).toContain("addNovaraLandmarks(scene,lowPower)");
+    expect(landmarkSource).toContain("Glasshouse");
+    expect(landmarkSource).toContain("Timber barn");
+    expect(landmarkSource).toContain("Open-air market stall");
+    expect(landmarkSource).toContain("MeshPhysicalMaterial");
+    expect(landmarkSource).toContain("transmission: 0.18");
+    expect(landmarkSource).toContain("dispose: () =>");
+  });
+
   it("loads the LDtk map from the configured Farming base path", () => {
     expect(sceneSource).toContain('`${import.meta.env.BASE_URL}assets/maps/meadowbrook.ldtk.json`');
     expect(existsSync(resolve(publicRoot, "assets/maps/meadowbrook.ldtk.json"))).toBe(true);

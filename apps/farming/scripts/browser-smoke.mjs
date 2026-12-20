@@ -60,8 +60,22 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         "/api/me": { ok: true, profileComplete: true, playerName: "Browser Farmer" },
         "/api/championship/eligibility": { ok: true, eligible: false, code: "player_not_eligible" },
         "/api/farming/state": farmState,
+        "/api/farming/world-layout": { ok: true, layout: {} },
         "/api/farming/fishing": { ok: true, fishing: { rodOwned: false, rodDurability: 0, rodMaxDurability: 30, bait: 0, activeCast: null, habitats: ["pond", "river", "woodland-water"] } }
       };
+      // The local browser harness deliberately mocks the authenticated Worker API.
+      // A missing mock must fail the test, but the newly added layout-sync route
+      // is expected and returns an empty account layout for first-time players.
+      if (path === "/api/farming/world-layout" && route.request().method() === "POST") {
+        const requestBody = route.request().postDataJSON();
+        const payload = requestBody?.action === "get"
+          ? { ok: true, layout: {} }
+          : requestBody?.action === "save" && requestBody.layout && typeof requestBody.layout === "object"
+            ? { ok: true, saved: true }
+            : { ok: false, code: "invalid_world_layout_request" };
+        await route.fulfill({ status: payload.ok ? 200 : 400, contentType: "application/json", body: JSON.stringify(payload) });
+        return;
+      }
       const payload = payloads[path];
       if (!payload) {
         await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ ok: false, code: "unexpected_browser_smoke_api_request" }) });

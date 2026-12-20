@@ -37,6 +37,23 @@ export function InfinityWorldPreview({ onClose }: Props) {
     sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
     sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
     scene.add(sun);
+    const moon = new THREE.Mesh(
+      new THREE.SphereGeometry(1.05, 24, 18),
+      new THREE.MeshStandardMaterial({ color: "#e8f0ff", emissive: "#9fb8e8", emissiveIntensity: 1.25, roughness: 0.9 })
+    );
+    scene.add(moon);
+    const starPositions: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      const a = i * 2.399, y = 5.5 + (i % 9) * 0.62, r = 24 + (i % 5) * 2.1;
+      starPositions.push(Math.cos(a) * r, y, Math.sin(a) * r);
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: "#fff4cf", size: 0.16, transparent: true, opacity: 0 }));
+    scene.add(stars);
+    const daySky = new THREE.Color("#a9d9e8"), nightSky = new THREE.Color("#172747");
+    const dayFog = new THREE.Color("#a9d9e8"), nightFog = new THREE.Color("#263858");
+    const skyColor = new THREE.Color(), fogColor = new THREE.Color();
     const mat = (color: string, roughness = 0.86) => new THREE.MeshStandardMaterial({ color, roughness });
     const oceanMat = new THREE.MeshStandardMaterial({ color: "#4fa9bd", roughness: 0.28, metalness: 0.12 });
     const oceanGeometry = new THREE.PlaneGeometry(180, 180, 72, 72);
@@ -145,7 +162,21 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
-    const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();oceanMat.color.setHSL(.53,.42,.5+Math.sin(t*.35)*.025);
+    const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();
+      // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
+      const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
+      const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
+      sun.position.set(Math.cos(cycle*Math.PI*2)*18,Math.max(-3,sunHeight*24),Math.sin(cycle*Math.PI*2)*14);
+      sun.intensity=.18+daylight*2.95;
+      sun.color.set("#fff0cf").lerp(new THREE.Color("#f5a875"),Math.max(0,1-daylight)*.52);
+      hemi.intensity=.48+daylight*1.62;
+      skyColor.copy(nightSky).lerp(daySky,Math.min(1,Math.max(0,(daylight-.04)/.72)));
+      fogColor.copy(nightFog).lerp(dayFog,Math.min(1,Math.max(0,(daylight-.04)/.72)));
+      scene.background=skyColor; (scene.fog as THREE.Fog).color.copy(fogColor);
+      const night=1-Math.min(1,Math.max(0,(daylight-.02)/.42));
+      moon.position.set(-Math.cos(cycle*Math.PI*2)*24,Math.max(2,Math.sin(cycle*Math.PI*2)*22),-Math.sin(cycle*Math.PI*2)*18);
+      moon.visible=night>.12; stars.material.opacity=night*.92;
+      oceanMat.color.setHSL(.53,.42,.5+Math.sin(t*.35)*.025);
       const positions=oceanGeometry.attributes.position;
       for(let i=0;i<positions.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];positions.setZ(i,Math.sin(x*.105+t*.72)*.075+Math.cos(y*.12+t*.58)*.055);}
       positions.needsUpdate=true;oceanGeometry.computeVertexNormals();

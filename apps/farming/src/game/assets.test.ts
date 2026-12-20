@@ -528,4 +528,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain(".fishing-bobber-core");
   });
 
+
+  it("adds articulated cow and calf ear detail with natural blinking", () => {
+    expect(previewSource).toContain("ears:THREE.Mesh[]=[]");
+    expect(previewSource).toContain("const innerEar=new THREE.Mesh(new THREE.SphereGeometry(.105");
+    expect(previewSource).toContain("group.userData.ears=ears");
+    expect(previewSource).toContain("ear.rotation.x=(index===0?-1:1)*.18");
+    expect(previewSource).toContain("const blink=Math.sin(t*.29+phase+1.7)>.997?.12:1");
+    expect(previewSource).toContain("eye.scale.y=blink");
+  });
+
 });

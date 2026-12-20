@@ -192,23 +192,6 @@ export function InfinityWorldPreview({ onClose }: Props) {
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
     const animate=()=>{if(disposed||document.hidden){animationRunning=false;return;}animationRunning=true;frame=requestAnimationFrame(animate);const t=prefersReducedMotion?0:clock.getElapsedTime();
-    };
-    const onVisibilityChange=()=>{
-      if(document.hidden){cancelAnimationFrame(frame);animationRunning=false;return;}
-      clock.start();
-      if(!animationRunning&&!disposed){animationRunning=true;frame=requestAnimationFrame(animate);}
-    };
-    const onContextLost=(event:Event)=>{
-      event.preventDefault();cancelAnimationFrame(frame);animationRunning=false;
-      setError("3D graphics paused after a browser graphics reset. Trying to restore the world…");
-    };
-    const onContextRestored=()=>{
-      setError("");
-      if(!document.hidden&&!disposed){clock.start();animationRunning=true;frame=requestAnimationFrame(animate);}
-    };
-    document.addEventListener("visibilitychange",onVisibilityChange);
-    renderer.domElement.addEventListener("webglcontextlost",onContextLost);
-    renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
       const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
       const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
@@ -250,6 +233,22 @@ export function InfinityWorldPreview({ onClose }: Props) {
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
       cropBed.rotation.z=Math.sin(t*.9)*.006;
       renderer.render(scene,camera);};
+    const onVisibilityChange=()=>{
+      if(document.hidden){cancelAnimationFrame(frame);animationRunning=false;return;}
+      clock.start();
+      if(!animationRunning&&!disposed){animationRunning=true;frame=requestAnimationFrame(animate);}
+    };
+    const onContextLost=(event:Event)=>{
+      event.preventDefault();cancelAnimationFrame(frame);animationRunning=false;
+      setError("3D graphics paused after a browser graphics reset. Trying to restore the world…");
+    };
+    const onContextRestored=()=>{
+      setError("");
+      if(!document.hidden&&!disposed){clock.start();animationRunning=true;frame=requestAnimationFrame(animate);}
+    };
+    document.addEventListener("visibilitychange",onVisibilityChange);
+    renderer.domElement.addEventListener("webglcontextlost",onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
     return ()=>{disposed=true;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);

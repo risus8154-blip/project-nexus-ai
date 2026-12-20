@@ -25,6 +25,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    renderer.domElement.style.touchAction = "none";
+    renderer.domElement.style.display = "block";
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#a9d9e8");

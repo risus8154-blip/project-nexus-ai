@@ -94,7 +94,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("Warmly lit furniture silhouettes");
     expect(previewSource).toContain("fruitColors");
     expect(landmarkSource).toContain("Recessed, warmly lit barn interior");
-    expect(landmarkSource).toContain("Stacked hay bales");
+    expect(landmarkSource).toContain("stacked hay bales");
     expect(landmarkSource).toContain("barnLamp");
     expect(landmarkSource).toContain("dispose: () =>");
   });

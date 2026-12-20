@@ -166,6 +166,24 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
     for(const side of [-1,1])for(let i=0;i<2;i++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,5),mat("#9e8d7b"));whisker.position.set(.62,.72+i*.045,side*.16);whisker.rotation.z=Math.PI/2;whisker.rotation.x=side*.2;rabbit.add(whisker);}
     rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;rabbit.userData.animalName="Rabbit";
+    // In-world food props: decorative feed stations; tapping an animal triggers a short feeding response.
+    const feedProps:THREE.Group[]=[];
+    const makeFeedStation=(x:number,z:number,kind:"hay"|"grain")=>{
+      const station=new THREE.Group();station.position.set(x,1.08,z);scene.add(station);feedProps.push(station);
+      const wood=mat("#8b6241"),woodLight=mat("#b78658"),food=mat(kind==="hay"?"#c9a34f":"#d8bd78");
+      const trough=new THREE.Mesh(new THREE.BoxGeometry(kind==="hay"?1.15:.78,.22,.58),wood);trough.position.y=.18;station.add(trough);
+      const rim=new THREE.Mesh(new THREE.BoxGeometry(kind==="hay"?1.22:.84,.08,.64),woodLight);rim.position.y=.32;station.add(rim);
+      for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.38,.1),wood);leg.position.set(side*.43,0,0);station.add(leg);}
+      if(kind==="hay"){
+        for(let i=0;i<5;i++){const straw=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.12),food);straw.position.set((i-2)*.16,.38,Math.sin(i*2)*.08);straw.rotation.z=(i%2?-.18:.18);station.add(straw);}
+      }else{
+        for(let i=0;i<9;i++){const grain=new THREE.Mesh(new THREE.SphereGeometry(.045,7,6),food);grain.position.set(Math.sin(i*2.4)*.25,.39,Math.cos(i*2.4)*.16);station.add(grain);}
+      }
+      return station;
+    };
+    makeFeedStation(3.55,2.55,"hay");
+    makeFeedStation(-4.2,3.75,"grain");
+    makeFeedStation(-1.4,5.35,"grain");
     const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
     const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
     const cropPlants:THREE.Group[]=[];
@@ -208,6 +226,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     let pointerStartX=0,pointerStartY=0;
     const raycaster=new THREE.Raycaster();
     const animalTargets=[cow,calf,chicken,rabbit];
+    const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
     const target=new THREE.Vector3(0,1,0);
     const updateCamera=()=>{camera.position.set(Math.sin(azimuth)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
     updateCamera();
@@ -245,7 +264,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
           let animal:THREE.Object3D|null=hit.object;
           while(animal&&!animalTargets.includes(animal as THREE.Group))animal=animal.parent;
           if(animal){
-            animal.userData.feedUntil=clock.getElapsedTime()+3.2;
+            animalFeedUntil(animal as THREE.Group);
             setInteractionMessage(animal.userData.animalName+" is happy to see you!");
             window.setTimeout(()=>setInteractionMessage(""),1900);
           }
@@ -293,16 +312,16 @@ export function InfinityWorldPreview({ onClose }: Props) {
         const legs=animal.userData.legs as THREE.Mesh[];
         legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});
         const head=animal.userData.head as THREE.Mesh;
-        const grazing=Math.max(0,Math.sin(t*.42+phase*.7));
-        head.rotation.z=Math.sin(t*.9+phase)*.045+grazing*.12;
-        head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08+(t<(animal.userData.feedUntil||0)?Math.abs(Math.sin(t*7+phase))*.16:0);
+        const grazing=Math.max(0,Math.sin(t*.42+phase*.7));\n        const feeding=t<(animal.userData.feedUntil||0);
+        head.rotation.z=Math.sin(t*.9+phase)*.045+grazing*.12+(feeding?Math.abs(Math.sin(t*7+phase))*.18:0);
+        head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08+(feeding?Math.abs(Math.sin(t*7+phase))*.16:0);
         const tail=animal.userData.tail as THREE.Mesh;
         tail.rotation.x=Math.sin(t*2.3+phase)*.24;
         tail.rotation.z=-.38+Math.sin(t*1.4+phase)*.18;
       }
       windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
-      cropBed.rotation.z=Math.sin(t*.9)*.006;
+      feedProps.forEach((station,i)=>{station.rotation.y=Math.sin(t*.55+i)*.012;});\n      cropBed.rotation.z=Math.sin(t*.9)*.006;
       cropPlants.forEach((plant,i)=>{plant.rotation.z=Math.sin(t*1.25+i*.72)*.035;plant.rotation.x=Math.cos(t*1.05+i*.61)*.018;});
       flowerGroups.forEach((flower,i)=>{flower.rotation.z=Math.sin(t*1.1+i*.83)*.055;flower.rotation.x=Math.cos(t*.9+i*.67)*.025;});
       renderer.render(scene,camera);};

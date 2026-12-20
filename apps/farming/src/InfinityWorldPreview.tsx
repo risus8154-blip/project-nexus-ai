@@ -6,6 +6,7 @@ type Props = { onClose: () => void };
 export function InfinityWorldPreview({ onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  const [interactionMessage, setInteractionMessage] = useState("");
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -135,6 +136,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     };
     const cow=makeAnimal(2.7,2.3);
     const calf=makeAnimal(4.45,-1.45,.58);
+    cow.userData.animalName="Cow"; calf.userData.animalName="Calf";
     calf.rotation.y=-.35;
     // Original procedural chicken and rabbit prototypes for the living-world scene.
     const chicken=new THREE.Group();chicken.position.set(-4.2,1.08,2.8);scene.add(chicken);
@@ -151,7 +153,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);}
     const chickLegs:THREE.Mesh[]=[];
     for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.32,7),beakMat);leg.position.set(.08,.16,side*.14);chicken.add(leg);chickLegs.push(leg);}
-    chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;
+    chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.animalName="Chicken";
     const rabbit=new THREE.Group();rabbit.position.set(-1.4,1.08,4.5);scene.add(rabbit);
     const rabbitFur=mat("#d9c6ae"), innerEar=mat("#e9a7a1");
     const rabbitBody=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),rabbitFur);rabbitBody.scale.set(1.25,.86,.82);rabbitBody.position.y=.48;rabbitBody.castShadow=true;rabbit.add(rabbitBody);
@@ -163,7 +165,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat("#40352f"));eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
     const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
     for(const side of [-1,1])for(let i=0;i<2;i++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,5),mat("#9e8d7b"));whisker.position.set(.62,.72+i*.045,side*.16);whisker.rotation.z=Math.PI/2;whisker.rotation.x=side*.2;rabbit.add(whisker);}
-    rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;
+    rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;rabbit.userData.animalName="Rabbit";
     const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
     const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
     const cropPlants:THREE.Group[]=[];
@@ -203,6 +205,9 @@ export function InfinityWorldPreview({ onClose }: Props) {
     let frame=0, disposed=false, animationRunning=true, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
     const activePointers=new Map<number,{x:number;y:number}>();
     let pinchStart=0,pinchDistance=27;
+    let pointerStartX=0,pointerStartY=0;
+    const raycaster=new THREE.Raycaster();
+    const animalTargets=[cow,calf,chicken,rabbit];
     const target=new THREE.Vector3(0,1,0);
     const updateCamera=()=>{camera.position.set(Math.sin(azimuth)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
     updateCamera();
@@ -210,7 +215,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const down=(e:PointerEvent)=>{
       activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       renderer.domElement.setPointerCapture(e.pointerId);
-      if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;}
+      if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;pointerStartX=e.clientX;pointerStartY=e.clientY;}
       if(activePointers.size===2){
         const pts=[...activePointers.values()];
         pinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
@@ -229,7 +234,25 @@ export function InfinityWorldPreview({ onClose }: Props) {
       if(!dragging)return;
       azimuth-=(e.clientX-lastX)*.006;elevation=Math.max(.18,Math.min(1.15,elevation+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;updateCamera();
     };
-    const up=(e:PointerEvent)=>{activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}};
+    const up=(e:PointerEvent)=>{
+      const wasTap=activePointers.size===1&&Math.hypot(e.clientX-pointerStartX,e.clientY-pointerStartY)<7;
+      if(wasTap){
+        const rect=renderer.domElement.getBoundingClientRect();
+        const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+        raycaster.setFromCamera(pointer,camera);
+        const hit=raycaster.intersectObjects(animalTargets,true)[0];
+        if(hit){
+          let animal:THREE.Object3D|null=hit.object;
+          while(animal&&!animalTargets.includes(animal as THREE.Group))animal=animal.parent;
+          if(animal){
+            animal.userData.feedUntil=clock.getElapsedTime()+3.2;
+            setInteractionMessage(animal.userData.animalName+" is happy to see you!");
+            window.setTimeout(()=>setInteractionMessage(""),1900);
+          }
+        }
+      }
+      activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
+    };
     const wheel=(e:WheelEvent)=>{distance=Math.max(17,Math.min(42,distance+e.deltaY*.018));updateCamera();};
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
@@ -256,12 +279,14 @@ export function InfinityWorldPreview({ onClose }: Props) {
       // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
       chicken.position.x=-4.2+Math.sin(t*.42)*.24;chicken.position.z=2.8+Math.cos(t*.36)*.18;
       chicken.rotation.y=Math.sin(t*.55)*.16;
+      if(t<(chicken.userData.feedUntil||0)){chicken.rotation.y+=Math.sin(t*9)*.12;chicken.position.y+=Math.abs(Math.sin(t*8))*.045;}
       chicken.position.y=1.08+Math.abs(Math.sin(t*2.1))*.035;
       (chicken.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*3.2+index*Math.PI)*.18;});
       (chicken.userData.wings as THREE.Mesh[]).forEach((wing,index)=>{wing.rotation.x=Math.sin(t*2.1+index)*.12;});
       rabbit.position.x=-1.4+Math.sin(t*.31+1)*.2;rabbit.position.z=4.5+Math.cos(t*.28)*.16;
       rabbit.position.y=1.08+Math.max(0,Math.sin(t*1.45+1))*.07;
       rabbit.rotation.y=Math.sin(t*.4+1)*.12;
+      if(t<(rabbit.userData.feedUntil||0)){rabbit.position.y+=Math.abs(Math.sin(t*8))*.08;rabbit.rotation.y+=Math.sin(t*7)*.1;}
       (rabbit.userData.ears as THREE.Group[]).forEach((ear,index)=>{ear.rotation.z=Math.sin(t*1.5+index)*.09;});
       (rabbit.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.8)*.035;
       for(const [animal,phase,speed] of [[cow,0,1.65],[calf,1.1,2.05]] as [THREE.Group,number,number][]){
@@ -270,7 +295,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
         const head=animal.userData.head as THREE.Mesh;
         const grazing=Math.max(0,Math.sin(t*.42+phase*.7));
         head.rotation.z=Math.sin(t*.9+phase)*.045+grazing*.12;
-        head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08;
+        head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08+(t<(animal.userData.feedUntil||0)?Math.abs(Math.sin(t*7+phase))*.16:0);
         const tail=animal.userData.tail as THREE.Mesh;
         tail.rotation.x=Math.sin(t*2.3+phase)*.24;
         tail.rotation.z=-.38+Math.sin(t*1.4+phase)*.18;
@@ -304,6 +329,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     <div className="infinity-preview__canvas" ref={hostRef}/>
     <div className="infinity-preview__top"><div><b>NOVARA INFINITY · 3D LAB</b><small>Drag to orbit · Pinch or scroll to zoom</small></div><button type="button" onClick={onClose}>Return to farm</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
+    {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
     <div className="infinity-preview__label">Living island prototype · real-time 3D</div>
   </div>;
 }

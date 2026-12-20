@@ -556,6 +556,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(landmarksSource).toContain("decorative world geometry only; it never blocks movement");
   });
 
+  it("adds layered close-zoom sheep fleece curls and individually shaped chicken feathers", () => {
+    expect(previewSource).toContain("const fleeceCurls=lowPower?12:24");
+    expect(previewSource).toContain("Fine layered fleece curls break up the smooth silhouette");
+    expect(previewSource).toContain("const featherCount=lowPower?3:5");
+    expect(previewSource).toContain("Individually layered flight feathers");
+    expect(previewSource).toContain("Small breast plumage adds a soft layered transition");
+  });
+
   it("adds lightweight animated ocean ripples and close-up cloven hoof details", () => {
     expect(previewSource).toContain("const waterRipples:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[]");
     expect(previewSource).toContain("const rippleCount=lowPower?3:6");

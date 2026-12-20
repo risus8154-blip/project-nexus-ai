@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
+import { addNovaraLandmarks } from "./game/NovaraLandmarks3D";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -123,6 +124,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     for(const x of [-.95,1.05]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.68,.68,.1),mat("#fff0cb"));frame.position.set(x,1.35,1.39);houseGroup.add(frame);const w=new THREE.Mesh(new THREE.BoxGeometry(.53,.53,.075),windowMat);w.position.set(x,1.35,1.45);houseGroup.add(w);}
     const chimney=new THREE.Mesh(new THREE.BoxGeometry(.42,1.05,.48),mat("#b86f58"));chimney.position.set(-.85,3.05,-.55);chimney.castShadow=true;houseGroup.add(chimney);
     const doorKnob=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat("#e7bd62",.32));doorKnob.position.set(.42,.63,1.45);houseGroup.add(doorKnob);
+    // Detailed original glasshouse, barn, market stall and path lanterns enrich the 3D island.
+    const landmarkSet=addNovaraLandmarks(scene,lowPower);
     const makeAnimal=(x:number,z:number,scale=1)=>{
       const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
       const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");

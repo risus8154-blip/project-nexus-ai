@@ -436,6 +436,7 @@ export default function App() {
           <button type="button" className="world-dock-arrange" onClick={toggleTreePlacement} aria-pressed={treePlacementMode} title={treePlacementMode?"Finish arranging objects":"Arrange farm objects"}>{treePlacementMode?"Done":"Arrange"}</button>
         </div>
         {farmToolsOpen && <><div className="farm-tools-overlay">
+        <div className="farm-tools-overlay__header"><b>Farm management</b><button type="button" onClick={()=>setFarmToolsOpen(false)}>Close tools</button></div>
         <div className="notice-bar" role="status"><span><FarmIcon name="notice" aria-hidden="true"/></span>{message}</div>
         <section className="tool-card">
           <div className="tool-heading"><div><span className="eyebrow">GARDENING</span><h3>Plot {snapshot.selected+1} <span className="plot-status">{crop ? (selectedPlot.watered?"WATERED":"NEEDS WATER") : "EMPTY"}</span></h3><span className="sr-only" role="status" aria-live="polite" aria-atomic="true">Selected plot {snapshot.selected+1}: {crop ? (selectedPlot.watered ? "watered" : "needs water") : "empty"}{crop ? `, ${crop.name}` : ""}</span></div><span className="tool-art"><FarmIcon name="farmer" aria-hidden="true"/></span></div>

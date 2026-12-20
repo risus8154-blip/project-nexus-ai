@@ -114,6 +114,19 @@ BEGIN
   IF v_unprotected <> 0 THEN
     RAISE EXCEPTION 'Found % Farming tables without RLS', v_unprotected;
   END IF;
+  IF has_table_privilege('service_role','public.novara_farm_world_layouts','SELECT')
+     OR has_table_privilege('anon','public.novara_farm_world_layouts','SELECT')
+     OR has_table_privilege('authenticated','public.novara_farm_world_layouts','SELECT') THEN
+    RAISE EXCEPTION 'World layout table must be accessible only through the reviewed security-definer RPCs';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.novara_farm_world_layout_get(bigint)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_farm_world_layout_get(bigint)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_farm_world_layout_get(bigint)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'World layout RPC grants are not restricted to service_role';
+  END IF;
   IF to_regprocedure('public.novara_farm_claim_chore(bigint,text,uuid)') IS NULL
      OR to_regprocedure('public.novara_farm_claim_delivery(bigint,integer,uuid)') IS NULL
      OR to_regprocedure('public.novara_farm_award_xp(bigint,integer)') IS NULL

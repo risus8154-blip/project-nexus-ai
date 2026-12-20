@@ -12,7 +12,7 @@ create table if not exists public.novara_farm_world_layouts (
 alter table public.novara_farm_world_layouts enable row level security;
 revoke all on public.novara_farm_world_layouts from public, anon, authenticated;
 revoke all on public.novara_farm_world_layouts from service_role;
-grant select, insert, update, delete on public.novara_farm_world_layouts to service_role;
+revoke all on public.novara_farm_world_layouts from service_role;
 
 create or replace function public.novara_farm_world_layout_get(p_telegram_user_id bigint)
 returns jsonb
@@ -57,7 +57,7 @@ declare
   v_allowed boolean;
   v_count integer;
 begin
-  if p_telegram_user_id is null or p_telegram_user_id <= 0 or jsonb_typeof(p_layout) <> 'object' then
+  if p_telegram_user_id is null or p_telegram_user_id <= 0 or jsonb_typeof(p_layout) is distinct from 'object' then
     return jsonb_build_object('ok', false, 'code', 'invalid_world_layout');
   end if;
 

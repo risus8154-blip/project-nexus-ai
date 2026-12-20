@@ -110,7 +110,7 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
   const sign = addBox(market, 1.35, .38, .1, material("#f2d6a1"), 0, 2.03, .72);
   sign.rotation.x = -.08;
   for (const x of [-1.28, 1.28]) {
-    const planter = addBox(market, .42, .3, .42, timber, x, .22, -.65);
+    addBox(market, .42, .3, .42, timber, x, .22, -.65);
     for (let p = 0; p < 3; p++) {
       const bloom = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), flower);
       bloom.position.set(x + (p - 1) * .12, .55, -.65); market.add(bloom);

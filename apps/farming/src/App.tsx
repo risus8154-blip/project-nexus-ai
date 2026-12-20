@@ -198,7 +198,7 @@ export default function App() {
       if(disposed)return;
       try {
         const PhaserRuntime=phaserModule.default;
-        instance = new PhaserRuntime.Game({ type: PhaserRuntime.AUTO, parent:"farm-game", width:560, height:520, backgroundColor:"#8fbd69", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:PhaserRuntime.Scale.RESIZE,width:560,height:520}, scene:[sceneModule.FarmScene], plugins:{scene:[{key:"rexUI",plugin:rexModule.default,mapping:"rexUI"}]} });
+        instance = new PhaserRuntime.Game({ type: PhaserRuntime.AUTO, parent:"farm-game", width:560, height:520, resolution:Math.min(Math.max(window.devicePixelRatio||1,1.5),2), backgroundColor:"#8fbd69", pixelArt:true, antialias:false, roundPixels:true, scale:{mode:PhaserRuntime.Scale.RESIZE,width:560,height:520}, scene:[sceneModule.FarmScene], plugins:{scene:[{key:"rexUI",plugin:rexModule.default,mapping:"rexUI"}]} });
         setGame(instance);
       } catch(error) {
         clearSceneReadyTimer();

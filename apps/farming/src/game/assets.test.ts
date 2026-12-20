@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
 const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+const previewSource = readFileSync(resolve(process.cwd(), "src/InfinityWorldPreview.tsx"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
@@ -72,18 +73,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain('.world-placement-controls');
   });
 
-  it("opens responsive, illustrated glasshouse and orchard market interiors without changing trading APIs", () => {
-    expect(sceneSource).toContain('kind:"farmhouse"|"barn"|"glasshouse"|"market"');
-    expect(sceneSource).toContain('this.add.container(0,0).setDepth(80).setScrollFactor(0)');
-    expect(sceneSource).toContain("private layoutBuildingInterior()");
-    expect(sceneSource).toContain("this.layoutBuildingInterior();");
-    expect(sceneSource).toContain("NOVARA GLASSHOUSE");
-    expect(sceneSource).toContain("Seedling nursery");
-    expect(sceneSource).toContain("MEADOWBROOK ORCHARD MARKET");
-    expect(sceneSource).toContain("Use Farm tools > NOVARA Market to trade");
-    expect(smokeSource).toContain("glasshouse-interior.png");
-    expect(smokeSource).toContain("market-interior.png");
-    expect(smokeSource).toContain('page.locator(".world-place-controls").getByRole("button",{name:/Market/})');
+  it("provides 3D camera focus presets and opens the existing farm management panels", () => {
+    expect(previewSource).toContain("cameraControlsRef.current={");
+    expect(previewSource).toContain("focus:(x,z,nextDistance)=>");
+    expect(previewSource).toContain("onOpenToolsRef.current();");
+    expect(previewSource).toContain("focus(1.3,-5.3,22)");
+    expect(previewSource).toContain("focus(2.7,2.3,21)");
+    expect(smokeSource).toContain("world-tools.png");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {
@@ -266,12 +262,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('crop.name');
   });
 
-  it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
-    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -"');
-    expect(appSource).toContain('event.key==="Enter"||event.key===" "');
-    expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
-    expect(appSource).toContain('id="farm-actions"');
-    expect(appSource).toContain("Enter/Space moves to actions · Tab to choose");
+  it("offers keyboard shortcuts for orbit, zoom, reset and farm management in the 3D world", () => {
+    expect(previewSource).toContain('aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -"');
+    expect(previewSource).toContain('e.key==="ArrowLeft"');
+    expect(previewSource).toContain('e.key==="Home"');
+    expect(previewSource).toContain('e.key==="Enter"||e.key===" "');
+    expect(previewSource).toContain('id="farm-keyboard-help"');
   });
 
   it("clearly explains keyboard movement from the farm to plot actions", () => {
@@ -313,15 +309,16 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('id="novara-adult-confirm" name="adultAttested" type="checkbox"');
   });
 
-  it("associates visible keyboard guidance with the interactive farm region", () => {
-    expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
-    expect(appSource).toContain('id="farm-keyboard-help"');
-    expect(appSource).toContain("Tap or use arrow keys · Enter/Space moves to actions · Tab to choose");
+  it("associates keyboard guidance with the primary 3D world canvas", () => {
+    expect(previewSource).toContain('aria-describedby","farm-keyboard-help"');
+    expect(previewSource).toContain('id="farm-keyboard-help"');
+    expect(previewSource).toContain("use arrow keys to orbit");
   });
 
-  it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
-    expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
-    expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');
+  it("exposes the interactive 3D farm canvas as a keyboard-focusable accessible group", () => {
+    expect(previewSource).toContain('renderer.domElement.tabIndex = 0;');
+    expect(previewSource).toContain('setAttribute("role","group")');
+    expect(previewSource).toContain('setAttribute("aria-label","Interactive 3D farm world');
   });
 
   it("uses touch-friendly browser input behavior for buttons", () => {

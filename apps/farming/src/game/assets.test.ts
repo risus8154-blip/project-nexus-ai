@@ -609,6 +609,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("if(!lowPower)");
   });
 
+  it("adds individually modeled orchard leaf blades and detailed selectable-plot crops", () => {
+    expect(previewSource).toContain("const canopyLeafCount=lowPower?10:22");
+    expect(previewSource).toContain("Individually modeled leaf blades add a crisp botanical edge");
+    expect(previewSource).toContain("const leafVein=new THREE.Mesh");
+    expect(previewSource).toContain("const crown=new THREE.Group();crown.position.set(0,.37,.015)");
+    expect(previewSource).toContain("const stem=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.075,6)");
+    expect(previewSource).toContain("fruit.castShadow=true;plant.add(fruit)");
+  });
+
   it("adds close-zoom farmhouse craftsmanship and forked orchard tree geometry", () => {
     expect(previewSource).toContain("Forked secondary limbs, bark knots and leaf sprays");
     expect(previewSource).toContain("const barkKnot=new THREE.Mesh");

@@ -219,7 +219,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
       const plot=new THREE.Group();
       plot.position.set(1.3-1.48+col*.98,1.08,-5.3-.86+row*.58);
       plot.userData.plotIndex=index;
-      const soilMesh=new THREE.Mesh(new THREE.BoxGeometry(.88,.13,.49),plotSoilMat);
+      const soilMesh=new THREE.Mesh(new THREE.BoxGeometry(.88,.13,.49),plotSoilMat.clone());
       soilMesh.position.y=.07;soilMesh.receiveShadow=true;soilMesh.castShadow=true;plot.add(soilMesh);
       const edge=new THREE.Mesh(new THREE.BoxGeometry(.94,.055,.55),plotEdgeMat);
       edge.position.y=.025;plot.add(edge);
@@ -488,6 +488,19 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     animate();
     return ()=>{disposed=true;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
+  useEffect(()=>{
+    plotMeshesRef.current.forEach((plot,index)=>{
+      const state=plots[index];
+      const cropVisual=plot.userData.cropVisual as THREE.Group|undefined;
+      if(cropVisual)cropVisual.visible=!!state?.cropId;
+      const soil=plot.userData.soilMaterial as THREE.MeshStandardMaterial|undefined;
+      if(soil){
+        const selected=index===selectedPlot;
+        soil.emissive.set(selected?"#463017":state?.watered?"#163c54":"#000000");
+        soil.emissiveIntensity=selected?.22:state?.watered?.12:0;
+      }
+    });
+  },[plots,selectedPlot]);
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
     <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Tap a soil bed to select · Drag to orbit · Pinch or wheel to zoom · Drag props to arrange</small></div></div>

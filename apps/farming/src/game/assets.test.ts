@@ -448,6 +448,16 @@ describe("NOVARA Farming visual assets", () => {
 
 
 
+  it("adds a layered 3D shoreline with foam, sand and individually shaped stones", () => {
+    expect(previewSource).toContain("const shoreFoam = new THREE.Mesh(");
+    expect(previewSource).toContain("new THREE.TorusGeometry(10.55, 0.12");
+    expect(previewSource).toContain("const sandLip = new THREE.Mesh(");
+    expect(previewSource).toContain("new THREE.TorusGeometry(10.28, 0.22");
+    expect(previewSource).toContain("const shoreStoneCount = lowPower ? 18 : 36");
+    expect(previewSource).toContain("new THREE.DodecahedronGeometry(0.16");
+    expect(previewSource).toContain("stone.castShadow = true; stone.receiveShadow = true");
+  });
+
   it("adds an original animated Cloud Sheep companion without changing animal gameplay", () => {
     expect(sceneSource).toContain("private addSheepCompanion()");
     expect(sceneSource).toContain("this.addSheepCompanion();");

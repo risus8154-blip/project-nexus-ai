@@ -88,13 +88,15 @@ export function InfinityWorldPreview({ onClose }: Props) {
       }
     };
     [[-6,-3,1.1],[-7,2,.9],[6,-5,1.05],[7,1,.9],[4,6,.8],[-4,6,.85]].forEach(([x,z,s])=>addTree(x,z,s));
+    const bushProps:THREE.Group[]=[];
     const addBush=(x:number,z:number,s=1)=>{
-      const bush=new THREE.Group();bush.position.set(x,1.02,z);scene.add(bush);
+      const bush=new THREE.Group();bush.position.set(x,1.02,z);scene.add(bush);bushProps.push(bush);
       for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.32*s,12,10),leafMats[i%3]);leaf.position.set((i-2)*.25*s,(i%2)*.12*s,Math.sin(i*2)*.12*s);leaf.scale.set(1,.8,1);leaf.castShadow=true;bush.add(leaf);}
     };
     [[-5,1,.9],[5,-1,.8],[-2,6,.75],[6,4,.7]].forEach(([x,z,s])=>addBush(x,z,s));
     const rockMat=mat("#9b9b88");
-    for(let i=0;i<9;i++){const a=i*2.4,r=8.2+(i%3)*.35;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.08,0),rockMat);rock.position.set(Math.cos(a)*r,1.03,Math.sin(a)*r*.75);rock.scale.set(1,.62,.8);rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;scene.add(rock);}
+    const rockProps:THREE.Group[]=[];
+    for(let i=0;i<9;i++){const a=i*2.4,r=8.2+(i%3)*.35;const rockGroup=new THREE.Group();rockGroup.position.set(Math.cos(a)*r,1.03,Math.sin(a)*r*.75);scene.add(rockGroup);rockProps.push(rockGroup);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.08,0),rockMat);rock.scale.set(1,.62,.8);rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;rockGroup.add(rock);}
     const houseGroup=new THREE.Group(); houseGroup.position.set(-2.4,1.05,-2.1); scene.add(houseGroup);
     const house=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,2.7),mat("#f2d9a7")); house.position.y=1.1; house.castShadow=true; houseGroup.add(house);
     const roof=new THREE.Mesh(new THREE.ConeGeometry(2.35,1.55,4),mat("#a95e48")); roof.rotation.y=Math.PI/4; roof.position.y=2.85; roof.scale.set(1,1,0.9); roof.castShadow=true; houseGroup.add(roof);
@@ -227,7 +229,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     let pinchStart=0,pinchDistance=27;
     let pointerStartX=0,pointerStartY=0;
     const raycaster=new THREE.Raycaster();
-    const movableProps:[THREE.Group,string][]=[...windTrees.map((item,index)=>[item,`Tree ${index+1}`] as [THREE.Group,string]),[houseGroup,"Farmhouse"],...feedProps.map((item,index)=>[item,`Feed station ${index+1}`] as [THREE.Group,string]),[cropBed,"Crop bed"]];
+    const movableProps:[THREE.Group,string][]=[...windTrees.map((item,index)=>[item,`Tree ${index+1}`] as [THREE.Group,string]),...bushProps.map((item,index)=>[item,`Bush ${index+1}`] as [THREE.Group,string]),...rockProps.map((item,index)=>[item,`Rock ${index+1}`] as [THREE.Group,string]),[houseGroup,"Farmhouse"],...feedProps.map((item,index)=>[item,`Feed station ${index+1}`] as [THREE.Group,string]),[cropBed,"Crop bed"]];
     const movableTargets=movableProps.map(([group])=>group);
     const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.08);
     const dragPoint=new THREE.Vector3();

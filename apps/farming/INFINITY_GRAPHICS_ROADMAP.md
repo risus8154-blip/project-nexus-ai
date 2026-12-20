@@ -73,6 +73,7 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [x] Add gentle grazing motion and varied chicken/rabbit idle movement.
 - [x] Add gentle tree-canopy sway, drifting cloud groups, bushes, rocks and a small crop bed.
 - [x] Replace simple flower-ball placeholders with layered five-petal flower heads and shared materials; reduce flower count on low-power devices.
+- [x] Add subtle wind-driven sway to individual crop plants and flower heads, keeping the motion visual-only and independent of game economy state.
 - [x] Add cottage window frames, chimney and door hardware details.
 - [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
 - [x] Pause the 3D render loop while the document is backgrounded and resume with a reset clock when visible.

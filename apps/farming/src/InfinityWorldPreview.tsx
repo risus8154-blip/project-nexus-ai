@@ -103,15 +103,33 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const makeAnimal=(x:number,z:number,scale=1)=>{
       const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
       const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");
-      const body=new THREE.Mesh(new THREE.SphereGeometry(.78,20,16),white);body.scale.set(1.15,.78,.72);body.position.y=.78;body.castShadow=true;group.add(body);
-      const head=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),white);head.position.set(.65,1.12,.05);head.castShadow=true;group.add(head);
-      for(const dx of [-.27,.27]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),pink);ear.scale.set(1,.55,1.4);ear.position.set(.6+dx,1.48,.04);group.add(ear);}
-      const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),pink);muzzle.scale.set(1,.7,.8);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
-      for(const [dx,dz] of [[.5,-.32],[.82,.34]]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),dark);eye.position.set(dx,1.22,dz);group.add(eye);}
+      const body=new THREE.Mesh(new THREE.SphereGeometry(.78,24,18),white);body.scale.set(1.15,.78,.72);body.position.y=.78;body.castShadow=true;group.add(body);
+      // Distinctive dairy-cow markings are attached to the body surface.
+      const patchMat=mat("#51463f");
+      for(const [px,py,pz,sx,sy] of [[-.34,.98,-.49,.29,.31],[.36,.86,-.49,.23,.27],[-.18,.98,.49,.25,.3],[.43,.82,.49,.2,.24]] as number[][]){
+        const patch=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),patchMat);
+        patch.position.set(px,py,pz);patch.scale.set(sx,sy,.075);group.add(patch);
+      }
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),white);head.position.set(.65,1.12,.05);head.castShadow=true;group.add(head);
+      const forehead=new THREE.Mesh(new THREE.SphereGeometry(.18,14,10),patchMat);forehead.position.set(.72,1.42,.04);forehead.scale.set(1,.7,.8);group.add(forehead);
+      for(const side of [-1,1]){
+        const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);
+        const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,10),mat("#e6d8b9"));horn.position.set(.45,1.62,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;group.add(horn);
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),dark);eye.position.set(.86,1.24,side*.34);group.add(eye);
+        const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat("#ffffff"));glint.position.set(.88,1.265,side*.39);group.add(glint);
+      }
+      const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
+      for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);nostril.position.set(1.18,1.03,side*.12);group.add(nostril);}
       const legs:THREE.Mesh[]=[];
-      for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);}
+      for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){
+        const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);
+        const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,10),dark);hoof.position.set(dx,.045,dz);group.add(hoof);
+      }
+      const udder=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),pink);udder.scale.set(1,.72,1);udder.position.set(-.05,.31,0);group.add(udder);
+      for(const side of [-1,1])for(const offset of [-.08,.08]){const teat=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.13,8),pink);teat.position.set(-.05+offset,.19,side*.09);group.add(teat);}
       const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
       tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
+      const tuft=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);tuft.position.set(-1.2,.62,0);tuft.scale.set(.8,1.4,.8);group.add(tuft);
       group.userData.legs=legs;group.userData.head=head;group.userData.tail=tail;
       return group;
     };
@@ -125,6 +143,10 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const chickHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),feather);chickHead.position.set(.28,.82,0);chicken.add(chickHead);
     const chickBeak=new THREE.Mesh(new THREE.ConeGeometry(.105,.24,5),beakMat);chickBeak.rotation.z=-Math.PI/2;chickBeak.position.set(.53,.78,.02);chicken.add(chickBeak);
     const chickComb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),combMat);chickComb.scale.set(.7,1.3,.65);chickComb.position.set(.25,1.08,0);chicken.add(chickComb);
+    const chickEyes:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),mat("#352e2a"));eye.position.set(.38,.87,side*.19);chicken.add(eye);chickEyes.push(eye);}
+    const tailFeathers=new THREE.Group();tailFeathers.position.set(-.4,.62,0);chicken.add(tailFeathers);
+    for(let i=0;i<3;i++){const featherTip=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),feather);featherTip.scale.set(.65,1.8,.6);featherTip.position.set(-.1-i*.07,.15,(i-1)*.13);featherTip.rotation.z=-.65;tailFeathers.add(featherTip);}
     const chickWings:THREE.Mesh[]=[];
     for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mat("#eadfc9"));wing.scale.set(.5,.8,1);wing.position.set(-.02,.53,side*.32);chicken.add(wing);chickWings.push(wing);}
     const chickLegs:THREE.Mesh[]=[];
@@ -137,7 +159,11 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const ears:THREE.Group[]=[];
     for(const side of [-1,1]){const earGroup=new THREE.Group();earGroup.position.set(.32,.99,side*.16);rabbit.add(earGroup);const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),rabbitFur);ear.scale.set(.72,2.25,.55);ear.position.y=.3;earGroup.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),innerEar);inner.scale.set(.7,2,.35);inner.position.set(0,.31,.09);earGroup.add(inner);ears.push(earGroup);}
     const rabbitTail=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),mat("#f8eee2"));rabbitTail.position.set(-.58,.53,0);rabbit.add(rabbitTail);
-    rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;
+    const rabbitEyes:THREE.Mesh[]=[];
+    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat("#40352f"));eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
+    const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
+    for(const side of [-1,1])for(let i=0;i<2;i++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,5),mat("#9e8d7b"));whisker.position.set(.62,.72+i*.045,side*.16);whisker.rotation.z=Math.PI/2;whisker.rotation.x=side*.2;rabbit.add(whisker);}
+    rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;
     const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
     const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
     for(let row=0;row<3;row++)for(let col=0;col<5;col++){

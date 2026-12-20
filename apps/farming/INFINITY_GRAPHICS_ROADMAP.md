@@ -73,7 +73,7 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [x] Add gentle grazing motion and varied chicken/rabbit idle movement.
 - [x] Add gentle tree-canopy sway, drifting cloud groups, bushes, rocks and a small crop bed.
 - [x] Replace simple flower-ball placeholders with layered five-petal flower heads and shared materials; reduce flower count on low-power devices.
-- [x] Add subtle wind-driven sway to individual crop plants and flower heads, keeping the motion visual-only and independent of game economy state.
+- [x] Add subtle wind-driven sway to individual crop plants and flower heads, keeping the motion visual-only and independent of game economy state.\n- [x] Add in-world hay and grain feed-station props near the animal areas.\n- [x] Add tap-to-interact animal responses with short feeding-style head/bob animations and accessible status feedback.\n- [ ] Connect feed props to real inventory-backed feeding actions only after server-authoritative action parity and explicit economy rules are implemented; current props and reactions are visual-only.
 - [x] Add cottage window frames, chimney and door hardware details.
 - [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
 - [x] Pause the 3D render loop while the document is backgrounded and resume with a reset clock when visible.
@@ -81,7 +81,7 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [ ] Test asset loading, resizing, visibility changes and WebGL context recovery on real Telegram WebViews.
 - [ ] Benchmark mobile and desktop before expanding scope.
 
-The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It now includes basic procedural idle movement for the cow and calf (leg sway, grazing-like head dips and tail flicks), plus more expressive cow/calf anatomy details, chicken face/tail-feather details and rabbit eyes/nose/whiskers. Chicken and rabbit prototypes have gentle bobbing and movement variation. These remain lightweight procedural prototypes, not production skeletal rigs, robust locomotion, pathfinding or animal AI. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
+The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It now includes basic procedural idle movement for the cow and calf (leg sway, grazing-like head dips and tail flicks), plus more expressive cow/calf anatomy details, chicken face/tail-feather details and rabbit eyes/nose/whiskers. Chicken and rabbit prototypes have gentle bobbing and movement variation. In-world hay/grain stations are decorative props; tapping an animal triggers a temporary feeding-style response but does not consume inventory or grant rewards. These remain lightweight procedural prototypes, not production skeletal rigs, robust locomotion, pathfinding or animal AI. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.
 
 ### Phase 2 — Environment and material quality
 - Replace primitive proof-of-concept meshes with original game-ready assets.

@@ -556,4 +556,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(landmarksSource).toContain("decorative world geometry only; it never blocks movement");
   });
 
+  it("adds close-zoom farmhouse craftsmanship and forked orchard tree geometry", () => {
+    expect(previewSource).toContain("Forked secondary limbs, bark knots and leaf sprays");
+    expect(previewSource).toContain("const barkKnot=new THREE.Mesh");
+    expect(previewSource).toContain("Close-up farmhouse craftsmanship: stone plinth, layered roof seams, shutters and porch joinery");
+    expect(previewSource).toContain("const stoneBlock=new THREE.Mesh");
+    expect(previewSource).toContain("const roofTile=new THREE.Mesh");
+    expect(previewSource).toContain("const porchPost=new THREE.Mesh");
+    expect(previewSource).toContain("const chimneyCap=new THREE.Mesh");
+  });
+
 });

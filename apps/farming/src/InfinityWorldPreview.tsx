@@ -211,6 +211,9 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       }
       const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
       for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);nostril.position.set(1.18,1.03,side*.12);group.add(nostril);}
+      const lowerJaw=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),pink);lowerJaw.scale.set(1,.32,.78);lowerJaw.position.set(1.02,.84,.1);group.add(lowerJaw);
+      const mouthCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(1.205,.91,-.13),new THREE.Vector3(1.245,.875,-.04),new THREE.Vector3(1.245,.875,.04),new THREE.Vector3(1.205,.91,.13)]);
+      const mouth=new THREE.Mesh(new THREE.TubeGeometry(mouthCurve,12,.012,6,false),dark);group.add(mouth);
       for(const [dx,dz] of [[-.42,-.28],[.45,-.28],[-.42,.28],[.45,.28]]){
         const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.48,10),white);leg.position.set(dx,.27,dz);group.add(leg);legs.push(leg);
         const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,10),dark);hoof.position.set(dx,.045,dz);group.add(hoof);

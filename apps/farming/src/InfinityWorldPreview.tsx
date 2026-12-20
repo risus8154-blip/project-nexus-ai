@@ -313,7 +313,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
         const legs=animal.userData.legs as THREE.Mesh[];
         legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});
         const head=animal.userData.head as THREE.Mesh;
-        const grazing=Math.max(0,Math.sin(t*.42+phase*.7));\n        const feeding=t<(animal.userData.feedUntil||0);
+        const grazing=Math.max(0,Math.sin(t*.42+phase*.7));
+        const feeding=t<(animal.userData.feedUntil||0);
         head.rotation.z=Math.sin(t*.9+phase)*.045+grazing*.12+(feeding?Math.abs(Math.sin(t*7+phase))*.18:0);
         head.rotation.x=Math.sin(t*.52+phase)*.025+grazing*.08+(feeding?Math.abs(Math.sin(t*7+phase))*.16:0);
         const tail=animal.userData.tail as THREE.Mesh;
@@ -322,7 +323,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
       }
       windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
-      feedProps.forEach((station,i)=>{station.rotation.y=Math.sin(t*.55+i)*.012;});\n      cropBed.rotation.z=Math.sin(t*.9)*.006;
+      feedProps.forEach((station,i)=>{station.rotation.y=Math.sin(t*.55+i)*.012;});
+      cropBed.rotation.z=Math.sin(t*.9)*.006;
       cropPlants.forEach((plant,i)=>{plant.rotation.z=Math.sin(t*1.25+i*.72)*.035;plant.rotation.x=Math.cos(t*1.05+i*.61)*.018;});
       flowerGroups.forEach((flower,i)=>{flower.rotation.z=Math.sin(t*1.1+i*.83)*.055;flower.rotation.x=Math.cos(t*.9+i*.67)*.025;});
       renderer.render(scene,camera);};

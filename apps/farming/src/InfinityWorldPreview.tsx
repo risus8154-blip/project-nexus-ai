@@ -389,6 +389,39 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         const fruitPair=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),mat(fruitColors[cropType],.48));
         fruitPair.position.set(.15,.55,-.08);plant.add(fruitPair);
       }
+      // Close-zoom crop craftsmanship: raised leaf veins, petioles and a botanical fruit calyx.
+      if(!lowPower){
+        const veinMat=mat("#b4cf78");
+        for(const [side,leafY,leafZ] of [[-1,.4,0],[1,.34,.02]] as [number,number,number][]){
+          const veinCurve=new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side*.13,leafY,leafZ),
+            new THREE.Vector3(side*.18,leafY+.035,leafZ+.12),
+            new THREE.Vector3(side*.22,leafY+.015,leafZ+.25)
+          ]);
+          plant.add(new THREE.Mesh(new THREE.TubeGeometry(veinCurve,8,.009,5,false),veinMat));
+          for(let branch=0;branch<2;branch++){
+            const branchCurve=new THREE.CatmullRomCurve3([
+              new THREE.Vector3(side*(.16+branch*.025),leafY+.025,leafZ+.08+branch*.08),
+              new THREE.Vector3(side*(.22+branch*.02),leafY+.045,leafZ+.13+branch*.08),
+              new THREE.Vector3(side*(.25+branch*.02),leafY+.025,leafZ+.18+branch*.08)
+            ]);
+            plant.add(new THREE.Mesh(new THREE.TubeGeometry(branchCurve,5,.0045,4,false),veinMat));
+          }
+        }
+        const fruitStem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.12,7),mat("#765239"));
+        fruitStem.position.set(0,.76,.1);fruitStem.rotation.z=-.18;plant.add(fruitStem);
+        const calyx=new THREE.Group();calyx.position.set(0,.69,.1);
+        for(let petal=0;petal<5;petal++){
+          const sepal=new THREE.Mesh(new THREE.ConeGeometry(.035,.11,5),mat("#477c3e"));
+          const angle=petal*Math.PI*2/5;sepal.position.set(Math.cos(angle)*.055,.015,Math.sin(angle)*.055);
+          sepal.rotation.z=Math.cos(angle)*.8;sepal.rotation.x=Math.sin(angle)*.8;calyx.add(sepal);
+        }
+        plant.add(calyx);
+      }
+      for(let clod=0;clod<3;clod++){
+        const crumb=new THREE.Mesh(new THREE.DodecahedronGeometry(.035+(clod%2)*.012,0),mat("#6f5039"));
+        crumb.position.set(Math.sin(clod*2.1)*.13,.075,Math.cos(clod*2.1)*.1);crumb.scale.set(1,.5,.8);plant.add(crumb);
+      }
       const mulch=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat("#9a7651"));
       mulch.scale.set(1,.12,.7);mulch.position.y=.08;plant.add(mulch);
     }

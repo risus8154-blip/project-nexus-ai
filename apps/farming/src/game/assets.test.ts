@@ -609,6 +609,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("if(!lowPower)");
   });
 
+  it("adds close-up rabbit paw and sheep facial geometry", () => {
+    expect(previewSource).toContain("Soft paw pads and toe shapes give the rabbit a readable grounded silhouette");
+    expect(previewSource).toContain("const rabbitPawMat=mat");
+    expect(previewSource).toContain("const rabbitMouth=new THREE.Mesh");
+    expect(previewSource).toContain("const sheepNoseMat=mat");
+    expect(previewSource).toContain("const sheepSmileCurve=new THREE.CatmullRomCurve3");
+  });
+
   it("adds individually modeled orchard leaf blades and detailed selectable-plot crops", () => {
     expect(previewSource).toContain("const canopyLeafCount=lowPower?10:22");
     expect(previewSource).toContain("Individually modeled leaf blades add a crisp botanical edge");

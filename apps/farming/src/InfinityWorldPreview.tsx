@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 import type { PlotState } from "./game/crops";
+import type { AnimalYardState, AnimalType } from "./AnimalYard";
 
-type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; onPlotSelect: (index: number) => void; onOpenTools: () => void };
+type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
-export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, onPlotSelect, onOpenTools }: Props) {
+export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, animals, onPlotSelect, onOpenTools }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
@@ -17,6 +18,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
   const selectedPlotRef = useRef(selectedPlot); selectedPlotRef.current = selectedPlot;
   const onPlotSelectRef = useRef(onPlotSelect); onPlotSelectRef.current = onPlotSelect;
   const onOpenToolsRef = useRef(onOpenTools); onOpenToolsRef.current = onOpenTools;
+  const animalsRef = useRef(animals); animalsRef.current = animals;
+  const animalModelsRef = useRef<Array<{group:THREE.Group;type:AnimalType;baby:boolean}>>([]);
   const cameraControlsRef = useRef<{zoom:(delta:number)=>void;reset:()=>void;focus:(x:number,z:number,distance:number)=>void}|null>(null);
   useEffect(() => {
     const host = hostRef.current;
@@ -181,6 +184,38 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     const ears:THREE.Group[]=[];
     for(const side of [-1,1]){const earGroup=new THREE.Group();earGroup.position.set(.32,.99,side*.16);rabbit.add(earGroup);const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),rabbitFur);ear.scale.set(.72,2.25,.55);ear.position.y=.3;earGroup.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),innerEar);inner.scale.set(.7,2,.35);inner.position.set(0,.31,.09);earGroup.add(inner);ears.push(earGroup);}
     const rabbitTail=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),mat("#f8eee2"));rabbitTail.position.set(-.58,.53,0);rabbit.add(rabbitTail);
+    // Sheep model: layered fleece tufts, shaped muzzle, ears and articulated legs.
+    const sheep=new THREE.Group();sheep.position.set(5.2,1.08,1.45);scene.add(sheep);
+    const fleeceMat=mat("#f5eee0"),faceMat=mat("#6d5148"),innerEarMat=mat("#c98f88"),hoofMat=mat("#51423a");
+    const sheepBody=new THREE.Mesh(new THREE.SphereGeometry(.72,28,20),fleeceMat);sheepBody.scale.set(1.25,.92,.86);sheepBody.position.y=.68;sheepBody.castShadow=true;sheep.add(sheepBody);
+    for(let tuft=0;tuft<18;tuft++){
+      const angle=tuft*2.399,ring=.58+(tuft%3)*.035;
+      const wool=new THREE.Mesh(new THREE.SphereGeometry(.22+(tuft%4)*.018,12,10),fleeceMat);
+      wool.position.set(Math.cos(angle)*ring,.72+Math.sin(tuft*1.7)*.38,Math.sin(angle)*.43);
+      wool.scale.set(1,.92,.86);wool.castShadow=true;sheep.add(wool);
+    }
+    const sheepHead=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),faceMat);sheepHead.position.set(.72,.98,.02);sheepHead.castShadow=true;sheep.add(sheepHead);
+    const sheepMuzzle=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),innerEarMat);sheepMuzzle.scale.set(1,.72,.85);sheepMuzzle.position.set(.94,.83,.04);sheep.add(sheepMuzzle);
+    for(const side of [-1,1]){
+      const ear=new THREE.Mesh(new THREE.SphereGeometry(.15,12,9),faceMat);ear.scale.set(1.7,.42,.65);ear.position.set(.55,1.08,side*.29);ear.rotation.x=side*.25;sheep.add(ear);
+      const inner=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),innerEarMat);inner.scale.set(1.4,.35,.5);inner.position.set(.57,1.1,side*.34);sheep.add(inner);
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),hoofMat);eye.position.set(.89,1.04,side*.24);sheep.add(eye);
+    }
+    const sheepLegs:THREE.Mesh[]=[];
+    for(const [dx,dz] of [[-.42,-.27],[.42,-.27],[-.42,.27],[.42,.27]]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.43,9),faceMat);leg.position.set(dx,.25,dz);sheep.add(leg);sheepLegs.push(leg);
+      const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.09,8),hoofMat);hoof.position.set(dx,.035,dz);sheep.add(hoof);
+    }
+    sheep.userData.legs=sheepLegs;sheep.userData.head=sheepHead;sheep.userData.animalName="Sheep";
+    sheep.userData.animalType="sheep";
+    cow.userData.animalType="cow";calf.userData.animalType="cow";cow.userData.baby=false;calf.userData.baby=true;
+    chicken.userData.animalType="chicken";chicken.userData.baby=false;
+    sheep.userData.baby=false;
+    animalModelsRef.current=[
+      {group:cow,type:"cow",baby:false},{group:calf,type:"cow",baby:true},
+      {group:chicken,type:"chicken",baby:false},{group:sheep,type:"sheep",baby:false}
+    ];
+    const rabbitIsAmbientWildlife=true;
     const rabbitEyes:THREE.Mesh[]=[];
     for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),mat("#40352f"));eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
     const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
@@ -355,7 +390,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.72,.88,40),new THREE.MeshBasicMaterial({color:"#ffe08a",side:THREE.DoubleSide,transparent:true,opacity:.9}));
     selectedRing.rotation.x=-Math.PI/2;selectedRing.position.y=1.09;selectedRing.visible=false;scene.add(selectedRing);
     const screenRay=(e:PointerEvent)=>{const rect=renderer.domElement.getBoundingClientRect();const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);};
-    const animalTargets=[cow,calf,chicken,rabbit];
+    const animalTargets=[cow,calf,chicken,sheep,rabbit];
     const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
     const target=new THREE.Vector3(0,1,0);
     const updateCamera=()=>{camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*distance,target.y+Math.sin(elevation)*distance,target.z+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
@@ -510,8 +545,14 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, o
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;cameraControlsRef.current=null;plotMeshesRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
+  useEffect(()=>{
+    const records=animals?.animals||[];
+    animalModelsRef.current.forEach(({group,type,baby})=>{
+      group.visible=records.some(record=>record.type===type&&(baby?!record.mature:record.mature));
+    });
+  },[animals]);
   useEffect(()=>{
     plotMeshesRef.current.forEach((plot,index)=>{
       const state=plots[index];

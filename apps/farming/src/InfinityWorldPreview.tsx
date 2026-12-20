@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 
-type Props = { onClose: () => void };
+type Props = { onClose: () => void; sessionToken?: string };
 
-export function InfinityWorldPreview({ onClose }: Props) {
+export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
@@ -227,6 +228,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
     const clock=new THREE.Clock();
     const sunsetColor = new THREE.Color("#f5a875");
     let frame=0, disposed=false, animationRunning=true, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
+    let layoutInteractionStarted=false;
+    let cloudSaveQueue:Promise<void>=Promise.resolve();
     const activePointers=new Map<number,{x:number;y:number}>();
     let pinchStart=0,pinchDistance=27;
     let pointerStartX=0,pointerStartY=0;
@@ -258,17 +261,46 @@ export function InfinityWorldPreview({ onClose }: Props) {
       group.userData.userRotationY=saved.rotationY;group.rotation.y=saved.rotationY;
     });
     const savePlacements=()=>{
+      const snapshot:Record<string,SavedPlacement>={};
+      movableProps.forEach(([group,label])=>{
+        snapshot[label]={x:group.position.x,z:group.position.z,rotationY:THREE.MathUtils.euclideanModulo(group.userData.userRotationY||0,Math.PI*2)};
+      });
       try{
-        const snapshot:Record<string,SavedPlacement>={};
-        movableProps.forEach(([group,label])=>{
-          snapshot[label]={x:group.position.x,z:group.position.z,rotationY:group.userData.userRotationY||0};
-        });
         window.localStorage.setItem(placementStorageKey,JSON.stringify(snapshot));
       }catch{
         setInteractionMessage("Could not save this layout on this device.");
       }
+      if(sessionToken){
+        const cloudSnapshot=snapshot as FarmWorldLayout;
+        cloudSaveQueue=cloudSaveQueue.then(()=>saveFarmingWorldLayout(sessionToken,cloudSnapshot)).then(()=>{
+          if(!disposed)setInteractionMessage("Farm layout synced to your Telegram account.");
+        }).catch(()=>{
+          if(!disposed)setInteractionMessage("Cloud sync unavailable; layout remains saved on this device.");
+        });
+      }
     };
     savePlacementsRef.current=savePlacements;
+    if(sessionToken){
+      getFarmingWorldLayout(sessionToken).then(remoteLayout=>{
+        if(disposed||layoutInteractionStarted)return;
+        if(Object.keys(remoteLayout).length){
+          movableProps.forEach(([group,label])=>{
+            const saved=remoteLayout[label];
+            if(!saved||typeof saved.x!=="number"||typeof saved.z!=="number"||typeof saved.rotationY!=="number")return;
+            group.position.x=THREE.MathUtils.clamp(saved.x,-8.2,8.2);
+            group.position.z=THREE.MathUtils.clamp(saved.z,-6.2,6.2);
+            group.userData.userRotationY=THREE.MathUtils.euclideanModulo(saved.rotationY,Math.PI*2);
+            group.rotation.y=group.userData.userRotationY;
+          });
+          try{window.localStorage.setItem(placementStorageKey,JSON.stringify(remoteLayout));}catch{/* Cloud copy remains authoritative. */}
+          setInteractionMessage("Farm layout restored from your Telegram account.");
+        }else{
+          savePlacements();
+        }
+      }).catch(()=>{
+        if(!disposed)setInteractionMessage("Cloud sync unavailable; using this device's saved layout.");
+      });
+    }
     const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.08);
     const dragPoint=new THREE.Vector3();
     const dragOffset=new THREE.Vector3();
@@ -283,6 +315,7 @@ export function InfinityWorldPreview({ onClose }: Props) {
     updateCamera();
     const resize=()=>{if(!host)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
     const down=(e:PointerEvent)=>{
+      layoutInteractionStarted=true;
       activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       renderer.domElement.setPointerCapture(e.pointerId);
       if(activePointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY;pointerStartX=e.clientX;pointerStartY=e.clientY;
@@ -415,6 +448,6 @@ export function InfinityWorldPreview({ onClose }: Props) {
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, bush, rock, flower, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
-    <div className="infinity-preview__label">Living island prototype · real-time 3D · Layout auto-saves on this device</div>
+    <div className="infinity-preview__label">Living island prototype · real-time 3D · Layout saves to your Telegram account</div>
   </div>;
 }

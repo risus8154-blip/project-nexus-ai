@@ -238,3 +238,15 @@ export async function submitFarmingFishingAction(
   "/api/farming/fishing",{action,actionId:crypto.randomUUID(),...details},sessionToken
  );
 }
+
+
+export type FarmWorldLayout = Record<string, { x: number; z: number; rotationY: number }>;
+
+export async function getFarmingWorldLayout(sessionToken: string): Promise<FarmWorldLayout> {
+  const result = await postJson<{ ok: true; layout?: FarmWorldLayout }>("/api/farming/world-layout", { action: "get" }, sessionToken);
+  return result.layout && typeof result.layout === "object" ? result.layout : {};
+}
+
+export async function saveFarmingWorldLayout(sessionToken: string, layout: FarmWorldLayout): Promise<void> {
+  await postJson<{ ok: true }>("/api/farming/world-layout", { action: "save", layout }, sessionToken);
+}

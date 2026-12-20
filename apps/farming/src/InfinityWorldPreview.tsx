@@ -542,6 +542,12 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       for(let i=0;i<positions.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];positions.setZ(i,Math.sin(x*.105+t*.72)*.075+Math.cos(y*.12+t*.58)*.055);}
       positions.needsUpdate=true;oceanGeometry.computeVertexNormals();
       cow.position.y=1.08+Math.sin(t*2)*.035;calf.position.y=1.08+Math.sin(t*2.6+1.2)*.025;
+      // Sheep idle/graze cycle: gentle body bob, alternating hoof sway and curious head movement.
+      sheep.position.x=5.2+Math.sin(t*.29+.7)*.16;sheep.position.z=1.45+Math.cos(t*.25+.7)*.12;
+      sheep.position.y=1.08+Math.sin(t*1.8+.6)*.028;
+      sheep.rotation.y=Math.sin(t*.38+.8)*.1;
+      (sheep.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*2.5+index*Math.PI)*.1;});
+      (sheep.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.72+.4)*.045+Math.max(0,Math.sin(t*.36))* .075;
       calf.rotation.y=-.35+Math.sin(t*.7)*.12;
       // Lightweight procedural idle motion: alternating leg sway, curious head dips and tail flicks.
       chicken.position.x=-4.2+Math.sin(t*.42)*.24;chicken.position.z=2.8+Math.cos(t*.36)*.18;

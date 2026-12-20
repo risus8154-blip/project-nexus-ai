@@ -41,7 +41,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     renderer.domElement.style.touchAction = "none";
     renderer.domElement.style.display = "block";
     renderer.domElement.tabIndex = 0;
@@ -55,14 +55,23 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     scene.fog = new THREE.Fog("#a9d9e8", 34, 85);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
     camera.position.set(17, 15, 21);
+    // Balanced sky/fill lighting keeps shaded animal faces and building details readable.
     const hemi = new THREE.HemisphereLight("#e9f7ff", "#687d4d", 2.1);
     scene.add(hemi);
+    const fillLight = new THREE.DirectionalLight("#d8edff", lowPower ? 0.28 : 0.42);
+    fillLight.position.set(12, 9, -14);
+    scene.add(fillLight);
     const sun = new THREE.DirectionalLight("#fff0cf", 3.1);
     sun.position.set(-9, 18, 11);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(lowPower ? 512 : 1024, lowPower ? 512 : 1024);
-    sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
-    sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+    sun.shadow.mapSize.set(lowPower ? 512 : 2048, lowPower ? 512 : 2048);
+    sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+    sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+    sun.shadow.camera.near = 1; sun.shadow.camera.far = 55;
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.bias = -0.00018;
+    sun.shadow.normalBias = 0.035;
+    sun.shadow.radius = lowPower ? 2 : 3;
     scene.add(sun);
     const moon = new THREE.Mesh(
       new THREE.SphereGeometry(1.05, 24, 18),
@@ -718,7 +727,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       sun.position.set(Math.cos(cycle*Math.PI*2)*18,Math.max(-3,sunHeight*24),Math.sin(cycle*Math.PI*2)*14);
       sun.intensity=.18+daylight*2.95;
       sun.color.set("#fff0cf").lerp(sunsetColor,Math.max(0,1-daylight)*.52);
-      hemi.intensity=.48+daylight*1.62;
+      hemi.intensity=.62+daylight*1.48;
+      fillLight.intensity=(lowPower?.18:.28)+daylight*(lowPower?.16:.22);
       skyColor.copy(nightSky).lerp(daySky,Math.min(1,Math.max(0,(daylight-.04)/.72)));
       fogColor.copy(nightFog).lerp(dayFog,Math.min(1,Math.max(0,(daylight-.04)/.72)));
       scene.background=skyColor; (scene.fog as THREE.Fog).color.copy(fogColor);

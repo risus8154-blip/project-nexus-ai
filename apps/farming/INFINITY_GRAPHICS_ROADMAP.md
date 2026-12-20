@@ -71,7 +71,9 @@ Do not add heavyweight rendering dependencies until a tested prototype demonstra
 - [x] Add gentle tree-canopy sway, drifting cloud groups, bushes, rocks and a small crop bed.
 - [x] Add cottage window frames, chimney and door hardware details.
 - [x] Add graceful WebGL renderer creation fallback and renderer/resource cleanup.
-- [ ] Test asset loading, resizing, visibility changes, WebGL context loss and recovery.
+- [x] Pause the 3D render loop while the document is backgrounded and resume with a reset clock when visible.
+- [x] Handle WebGL context-loss/restoration events with a recoverable status message and render-loop restart.
+- [ ] Test asset loading, resizing, visibility changes and WebGL context recovery on real Telegram WebViews.
 - [ ] Benchmark mobile and desktop before expanding scope.
 
 The current proof of concept uses procedural geometry rather than final production-quality character or environment assets. It now includes animated water, wind response, cloud drift, a calf prototype and richer scene dressing. It now includes basic procedural idle movement for the cow and calf (leg sway, head dips and tail flicks), plus chicken and rabbit prototypes with simple movement variation. These are lightweight procedural prototypes, not production skeletal rigs, robust locomotion, pathfinding or animal AI. It remains a renderer/interaction milestone, not the finished Ultra Cute Realism art target.

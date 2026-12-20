@@ -166,18 +166,22 @@ export function InfinityWorldPreview({ onClose }: Props) {
     rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;
     const cropBed=new THREE.Group();cropBed.position.set(1.3,1.04,-5.3);scene.add(cropBed);
     const soil= new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,2.3),mat("#79583f"));soil.position.y=.05;cropBed.add(soil);
+    const cropPlants:THREE.Group[]=[];
     for(let row=0;row<3;row++)for(let col=0;col<5;col++){
       const x=-1.35+col*.66,z=-.72+row*.7;
-      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48+(col%2)*.12,7),mat("#4e8b4c"));stem.position.set(x,.38,z);cropBed.add(stem);
-      const leaf=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat("#72a94e"));leaf.scale.set(1,.45,1.8);leaf.position.set(x-.13,.4,z);leaf.rotation.z=-.45;cropBed.add(leaf);
-      const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat("#e8a34e"));fruit.position.set(x,.62,z+.1);cropBed.add(fruit);
+      const plant=new THREE.Group();plant.position.set(x,0,z);cropBed.add(plant);cropPlants.push(plant);
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48+(col%2)*.12,7),mat("#4e8b4c"));stem.position.y=.38;plant.add(stem);
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat("#72a94e"));leaf.scale.set(1,.45,1.8);leaf.position.set(-.13,.4,0);leaf.rotation.z=-.45;plant.add(leaf);
+      const secondLeaf=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),mat("#83b95b"));secondLeaf.scale.set(1,.42,1.6);secondLeaf.position.set(.13,.34,.02);secondLeaf.rotation.z=.5;plant.add(secondLeaf);
+      const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat("#e8a34e"));fruit.position.set(0,.62,.1);plant.add(fruit);
     }
+    const flowerGroups:THREE.Group[]=[];
     const flowerMat=mat("#f4cf68"), petalMat=mat("#fff0b8"), flowerStemMat=mat("#4d8b4d");
     const flowerCount=lowPower?14:24;
     for(let i=0;i<flowerCount;i++){
       const a=i*2.399, r=4.2+(i%4)*.72, x=Math.cos(a)*r,z=Math.sin(a)*r*.76;
       const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.42,6),flowerStemMat);stem.position.set(x,1.25,z);scene.add(stem);
-      const bloomGroup=new THREE.Group();bloomGroup.position.set(x,1.49,z);scene.add(bloomGroup);
+      const bloomGroup=new THREE.Group();bloomGroup.position.set(x,1.49,z);scene.add(bloomGroup);flowerGroups.push(bloomGroup);
       const center=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),flowerMat);center.castShadow=true;bloomGroup.add(center);
       for(let petal=0;petal<5;petal++){
         const angle=petal*Math.PI*2/5;
@@ -274,6 +278,8 @@ export function InfinityWorldPreview({ onClose }: Props) {
       windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(t*.65+i*1.7)*.018;});
       clouds.forEach((cloud,i)=>{cloud.position.x=-13+i*8+((t*(.12+i*.012))%30);if(cloud.position.x>18)cloud.position.x=-16;});
       cropBed.rotation.z=Math.sin(t*.9)*.006;
+      cropPlants.forEach((plant,i)=>{plant.rotation.z=Math.sin(t*1.25+i*.72)*.035;plant.rotation.x=Math.cos(t*1.05+i*.61)*.018;});
+      flowerGroups.forEach((flower,i)=>{flower.rotation.z=Math.sin(t*1.1+i*.83)*.055;flower.rotation.x=Math.cos(t*.9+i*.67)*.025;});
       renderer.render(scene,camera);};
     const onVisibilityChange=()=>{
       if(document.hidden){cancelAnimationFrame(frame);animationRunning=false;return;}

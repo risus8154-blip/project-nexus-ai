@@ -448,6 +448,6 @@ export function InfinityWorldPreview({ onClose, sessionToken = "" }: Props) {
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a tree, bush, rock, flower, farmhouse, crop bed or feed station"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
-    <div className="infinity-preview__label">Living island prototype · real-time 3D · Layout saves to your Telegram account</div>
+    <div className="infinity-preview__label">Living island prototype · real-time 3D · {sessionToken ? "Layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
   </div>;
 }

@@ -59,7 +59,7 @@ export default function App() {
   const [farmSceneReady,setFarmSceneReady] = useState(false);
   const [farmToolsOpen,setFarmToolsOpen] = useState(false);
   const [treePlacementMode,setTreePlacementMode] = useState(false);
-  const [infinityPreviewOpen,setInfinityPreviewOpen] = useState(true);
+  const [infinityPreviewOpen] = useState(true);
   const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=(data.plots||[]).find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:current.selected,fruitPlots:(data.fruitPlots||[]).map(p=>({...p})),seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),

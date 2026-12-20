@@ -4,9 +4,29 @@
 
 This document defines the staged implementation path for the NOVARA INFINITY visual direction. It is a technical plan, not a claim that the 3D transformation is already complete.
 
+## User-approved direction — full 3D world
+
+The approved visual direction is now a complete transition away from the 2.5D/pixel-art farm. The default player experience must ultimately be one continuous, fully 3D farm/island world. Pixel-art sprites, pixel tiles, billboard-style buildings/animals and 2D scene rendering are not the target and must not be used for the final world.
+
+### Full 3D requirements
+
+- Three.js/WebGL2 is the baseline renderer; WebGPU is optional progressive enhancement only.
+- All visible world content is real 3D geometry or authored 3D assets: terrain, island coast, water, paths, buildings/interiors, fences, trees, crops, flowers, rocks, tools, furniture, market stalls, animals and player/NPC characters.
+- Production assets should use glTF 2.0 / GLB with PBR materials; use KTX2 textures and Meshopt/Draco compression where they improve measured loading/memory.
+- Use original NOVARA art direction, coherent scale, clean silhouettes, high-resolution textures, proper UVs, normal/roughness/metalness maps where appropriate, believable lighting and contact shadows.
+- Animals require rigged or well-structured procedural animation, expressive faces, locomotion/idle states and interaction hooks. Static primitive animals are prototypes only.
+- Camera supports orbit/zoom/pan with sensible limits; close zoom must retain geometry and texture detail rather than upscale tiny sprites.
+- Keep the entire farm as the primary viewport. Inventory, shop, tasks, market, animal care and building controls remain contextual in-world panels/overlays, never separate dashboard pages.
+- Use instancing, LOD, frustum culling, texture budgets and adaptive render quality to keep mobile Telegram WebViews usable.
+- All game actions continue through existing authoritative APIs. No change to Mining, wallet, farming economy, player progress, auth or token rules.
+
+### Migration safety
+
+The current Phaser world remains only as a temporary compatibility fallback during migration. Do not expose the 2.5D world as the final experience. Do not remove the fallback or switch production traffic until 3D gameplay interaction parity, save/load, Telegram Android/iOS and desktop tests, accessibility and performance gates pass. This is a staged renderer migration, not permission to break working gameplay.
+
 ## Existing architecture inspected
 
-- The current farming world is rendered by Phaser 3.90 in `src/game/FarmScene.ts`.
+- The current legacy farming world is rendered by Phaser 3.90 in `src/game/FarmScene.ts`; it is scheduled for retirement after full 3D parity.
 - React owns the HUD, inventory, shop, market, animal management and other contextual interfaces.
 - The existing Phaser world already contains authored island scenery, crops, buildings, animals, ambient effects, seasons, weather, camera navigation and movable tree/decor placement.
 - The current farm scene is a working 2D/2.5D implementation. It is not yet a physically rendered 3D world.
@@ -24,7 +44,7 @@ This document defines the staged implementation path for the NOVARA INFINITY vis
 
 ## Target rendering architecture
 
-Adopt a progressive hybrid renderer rather than replacing the working game in one risky rewrite.
+Migrate the default world to Three.js as the full 3D renderer. Keep Phaser only as a temporary rollback/fallback until the complete 3D world passes parity and acceptance gates.
 
 ### Renderer evaluation
 
@@ -126,4 +146,4 @@ The 3D migration is not complete until:
 
 ## Current honest status
 
-The default gameplay remains the Phaser 2.5D farm. An opt-in Three.js 3D lab preview is implemented on the feature branch with a procedural island, animated ocean, trees with wind sway, drifting clouds, bushes, rocks, crop bed, detailed cottage and adult-cow/calf prototypes. Two-finger pinch zoom is supported in addition to pointer orbit and wheel zoom. This is still procedural prototype art; final detailed assets, full animal rigs/AI, gameplay interaction parity and device performance validation remain pending. The browser-smoke workflow passed on commit `dfccaa44e047e63eba3e684690a5510187b7c9af`, including desktop, Pixel 7 and Telegram-authenticated startup coverage; the smoke also verifies that the opt-in 3D lab opens and returns to the Phaser farm. This verifies the current prototype integration and tested navigation path, not final art quality or production gameplay parity. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.
+The default gameplay still remains the Phaser 2.5D farm at this baseline commit; the approved target is a complete 3D replacement, and the migration has not yet been completed. An opt-in Three.js 3D lab preview is implemented on the feature branch with a procedural island, animated ocean, trees with wind sway, drifting clouds, bushes, rocks, crop bed, detailed cottage and adult-cow/calf prototypes. Two-finger pinch zoom is supported in addition to pointer orbit and wheel zoom. This is still procedural prototype art; final detailed assets, full animal rigs/AI, gameplay interaction parity and device performance validation remain pending. The browser-smoke workflow passed on commit `dfccaa44e047e63eba3e684690a5510187b7c9af`, including desktop, Pixel 7 and Telegram-authenticated startup coverage; the smoke also verifies that the opt-in 3D lab opens and returns to the Phaser farm. This verifies the current prototype integration and tested navigation path, not final art quality or production gameplay parity. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.

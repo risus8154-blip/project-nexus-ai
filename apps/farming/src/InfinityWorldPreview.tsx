@@ -381,7 +381,14 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       combLobe.scale.set(.82,1.2,.78);combLobe.position.set(.18+lobe*.075,1.145-(lobe===1?.012:0),0);chicken.add(combLobe);
     }
     const chickEyes:THREE.Mesh[]=[];
-    for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),eyeGloss);eye.position.set(.38,.87,side*.19);chicken.add(eye);chickEyes.push(eye);}
+    for(const side of [-1,1]){
+      const eyeSocket=new THREE.Mesh(new THREE.SphereGeometry(.064,10,8),mat("#b7a18a"));
+      eyeSocket.scale.set(1,.9,.52);eyeSocket.position.set(.375,.87,side*.18);chicken.add(eyeSocket);
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),eyeGloss);
+      eye.position.set(.39,.875,side*.205);chicken.add(eye);chickEyes.push(eye);
+      const glint=new THREE.Mesh(new THREE.SphereGeometry(.013,7,6),mat("#ffffff"));
+      glint.position.set(.405,.892,side*.235);chicken.add(glint);
+    }
     const tailFeathers=new THREE.Group();tailFeathers.position.set(-.4,.62,0);chicken.add(tailFeathers);
     for(let i=0;i<3;i++){const featherTip=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),feather);featherTip.scale.set(.65,1.8,.6);featherTip.position.set(-.1-i*.07,.15,(i-1)*.13);featherTip.rotation.z=-.65;tailFeathers.add(featherTip);}
     const chickWings:THREE.Mesh[]=[];
@@ -509,7 +516,21 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const rabbitEyes:THREE.Mesh[]=[];
     for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),eyeGloss);eye.position.set(.53,.9,side*.25);rabbit.add(eye);rabbitEyes.push(eye);}
     const rabbitNose=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat("#d98f91"));rabbitNose.position.set(.67,.77,.02);rabbit.add(rabbitNose);
-    for(const side of [-1,1])for(let i=0;i<2;i++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,5),mat("#9e8d7b"));whisker.position.set(.62,.72+i*.045,side*.16);whisker.rotation.z=Math.PI/2;whisker.rotation.x=side*.2;rabbit.add(whisker);}
+    // Fine curved whiskers, cheek pads and eye catchlights improve the rabbit face at close zoom.
+    const rabbitWhiskerMat=mat("#9e8d7b");
+    for(const side of [-1,1]){
+      const cheek=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),mat("#e8b6ad"));
+      cheek.scale.set(.55,.42,.7);cheek.position.set(.57,.72,side*.205);rabbit.add(cheek);
+      const glint=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),mat("#ffffff"));
+      glint.position.set(.55,.92,side*.285);rabbit.add(glint);
+      for(let i=0;i<3;i++){
+        const start=new THREE.Vector3(.61,.72-i*.025,side*.19);
+        const curve=new THREE.CatmullRomCurve3([start,new THREE.Vector3(.76,.73-i*.04,side*.31),new THREE.Vector3(.9,.71-i*.07,side*(.43+i*.025))]);
+        rabbit.add(new THREE.Mesh(new THREE.TubeGeometry(curve,10,.0055,5,false),rabbitWhiskerMat));
+      }
+    }
+    const rabbitPhiltrum=new THREE.Mesh(new THREE.BoxGeometry(.012,.055,.012),rabbitPadMat);
+    rabbitPhiltrum.position.set(.69,.72,.025);rabbit.add(rabbitPhiltrum);
     rabbit.userData.ears=ears;rabbit.userData.head=rabbitHead;rabbit.userData.eyes=rabbitEyes;rabbit.userData.animalName="Rabbit";
     // In-world food props: decorative feed stations; tapping an animal triggers a short feeding response.
     const feedProps:THREE.Group[]=[];

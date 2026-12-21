@@ -772,9 +772,9 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const updateCamera=()=>{camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*distance,target.y+Math.sin(elevation)*distance,target.z+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
     updateCamera();
     cameraControlsRef.current={
-      zoom:(delta)=>{distance=THREE.MathUtils.clamp(distance+delta,11.5,46);updateCamera();},
+      zoom:(delta)=>{distance=THREE.MathUtils.clamp(distance+delta,8.5,46);updateCamera();},
       reset:()=>{azimuth=.68;elevation=.58;distance=27;target.set(0,1,0);updateCamera();},
-      focus:(x,z,nextDistance)=>{target.set(x,1,z);distance=THREE.MathUtils.clamp(nextDistance,11.5,46);updateCamera();}
+      focus:(x,z,nextDistance)=>{target.set(x,1,z);distance=THREE.MathUtils.clamp(nextDistance,8.5,46);updateCamera();}
     };
     const resize=()=>{if(!host)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
     const down=(e:PointerEvent)=>{
@@ -802,7 +802,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if(activePointers.size>=2){
         const pts=[...activePointers.values()];
         const span=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-        if(pinchStart>0)distance=Math.max(11.5,Math.min(46,pinchDistance*pinchStart/Math.max(1,span)));
+        if(pinchStart>0)distance=Math.max(8.5,Math.min(46,pinchDistance*pinchStart/Math.max(1,span)));
         updateCamera();return;
       }
       if(!dragging)return;
@@ -837,7 +837,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if(movingProp)savePlacements();
       activePointers.delete(e.pointerId);movingProp=null;if(activePointers.size<2)pinchStart=0;dragging=activePointers.size===1;if(dragging){const p=[...activePointers.values()][0];lastX=p.x;lastY=p.y;}
     };
-    const wheel=(e:WheelEvent)=>{distance=Math.max(11.5,Math.min(46,distance+e.deltaY*.018));updateCamera();};
+    const wheel=(e:WheelEvent)=>{distance=Math.max(8.5,Math.min(46,distance+e.deltaY*.018));updateCamera();};
     const keydown=(e:KeyboardEvent)=>{
       if(e.key==="ArrowLeft"){e.preventDefault();azimuth-=.08;updateCamera();}
       else if(e.key==="ArrowRight"){e.preventDefault();azimuth+=.08;updateCamera();}

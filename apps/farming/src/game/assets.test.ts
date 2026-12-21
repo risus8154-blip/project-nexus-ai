@@ -609,6 +609,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("if(!lowPower)");
   });
 
+  it("adds refined close-up dairy-cow horns, eyes, muzzle and hoof coronets", () => {
+    expect(previewSource).toContain("const hornBase=new THREE.Mesh");
+    expect(previewSource).toContain("const eyeRim=new THREE.Mesh");
+    expect(previewSource).toContain("const blaze=new THREE.Mesh");
+    expect(previewSource).toContain("const muzzleHighlight=new THREE.Mesh");
+    expect(previewSource).toContain("const coronet=new THREE.Mesh");
+  });
+
   it("adds sheep cloven hoof, fetlock, brow and cheek close-up details", () => {
     expect(previewSource).toContain("Cloven hooves, fetlock wool and subtle knee transitions");
     expect(previewSource).toContain("const fetlock=new THREE.Mesh");

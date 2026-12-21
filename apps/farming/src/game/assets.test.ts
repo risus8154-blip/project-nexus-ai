@@ -573,6 +573,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("new THREE.TubeGeometry(mouthCurve,12,.012,6,false)");
   });
 
+  it("adds close-view greenhouse roof glazing, structural ribs and leafy planters", () => {
+    expect(landmarkSource).toContain("Close-view greenhouse glazing, roof ribs and leafy bench planters.");
+    expect(landmarkSource).toContain("const roofPane = new THREE.Mesh");
+    expect(landmarkSource).toContain("const rib = new THREE.Mesh");
+    expect(landmarkSource).toContain("const vine = new THREE.Group()");
+  });
+
   it("adds a detailed interactive-world orchard fence with iron joinery, climbing ivy and a herb bed", () => {
     expect(landmarksSource).toContain("const orchardFence = new THREE.Group()");
     expect(landmarksSource).toContain("const fencePosts = lowPower ? 5 : 7");

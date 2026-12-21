@@ -642,10 +642,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("const rearToe=new THREE.Mesh");
   });
 
-  it("adds close-up rabbit paw and sheep facial geometry", () => {
+  it("adds close-up rabbit paw, curved whiskers, cheek detail and chicken eye highlights", () => {
     expect(previewSource).toContain("Soft paw pads and toe shapes give the rabbit a readable grounded silhouette");
     expect(previewSource).toContain("const rabbitPawMat=mat");
     expect(previewSource).toContain("const rabbitMouth=new THREE.Mesh");
+    expect(previewSource).toContain("Fine curved whiskers, cheek pads and eye catchlights improve the rabbit face at close zoom.");
+    expect(previewSource).toContain("new THREE.TubeGeometry(curve,10,.0055,5,false)");
+    expect(previewSource).toContain("const rabbitPhiltrum=new THREE.Mesh");
+    expect(previewSource).toContain("const eyeSocket=new THREE.Mesh");
+    expect(previewSource).toContain("const glint=new THREE.Mesh");
     expect(previewSource).toContain("const sheepNoseMat=mat");
     expect(previewSource).toContain("const sheepSmileCurve=new THREE.CatmullRomCurve3");
   });

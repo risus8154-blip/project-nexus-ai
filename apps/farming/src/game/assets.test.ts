@@ -575,8 +575,8 @@ describe("NOVARA Farming visual assets", () => {
 
   it("adds close-view greenhouse roof glazing, structural ribs and leafy planters", () => {
     expect(landmarkSource).toContain("Close-view greenhouse glazing, roof ribs and leafy bench planters.");
-    expect(landmarkSource).toContain("const roofPane = new THREE.Mesh");
-    expect(landmarkSource).toContain("const rib = new THREE.Mesh");
+    expect(landmarksSource).toContain("const roofPane = new THREE.Mesh");
+    expect(landmarksSource).toContain("const rib = new THREE.Mesh");
     expect(landmarkSource).toContain("const vine = new THREE.Group()");
   });
 

@@ -320,11 +320,16 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       for(const side of [-1,1]){
         const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),white);ear.scale.set(1.45,.38,.7);ear.position.set(.56,1.34,side*.43);ear.rotation.x=side*.18;group.add(ear);ears.push(ear);
         const innerEar=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),pink);innerEar.scale.set(1.35,.28,.55);innerEar.position.set(.57,1.355,side*.475);group.add(innerEar);
-        const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,10),mat("#e6d8b9"));horn.position.set(.45,1.62,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;group.add(horn);
-        const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),eyeGloss);eye.position.set(.86,1.24,side*.34);group.add(eye);eyes.push(eye);
+        const hornBase=new THREE.Mesh(new THREE.SphereGeometry(.115,12,9),mat("#d7c6a4"));hornBase.scale.set(.8,.55,.8);hornBase.position.set(.45,1.52,side*.25);group.add(hornBase);
+        const horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,12),mat("#e6d8b9"));horn.position.set(.45,1.66,side*.25);horn.rotation.z=-.22;horn.rotation.x=side*.28;horn.castShadow=true;group.add(horn);
+        const eyeRim=new THREE.Mesh(new THREE.SphereGeometry(.088,12,9),dark);eyeRim.scale.set(1,.78,.48);eyeRim.position.set(.86,1.24,side*.325);group.add(eyeRim);
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.061,14,10),eyeGloss);eye.position.set(.875,1.245,side*.36);group.add(eye);eyes.push(eye);
+        const brow=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),white);brow.scale.set(1.3,.34,.55);brow.position.set(.84,1.33,side*.34);group.add(brow);
         const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat("#ffffff"));glint.position.set(.88,1.265,side*.39);group.add(glint);
       }
-      const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);group.add(muzzle);
+      const blaze=new THREE.Mesh(new THREE.SphereGeometry(.12,12,9),mat("#fffdf4"));blaze.scale.set(.42,1.55,.3);blaze.position.set(.98,1.28,.08);group.add(blaze);
+      const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),pink);muzzle.scale.set(1,.72,.85);muzzle.position.set(1.03,.99,.1);muzzle.castShadow=true;group.add(muzzle);
+      const muzzleHighlight=new THREE.Mesh(new THREE.SphereGeometry(.13,12,9),mat("#f7c0b8"));muzzleHighlight.scale.set(1,.22,.65);muzzleHighlight.position.set(1.11,1.115,.1);group.add(muzzleHighlight);
       for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);nostril.position.set(1.18,1.03,side*.12);group.add(nostril);}
       const lowerJaw=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),pink);lowerJaw.scale.set(1,.32,.78);lowerJaw.position.set(1.02,.84,.1);group.add(lowerJaw);
       const mouthCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(1.205,.91,-.13),new THREE.Vector3(1.245,.875,-.04),new THREE.Vector3(1.245,.875,.04),new THREE.Vector3(1.205,.91,.13)]);
@@ -339,12 +344,15 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         }
         const hoofCleft=new THREE.Mesh(new THREE.BoxGeometry(.012,.052,.012),mat("#292b29"));
         hoofCleft.position.set(dx+.105,.045,dz);group.add(hoofCleft);
+        const coronet=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,12),mat("#b9a58d"));
+        coronet.rotation.x=Math.PI/2;coronet.position.set(dx,.105,dz);group.add(coronet);
       }
       const udder=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),pink);udder.scale.set(1,.72,1);udder.position.set(-.05,.31,0);group.add(udder);
       for(const side of [-1,1])for(const offset of [-.08,.08]){const teat=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.13,8),pink);teat.position.set(-.05+offset,.19,side*.09);group.add(teat);}
       const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.62,8),dark);
       tail.position.set(-.92,.92,0);tail.rotation.z=-.38;group.add(tail);
       const tuft=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);tuft.position.set(-1.2,.62,0);tuft.scale.set(.8,1.4,.8);group.add(tuft);
+      // Fine cow details: horn roots, eyelid rims, a forehead blaze, muzzle highlight and hoof coronets.
       group.userData.legs=legs;group.userData.eyes=eyes;group.userData.ears=ears;group.userData.head=head;group.userData.tail=tail;
       return group;
     };

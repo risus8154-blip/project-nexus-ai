@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
-import { addNovaraLandmarks } from "./game/NovaraLandmarks3D";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -28,6 +27,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || (device.deviceMemory ?? 8) <= 4;
     const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let renderer: THREE.WebGLRenderer;
+    let disposeLandmarks: (() => void) | null = null;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: false, powerPreference: "low-power" });
     } catch {
@@ -302,8 +302,15 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const seam=new THREE.Mesh(new THREE.BoxGeometry(.43,.025,.49),mat("#d59b7e"));
       seam.position.set(-.85,2.72+brick*.16,-.55);houseGroup.add(seam);
     }
-    // Detailed original glasshouse, barn, market stall and path lanterns enrich the 3D island.
-    addNovaraLandmarks(scene,lowPower);
+    // Load detailed architecture as its own async chunk so the base 3D scene can
+    // initialize immediately and the browser can fetch landmark geometry in parallel.
+    void import("./game/NovaraLandmarks3D").then(({addNovaraLandmarks})=>{
+      if(disposed)return;
+      const landmarks=addNovaraLandmarks(scene,lowPower);
+      disposeLandmarks=landmarks.dispose;
+    }).catch(()=>{
+      // Landmark art is an enhancement; the playable island remains available if it fails.
+    });
     const makeAnimal=(x:number,z:number,scale=1)=>{
       const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
       const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");
@@ -947,7 +954,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   useEffect(()=>{
     const records=animals?.animals||[];

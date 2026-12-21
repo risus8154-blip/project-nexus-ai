@@ -29,6 +29,15 @@ function assetPath(url: string): string {
 }
 
 describe("NOVARA Farming visual assets", () => {
+  it("keeps the legacy Phaser and Rex runtimes out of the primary 3D startup bundle", () => {
+    expect(appSource).toContain('if (infinityPreviewOpen) { setGame(null); setFarmSceneReady(false); return; }');
+    expect(appSource).toContain('import("phaser")');
+    expect(appSource).toContain('import("phaser3-rex-plugins/templates/ui/ui-plugin.js")');
+    expect(appSource).toContain('import("./game/FarmScene")');
+    expect(appSource).not.toMatch(/^import\\s+(?:Phaser|\\{[^}]*\\})\\s+from\\s+["']phaser["']/m);
+    expect(appSource).not.toContain('from "phaser3-rex-plugins/templates/ui/ui-plugin.js"');
+  });
+
   it("ships the original NOVARA glasshouse, orchard tree and market stall art", () => {
     for (const asset of ["glasshouse.svg", "orchard-tree.svg", "orchard-stall.svg"]) {
       const file = resolve(publicRoot, "assets/novara-pixel/" + asset);

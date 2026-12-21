@@ -65,6 +65,24 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
     }
   }
   addBox(greenhouse, 1.1, .1, .35, timberLight, 0, 3.08, 0).rotation.z = -.12;
+  // Close-view greenhouse glazing, roof ribs and leafy bench planters.
+  for (const z of [-.78, -.26, .26, .78]) {
+    const roofPane = new THREE.Mesh(new THREE.BoxGeometry(1.02, .035, .44), glass);
+    roofPane.position.set(0, 2.72 + Math.abs(z) * .34, z); roofPane.rotation.x = z < 0 ? -.48 : .48; greenhouse.add(roofPane);
+  }
+  for (const x of [-1.18, -.6, 0, .6, 1.18]) {
+    const rib = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 2.75, 7), timberLight);
+    rib.position.set(x, 2.05, 0); rib.rotation.z = x * .12; greenhouse.add(rib);
+  }
+  for (let i = 0; i < (lowPower ? 5 : 10); i++) {
+    const vine = new THREE.Group(); vine.position.set(-1.12 + (i % 5) * .55, .9, i < 5 ? -.72 : .72); greenhouse.add(vine);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.018, .025, .42, 7), leaf);
+    stem.position.y = .2; vine.add(stem);
+    for (const side of [-1, 1]) {
+      const blade = new THREE.Mesh(new THREE.SphereGeometry(.095, 10, 8), i % 2 ? leaf : material("#83ad5d"));
+      blade.scale.set(.5, 1.45, .3); blade.position.set(side * .1, .29, 0); blade.rotation.z = side * .65; vine.add(blade);
+    }
+  }
 
   // Timber barn with stone footings, board siding, loft doors and roof shingles.
   const barn = new THREE.Group(); barn.position.set(-5.0, 1.03, -3.8); barn.rotation.y = -.12; scene.add(barn); groups.push(barn);

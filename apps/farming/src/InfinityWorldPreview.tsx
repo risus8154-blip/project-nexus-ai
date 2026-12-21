@@ -844,7 +844,12 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     renderer.domElement.addEventListener("keydown",keydown);
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
-    const animate=()=>{if(disposed||document.hidden){animationRunning=false;return;}animationRunning=true;frame=requestAnimationFrame(animate);const t=prefersReducedMotion?0:clock.getElapsedTime();
+    let lastRenderAt=0;
+    const animate=(now=0)=>{if(disposed||document.hidden){animationRunning=false;return;}animationRunning=true;frame=requestAnimationFrame(animate);
+      // Cap low-power devices at 30 rendered frames per second to protect touch responsiveness and battery.
+      if(lowPower&&now-lastRenderAt<1000/30)return;
+      lastRenderAt=now;
+      const t=prefersReducedMotion?0:clock.getElapsedTime();
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
       const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
       const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);

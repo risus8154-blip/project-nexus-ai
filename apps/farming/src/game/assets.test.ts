@@ -84,13 +84,13 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("builds original detailed 3D landmarks for the island", () => {
-    const landmarkSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
+    const landmarksSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
     expect(previewSource).toContain("addNovaraLandmarks(scene,lowPower)");
-    expect(landmarkSource).toContain("Glasshouse");
-    expect(landmarkSource).toContain("Timber barn");
-    expect(landmarkSource).toContain("Open-air market stall");
-    expect(landmarkSource).toContain("MeshPhysicalMaterial");
-    expect(landmarkSource).toContain("transmission: 0.18");
+    expect(landmarksSource).toContain("Glasshouse");
+    expect(landmarksSource).toContain("Timber barn");
+    expect(landmarksSource).toContain("Open-air market stall");
+    expect(landmarksSource).toContain("MeshPhysicalMaterial");
+    expect(landmarksSource).toContain("transmission: 0.18");
     expect(previewSource).toContain("Bark ridges and angled limbs");
     expect(previewSource).toContain("interiorShelf");
     expect(previewSource).toContain("interiorLamp");
@@ -101,10 +101,10 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("chickenBlink");
     expect(previewSource).toContain("clearcoat:.9");
     expect(previewSource).toContain("fruitColors");
-    expect(landmarkSource).toContain("Recessed, warmly lit barn interior");
-    expect(landmarkSource).toContain("stacked hay bales");
-    expect(landmarkSource).toContain("barnLamp");
-    expect(landmarkSource).toContain("dispose: () =>");
+    expect(landmarksSource).toContain("Recessed, warmly lit barn interior");
+    expect(landmarksSource).toContain("stacked hay bales");
+    expect(landmarksSource).toContain("barnLamp");
+    expect(landmarksSource).toContain("dispose: () =>");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {
@@ -574,10 +574,10 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("adds close-view greenhouse roof glazing, structural ribs and leafy planters", () => {
-    expect(landmarkSource).toContain("Close-view greenhouse glazing, roof ribs and leafy bench planters.");
+    expect(landmarksSource).toContain("Close-view greenhouse glazing, roof ribs and leafy bench planters.");
     expect(landmarksSource).toContain("const roofPane = new THREE.Mesh");
     expect(landmarksSource).toContain("const rib = new THREE.Mesh");
-    expect(landmarkSource).toContain("const vine = new THREE.Group()");
+    expect(landmarksSource).toContain("const vine = new THREE.Group()");
   });
 
   it("adds a detailed interactive-world orchard fence with iron joinery, climbing ivy and a herb bed", () => {

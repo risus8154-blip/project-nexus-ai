@@ -468,10 +468,26 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const inner=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),innerEarMat);inner.scale.set(1.4,.35,.5);inner.position.set(.57,1.1,side*.34);sheep.add(inner);
       const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),eyeGloss);eye.position.set(.89,1.04,side*.24);sheep.add(eye);sheepEyes.push(eye);
     }
+    // Cloven hooves, fetlock wool and subtle knee transitions improve the sheep silhouette.
     const sheepLegs:THREE.Mesh[]=[];
     for(const [dx,dz] of [[-.42,-.27],[.42,-.27],[-.42,.27],[.42,.27]]){
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.43,9),faceMat);leg.position.set(dx,.25,dz);sheep.add(leg);sheepLegs.push(leg);
+      const fetlock=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),fleeceMat);
+      fetlock.scale.set(1,.8,1);fetlock.position.set(dx,.12,dz);sheep.add(fetlock);
       const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.09,8),hoofMat);hoof.position.set(dx,.035,dz);sheep.add(hoof);
+      for(const toeSide of [-1,1]){
+        const toe=new THREE.Mesh(new THREE.SphereGeometry(.06,9,7),hoofMat);
+        toe.scale.set(1,.7,.72);toe.position.set(dx,.032,dz+toeSide*.045);sheep.add(toe);
+      }
+      const cleft=new THREE.Mesh(new THREE.BoxGeometry(.012,.045,.012),mat("#292522"));
+      cleft.position.set(dx+.085,.04,dz);sheep.add(cleft);
+    }
+    // Small brow ridges and cheek tufts frame the sheep's glossy eyes and muzzle.
+    for(const side of [-1,1]){
+      const brow=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),faceMat);
+      brow.scale.set(1.2,.42,.65);brow.position.set(.88,1.105,side*.235);sheep.add(brow);
+      const cheek=new THREE.Mesh(new THREE.SphereGeometry(.115,10,8),fleeceMat);
+      cheek.scale.set(.9,.8,.72);cheek.position.set(.73,.82,side*.255);sheep.add(cheek);
     }
     sheep.userData.legs=sheepLegs;sheep.userData.eyes=sheepEyes;sheep.userData.ears=sheepEars;sheep.userData.head=sheepHead;sheep.userData.animalName="Sheep";
     sheep.userData.animalType="sheep";

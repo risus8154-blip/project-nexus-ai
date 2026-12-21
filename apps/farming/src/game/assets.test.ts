@@ -614,6 +614,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("Small breast plumage adds a soft layered transition");
   });
 
+  it("allows closer 3D inspection while preserving a safe near clipping plane and bounded zoom", () => {
+    expect(previewSource).toContain("new THREE.PerspectiveCamera(38, 1, 0.05, 140)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(distance+delta,8.5,46)");
+    expect(previewSource).toContain("distance=THREE.MathUtils.clamp(nextDistance,8.5,46)");
+    expect(previewSource).toContain("renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, lowPower ? 1.5 : 1.75), lowPower ? 1.75 : 2))");
+  });
+
   it("limits low-power 3D rendering to a battery-conscious frame rate", () => {
     expect(previewSource).toContain("Cap low-power devices at 30 rendered frames per second");
     expect(previewSource).toContain("if(lowPower&&now-lastRenderAt<1000/30)return;");

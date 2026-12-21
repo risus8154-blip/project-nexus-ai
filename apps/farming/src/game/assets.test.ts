@@ -83,6 +83,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(smokeSource).toContain("-tools.png");
   });
 
+  it("loads detailed 3D landmarks as a separate async chunk and disposes late-loaded geometry", () => {
+    expect(previewSource).toContain('void import("./game/NovaraLandmarks3D")');
+    expect(previewSource).toContain("if(disposed)return;");
+    expect(previewSource).toContain("disposeLandmarks?.()");
+    expect(previewSource).toContain("landmarks.dispose");
+  });
+
   it("builds original detailed 3D landmarks for the island", () => {
     const landmarksSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
     expect(previewSource).toContain("addNovaraLandmarks(scene,lowPower)");

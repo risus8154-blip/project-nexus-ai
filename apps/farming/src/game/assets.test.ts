@@ -609,6 +609,15 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("if(!lowPower)");
   });
 
+  it("adds sheep cloven hoof, fetlock, brow and cheek close-up details", () => {
+    expect(previewSource).toContain("Cloven hooves, fetlock wool and subtle knee transitions");
+    expect(previewSource).toContain("const fetlock=new THREE.Mesh");
+    expect(previewSource).toContain("const toe=new THREE.Mesh(new THREE.SphereGeometry(.06");
+    expect(previewSource).toContain("const cleft=new THREE.Mesh");
+    expect(previewSource).toContain("const brow=new THREE.Mesh");
+    expect(previewSource).toContain("const cheek=new THREE.Mesh");
+  });
+
   it("adds close-up chicken beak, comb, wattle, nostril and articulated foot details", () => {
     expect(previewSource).toContain("Close-up poultry details: a lower mandible, nostrils, scalloped comb and paired wattles.");
     expect(previewSource).toContain("const lowerBeak=new THREE.Mesh");

@@ -598,6 +598,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("Small breast plumage adds a soft layered transition");
   });
 
+  it("limits low-power 3D rendering to a battery-conscious frame rate", () => {
+    expect(previewSource).toContain("Cap low-power devices at 30 rendered frames per second");
+    expect(previewSource).toContain("if(lowPower&&now-lastRenderAt<1000/30)return;");
+    expect(previewSource).toContain("lastRenderAt=now;");
+  });
+
   it("adds lightweight animated ocean ripples and close-up cloven hoof details", () => {
     expect(previewSource).toContain("const waterRipples:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[]");
     expect(previewSource).toContain("const rippleCount=lowPower?3:6");

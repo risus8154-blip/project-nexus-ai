@@ -618,7 +618,7 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("new THREE.PerspectiveCamera(38, 1, 0.05, 140)");
     expect(previewSource).toContain("THREE.MathUtils.clamp(distance+delta,8.5,46)");
     expect(previewSource).toContain("distance=THREE.MathUtils.clamp(nextDistance,8.5,46)");
-    expect(previewSource).toContain("Math.max(8.5,Math.min(46,pinchDistance*pinchStart/Math.max(1,span)))");
+    expect(previewSource).toContain("distance=THREE.MathUtils.clamp(pinchDistance*pinchStart/Math.max(1,span),8.5,46)");
     expect(previewSource).toContain("Math.max(8.5,Math.min(46,distance+e.deltaY*.018))");
     expect(previewSource).toContain("renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, lowPower ? 1.5 : 1.75), lowPower ? 1.75 : 2))");
   });

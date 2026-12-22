@@ -802,7 +802,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if(activePointers.size>=2){
         const pts=[...activePointers.values()];
         const span=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-        if(pinchStart>0)distance=Math.max(8.5,Math.min(46,pinchDistance*pinchStart/Math.max(1,span)));
+        if(pinchStart>0)distance=THREE.MathUtils.clamp(pinchDistance*pinchStart/Math.max(1,span),8.5,46);
         updateCamera();return;
       }
       if(!dragging)return;
@@ -843,8 +843,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       else if(e.key==="ArrowRight"){e.preventDefault();azimuth+=.08;updateCamera();}
       else if(e.key==="ArrowUp"){e.preventDefault();elevation=Math.min(1.15,elevation+.05);updateCamera();}
       else if(e.key==="ArrowDown"){e.preventDefault();elevation=Math.max(.18,elevation-.05);updateCamera();}
-      else if(e.key==="+"||e.key==="="){e.preventDefault();distance=Math.max(17,distance-1.5);updateCamera();}
-      else if(e.key==="-"){e.preventDefault();distance=Math.min(42,distance+1.5);updateCamera();}
+      else if(e.key==="+"||e.key==="="){e.preventDefault();distance=THREE.MathUtils.clamp(distance-1.5,8.5,46);updateCamera();}
+      else if(e.key==="-"){e.preventDefault();distance=THREE.MathUtils.clamp(distance+1.5,8.5,46);updateCamera();}
       else if(e.key==="Home"){e.preventDefault();azimuth=.68;elevation=.58;distance=27;target.set(0,1,0);updateCamera();}
       else if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenToolsRef.current();setInteractionMessage("Farm management opened.");}
     };

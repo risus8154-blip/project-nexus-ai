@@ -623,6 +623,16 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, lowPower ? 1.5 : 1.75), lowPower ? 1.75 : 2))");
   });
 
+  it("uses one consistent close-zoom range for camera buttons, pinch, wheel and keyboard", () => {
+    expect(previewSource).toContain("zoom:(delta)=>{distance=THREE.MathUtils.clamp(distance+delta,8.5,46);updateCamera();}");
+    expect(previewSource).toContain("distance=THREE.MathUtils.clamp(pinchDistance*pinchStart/Math.max(1,span),8.5,46)");
+    expect(previewSource).toContain("distance=Math.max(8.5,Math.min(46,distance+e.deltaY*.018))");
+    expect(previewSource).toContain('distance=THREE.MathUtils.clamp(distance-1.5,8.5,46)');
+    expect(previewSource).toContain('distance=THREE.MathUtils.clamp(distance+1.5,8.5,46)');
+    expect(previewSource).not.toContain("distance=Math.max(17,distance-1.5)");
+    expect(previewSource).not.toContain("distance=Math.min(42,distance+1.5)");
+  });
+
   it("limits low-power 3D rendering to a battery-conscious frame rate", () => {
     expect(previewSource).toContain("Cap low-power devices at 30 rendered frames per second");
     expect(previewSource).toContain("if(lowPower&&now-lastRenderAt<1000/30)return;");

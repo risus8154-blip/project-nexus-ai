@@ -715,6 +715,18 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("const chimneyCap=new THREE.Mesh");
   });
 
+  it("adds device-scaled PBR texture detail to the 3D barn, timber and roof landmarks", () => {
+    expect(landmarksSource).toContain("const makeTexture = (base: string, variation: number, grain: number)");
+    expect(landmarksSource).toContain("const size = lowPower ? 256 : 512");
+    expect(landmarksSource).toContain("const woodTexture = makeTexture");
+    expect(landmarksSource).toContain("const barnTexture = makeTexture");
+    expect(landmarksSource).toContain("const roofTexture = makeTexture");
+    expect(landmarksSource).toContain("const timber = textured(woodTexture, .94, .04)");
+    expect(landmarksSource).toContain("textured(barnTexture, .93, .035)");
+    expect(landmarksSource).toContain("const disposed = new Set<THREE.Texture>()");
+    expect(landmarksSource).toContain("texture.dispose()");
+  });
+
   it("uses deterministic high-resolution PBR surface maps for close-zoom 3D materials and disposes GPU textures", () => {
     expect(previewSource).toContain("const makeSurfaceTexture = (base: string, variation: number, grain: number)");
     expect(previewSource).toContain("const size = 512");

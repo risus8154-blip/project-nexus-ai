@@ -724,6 +724,14 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("const barkTexture = makeSurfaceTexture");
     expect(previewSource).toContain("const plasterTexture = makeSurfaceTexture");
     expect(previewSource).toContain("const roofTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const cowCoatTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const fleeceTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const featherTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const rabbitFurTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("texturedMaterial(cowCoatTexture,.94,.018)");
+    expect(previewSource).toContain("texturedMaterial(fleeceTexture,.96,.022)");
+    expect(previewSource).toContain("texturedMaterial(featherTexture,.92,.012)");
+    expect(previewSource).toContain("texturedMaterial(rabbitFurTexture,.95,.016)");
     expect(previewSource).toContain("texturedMaterial(barkTexture,.94,.045)");
     expect(previewSource).toContain("texturedMaterial(plasterTexture,.91,.018)");
     expect(previewSource).toContain("texturedMaterial(roofTexture,.88,.035)");

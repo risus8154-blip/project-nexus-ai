@@ -111,8 +111,13 @@ export default function () {
   }, preferredCrop + " planting idempotency replay");
   check(replay, {
     "replayed plant is marked duplicate": (value) => value.actionResult?.duplicate === true,
-    "replayed plant did not consume a second seed": (value) =>
-      plantBalanceKnown && Number(value.seeds?.[preferredCrop]) === seedsAfterPlant,
+    "replayed plant did not consume a second seed": (value) => {
+      // The Worker may return a fresh top-level state or, when its optional
+      // post-mutation refresh is unavailable, the committed idempotent RPC
+      // snapshot under actionResult. Both are valid successful responses.
+      const replayState = value?.seeds ? value : value?.actionResult;
+      return plantBalanceKnown && Number(replayState?.seeds?.[preferredCrop]) === seedsAfterPlant;
+    },
   });
 
   sleep(0.35); // The server enforces a 250 ms per-player mutation interval.

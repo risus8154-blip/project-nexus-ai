@@ -98,14 +98,21 @@ export default function () {
       value.plots.some((plot) => plot.plotIndex === plotIndex && plot.cropId === preferredCrop),
   });
 
-  // Replay the exact same action ID. The server must return the original result
-  // and must not consume another seed or award another mutation.
+  // Capture the post-plant balance. Replaying the same action ID must preserve
+  // this exact balance; hard-coding a seed count would confuse stock with spend.
+  const seedsAfterPlant = Number(planted.seeds?.[preferredCrop]);
+  const plantBalanceKnown = Number.isFinite(seedsAfterPlant);
+  check(planted, {
+    "plant response exposes a numeric remaining seed balance": () => plantBalanceKnown,
+  });
+
   const replay = post("/api/farming/action", session, {
     action: "plant", actionId: plantId, plotIndex, cropId: preferredCrop,
   }, preferredCrop + " planting idempotency replay");
   check(replay, {
     "replayed plant is marked duplicate": (value) => value.actionResult?.duplicate === true,
-    "replayed plant did not consume a second seed": (value) => Number(value.seeds?.[preferredCrop]) === 1,
+    "replayed plant did not consume a second seed": (value) =>
+      plantBalanceKnown && Number(value.seeds?.[preferredCrop]) === seedsAfterPlant,
   });
 
   sleep(0.35); // The server enforces a 250 ms per-player mutation interval.

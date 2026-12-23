@@ -57,6 +57,33 @@ if (actualIds.some((id, index) => id !== expectedIds[index])) {
   throw new Error("Staging fixture RPC returned an unexpected identity range.");
 }
 
+// Give each disposable Farming identity a small, run-tagged temporary NOVARA
+// balance so real seasonal seed purchases can be exercised through the Worker.
+// The Staging cleanup RPC removes these adjustments by the exact disposable IDs.
+const fundingRows = actualIds.map((userId, index) => ({
+  telegram_user_id: userId,
+  adjustment_key: "NOVARA_STAGING_FARM_MUTATION_" + RUN_ID + "_" + String(index + 1).padStart(2, "0"),
+  amount: 10.00,
+}));
+const fundingResponse = await fetch(SUPABASE_URL + "/rest/v1/novara_wallet_balance_adjustments", {
+  method: "POST",
+  headers: { ...headers, Prefer: "return=representation" },
+  body: JSON.stringify(fundingRows),
+  signal: AbortSignal.timeout(20000),
+});
+const fundingText = await fundingResponse.text();
+if (!fundingResponse.ok) {
+  throw new Error("Could not provision temporary NOVARA balances for disposable Staging Farming identities (HTTP " + fundingResponse.status + ").");
+}
+let fundedRows;
+try { fundedRows = JSON.parse(fundingText); }
+catch { throw new Error("Staging Farming test funding returned invalid JSON."); }
+if (!Array.isArray(fundedRows) || fundedRows.length !== 25 || fundedRows.some((row, index) =>
+    String(row.telegram_user_id) !== actualIds[index] || Number(row.amount) !== 10)) {
+  throw new Error("Staging Farming test funding did not confirm exactly 25 tagged 10-NOVARA balances.");
+}
+console.log("Provisioned 25 disposable Staging Farming identities with 10 temporary NOVARA each; cleanup removes these tagged adjustments.");
+
 const sessions = [];
 for (const userId of actualIds) {
   sessions.push({ userId, token: await createSessionToken(userId, sessionSecret) });

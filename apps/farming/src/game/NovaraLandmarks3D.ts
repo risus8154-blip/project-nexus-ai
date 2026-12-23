@@ -248,13 +248,13 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
   }
 
   return { groups, dispose: () => {
+    const disposed = new Set<THREE.Texture>();
     for (const group of groups) {
       scene.remove(group);
       group.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
           const materials = Array.isArray(object.material) ? object.material : [object.material];
-          const disposed = new Set<THREE.Texture>();
           materials.forEach((entry) => {
             const texturedEntry = entry as THREE.MeshStandardMaterial;
             for (const texture of [texturedEntry.map, texturedEntry.bumpMap, texturedEntry.normalMap, texturedEntry.roughnessMap, texturedEntry.metalnessMap, texturedEntry.aoMap]) {

@@ -7,9 +7,38 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
   const groups: THREE.Group[] = [];
   const material = (color: string, roughness = 0.82, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const timber = material("#68432e");
+  // Locally generated tiling maps keep the glasshouse, barn and market crisp at close zoom.
+  const makeTexture = (base: string, variation: number, grain: number) => {
+    const size = lowPower ? 256 : 512, color = new THREE.Color(base), data = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const hash = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      const noise = (hash - Math.floor(hash) - .5) * variation;
+      const grainLine = Math.sin((x * .17 + Math.sin(y * .04) * 4) * grain) * variation * .2;
+      const shade = 1 + noise + grainLine;
+      data[i] = Math.min(255, Math.max(0, Math.round(color.r * shade * 255)));
+      data[i + 1] = Math.min(255, Math.max(0, Math.round(color.g * shade * 255)));
+      data[i + 2] = Math.min(255, Math.max(0, Math.round(color.b * shade * 255)));
+      data[i + 3] = 255;
+    }
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2, 2);
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  };
+  const woodTexture = makeTexture("#68432e", .15, 1.1);
+  const barnTexture = makeTexture("#a65e43", .13, 1.35);
+  const roofTexture = makeTexture("#934d3e", .12, 1.65);
+  const textured = (texture: THREE.Texture, roughness: number, bumpScale: number) =>
+    new THREE.MeshStandardMaterial({ color: "#ffffff", map: texture, bumpMap: texture, bumpScale, roughness });
+  const timber = textured(woodTexture, .94, .04);
   const timberLight = material("#a8794e");
-  const roof = material("#934d3e");
+  const roof = textured(roofTexture, .9, .03);
   const roofLight = material("#b96650");
   const glass = new THREE.MeshPhysicalMaterial({ color: "#9bd7dc", roughness: 0.16, metalness: 0.04, transparent: true, opacity: 0.48, transmission: 0.18 });
   const stone = material("#9b927f");
@@ -87,7 +116,7 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
   // Timber barn with stone footings, board siding, loft doors and roof shingles.
   const barn = new THREE.Group(); barn.position.set(-5.0, 1.03, -3.8); barn.rotation.y = -.12; scene.add(barn); groups.push(barn);
   addBox(barn, 3.35, .24, 2.8, stone, 0, .12, 0);
-  addBox(barn, 3.05, 2.25, 2.45, material("#a65e43"), 0, 1.28, 0);
+  addBox(barn, 3.05, 2.25, 2.45, textured(barnTexture, .93, .035), 0, 1.28, 0);
   for (let x = -1.35; x <= 1.36; x += .34) {
     addBox(barn, .045, 2.05, .045, timberLight, x, 1.28, 1.25);
     addBox(barn, .045, 2.05, .045, timberLight, x, 1.28, -1.25);
@@ -225,7 +254,14 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
           const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((entry) => entry.dispose());
+          const disposed = new Set<THREE.Texture>();
+          materials.forEach((entry) => {
+            const texturedEntry = entry as THREE.MeshStandardMaterial;
+            for (const texture of [texturedEntry.map, texturedEntry.bumpMap, texturedEntry.normalMap, texturedEntry.roughnessMap, texturedEntry.metalnessMap, texturedEntry.aoMap]) {
+              if (texture && !disposed.has(texture)) { disposed.add(texture); texture.dispose(); }
+            }
+            entry.dispose();
+          });
         }
       });
     }

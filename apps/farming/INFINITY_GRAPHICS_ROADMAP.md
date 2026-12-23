@@ -153,3 +153,15 @@ The latest visual-quality pass adds locally generated, deterministic 512×512 PB
 The latest feature-branch work is on `feature/novara-full-3d-world` at commit `539ead7b00b5acd3320e5c82044d99e147a45ad2`. Staging gameplay/load verification passed on the preceding verified code snapshot, including farming mutations, duplicate-action replay, 12-pair market settlement and disposable-player cleanup. Fresh frontend/browser/security checks for the latest visual-material changes are still running; do not describe them as passed until their workflow results are complete.
 
 Still pending before final visual acceptance: authored high-detail GLB environment and animal assets, full animal rigs and locomotion, expanded crop/prop/building detail, interiors and interaction parity, actual Telegram Android/iOS close-zoom screenshot inspection, and measured FPS/memory/thermal performance on representative devices. Production has not been deployed or merged.
+
+## Verified implementation update — 23 December 2026
+
+This section is authoritative where older notes above conflict with the current feature branch.
+
+- Current feature branch: `feature/novara-full-3d-world`; PR #211; production remains untouched.
+- The Three.js full-screen farm world is implemented with sixteen interactive plots, camera controls, contextual panels, authoritative animal/plot snapshots and locally generated PBR surface maps.
+- Current animal movement is **procedural idle animation**, not full skeletal GLB rigs or production locomotion. Cow/calf leg and head motion, sheep legs/head/ears, chicken legs/wings and rabbit ears/head are present. The latest pass adds animated chicken tail plumage and rabbit tail motion.
+- Current environment and creature shapes are still procedural geometry. No claim is made that a complete authored GLB asset library has been delivered. The high-detail GLB pipeline/assets, complete rigged locomotion, richer interiors, and detailed crop/building/prop asset replacement remain open.
+- The latest automated browser run for commit `c929d42f067f8eacd6f8b88dc9eea794d1c94d59` had the desktop/Pixel 7 smoke step running at last check. Frontend build, unit tests, CodeQL and security checks passed; the browser run must be rerun on any new code commit.
+- Real Telegram Android/iOS WebView screenshot inspection and device FPS/memory/thermal measurements have not been performed by CI and remain required before acceptance.
+- Do not merge PR #211 or deploy production until all remaining asset, parity, device and performance acceptance gates are met and the user explicitly approves.

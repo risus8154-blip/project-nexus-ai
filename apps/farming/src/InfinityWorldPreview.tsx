@@ -944,13 +944,16 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if(chickenFeeding){chicken.rotation.y+=Math.sin(t*9)*.12;}
       chicken.position.y=1.08+Math.abs(Math.sin(t*2.1))*.035+(chickenFeeding?Math.abs(Math.sin(t*8))*.045:0);
       (chicken.userData.legs as THREE.Mesh[]).forEach((leg,index)=>{leg.rotation.x=Math.sin(t*3.2+index*Math.PI)*.18;});
-      (chicken.userData.wings as THREE.Mesh[]).forEach((wing,index)=>{wing.rotation.x=Math.sin(t*2.1+index)*.12;});\n       (chicken.userData.tailFeathers as THREE.Group).rotation.z=Math.sin(t*1.35+.6)*.12;
+      (chicken.userData.wings as THREE.Mesh[]).forEach((wing,index)=>{wing.rotation.x=Math.sin(t*2.1+index)*.12;});
+       (chicken.userData.tailFeathers as THREE.Group).rotation.z=Math.sin(t*1.35+.6)*.12;
       rabbit.position.x=-1.4+Math.sin(t*.31+1)*.2;rabbit.position.z=4.5+Math.cos(t*.28)*.16;
       const rabbitFeeding=t<(rabbit.userData.feedUntil||0);
       rabbit.position.y=1.08+Math.max(0,Math.sin(t*1.45+1))*.07+(rabbitFeeding?Math.abs(Math.sin(t*8))*.08:0);
       rabbit.rotation.y=Math.sin(t*.4+1)*.12+(rabbitFeeding?Math.sin(t*7)*.1:0);
       (rabbit.userData.ears as THREE.Group[]).forEach((ear,index)=>{ear.rotation.z=Math.sin(t*1.5+index)*.09;});
-      (rabbit.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.8)*.035;\n       (rabbit.userData.tail as THREE.Mesh).scale.setScalar(.92+Math.max(0,Math.sin(t*2.2))*.14);\n       (rabbit.userData.tail as THREE.Mesh).rotation.z=Math.sin(t*1.7)*.16;
+      (rabbit.userData.head as THREE.Mesh).rotation.z=Math.sin(t*.8)*.035;
+       (rabbit.userData.tail as THREE.Mesh).scale.setScalar(.92+Math.max(0,Math.sin(t*2.2))*.14);
+       (rabbit.userData.tail as THREE.Mesh).rotation.z=Math.sin(t*1.7)*.16;
       for(const [animal,phase,speed] of [[cow,0,1.65],[calf,1.1,2.05]] as [THREE.Group,number,number][]){
         const legs=animal.userData.legs as THREE.Mesh[];
         legs.forEach((leg,index)=>{leg.rotation.x=Math.sin(t*speed+phase+index*Math.PI)*.12;});

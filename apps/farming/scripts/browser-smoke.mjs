@@ -152,12 +152,15 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
   } catch (error) {
     await page.screenshot({ path: `${output}/${name}-failure.png`, fullPage: true }).catch(() => {});
     const diagnostics = await page.evaluate(() => ({
+      readyState: document.readyState,
       bodyText: document.body.innerText.slice(0, 500),
+      html: document.documentElement.outerHTML.slice(0, 1800),
       world: !!document.querySelector(".infinity-preview"),
       canvas: !!document.querySelector(".infinity-preview canvas"),
-      root: document.querySelector("#root")?.getBoundingClientRect().toJSON()
+      root: document.querySelector("#root")?.getBoundingClientRect().toJSON(),
+      scripts: [...document.scripts].map(script => ({ src: script.src, type: script.type }))
     })).catch(() => null);
-    console.error(`[${name}] failure diagnostics: ${JSON.stringify(diagnostics)}`);
+    console.error(`[${name}] failure diagnostics: ${JSON.stringify({ page: diagnostics, pageErrors, consoleErrors, failedRequests, badResponses })}`);
     throw error;
   } finally {
     await context.close();

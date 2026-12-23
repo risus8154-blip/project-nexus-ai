@@ -421,6 +421,43 @@ jobs:
           node --check tests/load/fund-novara-staging-market-loadtest.mjs
           node tests/load/fund-novara-staging-market-loadtest.mjs
 
+      - name: Refresh short-lived disposable Staging sessions before Market test
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+          import { createSessionToken, verifySessionToken } from './worker/index.js';
+
+          const runId = Number(process.env.GITHUB_RUN_ID);
+          if (!Number.isSafeInteger(runId) || runId <= 0) throw new Error('GitHub workflow run ID is invalid.');
+          const sessionPath = process.env.RUNNER_TEMP + '/novara-staging-farming-load-sessions.json';
+          const secretPath = process.env.RUNNER_TEMP + '/novara-staging-secrets.json';
+          const sessions = JSON.parse(readFileSync(sessionPath, 'utf8'));
+          const secretBundle = JSON.parse(readFileSync(secretPath, 'utf8'));
+          const sessionSecret = secretBundle.NOVARA_SESSION_SECRET;
+          if (typeof sessionSecret !== 'string' || sessionSecret.length < 32) throw new Error('Staging session signing secret is missing.');
+          if (!Array.isArray(sessions) || sessions.length !== 25) throw new Error('Expected exactly 25 disposable Staging sessions.');
+
+          const base = 8000000000000000n + (BigInt(runId) % 1000000n) * 100n;
+          for (let index = 0; index < 25; index++) {
+            const expectedId = String(base + BigInt(index + 1));
+            if (sessions[index]?.userId !== expectedId) throw new Error('Disposable Staging session identity range is invalid.');
+            const token = await createSessionToken(expectedId, sessionSecret);
+            const verified = await verifySessionToken(token, sessionSecret);
+            if (verified.userId !== expectedId) throw new Error('Refreshed Staging session did not verify for its expected player.');
+            sessions[index] = { userId: expectedId, token };
+          }
+
+          const temporaryPath = sessionPath + '.refreshed';
+          writeFileSync(temporaryPath, JSON.stringify(sessions), { mode: 0o600, flag: 'wx' });
+          chmodSync(temporaryPath, 0o600);
+          renameSync(temporaryPath, sessionPath);
+          chmodSync(sessionPath, 0o600);
+          console.log('Refreshed and verified 25 short-lived disposable Staging sessions immediately before the Market test; token values were not logged.');
+          NODE
+
       - name: Run 12-pair Staging market purchase and settlement load test
         if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         shell: bash

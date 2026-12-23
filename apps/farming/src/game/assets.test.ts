@@ -751,4 +751,13 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("texture.dispose()");
   });
 
+
+  it("animates chicken tail plumage and rabbit tail as living-world idle details", () => {
+    expect(previewSource).toContain('chicken.userData.tailFeathers=tailFeathers');
+    expect(previewSource).toContain('(chicken.userData.tailFeathers as THREE.Group).rotation.z=Math.sin(t*1.35+.6)*.12');
+    expect(previewSource).toContain('rabbit.userData.tail=rabbitTail');
+    expect(previewSource).toContain('(rabbit.userData.tail as THREE.Mesh).scale.setScalar(.92+Math.max(0,Math.sin(t*2.2))*.14)');
+    expect(previewSource).toContain('(rabbit.userData.tail as THREE.Mesh).rotation.z=Math.sin(t*1.7)*.16');
+  });
+
 });

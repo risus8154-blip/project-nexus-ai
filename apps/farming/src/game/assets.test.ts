@@ -715,4 +715,20 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("const chimneyCap=new THREE.Mesh");
   });
 
+  it("uses deterministic high-resolution PBR surface maps for close-zoom 3D materials and disposes GPU textures", () => {
+    expect(previewSource).toContain("const makeSurfaceTexture = (base: string, variation: number, grain: number)");
+    expect(previewSource).toContain("const size = 512");
+    expect(previewSource).toContain("new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat)");
+    expect(previewSource).toContain("texture.generateMipmaps = true");
+    expect(previewSource).toContain("texture.minFilter = THREE.LinearMipmapLinearFilter");
+    expect(previewSource).toContain("const barkTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const plasterTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const roofTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("texturedMaterial(barkTexture,.94,.045)");
+    expect(previewSource).toContain("texturedMaterial(plasterTexture,.91,.018)");
+    expect(previewSource).toContain("texturedMaterial(roofTexture,.88,.035)");
+    expect(previewSource).toContain("const disposedTextures=new Set<THREE.Texture>()");
+    expect(previewSource).toContain("texture.dispose()");
+  });
+
 });

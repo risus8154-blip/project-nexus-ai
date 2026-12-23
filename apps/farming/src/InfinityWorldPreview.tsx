@@ -91,6 +91,38 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const dayFog = new THREE.Color("#a9d9e8"), nightFog = new THREE.Color("#263858");
     const skyColor = new THREE.Color(), fogColor = new THREE.Color();
     const mat = (color: string, roughness = 0.86) => new THREE.MeshStandardMaterial({ color, roughness });
+    // Deterministic, tileable 512px PBR detail maps keep wood and plaster crisp at close zoom.
+    // The maps are generated locally, so the world does not depend on remote texture services.
+    const makeSurfaceTexture = (base: string, variation: number, grain: number) => {
+      const size = 512, baseColor = new THREE.Color(base), pixels = new Uint8Array(size * size * 4);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const index = (y * size + x) * 4;
+        const hash = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        const noise = (hash - Math.floor(hash) - .5) * variation;
+        const striation = Math.sin((x * .19 + Math.sin(y * .035) * 5) * grain) * variation * .22;
+        const fleck = Math.sin(x * .73 + y * 1.17) * Math.cos(y * .41 - x * .23) * variation * .08;
+        const factor = 1 + noise + striation + fleck;
+        pixels[index] = Math.min(255, Math.max(0, Math.round(baseColor.r * factor * 255)));
+        pixels[index + 1] = Math.min(255, Math.max(0, Math.round(baseColor.g * factor * 255)));
+        pixels[index + 2] = Math.min(255, Math.max(0, Math.round(baseColor.b * factor * 255)));
+        pixels[index + 3] = 255;
+      }
+      const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2, 2);
+      texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPower ? 4 : 8);
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      return texture;
+    };
+    const barkTexture = makeSurfaceTexture("#80563a", .16, 1.15);
+    const plasterTexture = makeSurfaceTexture("#f2d9a7", .075, .42);
+    const roofTexture = makeSurfaceTexture("#a95e48", .13, 1.7);
+    const texturedMaterial = (texture: THREE.Texture, roughness: number, bumpScale: number) =>
+      new THREE.MeshStandardMaterial({ color: "#ffffff", map: texture, bumpMap: texture, bumpScale, roughness });
     const eyeGloss = new THREE.MeshPhysicalMaterial({color:"#241d1a",roughness:.16,clearcoat:.9,clearcoatRoughness:.1});
     const oceanMat = new THREE.MeshStandardMaterial({ color: "#4fa9bd", roughness: 0.28, metalness: 0.12 });
     const oceanSegments = lowPower ? 40 : 72;
@@ -157,7 +189,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     }
     const path = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.05, 64), mat("#d6bd88"));
     path.rotation.x = -Math.PI / 2; path.position.set(0, 1.045, 0); path.scale.set(1.1, 0.75, 1); scene.add(path);
-    const trunkMat=mat("#80563a"), leafMats=[mat("#4f8b50"),mat("#6ca75a"),mat("#8bbd68")];
+    const trunkMat=texturedMaterial(barkTexture,.94,.045), leafMats=[mat("#4f8b50"),mat("#6ca75a"),mat("#8bbd68")];
     const windTrees:THREE.Group[]=[];
     const addTree=(x:number,z:number,s=1)=>{
       const treeGroup=new THREE.Group();treeGroup.position.set(x,0,z);scene.add(treeGroup);windTrees.push(treeGroup);
@@ -239,8 +271,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const rockProps:THREE.Group[]=[];
     for(let i=0;i<9;i++){const a=i*2.4,r=8.2+(i%3)*.35;const rockGroup=new THREE.Group();rockGroup.position.set(Math.cos(a)*r,1.03,Math.sin(a)*r*.75);scene.add(rockGroup);rockProps.push(rockGroup);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.08,0),rockMat);rock.scale.set(1,.62,.8);rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;rockGroup.add(rock);}
     const houseGroup=new THREE.Group(); houseGroup.position.set(-2.4,1.05,-2.1); scene.add(houseGroup);
-    const house=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,2.7),mat("#f2d9a7")); house.position.y=1.1; house.castShadow=true; houseGroup.add(house);
-    const roof=new THREE.Mesh(new THREE.ConeGeometry(2.35,1.55,4),mat("#a95e48")); roof.rotation.y=Math.PI/4; roof.position.y=2.85; roof.scale.set(1,1,0.9); roof.castShadow=true; houseGroup.add(roof);
+    const house=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,2.7),texturedMaterial(plasterTexture,.91,.018)); house.position.y=1.1; house.castShadow=true; houseGroup.add(house);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(2.35,1.55,4),texturedMaterial(roofTexture,.88,.035)); roof.rotation.y=Math.PI/4; roof.position.y=2.85; roof.scale.set(1,1,0.9); roof.castShadow=true; houseGroup.add(roof);
     const door=new THREE.Mesh(new THREE.BoxGeometry(.62,1.25,.08),mat("#76503a")); door.position.set(.2,.62,1.39); houseGroup.add(door);
     const porchStep=new THREE.Mesh(new THREE.BoxGeometry(1.05,.16,.48),mat("#b7a184"));porchStep.position.set(.2,.08,1.66);porchStep.receiveShadow=true;houseGroup.add(porchStep);
     const warmInterior=new THREE.Mesh(new THREE.PlaneGeometry(.48,.92),new THREE.MeshBasicMaterial({color:"#ffc978"}));warmInterior.position.set(.2,.66,1.345);houseGroup.add(warmInterior);
@@ -954,7 +986,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();const disposedTextures=new Set<THREE.Texture>();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{const textured=m as THREE.MeshStandardMaterial;for(const texture of [textured.map,textured.bumpMap,textured.normalMap,textured.roughnessMap,textured.metalnessMap,textured.aoMap])if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}m.dispose();});}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   useEffect(()=>{
     const records=animals?.animals||[];

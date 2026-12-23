@@ -66,6 +66,8 @@ function post(path, session, body, label) {
 export default function () {
   const session = sessions[(__VU - 1) % sessions.length];
 
+  const initial = post("/api/farming/state", session, {}, "eligible Farming state preflight");
+
   // Select a fast crop that the authoritative server seed shop confirms is in season.
   const seedShop = Array.isArray(initial.seedShop) ? initial.seedShop : [];
   const preferredCrop = ["sunflower", "potato"].find((cropId) =>

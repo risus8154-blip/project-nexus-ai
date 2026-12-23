@@ -19,7 +19,7 @@ on:
       - supabase/**
       - docs/**
   push:
-    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load, feature/novara-farm-world-immersion]
+    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load, feature/novara-farm-world-immersion, feature/novara-full-3d-world]
     paths:
       - .github/workflows/novara-preview-e2e.yml
       - apps/farming/**

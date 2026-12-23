@@ -121,6 +121,10 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const barkTexture = makeSurfaceTexture("#80563a", .16, 1.15);
     const plasterTexture = makeSurfaceTexture("#f2d9a7", .075, .42);
     const roofTexture = makeSurfaceTexture("#a95e48", .13, 1.7);
+    const cowCoatTexture = makeSurfaceTexture("#fff5e4", .035, .8);
+    const fleeceTexture = makeSurfaceTexture("#f5eee0", .055, 1.25);
+    const featherTexture = makeSurfaceTexture("#fff8e9", .045, 1.45);
+    const rabbitFurTexture = makeSurfaceTexture("#d9c6ae", .06, .95);
     const texturedMaterial = (texture: THREE.Texture, roughness: number, bumpScale: number) =>
       new THREE.MeshStandardMaterial({ color: "#ffffff", map: texture, bumpMap: texture, bumpScale, roughness });
     const eyeGloss = new THREE.MeshPhysicalMaterial({color:"#241d1a",roughness:.16,clearcoat:.9,clearcoatRoughness:.1});
@@ -345,7 +349,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     });
     const makeAnimal=(x:number,z:number,scale=1)=>{
       const group=new THREE.Group();group.position.set(x,1.08,z);group.scale.setScalar(scale);scene.add(group);
-      const white=mat("#fff5e4"), dark=mat("#4c4038"), pink=mat("#eaa4a0");
+      const white=texturedMaterial(cowCoatTexture,.94,.018), dark=mat("#4c4038"), pink=mat("#eaa4a0");
       const body=new THREE.Mesh(new THREE.SphereGeometry(.78,24,18),white);body.scale.set(1.15,.78,.72);body.position.y=.78;body.castShadow=true;group.add(body);
       // Distinctive dairy-cow markings are attached to the body surface.
       const patchMat=mat("#51463f");
@@ -401,7 +405,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     calf.rotation.y=-.35;
     // Original procedural chicken and rabbit prototypes for the living-world scene.
     const chicken=new THREE.Group();chicken.position.set(-4.2,1.08,2.8);scene.add(chicken);
-    const feather=mat("#fff8e9"), beakMat=mat("#e8a34b"), combMat=mat("#c94e45");
+    const feather=texturedMaterial(featherTexture,.92,.012), beakMat=mat("#e8a34b"), combMat=mat("#c94e45");
     const chickBody=new THREE.Mesh(new THREE.SphereGeometry(.43,18,14),feather);chickBody.scale.set(1.1,.9,.86);chickBody.position.y=.48;chickBody.castShadow=true;chicken.add(chickBody);
     const chickHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),feather);chickHead.position.set(.28,.82,0);chicken.add(chickHead);
     const chickBeak=new THREE.Mesh(new THREE.ConeGeometry(.105,.24,5),beakMat);chickBeak.rotation.z=-Math.PI/2;chickBeak.position.set(.53,.78,.02);chicken.add(chickBeak);
@@ -469,7 +473,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     }
     chicken.userData.legs=chickLegs;chicken.userData.wings=chickWings;chicken.userData.eyes=chickEyes;chicken.userData.animalName="Chicken";
     const rabbit=new THREE.Group();rabbit.position.set(-1.4,1.08,4.5);scene.add(rabbit);
-    const rabbitFur=mat("#d9c6ae"), innerEar=mat("#e9a7a1");
+    const rabbitFur=texturedMaterial(rabbitFurTexture,.95,.016), innerEar=mat("#e9a7a1");
     const rabbitBody=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),rabbitFur);rabbitBody.scale.set(1.25,.86,.82);rabbitBody.position.y=.48;rabbitBody.castShadow=true;rabbit.add(rabbitBody);
     const rabbitHead=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),rabbitFur);rabbitHead.position.set(.38,.83,0);rabbit.add(rabbitHead);
     const ears:THREE.Group[]=[];
@@ -489,7 +493,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     rabbitMouth.position.set(.68,.7,.025);rabbitMouth.rotation.y=Math.PI/2;rabbit.add(rabbitMouth);
     // Sheep model: layered fleece tufts, shaped muzzle, ears and articulated legs.
     const sheep=new THREE.Group();sheep.position.set(5.2,1.08,1.45);scene.add(sheep);
-    const fleeceMat=mat("#f5eee0"),faceMat=mat("#6d5148"),innerEarMat=mat("#c98f88"),hoofMat=mat("#51423a");
+    const fleeceMat=texturedMaterial(fleeceTexture,.96,.022),faceMat=mat("#6d5148"),innerEarMat=mat("#c98f88"),hoofMat=mat("#51423a");
     const sheepBody=new THREE.Mesh(new THREE.SphereGeometry(.72,28,20),fleeceMat);sheepBody.scale.set(1.25,.92,.86);sheepBody.position.y=.68;sheepBody.castShadow=true;sheep.add(sheepBody);
     for(let tuft=0;tuft<18;tuft++){
       const angle=tuft*2.399,ring=.58+(tuft%3)*.035;

@@ -154,14 +154,40 @@ The latest feature-branch work is on `feature/novara-full-3d-world` at commit `5
 
 Still pending before final visual acceptance: authored high-detail GLB environment and animal assets, full animal rigs and locomotion, expanded crop/prop/building detail, interiors and interaction parity, actual Telegram Android/iOS close-zoom screenshot inspection, and measured FPS/memory/thermal performance on representative devices. Production has not been deployed or merged.
 
-## Verified implementation update — 23 December 2026
+## Verified implementation update — 24 December 2026
 
-This section is authoritative where older notes above conflict with the current feature branch.
+This section is authoritative where older planning notes above conflict with the current feature branch.
 
-- Current feature branch: `feature/novara-full-3d-world`; PR #211; production remains untouched.
-- The Three.js full-screen farm world is implemented with sixteen interactive plots, camera controls, contextual panels, authoritative animal/plot snapshots and locally generated PBR surface maps.
-- Current animal movement is **procedural idle animation**, not full skeletal GLB rigs or production locomotion. Cow/calf leg and head motion, sheep legs/head/ears, chicken legs/wings and rabbit ears/head are present. The latest pass adds animated chicken tail plumage and rabbit tail motion.
-- Current environment and creature shapes are still procedural geometry. No claim is made that a complete authored GLB asset library has been delivered. The high-detail GLB pipeline/assets, complete rigged locomotion, richer interiors, and detailed crop/building/prop asset replacement remain open.
-- The latest automated browser run for commit `c929d42f067f8eacd6f8b88dc9eea794d1c94d59` had the desktop/Pixel 7 smoke step running at last check. Frontend build, unit tests, CodeQL and security checks passed; the browser run must be rerun on any new code commit.
-- Real Telegram Android/iOS WebView screenshot inspection and device FPS/memory/thermal measurements have not been performed by CI and remain required before acceptance.
-- Do not merge PR #211 or deploy production until all remaining asset, parity, device and performance acceptance gates are met and the user explicitly approves.
+### Delivered on the feature branch
+- Branch: `feature/novara-full-3d-world`; PR #211; current head `9b9805707f087b32e150d9645059d3b24e3a456e`.
+- Three.js is the default full-screen farm world, with sixteen selectable server-backed plots, camera orbit/zoom/focus controls, contextual overlays and authoritative farm/animal snapshots.
+- Procedural geometry and locally generated PBR maps cover orchard bark, farmhouse plaster, roof, timber/barn landmarks, cow coat, sheep fleece, chicken feathers and rabbit fur. Textures use mipmaps/anisotropic filtering and explicit GPU resource cleanup.
+- Procedural idle animation includes cow/calf legs, heads and tails; sheep legs/head/ears; chicken legs/wings/tail plumage; rabbit head/ears/tail.
+- Automated source tests cover texture creation, material assignments, cleanup and animal idle animation.
+- A TypeScript escaped-newline regression in the animal animation source was fixed in commit `9b980570...`.
+
+### Verified CI and Staging results on current head
+- Frontend build and tests: PASS — run 51370948389.
+- Desktop and Pixel 7 browser automation: PASS — run 51370948428. These are emulated browser viewports, not physical-device acceptance.
+- PR static checks: PASS — run 51370948396.
+- CodeQL: PASS — run 51370948338.
+- Security/integrity checks: PASS — run 51370948514.
+- Full-history secret scan: PASS — run 51370948488.
+- Cloudflare Production/Staging separation readiness: PASS — run 51370948458.
+- Supply-chain workflow: PASS — run 51370948366.
+- Dedicated Staging deployment and end-to-end run: PASS — run 51370938809. Staging health confirmed the Worker, Primary/Audit DB, Telegram/session and Turnstile configuration reachable; five repeated API security passes rejected forged Telegram initData, cross-origin calls and invalid webhook/bootstrap access.
+- Staging load checks: 25-user farm-state reads (589 requests, 0% failed), farming mutations (200 requests, 0% failed), market (84 requests, 0% failed). Market settlement verified 12 trades, 12 buyer debits and 12 seller credits. Disposable test players were cleaned up.
+- Browser smoke verified full-viewport canvas at desktop 1440×1000, Pixel 7 viewport 412×839 and Telegram-authenticated startup viewport 390×844.
+- These checks do not establish 1,000,000 DAU or 500,000 concurrent-user capacity.
+
+### Still pending before final visual/gameplay acceptance
+- Authored high-detail production GLB assets for buildings, trees, crops, props and animals; current world models remain procedural geometry.
+- Full skeletal animal rigs, natural locomotion/pathfinding and richer behaviour; current motion is procedural idle animation.
+- Expanded building interiors and full interaction parity for all world objects, including inventory-backed animal feeding.
+- Real Telegram Android/iOS WebView screenshot inspection and physical-device FPS, GPU-memory, loading and thermal measurements.
+- Visual acceptance at close zoom on representative real devices.
+
+### Safety and rollout
+- PR #211 remains open and unmerged. No production deployment has been made.
+- No changes were made to Mining, wallet, Telegram authentication, player records, tokenomics, server-authoritative farming rules or production.
+- Keep remaining asset, parity, physical-device and performance acceptance gates open. Do not merge or deploy production without explicit user approval.

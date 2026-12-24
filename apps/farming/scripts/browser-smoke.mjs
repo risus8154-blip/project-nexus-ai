@@ -111,6 +111,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       }
       await page.waitForFunction(
         () => document.querySelector(".infinity-preview canvas")?.dataset.novaraFarmhouseAsset === "glb",
+        undefined,
         { timeout: 15000 }
       );
     }

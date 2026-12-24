@@ -29,6 +29,25 @@ function assetPath(url: string): string {
 }
 
 describe("NOVARA Farming visual assets", () => {
+  it("ships an original glTF 2.0 farmhouse and loads it with a movable procedural fallback", () => {
+    const file = resolve(publicRoot, "assets/novara/novara-farmhouse.glb");
+    expect(existsSync(file), "Missing original NOVARA farmhouse GLB").toBe(true);
+    const bytes = readFileSync(file);
+    expect(bytes.readUInt32LE(0)).toBe(0x46546c67);
+    expect(bytes.readUInt32LE(4)).toBe(2);
+    expect(bytes.readUInt32LE(8)).toBe(bytes.length);
+    const jsonLength = bytes.readUInt32LE(12);
+    const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8"));
+    expect(gltf.asset.version).toBe("2.0");
+    expect(gltf.meshes.length).toBeGreaterThanOrEqual(6);
+    expect(gltf.materials.length).toBeGreaterThanOrEqual(6);
+    expect(gltf.accessors.some((accessor: { type: string }) => accessor.type === "VEC3")).toBe(true);
+    expect(previewSource).toContain('import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"');
+    expect(previewSource).toContain("assets/novara/novara-farmhouse.glb");
+    expect(previewSource).toContain("houseGroup.add(gltf.scene)");
+    expect(previewSource).toContain("proceduralFallback.forEach");
+  });
+
   it("keeps the legacy Phaser and Rex runtimes out of the primary 3D startup bundle", () => {
     expect(appSource).toContain('if (infinityPreviewOpen) { setGame(null); setFarmSceneReady(false); return; }');
     expect(appSource).toContain('import("phaser")');

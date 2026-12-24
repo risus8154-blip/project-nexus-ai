@@ -158,6 +158,13 @@ Still pending before final visual acceptance: authored high-detail GLB environme
 
 This section is authoritative where older planning notes above conflict with the current feature branch.
 
+### New authored 3D asset milestone — 24 December 2026
+- Added an original NOVARA farmhouse glTF 2.0 binary asset at `apps/farming/public/assets/novara/novara-farmhouse.glb` (about 131 KiB).
+- The cottage asset contains seven PBR material groups and 1,830 triangles, including plaster walls, gabled terracotta roof, roof courses, stone foundation, timber framing, glazed windows, shutters, porch, door and chimney.
+- The Three.js world now loads this GLB asynchronously through `GLTFLoader`. It attaches to the existing movable farmhouse root, preserving layout save/restore, selection and rotation. If loading fails, the detailed procedural farmhouse remains visible.
+- A test validates the GLB container header, embedded glTF JSON, mesh/material structure and runtime fallback integration.
+- This is the first authored GLB asset, not completion of the full asset library. Trees, crops, animals, props, interiors and full skeletal rigs remain outstanding.
+
 ### Delivered on the feature branch
 - Branch: `feature/novara-full-3d-world`; PR #211. The latest application-code commit verified by CI is `9b9805707f087b32e150d9645059d3b24e3a456e`; a subsequent documentation-only roadmap update records the verification results.
 - Three.js is the default full-screen farm world, with sixteen selectable server-backed plots, camera orbit/zoom/focus controls, contextual overlays and authoritative farm/animal snapshots.
@@ -181,7 +188,7 @@ This section is authoritative where older planning notes above conflict with the
 - These checks do not establish 1,000,000 DAU or 500,000 concurrent-user capacity.
 
 ### Still pending before final visual/gameplay acceptance
-- Authored high-detail production GLB assets for buildings, trees, crops, props and animals; current world models remain procedural geometry.
+- Authored high-detail production GLB assets for trees, crops, props and animals; the farmhouse is now the first authored GLB. Other world models remain procedural geometry.
 - Full skeletal animal rigs, natural locomotion/pathfinding and richer behaviour; current motion is procedural idle animation.
 - Expanded building interiors and full interaction parity for all world objects, including inventory-backed animal feeding.
 - Real Telegram Android/iOS WebView screenshot inspection and physical-device FPS, GPU-memory, loading and thermal measurements.

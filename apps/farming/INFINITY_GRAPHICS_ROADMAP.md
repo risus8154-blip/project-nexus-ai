@@ -159,7 +159,7 @@ Still pending before final visual acceptance: authored high-detail GLB environme
 This section is authoritative where older planning notes above conflict with the current feature branch.
 
 ### Delivered on the feature branch
-- Branch: `feature/novara-full-3d-world`; PR #211; current head `9b9805707f087b32e150d9645059d3b24e3a456e`.
+- Branch: `feature/novara-full-3d-world`; PR #211. The latest application-code commit verified by CI is `9b9805707f087b32e150d9645059d3b24e3a456e`; a subsequent documentation-only roadmap update records the verification results.
 - Three.js is the default full-screen farm world, with sixteen selectable server-backed plots, camera orbit/zoom/focus controls, contextual overlays and authoritative farm/animal snapshots.
 - Procedural geometry and locally generated PBR maps cover orchard bark, farmhouse plaster, roof, timber/barn landmarks, cow coat, sheep fleece, chicken feathers and rabbit fur. Textures use mipmaps/anisotropic filtering and explicit GPU resource cleanup.
 - Procedural idle animation includes cow/calf legs, heads and tails; sheep legs/head/ears; chicken legs/wings/tail plumage; rabbit head/ears/tail.
@@ -177,7 +177,7 @@ This section is authoritative where older planning notes above conflict with the
 - Supply-chain workflow: PASS — run 51370948366.
 - Dedicated Staging deployment and end-to-end run: PASS — run 51370938809. Staging health confirmed the Worker, Primary/Audit DB, Telegram/session and Turnstile configuration reachable; five repeated API security passes rejected forged Telegram initData, cross-origin calls and invalid webhook/bootstrap access.
 - Staging load checks: 25-user farm-state reads (589 requests, 0% failed), farming mutations (200 requests, 0% failed), market (84 requests, 0% failed). Market settlement verified 12 trades, 12 buyer debits and 12 seller credits. Disposable test players were cleaned up.
-- Browser smoke verified full-viewport canvas at desktop 1440×1000, Pixel 7 viewport 412×839 and Telegram-authenticated startup viewport 390×844.
+- Dedicated Staging browser smoke verified the deployed `/farming/` route and full-viewport canvas at desktop 1440×1000, Pixel 7 viewport 412×839 and Telegram-authenticated startup viewport 390×844. The separate PR browser run also passed those viewport classes.
 - These checks do not establish 1,000,000 DAU or 500,000 concurrent-user capacity.
 
 ### Still pending before final visual/gameplay acceptance

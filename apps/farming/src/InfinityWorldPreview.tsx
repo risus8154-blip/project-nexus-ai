@@ -737,7 +737,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
         return;
       }
       gltf.scene.name = "NOVARA authored farmhouse GLB";
-      gltf.scene.position.copy(houseGroup.position);
+      gltf.scene.position.set(0, 0, 0);
       gltf.scene.traverse((node) => {
         if (node instanceof THREE.Mesh) {
           node.castShadow = true;
@@ -745,8 +745,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
           node.frustumCulled = true;
         }
       });
-      scene.add(gltf.scene);
-      houseGroup.visible = false;
+      // Keep the authored model under the movable farmhouse root so saved layout,
+      // pointer selection and rotation continue to operate on the same world object.
+      const proceduralFallback = [...houseGroup.children];
+      houseGroup.add(gltf.scene);
+      proceduralFallback.forEach((node) => { node.visible = false; });
     }, undefined, () => {
       // If the asset cannot load, keep the complete procedural cottage visible.
       if (!disposed) houseGroup.visible = true;

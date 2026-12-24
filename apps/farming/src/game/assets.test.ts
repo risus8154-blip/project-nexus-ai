@@ -46,6 +46,8 @@ describe("NOVARA Farming visual assets", () => {
     expect(previewSource).toContain("assets/novara/novara-farmhouse.glb");
     expect(previewSource).toContain("houseGroup.add(gltf.scene)");
     expect(previewSource).toContain("proceduralFallback.forEach");
+    expect(previewSource).toContain('renderer.domElement.dataset.novaraFarmhouseAsset = "glb"');
+    expect(smokeSource).toContain('dataset.novaraFarmhouseAsset === "glb"');
   });
 
   it("keeps the legacy Phaser and Rex runtimes out of the primary 3D startup bundle", () => {

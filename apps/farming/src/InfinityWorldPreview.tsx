@@ -750,6 +750,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const proceduralFallback = [...houseGroup.children];
       houseGroup.add(gltf.scene);
       proceduralFallback.forEach((node) => { node.visible = false; });
+      renderer.domElement.dataset.novaraFarmhouseAsset = "glb";
     }, undefined, () => {
       // If the asset cannot load, keep the complete procedural cottage visible.
       if (!disposed) houseGroup.visible = true;

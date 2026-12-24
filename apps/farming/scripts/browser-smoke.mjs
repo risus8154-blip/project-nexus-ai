@@ -109,6 +109,10 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
           viewport.canvasBufferWidth < viewport.canvasWidth || viewport.canvasBufferHeight < viewport.canvasHeight) {
         throw new Error(`[${name}] 3D canvas does not fill the viewport at device resolution: ${JSON.stringify(viewport)}`);
       }
+      await page.waitForFunction(
+        () => document.querySelector(".infinity-preview canvas")?.dataset.novaraFarmhouseAsset === "glb",
+        { timeout: 15000 }
+      );
     }
     if (viewport.bodyWidth > viewport.width + 2 || viewport.bodyHeight > viewport.height + 2) throw new Error(`[${name}] 3D world layout overflows viewport: ${JSON.stringify(viewport)}`);
     if (!(await page.locator(".infinity-preview__controls").isVisible())) throw new Error(`[${name}] native 3D camera controls are missing`);

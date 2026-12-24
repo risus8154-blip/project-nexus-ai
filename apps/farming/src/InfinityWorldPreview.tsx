@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
@@ -722,6 +723,34 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const clock=new THREE.Clock();
     const sunsetColor = new THREE.Color("#f5a875");
     let frame=0, disposed=false, animationRunning=true, dragging=false, lastX=0, lastY=0, azimuth=.68, elevation=.58, distance=27;
+    // Prefer the authored, original glTF cottage; retain procedural geometry as a resilient fallback.
+    const farmhouseLoader = new GLTFLoader();
+    farmhouseLoader.load(`${import.meta.env.BASE_URL}assets/novara/novara-farmhouse.glb`, (gltf) => {
+      if (disposed) {
+        gltf.scene.traverse((node) => {
+          if (node instanceof THREE.Mesh) {
+            node.geometry.dispose();
+            const list = Array.isArray(node.material) ? node.material : [node.material];
+            list.forEach((material) => material.dispose());
+          }
+        });
+        return;
+      }
+      gltf.scene.name = "NOVARA authored farmhouse GLB";
+      gltf.scene.position.copy(houseGroup.position);
+      gltf.scene.traverse((node) => {
+        if (node instanceof THREE.Mesh) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+          node.frustumCulled = true;
+        }
+      });
+      scene.add(gltf.scene);
+      houseGroup.visible = false;
+    }, undefined, () => {
+      // If the asset cannot load, keep the complete procedural cottage visible.
+      if (!disposed) houseGroup.visible = true;
+    });
     let layoutInteractionStarted=false;
     let cloudSaveQueue:Promise<void>=Promise.resolve();
     const activePointers=new Map<number,{x:number;y:number}>();

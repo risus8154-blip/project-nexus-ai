@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { NovaraAvatarLook } from "./game/novaraAvatar";
+import { DEFAULT_AVATAR_LOOK, sanitizeAvatarLook, type NovaraAvatarLook } from "./game/novaraAvatar";
+import { getPlayerAvatar, savePlayerAvatar, resetPlayerAvatar } from "./game/auth";
 
 type AvatarLook = NovaraAvatarLook;
 /* type AvatarLook = {
@@ -17,16 +18,37 @@ type AvatarLook = NovaraAvatarLook;
 const SKIN_TONES = ["#f0c7a4", "#dba47d", "#b97855", "#87543f", "#633d32"];
 const HAIR_TONES = ["#211b19", "#493027", "#795039", "#b28a54", "#d5c5a1"];
 
-export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
+export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: () => void; sessionToken?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "ready" | "error">("idle");
   const [cameraError, setCameraError] = useState("");
   const [referencePhoto, setReferencePhoto] = useState("");
-  const [look, setLook] = useState<AvatarLook>({
-    faceWidth: 50, jaw: 48, eyeScale: 50, nose: 50, bodyHeight: 50, bodyBuild: 50,
-    skin: SKIN_TONES[2], hair: HAIR_TONES[1], hairStyle: "short",
+  const [look, setLook] = useState<AvatarLook>(() => {
+    try {
+      const saved = window.localStorage.getItem("novara.player.avatar.v1");
+      return sanitizeAvatarLook(saved ? JSON.parse(saved) : DEFAULT_AVATAR_LOOK);
+    } catch { return { ...DEFAULT_AVATAR_LOOK }; }
   });
+  const [avatarVersion, setAvatarVersion] = useState(0);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!sessionToken) return;
+    let active = true;
+    getPlayerAvatar(sessionToken).then(remote => {
+      if (!active) return;
+      setAvatarVersion(remote.version);
+      if (remote.version > 0) {
+        const safe = sanitizeAvatarLook(remote.appearance);
+        setLook(safe);
+        try { window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(safe)); } catch { /* Account copy remains saved. */ }
+      }
+    }).catch(() => {
+      if (active) setSaveMessage("Account sync is unavailable; this device's saved appearance is still available.");
+    });
+    return () => { active = false; };
+  }, [sessionToken]);
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
@@ -81,14 +103,48 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
     setCameraState("idle");
   };
 
-  const saveAvatar = () => {
+  const saveAvatar = async () => {
+    if (!sessionToken) {
+      setSaveMessage("No active NOVARA account session. Sign in to save this character across devices.");
+      return;
+    }
+    setSaving(true);
+    setCameraError("");
+    setSaveMessage("");
     try {
-      window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(look));
-      window.dispatchEvent(new CustomEvent("novara-avatar-updated", { detail: look }));
+      const appearance = { schemaVersion: 1 as const, ...look };
+      const saved = await savePlayerAvatar(sessionToken, appearance, avatarVersion);
+      const safe = sanitizeAvatarLook(saved.appearance);
+      setAvatarVersion(saved.version);
+      window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(safe));
+      window.dispatchEvent(new CustomEvent("novara-avatar-updated", { detail: safe }));
       stopCamera();
       onClose();
-    } catch {
-      setCameraError("Could not save this character on this device. Check available storage.");
+    } catch (error) {
+      setCameraError(error instanceof Error
+        ? error.message
+        : "Could not save this character to your NOVARA account. Please retry.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const resetAvatar = async () => {
+    setSaving(true);
+    setCameraError("");
+    setSaveMessage("");
+    try {
+      if (sessionToken) {
+        const reset = await resetPlayerAvatar(sessionToken, avatarVersion);
+        setAvatarVersion(reset.version);
+      }
+      setLook({ ...DEFAULT_AVATAR_LOOK });
+      window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(DEFAULT_AVATAR_LOOK));
+      window.dispatchEvent(new CustomEvent("novara-avatar-updated", { detail: DEFAULT_AVATAR_LOOK }));
+      setSaveMessage(sessionToken ? "Default appearance restored to your NOVARA account." : "Default appearance restored on this device only.");
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : "Could not reset the saved avatar.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -135,9 +191,10 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
         <label style={{fontSize:12}}>Hairstyle<select value={look.hairStyle} onChange={e=>update("hairStyle",e.target.value)} style={{display:"block",width:"100%",padding:9,marginTop:5,borderRadius:8}}><option value="short">Short</option><option value="long">Long</option><option value="curly">Curly</option></select></label>
       </div>
     </div>
-    <div style={{display:"flex",justifyContent:"flex-end",marginTop:14}}><button type="button" onClick={saveAvatar} style={{...btn,padding:"11px 18px",fontWeight:700}}>Save character to this device</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginTop:14}}><button type="button" disabled={saving} onClick={resetAvatar} style={btn}>Reset appearance</button><button type="button" disabled={saving} onClick={saveAvatar} style={{...btn,padding:"11px 18px",fontWeight:700}}>{saving?"Saving…":"Save to NOVARA account"}</button></div>
+    {saveMessage&&<p role="status" style={{fontSize:12,color:"#c5e7d5"}}>{saveMessage}</p>}
     <div style={{marginTop:14,padding:10,borderRadius:10,background:"rgba(255,255,255,.07)",fontSize:12,lineHeight:1.5}}>
-      <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The saved appearance drives a procedural 3D player model in this prototype. Account/cloud saving, biometric face landmark fitting and cross-device sync are not connected yet.
+      <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The saved appearance drives a procedural 3D player model in this prototype. Automatic face-landmark fitting is not connected yet. Appearance parameters now save to the authenticated NOVARA account; the camera reference image is never sent.
     </div>
   </section>;
 }

@@ -1264,7 +1264,7 @@ html,body,#root{width:100%;min-height:100%;margin:0}
 .farm-shell--3d .infinity-preview,.farm-shell--3d .infinity-preview--primary{position:absolute;z-index:4;inset:0;overflow:hidden;border:0;border-radius:0;background:#a9d9e8;touch-action:none}
 .farm-shell--3d .infinity-preview__canvas{position:absolute;inset:0}
 .farm-shell--3d .infinity-preview__canvas canvas{width:100%!important;height:100%!important;image-rendering:auto;touch-action:none}
-.farm-shell--3d .infinity-preview__top{top:max(66px,calc(env(safe-area-inset-top) + 62px));left:12px;right:auto;max-width:min(430px,calc(100% - 24px));padding:8px 12px;pointer-events:none}
+.farm-shell--3d .infinity-preview__top{top:max(66px,calc(env(safe-area-inset-top) + 62px));left:12px;right:auto;max-width:min(430px,calc(100% - 24px));padding:8px 12px;pointer-events:none}.farm-shell--3d .infinity-preview__top button{pointer-events:auto;position:relative;z-index:1}
 .farm-shell--3d .infinity-preview__top b{font-size:10px}
 .farm-shell--3d .infinity-preview__top small{font-size:9px}
 .farm-shell--3d .infinity-preview__label{z-index:32;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;max-width:min(75vw,420px);font-size:10px}

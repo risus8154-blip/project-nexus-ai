@@ -1068,7 +1068,6 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       playerAvatar.position.x = move.x; playerAvatar.position.z = move.z;
       if (move.moving) playerAvatar.rotation.y = move.yaw;
       target.x = move.x; target.z = move.z; updateCamera();
-      playerMarker.rotation.z = Math.sin(t * 1.8) * .08;
       const miraSchedule = getNpcSchedule("mira",t);
       const miraStep = stepNpcTowards({x:mira.position.x,z:mira.position.z},miraSchedule,playerDelta);
       mira.position.x = miraStep.x; mira.position.z = miraStep.z;

@@ -136,3 +136,34 @@ The server must not run a large language model for every NPC tick. Critical stor
 ## 8. Scope and honesty
 
 This file is a detailed content/engineering specification. It does not mean the listed NPCs, schedules, memory, autonomous behaviour or personal story quests are already implemented. Mark each as playable only after code, persistence, security and staging tests demonstrate it.
+
+
+## 9. Open conversation and NPC commerce
+
+### Player-facing promise
+Every resident NPC is approachable unless a clear world-state reason prevents it (asleep behind a locked door, in danger, hostile, travelling, or otherwise unavailable). The player may type or speak naturally and ask open-ended questions; interaction is not restricted to a small fixed dialogue wheel. Every NPC must still have a distinct authored identity, profession, personality, knowledge boundary, relationship state and response style.
+
+### Conversation resolution
+- Resolve questions against versioned, approved world facts, the NPC's authored biography, current public events, profession knowledge and the NPC's recorded personal experiences.
+- Track the provenance of knowledge: witnessed, personally experienced, told by a named source, public notice, faction communication or authored background.
+- An NPC must say when they do not know, are unsure, or have heard only a rumour. NPCs must not fabricate canon, reveal another player's private information or claim to have witnessed events they did not observe.
+- Player-specific trust, promises and memories may differ; public history, prices and shared-world facts remain consistent for all players.
+- Generated dialogue is presentation only. It cannot grant quests, change prices, create items, award XP, alter reputation or make authoritative world changes without a server-approved action.
+- Provide a deterministic authored fallback when optional language generation is unavailable. Rate-limit requests and keep bounded, privacy-safe memory.
+
+### Universal interaction and trading
+Every NPC can be spoken to. Trading is available when the NPC's role, stock, needs, permissions and context make it plausible; not every NPC is a limitless general store. A villager may buy a locally useful surplus, while a specialist merchant may carry a broader catalogue.
+- Each trader has a server-owned trade profile: permitted item categories, buy list, sell list, stock, stock capacity, restock rules, price bands, daily limits, settlement tax/fees if applicable, and unlock conditions.
+- Player may inspect offers, ask what the NPC needs, negotiate only within authored/server-defined bounds, buy, sell, request a commission, or ask why an item is unavailable.
+- NPC-to-NPC trade and settlement supply are simulated as bounded aggregate transactions; they cannot mint NOVARA or create arbitrary items.
+- All purchases/sales use an atomic server transaction with idempotency keys, inventory capacity checks, balance checks, price/version checks and an auditable ledger. Disconnect/retry must never duplicate currency or items.
+- NPC stock is finite or explicitly marked as a service; restocking comes from production, deliveries, approved world simulation or a defined vendor budget.
+- NPCs cannot access private player data, directly write wallet tables, bypass progression, or change global prices by generated dialogue.
+
+### Acceptance tests
+- Any available NPC accepts a natural-language question and responds within its knowledge boundary.
+- Unknown questions produce an honest uncertainty response, not invented lore.
+- Two players receive the same answer for shared public facts but may receive different relationship-aware responses.
+- A non-merchant resident can trade only the approved goods and quantities in their profile.
+- Concurrent purchase/sale, duplicate requests and disconnect/retry never duplicate items or NOVARA.
+- Dialogue generation being offline does not block deterministic interaction or safe trade.

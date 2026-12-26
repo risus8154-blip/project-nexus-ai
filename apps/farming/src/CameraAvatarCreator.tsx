@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 type AvatarLook = {
   faceWidth: number;
@@ -91,7 +91,7 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
       <div style={{minWidth:0}}>
         <div style={{height:210,borderRadius:14,overflow:"hidden",background:"#263d3a",display:"grid",placeItems:"center",position:"relative"}}>
           {referencePhoto ? <img src={referencePhoto} alt="Private camera reference preview" style={{width:"100%",height:"100%",objectFit:"cover"}}/> :
-            <div style={{width:118,height:156,borderRadius:"48% 48% 43% 43%",background:look.skin,position:"relative",borderRadius:"48% 48% "+(35+look.jaw*.25)+"% "+(35+look.jaw*.25)+"%",transform:"scale("+(.9+look.bodyBuild/500)+","+(.9+look.bodyHeight/500)+") scaleX("+(.82+look.faceWidth/280)+")",boxShadow:"inset 0 -18px 0 rgba(0,0,0,.08)"}}>
+            <div style={{width:118,height:156,background:look.skin,position:"relative",borderRadius:"48% 48% "+(35+look.jaw*.25)+"% "+(35+look.jaw*.25)+"%",transform:"scale("+(.9+look.bodyBuild/500)+","+(.9+look.bodyHeight/500)+") scaleX("+(.82+look.faceWidth/280)+")",boxShadow:"inset 0 -18px 0 rgba(0,0,0,.08)"}}>
               <div style={{position:"absolute",top:31,left:16,right:16,height:35,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <span style={{width:17,height:look.eyeScale*.22+3,borderRadius:"50%",background:"#33251f"}}/><span style={{width:17,height:look.eyeScale*.22+3,borderRadius:"50%",background:"#33251f"}}/>
               </div>
@@ -115,8 +115,8 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
         <p style={{fontSize:11,lineHeight:1.45,opacity:.72}}>Camera is optional. Captured reference stays in temporary screen memory and is cleared when this creator closes. No face recognition or server upload is performed.</p>
       </div>
       <div style={{minWidth:0,display:"grid",alignContent:"start",gap:11}}>
-        <b>Face shape</b>
-        {([["faceWidth","Face width"],["jaw","Jaw shape"],["eyeScale","Eye size"],["nose","Nose size"]] as const).map(([key,label])=><label key={key} style={{display:"grid",gap:4,fontSize:12}}>{label}<input type="range" min="0" max="100" value={look[key]} onChange={e=>update(key,Number(e.target.value))}/></label>)}
+        <b>Face and body shape</b>
+        {([["faceWidth","Face width"],["jaw","Jaw shape"],["eyeScale","Eye size"],["nose","Nose size"],["bodyHeight","Body height"],["bodyBuild","Body build"]] as const).map(([key,label])=><label key={key} style={{display:"grid",gap:4,fontSize:12}}>{label}<input type="range" min="0" max="100" value={look[key]} onChange={e=>update(key,Number(e.target.value))}/></label>)}
         <b style={{marginTop:4}}>Skin tone</b><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{SKIN_TONES.map(color=><button key={color} aria-label={"Skin tone "+color} onClick={()=>update("skin",color)} style={{width:27,height:27,borderRadius:20,border:look.skin===color?"3px solid white":"1px solid #aaa",background:color}}/>)}</div>
         <b>Hair colour</b><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{HAIR_TONES.map(color=><button key={color} aria-label={"Hair colour "+color} onClick={()=>update("hair",color)} style={{width:27,height:27,borderRadius:20,border:look.hair===color?"3px solid white":"1px solid #aaa",background:color}}/>)}</div>
         <label style={{fontSize:12}}>Hairstyle<select value={look.hairStyle} onChange={e=>update("hairStyle",e.target.value)} style={{display:"block",width:"100%",padding:9,marginTop:5,borderRadius:8}}><option value="short">Short</option><option value="long">Long</option><option value="curly">Curly</option></select></label>
@@ -128,4 +128,4 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
   </section>;
 }
 
-const btn: React.CSSProperties = {border:"1px solid rgba(255,255,255,.35)",borderRadius:9,padding:"8px 10px",background:"#3c6255",color:"#fff",fontSize:12};
+const btn: CSSProperties = {border:"1px solid rgba(255,255,255,.35)",borderRadius:9,padding:"8px 10px",background:"#3c6255",color:"#fff",fontSize:12};

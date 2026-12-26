@@ -40,7 +40,7 @@ The camera is optional. Manual creation must remain fully usable when permission
 - Do not tie avatar appearance to wallet, Mining, NOVARA balance, referrals, or farming progression.
 
 ## Required tests before public release
-- Browser smoke initializes the local model using a fake camera while blocking all third-party network requests. Add physical Android tests for permission denied, unsupported browser, model load failure, no face, multiple faces, low light and a successful single-face estimate.
+- Browser smoke verifies the local model and WASM assets are served from the app origin and blocks third-party requests during startup. The camera inference path still requires real Android-device tests for permission denied, unsupported browser, model load failure, no face, multiple faces, low light and a successful single-face estimate.
 - Confirm camera tracks stop in every exit/error path.
 - Assert no photo, frame, landmark or embedding is written to storage, logs, analytics, or network requests.
 - API tests: unauthenticated rejection, malformed/oversized payload rejection, allow-list enforcement, player A cannot access player B, atomic upsert, version conflict, delete/reset, rate limiting.
@@ -49,7 +49,7 @@ The camera is optional. Manual creation must remain fully usable when permission
 
 ## Delivery order
 A. Package/model are pinned and self-hosted on the feature branch; artifact-level WASM notices remain to be completed before public release.
-B. Local inference and camera-consent lifecycle are implemented; browser network-isolation smoke is being added.
+B. Local inference and camera-consent lifecycle are implemented. Browser CI verifies same-origin model asset availability and external-request blocking; real camera inference remains a device acceptance test.
 C. Versioned avatar SQL/API and account load/save/reset are implemented on the feature branch.
 D. The detailed editor is connected to the procedural 3D avatar and account save.
 E. Run build, unit, security, migration replay, browser scan, staging E2E and physical Android checks.

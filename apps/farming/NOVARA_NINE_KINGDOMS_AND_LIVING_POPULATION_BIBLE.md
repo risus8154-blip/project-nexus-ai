@@ -469,3 +469,56 @@ The first vertical slice must measure actual Android frame time, memory, server 
 ## 15. Explicit implementation truth
 
 This bible is a detailed worldbuilding and engineering specification committed to the existing feature branch. It does not mean nine kingdoms, sovereigns, NPC populations, politics, autonomous routines or the 1,000 km² map are already implemented. The current project prototype remains much smaller. The first implementation target is the Haven Isles slice, followed by Verdant Reach. Keep PR #211 open and unmerged; do not deploy to production or change player data without explicit approval.
+
+
+## 16. Kingdom-specific monster ecology
+
+Every kingdom must have a recognisable wildlife and monster ecology rather than one generic enemy list reskinned nine times. Species are adapted to the realm's geography, climate, food web, culture and history. Each realm needs peaceful wildlife, defensive/territorial creatures, common hostile threats, rare variants, apex predators and at least one signature boss chain. Not every creature is hostile or loot-bearing.
+
+- **Haven Isles:** reef gliders, tideback turtles, saltwind gulls, brine-stalkers, drowned sentinels and a deep-reef apex creature. Shoreline and island species respond to tides and storms.
+- **Verdant Reach:** mosshorn grazers, canopy prowlers, thornback boars, rootbound guardians and blighted grove beasts. Herds, nesting grounds and canopy routes shape encounters.
+- **Embercrag Dominion:** ash goats, basalt burrowers, ember drakes, slag-shell crawlers and ancient forge guardians. Heat, ashfall and underground vents affect habitat.
+- **Sunken Veil Concord:** lantern eels, glassfin shoals, reed lurkers, drowned couriers and abyssal leviathans. Water depth, currents and submerged ruins shape movement.
+- **Frostveil Crownlands:** snowhorn herds, frost foxes, ice wraiths, avalanche brutes and glacier-bound titans. Migration and shelter matter during blizzards.
+- **Duskfen Marches:** reed skippers, mire stags, bog lurkers, spore mothers and fenbound colossi. Wetlands contain both useful medicinal ecology and dangerous predators.
+- **Skyroot Aerie:** windrays, cliff striders, cloud-nesting drakes, storm harriers and ancient sky guardians. Vertical traversal and wind conditions are part of encounters.
+- **Hollow Below:** cave moths, crystal grazers, blind delvers, echo stalkers and deep-earth wardens. Light, sound, tunnels and subterranean food webs matter.
+- **Heartfall Reach:** displaced wildlife, fractured wardens, blight-touched variants and relic guardians. Creature behaviour reflects contested territory and the Heart's corruption.
+
+These are original working species concepts, not a claim that the creatures are already modelled or playable. Final names, visual designs, stats, drops and populations require authored content review and implementation tests. Avoid copying protected creature designs from other games.
+
+## 17. Monster identity, life simulation and behaviour contract
+
+Every species profile must define: canonical name and pronunciation; stable species ID; optional individual name and stable instance ID; size and silhouette; habitat and territory; diet and food sources; water/rest needs where relevant; active hours; social structure (solitary, pair, herd, pack, swarm, colony); reproduction/population rules where appropriate; senses; temperament; flee/defend/hunt behaviour; movement/navigation capabilities; weather and season responses; combat telegraphs and phases; status effects; resistances and vulnerabilities; taming/training eligibility; drops and harvesting rules; ecological role; lore; animation/audio needs; server permissions; despawn/persistence policy; and QA status.
+
+Realistic does not mean every creature needs expensive individual AI. Use three bounded tiers:
+1. Near player: a small measured number receive detailed perception, navigation, animation, combat and social behaviours.
+2. Nearby region: coarse goals such as grazing, resting, hunting, nesting, patrolling, fleeing and migrating, updated at controlled intervals.
+3. Distant/inactive region: deterministic population summaries and bounded time-skip; persist only meaningful changes.
+
+Ecology guardrails: prey and predator populations have caps and recovery rates; no infinite breeding or loot farms; no region-wide extinction from one player's actions; safe catch-up after server downtime; habitat and migration links are authored; world events cannot silently erase player settlements or quest-critical species.
+
+## 18. Player and monster relationship systems
+
+- Players may fight hostile monsters alone or in parties, defend settlements, join public hunts, track creatures, rescue trapped wildlife, gather ecological evidence and complete non-lethal objectives.
+- Only explicitly eligible species can be befriended, tamed, trained or mounted. Taming requires authored conditions and server validation; boss/story monsters are not automatically tamable.
+- Monsters can fight other monsters when their species, hunger, territory, fear or world-event rules call for it. These encounters are bounded simulations, not unrestricted background combat.
+- Creature drops are finite, species-specific and server-authorized. No generated dialogue or AI decision may mint drops, NOVARA or equipment.
+- Players may share hunt supplies, crafted traps, food, maps and eligible monster-related items; ownership and trade restrictions still apply.
+- Settlement defence events use readable telegraphs, fair contribution rules, capped spawn budgets and recovery states. Failure may change local conditions but must not permanently destroy a player's progress.
+
+## 19. Monster content acceptance checklist
+
+- [ ] Species has a unique approved name, silhouette, habitat and ecological role.
+- [ ] Behaviour states and transitions are documented and reproducible.
+- [ ] Food, rest, territory and social rules have bounded population effects.
+- [ ] Combat telegraphs, counters and server-side hit validation are tested.
+- [ ] Drops, taming and rewards cannot be duplicated or farmed through replay.
+- [ ] Two players observe consistent shared encounter state and reward outcomes.
+- [ ] Distant simulation remains within measured Android/server budgets.
+- [ ] Accessibility options exist for key visual/audio combat cues.
+- [ ] Content is marked playable only after assets, code and staging tests pass.
+
+## 20. Implementation truth and rollout order
+
+This ecology bible is a design specification, not implemented monster AI, combat, taming or a live shared ecosystem. Build the first measured slice in Haven Isles: two wildlife species (one peaceful, one territorial), one hostile pack species, one named mini-boss, one shared encounter, server-authoritative damage and duplicate-safe rewards. Then expand to Verdant Reach after staging acceptance. Keep PR #211 unmerged and production untouched until explicit approval.

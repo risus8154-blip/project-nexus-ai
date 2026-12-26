@@ -23,7 +23,7 @@ await writeFile(join(target, "face_landmarker.task"), model);
 const licenseResponse = await fetch("https://www.apache.org/licenses/LICENSE-2.0.txt", { redirect: "error" });
 if (!licenseResponse.ok) throw new Error("Could not fetch the Apache-2.0 license text for the pinned MediaPipe runtime.");
 const licenseText = await licenseResponse.text();
-if (!licenseText.startsWith("                                 Apache License")) throw new Error("Unexpected Apache-2.0 license response.");
+if (!licenseText.includes("Apache License") || !licenseText.includes("Version 2.0")) throw new Error("Unexpected Apache-2.0 license response.");
 await writeFile(join(target, "LICENSE-MEDIAPIPE.txt"), licenseText);
 await writeFile(join(target, "NOTICE.md"), [
   "NOVARA local face-landmark fitting assets",

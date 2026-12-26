@@ -175,7 +175,7 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       const creator = page.getByRole("dialog", { name: "NOVARA character creator" });
       await creator.waitFor({ state: "visible", timeout: 5000 });
       for (const label of ["Face width","Brow thickness","Eye spacing","Lip fullness","Shoulder width","Facial hair","Outfit","Outfit colour","Accessory"]) {
-        if (!(await creator.getByLabel(label).isVisible())) throw new Error("[" + name + "] character editor control is missing: " + label);
+        if (!(await creator.getByLabel(label, { exact: true }).isVisible())) throw new Error("[" + name + "] character editor control is missing: " + label);
       }
       const localAssets = await page.evaluate(async () => {
         const root = new URL("models/novara-face/", document.baseURI);

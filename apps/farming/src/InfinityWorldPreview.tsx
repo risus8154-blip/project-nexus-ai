@@ -7,6 +7,7 @@ import type { AnimalYardState, AnimalType } from "./AnimalYard";
 import { stepPlayerMovement } from "./game/playerMovement";
 import { HAVEN_NPCS, getNpcTopic, isNpcInInteractionRange, type HavenNpcProfile } from "./game/havenNpc";
 import { getNpcSchedule, stepNpcTowards } from "./game/havenNpcSchedule";
+import { CameraAvatarCreator } from "./CameraAvatarCreator";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -16,6 +17,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
   const [npcDialogue, setNpcDialogue] = useState<{ npc: HavenNpcProfile; response: string } | null>(null);
+  const [avatarCreatorOpen, setAvatarCreatorOpen] = useState(false);
   const [selectedPropLabel, setSelectedPropLabel] = useState("");
   const selectedObjectRef = useRef<THREE.Group | null>(null);
   const savePlacementsRef = useRef<(() => void) | null>(null);
@@ -1206,7 +1208,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
     <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, tap Mira or Tovan when nearby to talk, or tap a plot to select it.</span>
-    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Approach Mira or Tovan and tap to talk · Tap plots and animals to interact</small></div></div>
+    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Approach Mira or Tovan and tap to talk · Tap plots and animals to interact</small></div><button type="button" onClick={()=>setAvatarCreatorOpen(true)} style={{border:"1px solid rgba(255,255,255,.55)",borderRadius:9,padding:"8px 11px",background:"#345b4b",color:"#fff",fontWeight:700}}>Create Character</button></div>
     <div style={{position:"absolute",left:14,bottom:112,zIndex:5,display:"grid",gridTemplateColumns:"repeat(3,42px)",gridTemplateRows:"repeat(2,42px)",gap:5,touchAction:"none"}} role="group" aria-label="Explorer movement controls">
       <span />
       <button type="button" aria-label="Move forward" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("w");}} onPointerUp={()=>movementKeysRef.current.delete("w")} onPointerCancel={()=>movementKeysRef.current.delete("w")} onPointerLeave={()=>movementKeysRef.current.delete("w")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>↑</button>
@@ -1217,6 +1219,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     </div>
     <div className="infinity-preview__controls" role="group" aria-label="3D world camera controls"><button type="button" aria-label="Zoom out" onClick={()=>cameraControlsRef.current?.zoom(2)}>−</button><button type="button" aria-label="Reset camera" onClick={()=>cameraControlsRef.current?.reset()}>Fit</button><button type="button" aria-label="Zoom in" onClick={()=>cameraControlsRef.current?.zoom(-2)}>+</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(1.3,-5.3,22)}>Garden</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(2.7,2.3,21)}>Animals</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(-2.4,-2.1,20)}>Home</button></div>
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a garden plot, tree, animal, farmhouse or decoration"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
+    {avatarCreatorOpen&&<CameraAvatarCreator onClose={()=>setAvatarCreatorOpen(false)}/>}
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
     {npcDialogue&&<section role="dialog" aria-modal="false" aria-label={"Talk to "+npcDialogue.npc.name} style={{position:"absolute",left:"50%",bottom:150,transform:"translateX(-50%)",zIndex:8,width:"min(440px,calc(100% - 28px))",padding:16,borderRadius:16,background:"rgba(28,39,34,.96)",border:"1px solid rgba(255,255,255,.28)",color:"#fff",boxShadow:"0 12px 36px rgba(0,0,0,.35)"}}>

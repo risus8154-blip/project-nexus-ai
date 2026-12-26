@@ -6,6 +6,7 @@ import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
 import { stepPlayerMovement } from "./game/playerMovement";
 import { HAVEN_NPCS, getNpcTopic, isNpcInInteractionRange, type HavenNpcProfile } from "./game/havenNpc";
+import { getMiraSchedule, stepNpcTowards } from "./game/havenNpcSchedule";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -945,7 +946,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
           while(npcRoot&&!npcTargets.includes(npcRoot as THREE.Group))npcRoot=npcRoot.parent;
           if(npcRoot){
             const profile=HAVEN_NPCS.find(item=>item.id==="mira");
-            if(profile && isNpcInInteractionRange({x:playerAvatar.position.x,z:playerAvatar.position.z},profile.position)){
+            if(profile && isNpcInInteractionRange({x:playerAvatar.position.x,z:playerAvatar.position.z},{x:mira.position.x,z:mira.position.z})){
               setNpcDialogue({npc:profile,response:profile.greeting});
               setInteractionMessage("Mira · Field guide");
             }else{
@@ -1012,7 +1013,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if (move.moving) playerAvatar.rotation.y = move.yaw;
       target.x = move.x; target.z = move.z; updateCamera();
       playerMarker.rotation.z = Math.sin(t * 1.8) * .08;
+      const miraSchedule = getMiraSchedule(t);
+      const miraStep = stepNpcTowards({x:mira.position.x,z:mira.position.z},miraSchedule,playerDelta);
+      mira.position.x = miraStep.x; mira.position.z = miraStep.z;
       mira.position.y = 1.08 + Math.sin(t * .9) * .018;
+      if(miraStep.moving) mira.rotation.y = Math.atan2(miraSchedule.x-mira.position.x,miraSchedule.z-mira.position.z);
       miraHead.rotation.z = Math.sin(t * .55) * .025;
       miraMarker.rotation.y = t * .35;
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.

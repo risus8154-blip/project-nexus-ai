@@ -42,7 +42,9 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
   const roofLight = material("#b96650");
   const glass = new THREE.MeshPhysicalMaterial({ color: "#9bd7dc", roughness: 0.16, metalness: 0.04, transparent: true, opacity: 0.48, transmission: 0.18 });
   const stone = material("#9b927f");
-  const leaf = material("#5d914d");
+  const foliageTexture = makeTexture("#5d914d", .22, .85);
+  const ivyLightTexture = makeTexture("#78a85c", .18, .9);
+  const leaf = textured(foliageTexture, .88, .025);
   const flower = material("#e6a85b");
   const addBox = (parent: THREE.Group, w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, bevel = false) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -198,7 +200,7 @@ export function addNovaraLandmarks(scene: THREE.Scene, lowPower: boolean): Landm
     const rail = addBox(orchardFence, .13, .16, fenceLength + .12, fenceEdge, 0, y, 0, true);
     rail.position.x = -.005;
   }
-  const ivyMat = material("#477b45"), ivyLight = material("#78a85c");
+  const ivyMat = textured(foliageTexture, .9, .022), ivyLight = textured(ivyLightTexture, .88, .02);
   const ivyCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-.12, .18, -1.8), new THREE.Vector3(-.17, .55, -1.35),
     new THREE.Vector3(-.13, .4, -.72), new THREE.Vector3(-.16, .9, -.18),

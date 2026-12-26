@@ -87,12 +87,12 @@ begin
     ])
     or jsonb_typeof(p_appearance->'schemaVersion') is distinct from 'number'
     or p_appearance->>'schemaVersion' is distinct from '1'
-    or not (case when jsonb_typeof(p_appearance->'faceWidth') = 'number' then (p_appearance->>'faceWidth')::numeric between 0 and 100 else false end)
-    or not (case when jsonb_typeof(p_appearance->'jaw') = 'number' then (p_appearance->>'jaw')::numeric between 0 and 100 else false end)
-    or not (case when jsonb_typeof(p_appearance->'eyeScale') = 'number' then (p_appearance->>'eyeScale')::numeric between 0 and 100 else false end)
-    or not (case when jsonb_typeof(p_appearance->'nose') = 'number' then (p_appearance->>'nose')::numeric between 0 and 100 else false end)
-    or not (case when jsonb_typeof(p_appearance->'bodyHeight') = 'number' then (p_appearance->>'bodyHeight')::numeric between 0 and 100 else false end)
-    or not (case when jsonb_typeof(p_appearance->'bodyBuild') = 'number' then (p_appearance->>'bodyBuild')::numeric between 0 and 100 else false end)
+    or not (case when jsonb_typeof(p_appearance->'faceWidth') = 'number' then (p_appearance->>'faceWidth')::numeric between 0 and 100 and trunc((p_appearance->>'faceWidth')::numeric) = (p_appearance->>'faceWidth')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'jaw') = 'number' then (p_appearance->>'jaw')::numeric between 0 and 100 and trunc((p_appearance->>'jaw')::numeric) = (p_appearance->>'jaw')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'eyeScale') = 'number' then (p_appearance->>'eyeScale')::numeric between 0 and 100 and trunc((p_appearance->>'eyeScale')::numeric) = (p_appearance->>'eyeScale')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'nose') = 'number' then (p_appearance->>'nose')::numeric between 0 and 100 and trunc((p_appearance->>'nose')::numeric) = (p_appearance->>'nose')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'bodyHeight') = 'number' then (p_appearance->>'bodyHeight')::numeric between 0 and 100 and trunc((p_appearance->>'bodyHeight')::numeric) = (p_appearance->>'bodyHeight')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'bodyBuild') = 'number' then (p_appearance->>'bodyBuild')::numeric between 0 and 100 and trunc((p_appearance->>'bodyBuild')::numeric) = (p_appearance->>'bodyBuild')::numeric else false end)
     or jsonb_typeof(p_appearance->'skin') is distinct from 'string'
     or p_appearance->>'skin' not in ('#f0c7a4','#dba47d','#b97855','#87543f','#633d32')
     or jsonb_typeof(p_appearance->'hair') is distinct from 'string'

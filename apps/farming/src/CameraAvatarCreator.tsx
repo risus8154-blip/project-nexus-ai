@@ -104,7 +104,7 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     landmarkerRef.current = await FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: `${localAssets}face_landmarker.task`, delegate: "CPU" },
       runningMode: "IMAGE",
-      numFaces: 1,
+      numFaces: 2,
       outputFaceBlendshapes: false,
     });
     return landmarkerRef.current;
@@ -129,8 +129,12 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const landmarker = await getLandmarker();
       const result = landmarker.detect(canvas);
-      const fitted = fitAvatarLookFromLandmarks(result.faceLandmarks?.[0]);
-      if (!fitted) throw new Error("No clear face was found. Face the camera directly with even light, or continue manually.");
+      const faces = result.faceLandmarks ?? [];
+      if (faces.length !== 1) throw new Error(faces.length === 0
+        ? "No clear face was found. Face the camera directly with even light, or continue manually."
+        : "Only one person should be visible during face fitting. Try again alone, or continue manually.");
+      const fitted = fitAvatarLookFromLandmarks(faces[0]);
+      if (!fitted) throw new Error("The face angle or lighting was unclear. Try a front-facing photo, or continue manually.");
       setLook(current => sanitizeAvatarLook({ ...current, ...fitted }));
       setReferencePhoto(canvas.toDataURL("image/jpeg", 0.82));
       setScanMessage("Local face landmarks fitted. Fine-tune any feature with the manual controls below.");

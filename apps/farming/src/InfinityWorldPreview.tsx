@@ -8,6 +8,7 @@ import { stepPlayerMovement } from "./game/playerMovement";
 import { HAVEN_NPCS, getNpcTopic, isNpcInInteractionRange, type HavenNpcProfile } from "./game/havenNpc";
 import { getNpcSchedule, stepNpcTowards } from "./game/havenNpcSchedule";
 import { CameraAvatarCreator } from "./CameraAvatarCreator";
+import { createNovaraAvatar } from "./game/novaraAvatar";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -917,30 +918,32 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     forgeChimney.position.set(.25, 1.05, -.12); forge.add(forgeChimney);
     scene.add(anvil, forge, tovan);
     const npcTargets = [mira, tovan];
-    // Local exploration avatar: movement is a client prototype, not trusted multiplayer state.
-    const playerAvatar = new THREE.Group();
+    // Local procedural 3D avatar; appearance is currently saved on this device only.
+    const readAvatarLook = () => {
+      try { const raw = window.localStorage.getItem("novara.player.avatar.v1"); return raw ? JSON.parse(raw) : undefined; }
+      catch { return undefined; }
+    };
+    let playerAvatar = createNovaraAvatar(readAvatarLook());
     playerAvatar.name = "NOVARA local exploration avatar";
-    const playerSkin = new THREE.MeshStandardMaterial({ color: "#c98d62", roughness: .78 });
-    const playerCloth = new THREE.MeshStandardMaterial({ color: "#355c78", roughness: .88 });
-    const playerLeather = new THREE.MeshStandardMaterial({ color: "#5b4030", roughness: .92 });
-    const playerBoots = new THREE.MeshStandardMaterial({ color: "#302c2a", roughness: .96 });
-    const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .62, 4, 8), playerCloth);
-    playerBody.position.y = 1.02; playerBody.castShadow = true; playerAvatar.add(playerBody);
-    const playerHead = new THREE.Mesh(new THREE.SphereGeometry(.23, 16, 12), playerSkin);
-    playerHead.position.y = 1.66; playerHead.castShadow = true; playerAvatar.add(playerHead);
-    const playerHair = new THREE.Mesh(new THREE.SphereGeometry(.235, 14, 10, 0, Math.PI * 2, 0, Math.PI * .52), playerLeather);
-    playerHair.position.y = 1.75; playerHair.castShadow = true; playerAvatar.add(playerHair);
-    for (const side of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.095, .38, 3, 6), playerLeather);
-      leg.position.set(side * .13, .36, 0); leg.castShadow = true; playerAvatar.add(leg);
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(.19, .12, .32), playerBoots);
-      boot.position.set(side * .13, .08, -.055); boot.castShadow = true; playerAvatar.add(boot);
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .34, 3, 6), playerSkin);
-      arm.position.set(side * .34, 1.02, 0); arm.rotation.z = side * -.12; arm.castShadow = true; playerAvatar.add(arm);
-    }
-    const playerMarker = new THREE.Mesh(new THREE.RingGeometry(.34, .43, 28), new THREE.MeshBasicMaterial({ color: "#d9f3ff", transparent: true, opacity: .8, side: THREE.DoubleSide }));
-    playerMarker.rotation.x = -Math.PI / 2; playerMarker.position.y = .025; playerAvatar.add(playerMarker);
     playerAvatar.position.set(0, 1.04, 5.2); scene.add(playerAvatar);
+    const onAvatarUpdated = (event: Event) => {
+      const nextLook = (event as CustomEvent).detail;
+      const nextAvatar = createNovaraAvatar(nextLook);
+      nextAvatar.position.copy(playerAvatar.position);
+      nextAvatar.rotation.copy(playerAvatar.rotation);
+      nextAvatar.name = "NOVARA local exploration avatar";
+      scene.remove(playerAvatar);
+      playerAvatar.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => material.dispose());
+        }
+      });
+      playerAvatar = nextAvatar;
+      scene.add(playerAvatar);
+    };
+    window.addEventListener("novara-avatar-updated", onAvatarUpdated);
     const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
     const target=new THREE.Vector3(0,1,0);
     const updateCamera=()=>{camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*distance,target.y+Math.sin(elevation)*distance,target.z+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
@@ -1184,7 +1187,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("keyup",keyup);window.removeEventListener("blur",clearMovement);movementKeysRef.current.clear();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();const disposedTextures=new Set<THREE.Texture>();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{const textured=m as THREE.MeshStandardMaterial;for(const texture of [textured.map,textured.bumpMap,textured.normalMap,textured.roughnessMap,textured.metalnessMap,textured.aoMap])if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}m.dispose();});}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;window.removeEventListener("novara-avatar-updated",onAvatarUpdated);disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("keyup",keyup);window.removeEventListener("blur",clearMovement);movementKeysRef.current.clear();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();const disposedTextures=new Set<THREE.Texture>();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{const textured=m as THREE.MeshStandardMaterial;for(const texture of [textured.map,textured.bumpMap,textured.normalMap,textured.roughnessMap,textured.metalnessMap,textured.aoMap])if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}m.dispose();});}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   useEffect(()=>{
     const records=animals?.animals||[];

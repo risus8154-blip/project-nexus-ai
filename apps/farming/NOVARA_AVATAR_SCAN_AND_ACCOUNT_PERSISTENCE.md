@@ -56,10 +56,10 @@ E. Run build, unit, security, staging E2E and physical Android checks.
 
 
 ## Face-landmarker dependency review (2026-12-26)
-- The current npm listing identifies @mediapipe/tasks-vision 1.4.0 as Apache-2.0 and includes a Web Face Landmarker API; Google's Web setup documents self-hosting the version-matched WASM runtime.
-- The npm package privacy notice currently describes collection of API performance/usage metrics, while a Google maintainer discussion from June 2026 described the Web SDK telemetry status differently. This discrepancy must be resolved against the exact pinned package before adoption.
-- The model asset has separate redistribution/licensing considerations from the npm SDK. Do not bundle or fetch a model until its exact version, SHA-256 and licence are verified.
-- Therefore no MediaPipe dependency, remote model download or third-party telemetry has been added. The camera remains a local reference capture only until the dependency is audited and self-hosted.
+- Google's Face Landmarker supports browser image/video input and outputs 3D facial landmarks, blendshape scores and transformation matrices; the official Web setup supports self-hosting the matching WASM runtime. This is technically suitable for an approximate editable avatar setup, not a photorealistic identity clone.
+- The current npm listing identifies @mediapipe/tasks-vision 1.5.0 as Apache-2.0, but its published privacy notice says the Tasks APIs send performance/usage metrics to Google even though input images are processed on-device. That is not acceptable for NOVARA's no-third-party-telemetry requirement unless a verified no-network build is established.
+- An older 0.10.21 release has a maintainer statement that the Web SDK did not yet include telemetry, but its exact WASM distribution still has an open request for release-specific third-party notices/SBOM. The exact model bundle's metadata/license provenance also needs a verified artifact-level record before redistribution.
+- Decision: do not add a MediaPipe dependency or model yet. Keep the camera as local reference capture only. A future implementation must pin exact package/model hashes, bundle all assets locally, include required notices, block all third-party network calls during inference, and pass browser network-isolation tests.
 
 ## Current prototype boundary
 The existing character creator captures a temporary local reference photo and offers manual sliders/palettes. It now sends only the allow-listed appearance parameters to the account API and renders a procedural Three.js avatar. It is not a face scan and is not yet a production-ready realistic avatar. Account persistence remains pending CI and Staging migration verification.

@@ -1224,7 +1224,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   },[plots,selectedPlot]);
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, tap Mira or Tovan when nearby to talk, or tap a plot to select it.</span>
+    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, use arrow keys to orbit and adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, tap Mira or Tovan when nearby to talk, or tap a plot to select it.</span>
     <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Approach Mira or Tovan and tap to talk · Tap plots and animals to interact</small></div><button type="button" onClick={()=>setAvatarCreatorOpen(true)} style={{border:"1px solid rgba(255,255,255,.55)",borderRadius:9,padding:"8px 11px",background:"#345b4b",color:"#fff",fontWeight:700}}>Create Character</button></div>
     <div style={{position:"absolute",left:14,bottom:112,zIndex:5,display:"grid",gridTemplateColumns:"repeat(3,42px)",gridTemplateRows:"repeat(2,42px)",gap:5,touchAction:"none"}} role="group" aria-label="Explorer movement controls">
       <span />

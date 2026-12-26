@@ -371,6 +371,101 @@ Hard restrictions:
 - [ ] Mobile performance, server CPU/memory/network/database budgets and security tests pass.
 - [ ] The realm is marked playable only after staging verification; design documents alone never count.
 
-## 11. Explicit implementation truth
+
+## 12. Kingdom territories — villages, hamlets and the countryside
+
+A kingdom is not just its capital and a few quest hubs. Its full territory must feel inhabited between major destinations. Each realm's territory plan must include:
+
+- **Capital city:** royal/civic quarter, residential districts, market, workshops, temple/shrine or cultural centre, garrison, gates/harbour and service alleys.
+- **Secondary towns:** specialised trade and craft centres with their own local councils, markets, inns, workshops, clinics and guards.
+- **Villages outside the capital:** farming villages, orchard/forestry villages, fishing villages, herding villages, quarry/mining villages and specialist craft villages. Each has a named local head or council, a distinct layout and a local problem.
+- **Hamlets and homesteads:** scattered family farms, ranches, mills, apiaries, sawmills, fishing huts, isolated cottages and seasonal camps along roads, rivers, coasts and forest edges.
+- **Frontier settlements:** border villages, ranger lodges, watchtowers, caravan stops, rescue shelters, road stations and guarded passes.
+- **Remote locations:** ruins, abandoned settlements, shrines, caves, mines, underground stations, hidden coves, camps and dangerous exploration sites.
+- **Shared infrastructure:** roads, bridges, ferries, ports, canals, lifts, beacon networks, aqueducts, wells, granaries, depots and public notice boards.
+
+### Minimum settlement layout per populated realm
+
+The following is a **worldbuilding target**, not a claim that these places already exist in the game:
+
+| Settlement type | Minimum count | Planning population per place | Subtotal |
+|---|---:|---:|---:|
+| Capital | 1 | 3,000 | 3,000 |
+| Secondary towns | 3 | 1,000 | 3,000 |
+| Villages beyond the capital | 8 | 300 | 2,400 |
+| Frontier / specialist outposts | 4 | 100 | 400 |
+| Hamlets, homesteads and rural camps combined | several clusters | 1,200 total | 1,200 |
+| **Minimum realm population** | **at least 16 named settlement nodes plus rural clusters** |  | **10,000** |
+
+These are planning averages. A fishing village may be smaller and a mining town larger; the realm total and believable services must still work. Do not place all villages beside the capital: distribute them across the realm and connect them with believable roads, trails, rivers, sea routes, passes or lifts. Some locations can be seasonal or abandoned, but they do not count toward the minimum living population.
+
+### Realm-specific village and outpost identities
+
+- **Haven Isles:** outer-island fishing villages, orchard hamlets, lighthouse hamlets, boatyards, reef shelters and small farming coves. Boats and ferries connect the archipelago.
+- **Verdant Reach:** canopy villages, river-ferry villages, orchard communities, ranger lodges, grove-keeper sanctuaries and forest-edge farmsteads.
+- **Embercrag Dominion:** mining villages, smelter towns, quarry camps, ash-road caravan stops, forge-clan hamlets, ventilation stations and mountain watch forts.
+- **Sunken Veil Concord:** canal villages, stilt settlements, floating market moorings, fishing docks, diving camps, lock-keeper hamlets and dry-ground refuge towns.
+- **Frostveil Crownlands:** snowbound hold villages, herding hamlets, ice-fishing camps, beacon settlements, mountain inns, rescue shelters and seasonal caravan stations.
+- **Duskfen Marches:** reed villages, floating homesteads, medicinal-garden hamlets, ferry settlements, raised causeway posts, habitat-keeper camps and safe-water stations.
+- **Skyroot Aerie:** cliff villages, canopy hamlets, suspended farms, rope-bridge stations, glider docks, wind-beacon posts and high-altitude rescue shelters.
+- **Hollow Below:** deep-house districts, underground market towns, cavern garden villages, mine settlements, transit stations, ventilation posts and sealed archaeological camps.
+- **Heartfall Reach:** contested outer villages, refugee-founded settlements, ruined hamlets being restored, guard posts, expedition camps, memorial communities and neutral trade shelters. Because its sovereignty is disputed, local councils may govern where no ruler is accepted.
+
+No village is just a decorative cluster of houses. Each inhabited settlement needs a reason to exist, a local authority, services appropriate to its size, resource links, a distinct visual identity, resident routines and at least one local story or evolving situation.
+
+## 13. Minimum population and NPC-count policy
+
+### Recommended minimum population
+
+Set the **design minimum at 10,000 inhabitants per populated realm**. Across the nine planned realms, that is a long-term fictional population floor of **90,000 residents**. This is a worldbuilding population target, not 90,000 fully simulated agents running at once and not a current implemented count.
+
+For the disputed Heartfall Reach, count residents living in its settlements and camps even though it does not begin with a recognised monarch. If later canon changes its political status, do not silently change its population accounting.
+
+### Population means residents, not online players
+
+Keep these numbers separate in all planning and performance reports:
+
+1. **Lore population:** how many people live in the realm in the fiction.
+2. **Persistent NPC records:** residents whose identity, home, occupation and important state are saved.
+3. **Simulated NPCs:** residents whose schedule or coarse state is being advanced by the server.
+4. **Active detailed NPCs:** nearby NPCs currently using full navigation, interaction and animation.
+5. **Visible crowd representations:** low-cost distant figures used to make streets feel populated.
+6. **Online players:** real human players, counted separately and never included in NPC population.
+
+### Per-realm content targets
+
+For a fully authored realm, target:
+- **10,000 minimum lore residents** distributed across its capital, towns, villages, outposts and rural clusters.
+- **At least 100 handcrafted named NPCs** per realm as the long-term content target: around 20–30 major story / leadership characters and 70–80 supporting residents with distinct local stories, services or relationships.
+- Remaining residents are generated from realm-specific, reviewed identity/occupation/name/appearance libraries and receive stable IDs only when persistence is needed. They must have coherent homes, jobs and schedules; they are not all expected to have bespoke cinematic questlines.
+- Start implementation with a smaller tested cast (Mira and Tovan first in Haven Isles), then expand in measured content batches. Do not create 900 named NPCs in one untested database import.
+
+Across nine realms, the long-term target is at least 900 handcrafted named NPCs and 90,000 lore residents. These are scope targets and must be staged; they are not present-day implementation facts.
+
+### Runtime performance policy
+
+Never attempt to run all 10,000 residents in one realm as full AI agents simultaneously. Use distance and importance tiers:
+- Near the player: only a small measured set gets detailed pathfinding, perception, animation and dialogue.
+- Same settlement but outside view: schedule and work-state simulation at a coarse interval.
+- Far-away villages: deterministic aggregate changes (work output, stock, travel arrivals, weather response) with no per-frame agent simulation.
+- Offline / inactive regions: bounded time-skip on demand, using server-authoritative rules and capped catch-up.
+- Crowd visuals: instanced or low-cost representations, with no independent economy or quest authority.
+
+The first vertical slice must measure actual Android frame time, memory, server CPU, network messages, database writes and pathfinding cost. Increase visible or simulated counts only after these budgets pass. The 10,000 population target must never be used as a marketing claim that 10,000 NPCs are simultaneously active.
+
+## 14. New settlement acceptance checklist
+
+- [ ] The settlement has a unique name, map position, realm identity and travel connections.
+- [ ] Its purpose and local economy are clear (food, craft, trade, defence, transport, research or another reason).
+- [ ] It has a suitable local leader or council and a defined relationship with the realm's ruler.
+- [ ] Its houses and public buildings match local materials, climate and culture.
+- [ ] Residents have plausible homes, jobs, schedules and routes.
+- [ ] Its services and stock are appropriate to its size; tiny hamlets do not magically have every service.
+- [ ] It has local resources, surrounding ecology and at least one meaningful story/event.
+- [ ] It can be affected by safe, server-authored world events without being randomly erased.
+- [ ] Its residents and public state persist through logout, region handoff and server restart.
+- [ ] It is marked playable only after staging tests; design targets are not implementation proof.
+
+## 15. Explicit implementation truth
 
 This bible is a detailed worldbuilding and engineering specification committed to the existing feature branch. It does not mean nine kingdoms, sovereigns, NPC populations, politics, autonomous routines or the 1,000 km² map are already implemented. The current project prototype remains much smaller. The first implementation target is the Haven Isles slice, followed by Verdant Reach. Keep PR #211 open and unmerged; do not deploy to production or change player data without explicit approval.

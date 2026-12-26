@@ -78,6 +78,35 @@ export async function establishTelegramSession(webApp?: TelegramWebApp): Promise
   return { sessionToken, stats };
 }
 
+export type PlayerAvatarAppearance = {
+  schemaVersion: 1;
+  faceWidth: number; jaw: number; eyeScale: number; nose: number;
+  bodyHeight: number; bodyBuild: number;
+  skin: string; hair: string; hairStyle: "short" | "long" | "curly";
+};
+export type PlayerAvatarState = {
+  ok: true;
+  appearance: PlayerAvatarAppearance;
+  version: number;
+};
+export async function getPlayerAvatar(sessionToken: string): Promise<PlayerAvatarState> {
+  return postJson<PlayerAvatarState>("/api/player/avatar", { action: "get" }, sessionToken);
+}
+export async function savePlayerAvatar(
+  sessionToken: string, appearance: PlayerAvatarAppearance, expectedVersion: number
+): Promise<PlayerAvatarState> {
+  return postJson<PlayerAvatarState>("/api/player/avatar", {
+    action: "save", appearance, expectedVersion
+  }, sessionToken);
+}
+export async function resetPlayerAvatar(
+  sessionToken: string, expectedVersion: number
+): Promise<PlayerAvatarState> {
+  return postJson<PlayerAvatarState>("/api/player/avatar", {
+    action: "reset", expectedVersion
+  }, sessionToken);
+}
+
 export async function saveTelegramPlayerProfile(sessionToken: string, playerName: string, ageYears: number): Promise<PlayerStats> {
   const cleanName = playerName.trim();
   if (!cleanName || cleanName.length > 100 || !Number.isSafeInteger(ageYears) || ageYears < 18 || ageYears > 120) {

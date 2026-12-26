@@ -709,8 +709,31 @@ async function handlePlayerProfile(request, env) {
   return json(result);
 }
 const AVATAR_APPEARANCE_KEYS = [
-  "schemaVersion", "faceWidth", "jaw", "eyeScale", "nose",
-  "bodyHeight", "bodyBuild", "skin", "hair", "hairStyle"
+  "schemaVersion",
+  "faceWidth",
+  "jaw",
+  "eyeScale",
+  "eyeSpacing",
+  "eyeShape",
+  "browShape",
+  "nose",
+  "noseWidth",
+  "mouthWidth",
+  "lipFullness",
+  "earSize",
+  "bodyHeight",
+  "bodyBuild",
+  "shoulderWidth",
+  "torsoLength",
+  "legLength",
+  "skin",
+  "hair",
+  "hairStyle",
+  "browStyle",
+  "facialHair",
+  "outfitStyle",
+  "outfitColor",
+  "accessory"
 ];
 function sanitizePlayerAvatarAppearance(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -718,19 +741,19 @@ function sanitizePlayerAvatarAppearance(value) {
   if (keys.length !== AVATAR_APPEARANCE_KEYS.length ||
       !AVATAR_APPEARANCE_KEYS.every(key => Object.hasOwn(value, key)) ||
       keys.some(key => !AVATAR_APPEARANCE_KEYS.includes(key)) ||
-      value.schemaVersion !== 1) return null;
-  for (const key of ["faceWidth", "jaw", "eyeScale", "nose", "bodyHeight", "bodyBuild"]) {
+      value.schemaVersion !== 2) return null;
+  for (const key of ["faceWidth","jaw","eyeScale","eyeSpacing","eyeShape","browShape","nose","noseWidth","mouthWidth","lipFullness","earSize","bodyHeight","bodyBuild","shoulderWidth","torsoLength","legLength"]) {
     if (!Number.isSafeInteger(value[key]) || value[key] < 0 || value[key] > 100) return null;
   }
-  if (!["#f0c7a4", "#dba47d", "#b97855", "#87543f", "#633d32"].includes(value.skin) ||
-      !["#211b19", "#493027", "#795039", "#b28a54", "#d5c5a1"].includes(value.hair) ||
-      !["short", "long", "curly"].includes(value.hairStyle)) return null;
-  return {
-    schemaVersion: 1,
-    faceWidth: value.faceWidth, jaw: value.jaw, eyeScale: value.eyeScale, nose: value.nose,
-    bodyHeight: value.bodyHeight, bodyBuild: value.bodyBuild,
-    skin: value.skin, hair: value.hair, hairStyle: value.hairStyle
-  };
+  if (!["#f0c7a4","#dba47d","#b97855","#87543f","#633d32"].includes(value.skin) ||
+      !["#211b19","#493027","#795039","#b28a54","#d5c5a1"].includes(value.hair) ||
+      !["short","long","curly","braided","bun"].includes(value.hairStyle) ||
+      !["soft","straight","arched","thick"].includes(value.browStyle) ||
+      !["none","stubble","beard"].includes(value.facialHair) ||
+      !["traveler","guard","royal"].includes(value.outfitStyle) ||
+      !["#355c78","#3f6b4f","#8b4b36","#6d4c8d","#b08a45","#343b48"].includes(value.outfitColor) ||
+      !["none","scarf","cape","shoulder-guard"].includes(value.accessory)) return null;
+  return Object.fromEntries(AVATAR_APPEARANCE_KEYS.map(key => [key, value[key]]));
 }
 async function handlePlayerAvatar(request, env) {
   const session = await sessionFromRequest(request, env);

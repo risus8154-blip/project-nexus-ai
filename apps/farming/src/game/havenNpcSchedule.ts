@@ -1,18 +1,34 @@
-export type NpcActivity = "checking_journal" | "helping_residents" | "studying_notes" | "resting";
+import type { HavenNpcId } from "./havenNpc";
+
+export type NpcActivity = "checking_journal" | "helping_residents" | "studying_notes" | "resting" | "tending_forge" | "checking_bell" | "cooling_down";
 export type NpcWaypoint = { x: number; z: number; activity: NpcActivity };
 
-const MIRA_SCHEDULE: { until: number; waypoint: NpcWaypoint }[] = [
-  { until: 45, waypoint: { x: -4, z: -1.1, activity: "checking_journal" } },
-  { until: 120, waypoint: { x: -1.2, z: 2.8, activity: "helping_residents" } },
-  { until: 150, waypoint: { x: -2.4, z: -2.1, activity: "studying_notes" } },
-  { until: 180, waypoint: { x: -4, z: -1.1, activity: "resting" } },
-];
+const SCHEDULES: Record<HavenNpcId, { until: number; waypoint: NpcWaypoint }[]> = {
+  mira: [
+    { until: 45, waypoint: { x: -4, z: -1.1, activity: "checking_journal" } },
+    { until: 120, waypoint: { x: -1.2, z: 2.8, activity: "helping_residents" } },
+    { until: 150, waypoint: { x: -2.4, z: -2.1, activity: "studying_notes" } },
+    { until: 180, waypoint: { x: -4, z: -1.1, activity: "resting" } },
+  ],
+  tovan: [
+    { until: 55, waypoint: { x: 4.7, z: -3.7, activity: "tending_forge" } },
+    { until: 105, waypoint: { x: 2.6, z: -4.8, activity: "checking_bell" } },
+    { until: 155, waypoint: { x: 4.7, z: -3.7, activity: "tending_forge" } },
+    { until: 180, waypoint: { x: 3.6, z: -2.7, activity: "cooling_down" } },
+  ],
+};
 
-/** Deterministic local prototype schedule; production schedules must be server-owned and persisted. */
-export function getMiraSchedule(elapsedSeconds: number): NpcWaypoint {
+/** Deterministic local prototype schedules; production schedules must be server-owned and persisted. */
+export function getNpcSchedule(id: HavenNpcId, elapsedSeconds: number): NpcWaypoint {
   const safeTime = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
   const dayTime = safeTime % 180;
-  return (MIRA_SCHEDULE.find(entry => dayTime < entry.until) ?? MIRA_SCHEDULE[0]).waypoint;
+  const schedule = SCHEDULES[id];
+  return schedule.find(entry => dayTime < entry.until)?.waypoint ?? schedule[0].waypoint;
+}
+
+/** Backward-compatible name used by the first Mira prototype. */
+export function getMiraSchedule(elapsedSeconds: number): NpcWaypoint {
+  return getNpcSchedule("mira", elapsedSeconds);
 }
 
 export function stepNpcTowards(

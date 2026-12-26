@@ -256,3 +256,36 @@ The first milestone is not "all features complete". It is a small, polished proo
 ## 9. Current status and honesty
 
 This document is a design and engineering target. It does not implement a native Unreal Android client, real-time shared-world server, guilds, MMO networking, combat, world bosses or the stated concurrency targets. Existing PR #211 contains the current 3D farming-world work and story design; its current scope and test evidence must be checked separately. Do not label proposed systems playable until code, staging behaviour and acceptance tests prove them.
+
+
+## 10. Player cooperation, monster encounters and safe sharing
+
+### Shared-world combat
+- Players in the same authoritative region can see and cooperate in the same monster encounter, subject to party, faction, PvP and encounter rules.
+- The server owns monster health, phase, target selection, threat, damage validation, drops, encounter completion and reward eligibility. The client predicts presentation only.
+- Encounter participation is contribution-aware but not last-hit-only: valid damage, tanking/aggro support, healing, control, rescue and objective actions may count under authored rules. AFK, spoofed or out-of-range participation does not qualify.
+- Party and public-event reward rules are explicit, deterministic and visible before the encounter. Prevent loot duplication, reward farming with alternate accounts and cross-instance replay.
+
+### Player-to-player sharing
+- Players may trade, gift or share permitted items, materials, food, crafted equipment and quest support items. NOVARA transfers are allowed only through the secure ledger and any configured account/trade restrictions.
+- Trade is a two-party server transaction: both players see the exact final offer, both confirm, and the server atomically validates ownership, item binding, capacity, restrictions and balances. Any offer change invalidates prior confirmation.
+- Support party storage, guild storage or shared containers only with explicit ownership, permission, withdrawal limits and audit history. Never allow client-side direct inventory writes.
+- Bound quest items, account-bound rewards, unique story artifacts and restricted equipment follow their authored transfer rules; sharing cannot bypass progression gates.
+- Add block, mute, report, trade-cancel, scam-prevention and safe defaults. Do not expose private inventory or player data to NPCs or other players.
+
+### Monster encounter acceptance
+- Two test accounts see the same monster identity, position/state, health and phase in the same region.
+- Both can contribute and receive exactly one valid reward according to the published rules.
+- Replayed attacks, forged damage, duplicate loot claims and disconnect/reconnect cannot alter authoritative outcomes.
+- Region handoff preserves encounter state or performs a deterministic safe transition; it must not duplicate a boss or its rewards.
+
+### Player trade acceptance
+- Both players must explicitly confirm the same offer revision.
+- Concurrent inventory changes, disconnects, stale offers and duplicate requests fail safely or complete once; never partially transfer value.
+- All transfers are auditable and recoverable by support tooling without silently rewriting history.
+
+## 11. Monster simulation and world ecology
+
+Monster behaviour is server-authoritative and data-driven. Each species has a stable species ID; each persistent named/rare individual has a stable instance ID. A species profile defines name, aliases, silhouette, habitat, climate, diet, activity cycle, social structure, temperament, senses, movement, combat style, vulnerabilities/resistances, drops, taming rules, population limits, migration and lore. Individual monsters may have a generated name only from reviewed regional naming rules; named story creatures are authored.
+
+Use measured simulation tiers: nearby monsters get detailed navigation, perception, animation and combat; distant active-area monsters use coarse state transitions; inactive regions use deterministic population/ecology summaries. Never run every creature as a full AI agent. The server validates all damage, status effects, deaths, drops and taming. A monster's simulated needs never justify arbitrary item or currency creation.

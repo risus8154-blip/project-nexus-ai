@@ -79,10 +79,16 @@ export async function establishTelegramSession(webApp?: TelegramWebApp): Promise
 }
 
 export type PlayerAvatarAppearance = {
-  schemaVersion: 1;
-  faceWidth: number; jaw: number; eyeScale: number; nose: number;
-  bodyHeight: number; bodyBuild: number;
-  skin: string; hair: string; hairStyle: "short" | "long" | "curly";
+  schemaVersion: 2;
+  faceWidth: number; jaw: number; eyeScale: number; eyeSpacing: number; eyeShape: number; browShape: number;
+  nose: number; noseWidth: number; mouthWidth: number; lipFullness: number; earSize: number;
+  bodyHeight: number; bodyBuild: number; shoulderWidth: number; torsoLength: number; legLength: number;
+  skin: string; hair: string; hairStyle: "short" | "long" | "curly" | "braided" | "bun";
+  browStyle: "soft" | "straight" | "arched" | "thick";
+  facialHair: "none" | "stubble" | "beard";
+  outfitStyle: "traveler" | "guard" | "royal";
+  outfitColor: string;
+  accessory: "none" | "scarf" | "cape" | "shoulder-guard";
 };
 export type PlayerAvatarState = {
   ok: true;

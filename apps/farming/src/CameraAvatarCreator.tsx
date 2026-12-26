@@ -27,7 +27,6 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
   const [cameraError, setCameraError] = useState("");
   const [scanMessage, setScanMessage] = useState("");
   const [scanBusy, setScanBusy] = useState(false);
-  const [referencePhoto, setReferencePhoto] = useState("");
   const [look, setLook] = useState<AvatarLook>(() => {
     try {
       const saved = window.localStorage.getItem("novara.player.avatar.v1");
@@ -149,6 +148,8 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
       const landmarker = await getLandmarker();
       if (!componentActiveRef.current) return;
       const result = landmarker.detect(canvas);
+      canvas.width = 0;
+      canvas.height = 0;
       if (!componentActiveRef.current) return;
       const faces = result.faceLandmarks ?? [];
       if (faces.length !== 1) throw new Error(faces.length === 0
@@ -157,8 +158,7 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
       const fitted = fitAvatarLookFromLandmarks(faces[0]);
       if (!fitted) throw new Error("The face angle or lighting was unclear. Try a front-facing photo, or continue manually.");
       setLook(current => sanitizeAvatarLook({ ...current, ...fitted }));
-      setReferencePhoto(canvas.toDataURL("image/jpeg", 0.82));
-      setScanMessage("Local face landmarks fitted. Fine-tune any feature with the manual controls below.");
+      setScanMessage("Local face landmarks fitted. The camera frame was discarded; fine-tune any feature with the manual controls below.");
       stopCamera();
     } catch (error) {
       if (componentActiveRef.current) {
@@ -171,7 +171,6 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     }
   };
 
-  const deleteReference = () => setReferencePhoto("");
 
   const saveAvatar = async () => {
     if (!sessionToken) {
@@ -233,7 +232,6 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     <div style={layout}>
       <div style={{minWidth:0}}>
         <div style={{height:220,borderRadius:14,overflow:"hidden",background:"#263d3a",display:"grid",placeItems:"center",position:"relative"}}>
-          {referencePhoto ? <img src={referencePhoto} alt="Private camera reference preview" style={{width:"100%",height:"100%",objectFit:"cover"}}/> :
             <div style={{width:118,height:156,background:look.skin,position:"relative",borderRadius:"48% 48% "+(35+look.jaw*.25)+"% "+(35+look.jaw*.25)+"%",transform:"scale("+(.9+look.bodyBuild/500)+","+(.9+look.bodyHeight/500)+") scaleX("+(.82+look.faceWidth/280)+")",boxShadow:"inset 0 -18px 0 rgba(0,0,0,.08)"}}>
               <div style={{position:"absolute",top:31,left:16,right:16,height:35,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <span style={{width:17,height:look.eyeScale*.22+3,borderRadius:"50%",background:"#33251f"}}/><span style={{width:17,height:look.eyeScale*.22+3,borderRadius:"50%",background:"#33251f"}}/>
@@ -243,14 +241,13 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
               <div style={{position:"absolute",top:-5,left:-2,right:-2,height:48,borderRadius:look.hairStyle==="long"||look.hairStyle==="braided"?"48% 48% 12% 12%":"50% 50% 20% 20%",background:look.hair}}/>
               {(look.hairStyle==="long"||look.hairStyle==="braided")&&<><div style={{position:"absolute",top:25,left:-5,width:22,height:105,borderRadius:15,background:look.hair}}/><div style={{position:"absolute",top:25,right:-5,width:22,height:105,borderRadius:15,background:look.hair}}/></>}
               <div style={{position:"absolute",bottom:-22,left:-22,right:-22,height:48,borderRadius:"50% 50% 0 0",background:look.outfitColor}}/>
-            </div>}
-          <span style={{position:"absolute",left:8,bottom:8,fontSize:10,background:"rgba(0,0,0,.55)",padding:"4px 7px",borderRadius:6}}>{referencePhoto?"Camera reference · local only":"Appearance preview"}</span>
+            </div>
+          <span style={{position:"absolute",left:8,bottom:8,fontSize:10,background:"rgba(0,0,0,.55)",padding:"4px 7px",borderRadius:6}}>Appearance preview</span>
         </div>
         <p style={{fontSize:11,lineHeight:1.4,opacity:.78}}>By choosing Open front camera, you grant camera access for one local face-fitting step. No microphone is requested.</p>
         <div style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:9}}>
           <button type="button" onClick={startCamera} disabled={cameraState==="starting"||scanBusy} style={btn}>{cameraState==="starting"?"Opening camera…":"Open front camera"}</button>
           {cameraState==="ready"&&<button type="button" onClick={scanFace} disabled={scanBusy} style={btn}>{scanBusy?"Fitting face…":"Scan & fit avatar"}</button>}
-          {referencePhoto&&<button type="button" onClick={deleteReference} style={btn}>Delete photo</button>}
         </div>
         <video ref={videoRef} autoPlay playsInline muted aria-label="Front camera live preview" style={{display:cameraState==="ready"?"block":"none",width:"100%",maxHeight:155,objectFit:"cover",borderRadius:10,marginTop:8}}/>
         {cameraError&&<p role="alert" style={{fontSize:12,color:"#ffbf9f"}}>{cameraError}</p>}

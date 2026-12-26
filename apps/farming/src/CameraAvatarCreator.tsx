@@ -115,13 +115,18 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
     const localAssets = `${import.meta.env.BASE_URL}models/novara-face/`;
     const fileset = await FilesetResolver.forVisionTasks(`${localAssets}wasm`);
-    landmarkerRef.current = await FaceLandmarker.createFromOptions(fileset, {
+    const landmarker = await FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: `${localAssets}face_landmarker.task`, delegate: "CPU" },
       runningMode: "IMAGE",
       numFaces: 2,
       outputFaceBlendshapes: false,
     });
-    return landmarkerRef.current;
+    if (!componentActiveRef.current) {
+      landmarker.close();
+      throw new Error("Character creator was closed before local face fitting finished.");
+    }
+    landmarkerRef.current = landmarker;
+    return landmarker;
   };
 
   const scanFace = async () => {
@@ -142,7 +147,9 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
       if (!context) throw new Error("Could not prepare a private camera frame.");
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const landmarker = await getLandmarker();
+      if (!componentActiveRef.current) return;
       const result = landmarker.detect(canvas);
+      if (!componentActiveRef.current) return;
       const faces = result.faceLandmarks ?? [];
       if (faces.length !== 1) throw new Error(faces.length === 0
         ? "No clear face was found. Face the camera directly with even light, or continue manually."
@@ -154,11 +161,13 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
       setScanMessage("Local face landmarks fitted. Fine-tune any feature with the manual controls below.");
       stopCamera();
     } catch (error) {
-      setCameraError(error instanceof Error ? error.message : "Local face fitting failed. You can continue manually.");
-      setScanMessage("");
-      stopCamera();
+      if (componentActiveRef.current) {
+        setCameraError(error instanceof Error ? error.message : "Local face fitting failed. You can continue manually.");
+        setScanMessage("");
+        stopCamera();
+      }
     } finally {
-      setScanBusy(false);
+      if (componentActiveRef.current) setScanBusy(false);
     }
   };
 

@@ -6,7 +6,7 @@ import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
 import { stepPlayerMovement } from "./game/playerMovement";
 import { HAVEN_NPCS, getNpcTopic, isNpcInInteractionRange, type HavenNpcProfile } from "./game/havenNpc";
-import { getMiraSchedule, stepNpcTowards } from "./game/havenNpcSchedule";
+import { getNpcSchedule, stepNpcTowards } from "./game/havenNpcSchedule";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -865,7 +865,56 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     miraMarker.position.y = 1.92; mira.add(miraMarker);
     mira.userData.marker = miraMarker;
     scene.add(mira);
-    const npcTargets = [mira];
+    // Tovan is the second authored Haven resident. His commission is narrative-only:
+    // client dialogue cannot grant inventory, NOVARA, XP or quest completion.
+    const tovan = new THREE.Group();
+    tovan.name = "NOVARA NPC · tovan";
+    tovan.userData.npcId = "tovan";
+    tovan.position.set(4.7, 1.08, -3.7);
+    const tovanCoat = new THREE.MeshStandardMaterial({ color: "#76513d", roughness: .94 });
+    const tovanApron = new THREE.MeshStandardMaterial({ color: "#3f4647", roughness: .96 });
+    const tovanSkin = new THREE.MeshStandardMaterial({ color: "#c98e68", roughness: .86 });
+    const tovanHair = new THREE.MeshStandardMaterial({ color: "#3a302b", roughness: .98 });
+    const tovanBeard = new THREE.MeshStandardMaterial({ color: "#594239", roughness: .98 });
+    const tovanBody = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .62, 4, 8), tovanCoat);
+    tovanBody.position.y = .84; tovanBody.castShadow = true; tovan.add(tovanBody);
+    const tovanApronMesh = new THREE.Mesh(new THREE.BoxGeometry(.38, .58, .055), tovanApron);
+    tovanApronMesh.position.set(0, .78, .26); tovan.add(tovanApronMesh);
+    const tovanHead = new THREE.Mesh(new THREE.SphereGeometry(.235, 16, 12), tovanSkin);
+    tovanHead.position.y = 1.43; tovanHead.castShadow = true; tovan.add(tovanHead);
+    const tovanHairCap = new THREE.Mesh(new THREE.SphereGeometry(.25, 14, 10, 0, Math.PI * 2, 0, Math.PI * .58), tovanHair);
+    tovanHairCap.position.y = 1.53; tovan.add(tovanHairCap);
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(.19, 14, 10), tovanBeard);
+    beard.scale.set(.9, 1.15, .82); beard.position.set(0, 1.27, .12); tovan.add(beard);
+    const tovanArms: THREE.Mesh[] = [];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .34, 3, 6), tovanSkin);
+      arm.position.set(side * .34, .91, .015); arm.rotation.z = side * -.2; tovan.add(arm); tovanArms.push(arm);
+    }
+    const hammerHandle = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .62, 8), mat("#795239"));
+    hammerHandle.position.set(.43, 1.12, .23); hammerHandle.rotation.z = -.62; tovan.add(hammerHandle);
+    const hammerHead = new THREE.Mesh(new THREE.BoxGeometry(.34, .14, .16), mat("#6b7478", .58));
+    hammerHead.position.set(.62, 1.38, .23); hammerHead.rotation.z = -.62; hammerHead.castShadow = true; tovan.add(hammerHead);
+    const tovanMarker = new THREE.Mesh(new THREE.TorusGeometry(.36, .035, 7, 28), new THREE.MeshBasicMaterial({ color: "#f0a36c", transparent: true, opacity: .92 }));
+    tovanMarker.position.y = 1.94; tovan.add(tovanMarker);
+    const anvil = new THREE.Group(); anvil.position.set(5.55, 1.08, -3.65);
+    const anvilBase = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, .28, 8), mat("#55463b"));
+    anvilBase.position.y = .14; anvil.add(anvilBase);
+    const anvilBody = new THREE.Mesh(new THREE.BoxGeometry(.62, .2, .34), mat("#59656a", .55));
+    anvilBody.position.y = .38; anvilBody.castShadow = true; anvil.add(anvilBody);
+    const anvilHorn = new THREE.Mesh(new THREE.ConeGeometry(.12, .38, 8), mat("#68767a", .5));
+    anvilHorn.rotation.z = -Math.PI / 2; anvilHorn.position.set(.46, .39, 0); anvil.add(anvilHorn);
+    const forgeGlow = new THREE.PointLight("#ff8b45", lowPower ? 1.2 : 2.2, 4.5);
+    forgeGlow.position.set(5.95, 1.85, -4.7); scene.add(forgeGlow);
+    const forge = new THREE.Group(); forge.position.set(5.95, 1.08, -4.7);
+    const forgeBase = new THREE.Mesh(new THREE.BoxGeometry(1.05, .72, .82), mat("#655447"));
+    forgeBase.position.y = .36; forge.add(forgeBase);
+    const forgeOpening = new THREE.Mesh(new THREE.BoxGeometry(.56, .32, .035), new THREE.MeshBasicMaterial({ color: "#ff8a3d" }));
+    forgeOpening.position.set(0, .38, .425); forge.add(forgeOpening);
+    const forgeChimney = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, 1.1, 8), mat("#74665a"));
+    forgeChimney.position.set(.25, 1.05, -.12); forge.add(forgeChimney);
+    scene.add(anvil, forge, tovan);
+    const npcTargets = [mira, tovan];
     // Local exploration avatar: movement is a client prototype, not trusted multiplayer state.
     const playerAvatar = new THREE.Group();
     playerAvatar.name = "NOVARA local exploration avatar";
@@ -945,12 +994,14 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
           let npcRoot:THREE.Object3D|null=npcHit.object;
           while(npcRoot&&!npcTargets.includes(npcRoot as THREE.Group))npcRoot=npcRoot.parent;
           if(npcRoot){
-            const profile=HAVEN_NPCS.find(item=>item.id==="mira");
-            if(profile && isNpcInInteractionRange({x:playerAvatar.position.x,z:playerAvatar.position.z},{x:mira.position.x,z:mira.position.z})){
+            const npcId = String(npcRoot.userData.npcId || "mira");
+            const profile = HAVEN_NPCS.find(item => item.id === npcId);
+            const npcPosition = npcRoot as THREE.Group;
+            if(profile && isNpcInInteractionRange({x:playerAvatar.position.x,z:playerAvatar.position.z},{x:npcPosition.position.x,z:npcPosition.position.z})){
               setNpcDialogue({npc:profile,response:profile.greeting});
-              setInteractionMessage("Mira · Field guide");
-            }else{
-              setInteractionMessage("Mira is too far away. Move closer to talk.");
+              setInteractionMessage(profile.name+" · "+profile.role);
+            }else if(profile){
+              setInteractionMessage(profile.name+" is too far away. Move closer to talk.");
               window.setTimeout(()=>setInteractionMessage(""),1500);
             }
           }
@@ -1013,13 +1064,24 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if (move.moving) playerAvatar.rotation.y = move.yaw;
       target.x = move.x; target.z = move.z; updateCamera();
       playerMarker.rotation.z = Math.sin(t * 1.8) * .08;
-      const miraSchedule = getMiraSchedule(t);
+      const miraSchedule = getNpcSchedule("mira",t);
       const miraStep = stepNpcTowards({x:mira.position.x,z:mira.position.z},miraSchedule,playerDelta);
       mira.position.x = miraStep.x; mira.position.z = miraStep.z;
       mira.position.y = 1.08 + Math.sin(t * .9) * .018;
       if(miraStep.moving) mira.rotation.y = Math.atan2(miraSchedule.x-mira.position.x,miraSchedule.z-mira.position.z);
       miraHead.rotation.z = Math.sin(t * .55) * .025;
       miraMarker.rotation.y = t * .35;
+      const tovanSchedule = getNpcSchedule("tovan",t);
+      const tovanStep = stepNpcTowards({x:tovan.position.x,z:tovan.position.z},tovanSchedule,playerDelta,.58);
+      tovan.position.x = tovanStep.x; tovan.position.z = tovanStep.z;
+      tovan.position.y = 1.08 + Math.sin(t * .82 + .6) * .014;
+      if(tovanStep.moving) tovan.rotation.y = Math.atan2(tovanSchedule.x-tovan.position.x,tovanSchedule.z-tovan.position.z);
+      tovanHead.rotation.z = Math.sin(t * .42) * .018;
+      tovanArms[0].rotation.z = -.2 + Math.sin(t * 2.4) * .16;
+      hammerHandle.rotation.z = -.62 + Math.sin(t * 2.4) * .12;
+      hammerHead.rotation.z = -.62 + Math.sin(t * 2.4) * .12;
+      tovanMarker.rotation.y = -t * .3;
+      forgeGlow.intensity = (lowPower ? 1.2 : 2.2) + Math.sin(t * 5.5) * .25;
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
       const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
       const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
@@ -1143,8 +1205,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   },[plots,selectedPlot]);
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, tap Mira when nearby to talk, or tap a plot to select it.</span>
-    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Approach Mira and tap to talk · Tap plots and animals to interact</small></div></div>
+    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, tap Mira or Tovan when nearby to talk, or tap a plot to select it.</span>
+    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Approach Mira or Tovan and tap to talk · Tap plots and animals to interact</small></div></div>
     <div style={{position:"absolute",left:14,bottom:112,zIndex:5,display:"grid",gridTemplateColumns:"repeat(3,42px)",gridTemplateRows:"repeat(2,42px)",gap:5,touchAction:"none"}} role="group" aria-label="Explorer movement controls">
       <span />
       <button type="button" aria-label="Move forward" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("w");}} onPointerUp={()=>movementKeysRef.current.delete("w")} onPointerCancel={()=>movementKeysRef.current.delete("w")} onPointerLeave={()=>movementKeysRef.current.delete("w")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>↑</button>
@@ -1158,8 +1220,9 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
     {npcDialogue&&<section role="dialog" aria-modal="false" aria-label={"Talk to "+npcDialogue.npc.name} style={{position:"absolute",left:"50%",bottom:150,transform:"translateX(-50%)",zIndex:8,width:"min(440px,calc(100% - 28px))",padding:16,borderRadius:16,background:"rgba(28,39,34,.96)",border:"1px solid rgba(255,255,255,.28)",color:"#fff",boxShadow:"0 12px 36px rgba(0,0,0,.35)"}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><b>{npcDialogue.npc.name}</b><div style={{fontSize:12,opacity:.78}}>{npcDialogue.npc.role} · Haven Island</div></div><button type="button" aria-label="Close conversation" onClick={()=>setNpcDialogue(null)} style={{border:0,borderRadius:8,padding:"6px 10px",background:"#52665a",color:"#fff"}}>✕</button></div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><b>{npcDialogue.npc.name}</b><div style={{fontSize:12,opacity:.78}}>{npcDialogue.npc.role} · Haven Island</div><div style={{fontSize:12,marginTop:5,color:"#f0d49b"}}>{npcDialogue.npc.storyArc.title}</div></div><button type="button" aria-label="Close conversation" onClick={()=>setNpcDialogue(null)} style={{border:0,borderRadius:8,padding:"6px 10px",background:"#52665a",color:"#fff"}}>✕</button></div>
       <p style={{fontSize:14,lineHeight:1.5,margin:"12px 0"}}>{npcDialogue.response}</p>
+      <p style={{fontSize:12,lineHeight:1.45,margin:"0 0 10px",opacity:.78}}>{npcDialogue.npc.storyArc.summary}</p>
       <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{npcDialogue.npc.topics.map((topic,index)=><button key={topic.label} type="button" onClick={()=>setNpcDialogue(current=>current?{...current,response:getNpcTopic(current.npc,index)}:null)} style={{border:"1px solid rgba(255,255,255,.35)",borderRadius:9,padding:"8px 10px",background:"#3c6255",color:"#fff",fontSize:12}}>{topic.label}</button>)}</div>
     </section>}
     <div className="infinity-preview__label">Local explorer prototype · movement is not yet synced to other players · {sessionToken ? "Farm layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>

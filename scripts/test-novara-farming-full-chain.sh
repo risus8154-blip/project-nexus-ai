@@ -159,5 +159,72 @@ BEGIN
 END
 $verify$;
 
+DO $avatar_runtime_test$
+DECLARE
+  v_user_id bigint := 8999999999999999;
+  v_result jsonb;
+  v_default jsonb := jsonb_build_object(
+    'schemaVersion', 1,
+    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'nose', 50,
+    'bodyHeight', 50, 'bodyBuild', 50,
+    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short'
+  );
+  v_custom jsonb := jsonb_build_object(
+    'schemaVersion', 1,
+    'faceWidth', 72, 'jaw', 61, 'eyeScale', 64, 'nose', 43,
+    'bodyHeight', 55, 'bodyBuild', 58,
+    'skin', '#dba47d', 'hair', '#795039', 'hairStyle', 'long'
+  );
+BEGIN
+  INSERT INTO public.novara_players
+    (telegram_user_id, status, display_name, declared_age_years, age_attested_at)
+  VALUES (v_user_id, 'active', 'Avatar QA', 18, clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings (telegram_user_id)
+  VALUES (v_user_id);
+
+  v_result := public.novara_player_avatar_get(v_user_id);
+  IF v_result->>'ok' IS DISTINCT FROM 'true'
+     OR (v_result->>'version')::integer <> 0
+     OR v_result->'appearance' <> v_default THEN
+    RAISE EXCEPTION 'Avatar get did not return the default version-zero appearance: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_save(v_user_id, v_custom, 0);
+  IF v_result->>'ok' IS DISTINCT FROM 'true'
+     OR (v_result->>'version')::integer <> 1
+     OR v_result->'appearance' <> v_custom THEN
+    RAISE EXCEPTION 'Avatar save did not create version one: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_save(v_user_id, v_custom, 0);
+  IF v_result->>'code' IS DISTINCT FROM 'avatar_version_conflict'
+     OR (v_result->>'version')::integer <> 1 THEN
+    RAISE EXCEPTION 'Avatar stale-version write was not rejected: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_save(v_user_id, v_custom || jsonb_build_object('extra', true), 1);
+  IF v_result->>'code' IS DISTINCT FROM 'invalid_avatar_appearance' THEN
+    RAISE EXCEPTION 'Avatar unexpected-key payload was not rejected: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_reset(v_user_id, 1);
+  IF v_result->>'ok' IS DISTINCT FROM 'true'
+     OR (v_result->>'version')::integer <> 2
+     OR v_result->'appearance' <> v_default THEN
+    RAISE EXCEPTION 'Avatar reset did not restore the default at version two: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_get(v_user_id);
+  IF (v_result->>'version')::integer <> 2
+     OR v_result->'appearance' <> v_default THEN
+    RAISE EXCEPTION 'Avatar get did not return the reset appearance: %', v_result;
+  END IF;
+
+  DELETE FROM public.novara_player_avatars WHERE telegram_user_id = v_user_id;
+  DELETE FROM public.novara_telegram_account_bindings WHERE telegram_user_id = v_user_id;
+  DELETE FROM public.novara_players WHERE telegram_user_id = v_user_id;
+END
+$avatar_runtime_test$;
+
 SELECT 'NOVARA Farming/Championship migration replay plus world-layout and avatar persistence migrations: PASS' AS result;
 SQL

@@ -93,8 +93,11 @@ begin
     or not (case when jsonb_typeof(p_appearance->'nose') = 'number' then (p_appearance->>'nose')::numeric between 0 and 100 else false end)
     or not (case when jsonb_typeof(p_appearance->'bodyHeight') = 'number' then (p_appearance->>'bodyHeight')::numeric between 0 and 100 else false end)
     or not (case when jsonb_typeof(p_appearance->'bodyBuild') = 'number' then (p_appearance->>'bodyBuild')::numeric between 0 and 100 else false end)
+    or jsonb_typeof(p_appearance->'skin') is distinct from 'string'
     or p_appearance->>'skin' not in ('#f0c7a4','#dba47d','#b97855','#87543f','#633d32')
+    or jsonb_typeof(p_appearance->'hair') is distinct from 'string'
     or p_appearance->>'hair' not in ('#211b19','#493027','#795039','#b28a54','#d5c5a1')
+    or jsonb_typeof(p_appearance->'hairStyle') is distinct from 'string'
     or p_appearance->>'hairStyle' not in ('short','long','curly') then
     return jsonb_build_object('ok', false, 'code', 'invalid_avatar_appearance');
   end if;

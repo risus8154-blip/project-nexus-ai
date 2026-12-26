@@ -1,6 +1,6 @@
 # NOVARA Avatar Scan and Account Persistence — Implementation Contract
 
-Status: engineering plan for the next implementation slice. This document does not claim that scanning or cloud persistence is already implemented.
+Status: partial implementation contract. Account-bound appearance persistence is implemented on the feature branch but awaits CI and Staging migration verification. Automatic face-landmark scanning is not implemented.
 
 ## User-facing promise
 Players may either:
@@ -30,13 +30,13 @@ The camera is optional. Manual creation must remain fully usable when permission
 ## Avatar account persistence contract
 - The game client sends only a versioned, allow-listed appearance document; never send image/video/landmark data.
 - The API derives player identity exclusively from the existing verified NOVARA session. Never accept a client-supplied player ID or Telegram ID.
-- Add authenticated GET and PUT routes (proposed: /api/player/avatar). Enforce request size limits, per-user rate limits, strict schema validation, versioning and no-store responses.
-- Store one current avatar document per player in a dedicated database table with a unique player foreign key, created_at and updated_at. Preserve existing player rows and balances.
+- Implemented on the feature branch: authenticated POST /api/player/avatar actions get/save/reset. Identity comes only from the verified NOVARA session; request body is bounded by the Worker JSON limit, actions and appearance keys are strict, and responses are no-store.
+- Implemented as a forward-only SQL change: one avatar row per novara_players.telegram_user_id, with optimistic version, created_at and updated_at. The migration has not yet been applied to Staging or Production.
 - Use the existing verified session and database access patterns. Do not expose Supabase service credentials to the client.
-- Use atomic upsert scoped to the authenticated player. A client must never be able to read or overwrite another player's avatar.
+- Implemented with service-role-only security-definer RPCs, active verified-account checks, per-player transaction lock, atomic versioned upsert and reset. Direct table grants remain revoked.
 - Validate numeric fields and clamp ranges server-side; validate colours and hairstyle against fixed allow-lists; reject unknown keys.
 - Add idempotent save semantics or optimistic version checks to avoid older devices silently overwriting newer edits.
-- Add delete/reset support that restores the default avatar without deleting the player account.
+- Reset action writes the default appearance and increments the version; it does not delete the player account.
 - Do not tie avatar appearance to wallet, Mining, NOVARA balance, referrals, or farming progression.
 
 ## Required tests before enabling
@@ -54,5 +54,12 @@ C. Add the database migration and authenticated avatar API after confirming the 
 D. Connect creator load/save to the API, retaining local draft fallback only where safe.
 E. Run build, unit, security, staging E2E and physical Android checks.
 
+
+## Face-landmarker dependency review (2026-12-26)
+- The current npm listing identifies @mediapipe/tasks-vision 1.4.0 as Apache-2.0 and includes a Web Face Landmarker API; Google's Web setup documents self-hosting the version-matched WASM runtime.
+- The npm package privacy notice currently describes collection of API performance/usage metrics, while a Google maintainer discussion from June 2026 described the Web SDK telemetry status differently. This discrepancy must be resolved against the exact pinned package before adoption.
+- The model asset has separate redistribution/licensing considerations from the npm SDK. Do not bundle or fetch a model until its exact version, SHA-256 and licence are verified.
+- Therefore no MediaPipe dependency, remote model download or third-party telemetry has been added. The camera remains a local reference capture only until the dependency is audited and self-hosted.
+
 ## Current prototype boundary
-The existing character creator captures a temporary local reference photo and offers manual sliders/palettes. It saves the editable appearance to this device's localStorage and renders a procedural Three.js avatar. It is not a face scan, not cloud-saved, and not yet a production-ready realistic avatar.
+The existing character creator captures a temporary local reference photo and offers manual sliders/palettes. It now sends only the allow-listed appearance parameters to the account API and renders a procedural Three.js avatar. It is not a face scan and is not yet a production-ready realistic avatar. Account persistence remains pending CI and Staging migration verification.

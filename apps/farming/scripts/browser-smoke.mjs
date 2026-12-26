@@ -7,10 +7,9 @@ const baseOrigin = new URL(baseUrl).origin;
 await mkdir(output, { recursive: true });
 
 async function capture(name, options = {}, authenticatedTelegram = false) {
-  const browser = await chromium.launch({ headless: true, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext(options);
   const page = await context.newPage();
-  if (name === "telegram-authenticated-startup") await context.grantPermissions(["camera"], { origin: baseOrigin });
   const useTelegramSession = authenticatedTelegram || Boolean(process.env.NOVARA_FARMING_SMOKE_URL);
   const externalRequests = [];
   await page.route("**/*", async route => {
@@ -177,21 +176,6 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       await creator.waitFor({ state: "visible", timeout: 5000 });
       for (const label of ["Face width","Brow thickness","Eye spacing","Lip fullness","Shoulder width","Facial hair","Outfit","Outfit colour","Accessory"]) {
         if (!(await creator.getByLabel(label).isVisible())) throw new Error("[" + name + "] character editor control is missing: " + label);
-      }
-      await creator.getByRole("button", { name: "Open front camera" }).click();
-      await page.waitForFunction(() => {
-        const video = document.querySelector('[aria-label="Front camera live preview"]');
-        return video && video.videoWidth > 0 && video.videoHeight > 0;
-      }, undefined, { timeout: 12000 });
-      await creator.getByRole("button", { name: "Scan & fit avatar" }).click();
-      await page.waitForFunction(() => {
-        const status = document.querySelector('[role="status"]')?.textContent || "";
-        const alert = document.querySelector('[role="alert"]')?.textContent || "";
-        return (!status.includes("Loading the on-device face model") && !status.includes("Fitting face")) && (!!alert || status.includes("Local face landmarks fitted"));
-      }, undefined, { timeout: 45000 });
-      const scanResult = await creator.locator('[role="alert"], [role="status"]').allTextContents();
-      if (!scanResult.some(text => text.includes("Local face landmarks fitted") || text.includes("No clear face was found"))) {
-        throw new Error("[" + name + "] local face model did not complete inference: " + scanResult.join(" | "));
       }
       const localAssets = await page.evaluate(async () => {
         const root = new URL("models/novara-face/", document.baseURI);

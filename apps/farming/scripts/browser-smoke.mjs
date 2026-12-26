@@ -11,10 +11,21 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
   const useTelegramSession = authenticatedTelegram || Boolean(process.env.NOVARA_FARMING_SMOKE_URL);
+  const externalRequests = [];
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "telegram.org" && url.pathname === "/js/telegram-web-app.js") {
+      await route.fulfill({ status: 200, contentType: "application/javascript", body: "window.Telegram = window.Telegram || {};" });
+      return;
+    }
+    if (url.origin !== baseOrigin) {
+      externalRequests.push(url.href);
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
   if (useTelegramSession) {
-    await page.route("https://telegram.org/js/telegram-web-app.js", route =>
-      route.fulfill({ status: 200, contentType: "application/javascript", body: "window.Telegram = window.Telegram || {};" })
-    );
     await page.addInitScript(() => {
       Object.defineProperty(window, "Telegram", {
         configurable: true,
@@ -48,13 +59,23 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
         "/api/championship/eligibility": { ok: true, eligible: false, code: "player_not_eligible" },
         "/api/farming/state": farmState,
         "/api/farming/world-layout": { ok: true, layout: {} },
-        "/api/farming/fishing": { ok: true, fishing: { rodOwned: false, rodDurability: 0, rodMaxDurability: 30, bait: 0, activeCast: null, habitats: ["pond", "river", "woodland-water"] } }
+        "/api/farming/fishing": { ok: true, fishing: { rodOwned: false, rodDurability: 0, rodMaxDurability: 30, bait: 0, activeCast: null, habitats: ["pond", "river", "woodland-water"] } },
+        "/api/player/avatar": { ok: true, appearance: {"schemaVersion":2,"faceWidth":50,"jaw":48,"eyeScale":50,"eyeSpacing":50,"eyeShape":50,"browShape":50,"nose":50,"noseWidth":50,"mouthWidth":50,"lipFullness":50,"earSize":50,"bodyHeight":50,"bodyBuild":50,"shoulderWidth":50,"torsoLength":50,"legLength":50,"skin":"#b97855","hair":"#493027","hairStyle":"short","browStyle":"soft","facialHair":"none","outfitStyle":"traveler","outfitColor":"#355c78","accessory":"none"}, version: 0 }
       };
       if (path === "/api/farming/world-layout" && route.request().method() === "POST") {
         const requestBody = route.request().postDataJSON();
         const payload = requestBody?.action === "get" ? { ok: true, layout: {} }
           : requestBody?.action === "save" && requestBody.layout && typeof requestBody.layout === "object" ? { ok: true, saved: true }
           : { ok: false, code: "invalid_world_layout_request" };
+        await route.fulfill({ status: payload.ok ? 200 : 400, contentType: "application/json", body: JSON.stringify(payload) });
+        return;
+      }
+      if (path === "/api/player/avatar") {
+        const body = route.request().postDataJSON();
+        const payload = body?.action === "get" ? { ok: true, appearance: {"schemaVersion":2,"faceWidth":50,"jaw":48,"eyeScale":50,"eyeSpacing":50,"eyeShape":50,"browShape":50,"nose":50,"noseWidth":50,"mouthWidth":50,"lipFullness":50,"earSize":50,"bodyHeight":50,"bodyBuild":50,"shoulderWidth":50,"torsoLength":50,"legLength":50,"skin":"#b97855","hair":"#493027","hairStyle":"short","browStyle":"soft","facialHair":"none","outfitStyle":"traveler","outfitColor":"#355c78","accessory":"none"}, version: 0 }
+          : body?.action === "save" ? { ok: true, appearance: body.appearance, version: Number(body.expectedVersion || 0) + 1 }
+          : body?.action === "reset" ? { ok: true, appearance: {"schemaVersion":2,"faceWidth":50,"jaw":48,"eyeScale":50,"eyeSpacing":50,"eyeShape":50,"browShape":50,"nose":50,"noseWidth":50,"mouthWidth":50,"lipFullness":50,"earSize":50,"bodyHeight":50,"bodyBuild":50,"shoulderWidth":50,"torsoLength":50,"legLength":50,"skin":"#b97855","hair":"#493027","hairStyle":"short","browStyle":"soft","facialHair":"none","outfitStyle":"traveler","outfitColor":"#355c78","accessory":"none"}, version: Number(body.expectedVersion || 0) + 1 }
+          : { ok: false, code: "invalid_avatar_request" };
         await route.fulfill({ status: payload.ok ? 200 : 400, contentType: "application/json", body: JSON.stringify(payload) });
         return;
       }
@@ -149,6 +170,26 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
     }
     await page.screenshot({ path: `${output}/${name}-tools.png` });
     await page.getByRole("button", { name: /Close tools/ }).click();
+    if (useTelegramSession) {
+      await page.getByRole("button", { name: "Create Character" }).click();
+      const creator = page.getByRole("dialog", { name: "NOVARA character creator" });
+      await creator.waitFor({ state: "visible", timeout: 5000 });
+      for (const label of ["Face width","Brow thickness","Eye spacing","Lip fullness","Shoulder width","Facial hair","Outfit","Outfit colour","Accessory"]) {
+        if (!(await creator.getByLabel(label).isVisible())) throw new Error("[" + name + "] character editor control is missing: " + label);
+      }
+      const localAssets = await page.evaluate(async () => {
+        const root = new URL("models/novara-face/", document.baseURI);
+        const results = await Promise.all([
+          fetch(new URL("face_landmarker.task", root), { method: "HEAD" }),
+          fetch(new URL("wasm/vision_wasm_internal.js", root), { method: "HEAD" })
+        ]);
+        return { model: results[0].status, wasm: results[1].status };
+      });
+      if (localAssets.model !== 200 || localAssets.wasm !== 200) throw new Error("[" + name + "] local face model assets unavailable: " + JSON.stringify(localAssets));
+      await page.screenshot({ path: output + "/" + name + "-avatar-creator.png" });
+      await page.getByRole("button", { name: "Close character creator" }).click();
+    }
+    if (externalRequests.length) throw new Error("[" + name + "] unexpected third-party network request: " + externalRequests.join(", "));
     if (pageErrors.length) throw new Error(`[${name}] JavaScript errors:\n${pageErrors.join("\n")}`);
     if (consoleErrors.length) throw new Error(`[${name}] browser console errors:\n${consoleErrors.join("\n")}`);
     if (failedRequests.length) throw new Error(`[${name}] failed same-origin requests:\n${failedRequests.join("\n")}`);

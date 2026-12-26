@@ -708,6 +708,75 @@ async function handlePlayerProfile(request, env) {
   }
   return json(result);
 }
+const AVATAR_APPEARANCE_KEYS = [
+  "schemaVersion", "faceWidth", "jaw", "eyeScale", "nose",
+  "bodyHeight", "bodyBuild", "skin", "hair", "hairStyle"
+];
+function sanitizePlayerAvatarAppearance(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.length !== AVATAR_APPEARANCE_KEYS.length ||
+      !AVATAR_APPEARANCE_KEYS.every(key => Object.hasOwn(value, key)) ||
+      keys.some(key => !AVATAR_APPEARANCE_KEYS.includes(key)) ||
+      value.schemaVersion !== 1) return null;
+  for (const key of ["faceWidth", "jaw", "eyeScale", "nose", "bodyHeight", "bodyBuild"]) {
+    if (!Number.isSafeInteger(value[key]) || value[key] < 0 || value[key] > 100) return null;
+  }
+  if (!["#f0c7a4", "#dba47d", "#b97855", "#87543f", "#633d32"].includes(value.skin) ||
+      !["#211b19", "#493027", "#795039", "#b28a54", "#d5c5a1"].includes(value.hair) ||
+      !["short", "long", "curly"].includes(value.hairStyle)) return null;
+  return {
+    schemaVersion: 1,
+    faceWidth: value.faceWidth, jaw: value.jaw, eyeScale: value.eyeScale, nose: value.nose,
+    bodyHeight: value.bodyHeight, bodyBuild: value.bodyBuild,
+    skin: value.skin, hair: value.hair, hairStyle: value.hairStyle
+  };
+}
+async function handlePlayerAvatar(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      typeof body.action !== "string") {
+    return json({ ok: false, code: "invalid_avatar_request" }, 400);
+  }
+  const allowedKeys = body.action === "save"
+    ? ["action", "appearance", "expectedVersion"]
+    : body.action === "reset" ? ["action", "expectedVersion"] : ["action"];
+  if (Object.keys(body).some(key => !allowedKeys.includes(key))) {
+    return json({ ok: false, code: "invalid_avatar_request" }, 400);
+  }
+  if (body.action === "get") {
+    const result = await supabaseRpc(env, "novara_player_avatar_get", {
+      p_telegram_user_id: session.userId
+    });
+    return json(result, result?.ok ? 200 : 403, { "cache-control": "no-store" });
+  }
+  if ((body.action === "save" || body.action === "reset") &&
+      (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0)) {
+    return json({ ok: false, code: "invalid_avatar_version" }, 400, { "cache-control": "no-store" });
+  }
+  if (body.action === "save") {
+    const appearance = sanitizePlayerAvatarAppearance(body.appearance);
+    if (!appearance) return json({ ok: false, code: "invalid_avatar_appearance" }, 400, { "cache-control": "no-store" });
+    const result = await supabaseRpc(env, "novara_player_avatar_save", {
+      p_telegram_user_id: session.userId,
+      p_appearance: appearance,
+      p_expected_version: body.expectedVersion
+    });
+    const status = result?.ok ? 200 : result?.code === "avatar_version_conflict" ? 409 : 400;
+    return json(result, status, { "cache-control": "no-store" });
+  }
+  if (body.action === "reset") {
+    const result = await supabaseRpc(env, "novara_player_avatar_reset", {
+      p_telegram_user_id: session.userId,
+      p_expected_version: body.expectedVersion
+    });
+    const status = result?.ok ? 200 : result?.code === "avatar_version_conflict" ? 409 : 400;
+    return json(result, status, { "cache-control": "no-store" });
+  }
+  return json({ ok: false, code: "invalid_avatar_action" }, 400, { "cache-control": "no-store" });
+}
+
 async function handleApplyReferralCode(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -927,6 +996,7 @@ export default {
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
         if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);
+        if (url.pathname === "/api/player/avatar" && request.method === "POST") return await handlePlayerAvatar(request, env);
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);

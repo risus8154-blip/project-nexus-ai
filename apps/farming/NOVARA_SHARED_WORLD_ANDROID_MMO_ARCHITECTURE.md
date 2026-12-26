@@ -289,3 +289,59 @@ This document is a design and engineering target. It does not implement a native
 Monster behaviour is server-authoritative and data-driven. Each species has a stable species ID; each persistent named/rare individual has a stable instance ID. A species profile defines name, aliases, silhouette, habitat, climate, diet, activity cycle, social structure, temperament, senses, movement, combat style, vulnerabilities/resistances, drops, taming rules, population limits, migration and lore. Individual monsters may have a generated name only from reviewed regional naming rules; named story creatures are authored.
 
 Use measured simulation tiers: nearby monsters get detailed navigation, perception, animation and combat; distant active-area monsters use coarse state transitions; inactive regions use deterministic population/ecology summaries. Never run every creature as a full AI agent. The server validates all damage, status effects, deaths, drops and taming. A monster's simulated needs never justify arbitrary item or currency creation.
+
+## 3C. Realism plan and first playable vertical slice
+
+The realism target is a coherent living world, not graphics alone. Visual fidelity, animation, simulation, sound, interaction and persistent multiplayer must reinforce one another. The first release must prove a small area works end-to-end before the team expands the map or population.
+
+### Realism pillars
+
+1. **Physical world:** believable terrain scale, material response, lighting, weather, water, vegetation, interiors and traversal. Use authored PBR materials, physically plausible proportions, collision, interaction points and environment audio. Avoid decorative props that clip through the world or have no coherent placement.
+2. **Character embodiment:** responsive locomotion with acceleration, stopping, turning, slopes, foot placement, weapon weight, hit reactions, climbing/swimming where supported, and context-aware interaction animations. Animation must remain readable at mobile frame rates.
+3. **Living residents:** NPC home/work schedules, meals/rest, travel routes, relationships, personal goals, memory with provenance, open conversation and role-appropriate finite commerce. NPCs should react to rain, danger, shortages and witnessed events without becoming omniscient or breaking authored lore.
+4. **Living ecology:** species-specific hunger/rest/activity, habitat, herd/pack relationships, predator/prey behaviour, territory, migration and weather response. Simulate only a measured number of nearby creatures in detail; use coarse regional and deterministic distant simulation elsewhere.
+5. **Believable combat:** distinct weapon handling, stamina, telegraphed attacks, block/parry/dodge windows, hit reactions, armour/resistance rules and server-validated outcomes. Boss difficulty must come from readable mechanics and preparation, not inflated health.
+6. **World response:** rain wets surfaces, wind moves foliage, storms affect travel and wildlife, fires create light/smoke and can be extinguished where designed, and settlement services react to approved supply/demand events. Only implement effects that can be measured and maintained on Android.
+7. **Social persistence:** two or more players see the same public encounter, creature state, settlement event and trade outcome. Personal quest/relationship state may differ. Reconnect and region handoff must preserve character, inventory and encounter integrity.
+
+### Android visual and performance policy
+
+- Build scalable quality profiles rather than one fixed ultra setting: performance, balanced and quality.
+- Profile on the actual iQOO 13 test device and at least one lower-tier Android device before setting minimum requirements. The iQOO 13 is a test target, not proof that all Android phones can run the same settings.
+- Measure sustained frame time, thermal throttling, RAM, GPU memory, battery use, download size, shader compilation stutter and network usage during a representative play session.
+- Use level-of-detail meshes, impostors where appropriate, occlusion, distance-based animation, texture streaming, compressed textures, instanced foliage and asynchronous asset loading.
+- Treat Nanite, Lumen and other high-end UE5 features as conditional options. Enable them only where the target Android GPU/API and measured performance support them; provide conventional mobile rendering fallbacks.
+- Avoid claiming photorealistic or Crimson Desert-equivalent fidelity until representative Android builds demonstrate it. Art direction must remain coherent at every quality tier.
+
+### Haven Isles first vertical slice
+
+The first acceptance area is one compact but complete region containing:
+- Havenstead village, nearby coast, forest path and one explorable cave.
+- A small authored cast of 10–20 residents, beginning with Mira and Tovan; each has a home/work location, schedule, knowledge boundary and one persistent story or commission.
+- Two peaceful/defensive wildlife species, one hostile pack species and one named mini-boss, each with distinct habitat and behaviour.
+- Day/night, one rain/wind weather transition, ambient sound layers and responsive environmental materials.
+- Player movement, camera, interaction, one weapon family, gathering/crafting and one quest chain.
+- At least two real test accounts visible together in the same public area, able to join the same encounter and complete a secure item trade.
+- Server-authoritative movement/encounter outcomes, contribution-aware rewards, atomic trade, reconnect and persistence after server restart.
+
+### Acceptance gates before expanding the world
+
+- **Visual gate:** no critical clipping, broken collision, missing materials or severe streaming stalls in the measured route; all quality profiles remain readable.
+- **Simulation gate:** NPC schedules and creature behaviour persist correctly; distant simulation stays within declared CPU, memory and database-write budgets.
+- **Multiplayer gate:** two accounts observe consistent shared state; reconnect and region transition do not duplicate or lose confirmed items, NOVARA or quest rewards.
+- **Mobile gate:** sustained performance, thermal behaviour, memory and battery are recorded on physical devices; no unsupported desktop-only rendering dependency.
+- **Security gate:** client cannot award currency/items, forge damage, bypass stock, duplicate trades or claim rewards without server validation.
+- **Content gate:** every feature is labelled as design, in development, staging-verified or playable; design documents and concept art are never presented as implemented gameplay.
+
+### Delivery order
+
+1. Stabilise the existing prototype and document current feature parity; do not discard it.
+2. Create the Haven Isles environment and mobile-ready character controller.
+3. Implement Mira/Tovan schedules, conversation boundaries and one personal story.
+4. Implement the first three creature behaviour profiles and one shared boss encounter.
+5. Connect two-account multiplayer, persistence, secure trade and contribution-aware rewards.
+6. Run physical-device profiling and staging acceptance; fix bottlenecks before increasing fidelity or population.
+7. Expand settlement density and regional content only after the vertical slice passes.
+
+This plan is a product and engineering target. It does not claim that the listed UE5 client, realistic simulation, NPC autonomy, monster ecology or shared multiplayer slice is already implemented.
+

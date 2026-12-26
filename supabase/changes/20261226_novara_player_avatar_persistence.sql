@@ -80,11 +80,14 @@ begin
     or p_expected_version is null or p_expected_version < 0
     or p_appearance is null
     or jsonb_typeof(p_appearance) is distinct from 'object'
-    or jsonb_object_length(p_appearance) <> 10
     or not (p_appearance ?& array[
       'schemaVersion','faceWidth','jaw','eyeScale','nose',
       'bodyHeight','bodyBuild','skin','hair','hairStyle'
     ])
+    or (p_appearance - array[
+      'schemaVersion','faceWidth','jaw','eyeScale','nose',
+      'bodyHeight','bodyBuild','skin','hair','hairStyle'
+    ]::text[]) <> '{}'::jsonb
     or jsonb_typeof(p_appearance->'schemaVersion') is distinct from 'number'
     or p_appearance->>'schemaVersion' is distinct from '1'
     or not (case when jsonb_typeof(p_appearance->'faceWidth') = 'number' then (p_appearance->>'faceWidth')::numeric between 0 and 100 and trunc((p_appearance->>'faceWidth')::numeric) = (p_appearance->>'faceWidth')::numeric else false end)

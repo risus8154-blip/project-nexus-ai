@@ -70,6 +70,78 @@ NOVARA is intended to become an Android-first, persistent 3D open-world MMORPG. 
 - Guild land or shared facilities only after permissions, ownership, abuse recovery and persistence are designed.
 - Anti-griefing: safe zones, opt-in PvP only if later approved, protected quest objects, rate limits and moderation tools.
 
+
+## 3A. World scale, player livelihoods and progression opportunities
+
+The world must feel genuinely vast and inhabited, not like a small map with decorative empty terrain. Scale should come from meaningful regions, travel routes, vertical layers, settlements, dungeons, wilderness and changing points of interest—not simply kilometres of empty ground.
+
+### World structure
+- Build one coherent world map with continents/major landmasses, island chains, seas, inland waterways and connected regional borders.
+- Each major region contains several sub-areas: safe settlements, working districts, wilderness, resource sites, caves/ruins, elite-threat zones and hidden routes.
+- Include towns, villages, ports, farms, mines, lumber camps, fisheries, workshops, caravan roads, forts, temples, ruins and frontier outposts.
+- Add underground layers, mountain passes, canopy routes, underwater spaces and dungeon networks where they add gameplay value.
+- Provide multiple useful activities at different difficulty levels in every populated region, so low-level and high-level players can both find appropriate work without being forced into one crowded NPC hub.
+- Use regional maps, landmarks, signposts, cartography and discovered travel points. Fast travel is earned through exploration and should not erase the value of the physical world.
+- Keep the overworld shared, but use server-side region/cell partitioning and interest management to simulate it efficiently. World size and population density must be load-tested, not guessed.
+
+### Player livelihoods and jobs
+Players should be able to build a character identity through adventuring and useful work. Possible activities include:
+- Town-board contracts: delivery, repair, gathering, scouting, escort, investigation and defence.
+- NPC employment: work at a smithy, farm, stable, inn, dock, mine, sawmill, fishing pier, courier post or research station.
+- Profession commissions: craft a requested weapon, prepare meals, brew remedies, repair tools or produce building components.
+- Exploration services: map unknown paths, survey ruins, locate resources, identify monster tracks and recover lost cargo.
+- Settlement projects: restore bridges, wells, roads, farms, workshops, walls and public facilities through contributions.
+- Player-run trade: sell crafted goods and gathered materials through secure listings and direct trade.
+- Hunting and protection: track dangerous creatures, defend caravans, clear nests and assist settlements.
+- Farming and animal care: grow crops, maintain livestock, supply kitchens and fulfil seasonal orders.
+
+Work must not become a mandatory real-time job or a repetitive click grind. Each task needs a clear time/risk/reward preview, alternatives, daily/weekly variety and fair limits. Rewards can include XP, profession mastery, reputation, materials, access, titles and NOVARA only where an approved economy sink/source exists. Do not create a second currency.
+
+### Level and skill progression
+- Character level, weapon mastery and profession mastery are separate but connected progression tracks.
+- Players can gain meaningful progress from combat, exploration, crafting, gathering, farming, quests, discovery and helping NPC settlements.
+- Avoid one dominant XP farm. Use activity-specific diminishing returns or caps only where abuse data justifies them; communicate limits clearly.
+- New regions should offer several routes to prepare: equipment crafting, NPC training, exploration knowledge, consumables, party support and skill challenges.
+- High-level regions should remain interesting to lower-level players through safe contribution roles, resource logistics, escort support and scaled public events, without allowing them to claim rewards they did not earn.
+- No level gate should be the sole barrier where a quest, skill test, crafted preparation or alternate route can provide a fair path.
+
+## 3B. Living NPCs with persistent stories and bounded autonomy
+
+NPCs should feel like residents with their own lives—not stationary quest dispensers. Each important NPC has a name, identity, home, occupation, relationships, goals, needs, schedule, memories, knowledge limits and a personal story arc. They can make decisions and react to the world, but their actions must remain inside authored safety, lore and gameplay rules.
+
+### NPC life simulation
+- Daily routines: wake, travel, work, eat, rest, visit shops, socialize and return home, with schedules adapted to weather, danger and story events.
+- Occupations: farmers plant/harvest, blacksmiths craft and restock, merchants buy/sell, guards patrol, healers assist, miners work safe shafts, couriers travel roads and researchers investigate discoveries.
+- Relationships: friendship, rivalry, family, mentorship, trust, faction allegiance and personal conflicts.
+- Memory: remember meaningful player actions, promises, help, theft, attacks, completed work and major regional events. Store concise structured memories and relevant story flags rather than unlimited chat transcripts.
+- Needs and goals: food, safety, supplies, work, shelter, social contact and personal ambitions. Needs should create believable stories, not punish players for being offline.
+- World reaction: NPCs may relocate, change jobs, request help, join a caravan, close a shop temporarily, rebuild after an event or become unavailable due to a story outcome.
+- Dialogue: authored narrative beats combined with controlled variation from NPC knowledge, mood, relationship and current world state. Never let generated dialogue invent items, prices, quest rewards or canon facts.
+
+### Personal stories and player influence
+- Every named major NPC receives a multi-stage personal story with introduction, conflict, optional investigations, player choices, consequences and a resolution or ongoing chapter.
+- Side NPCs can have smaller storylets, routines, relationships and local requests.
+- Different players may see different dialogue or personal quest states, while shared public-world outcomes remain consistent and server-authoritative.
+- Important choices should have understandable consequences and, where practical, recovery or alternate paths. Avoid permanently blocking a player's main progression because of one misunderstood dialogue choice.
+- NPCs can react to player reputation, profession, equipped faction insignia, completed quests and witnessed public events, but must not know events they could not reasonably have learned.
+
+### Autonomy boundaries and technical implementation
+- NPC behaviour uses a layered system: authored state machines/behaviour trees for safety-critical actions; utility scoring for choosing among valid goals; schedules and relationship rules for social behaviour; optional AI-assisted dialogue only as a constrained presentation layer.
+- NPCs do not have unrestricted access to the game database, player accounts, wallet, private messages or arbitrary tools.
+- All consequential actions—trading, item creation, quest completion, combat, movement into restricted areas and settlement changes—are validated by authoritative server rules.
+- NPCs cannot mint NOVARA, duplicate items, change player data, bypass prices, reveal private player information or rewrite the main story.
+- Use deterministic simulation for important outcomes, bounded action sets, cooldowns, rate limits and audit logs. Save durable story/relationship changes; simulate distant routine activity in coarse time steps rather than running every NPC at full tick rate.
+- Use distance/importance-based simulation: full behaviour near players, simplified schedules in nearby regions, and aggregate offline simulation for distant settlements.
+- Provide content moderation and abuse safeguards for any player-facing generated dialogue. Keep critical story dialogue authored and reviewed.
+
+### NPC acceptance tests
+- An NPC follows a schedule across day/night and can adapt to a weather or danger event.
+- The NPC remembers a meaningful completed task after the player logs out and returns.
+- Two players receive consistent public-world facts while their personal relationship/quest states remain separate.
+- An NPC cannot create currency/items or complete an unearned player quest.
+- A settlement can progress through validated NPC and player contributions without duplicating rewards.
+- Distant NPC simulation stays within measured server CPU, memory and persistence budgets.
+
 ## 4. Shared-world technical architecture
 
 ### Android client

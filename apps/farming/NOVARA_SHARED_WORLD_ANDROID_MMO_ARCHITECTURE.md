@@ -66,7 +66,7 @@ NOVARA is intended to become an Android-first, persistent 3D open-world MMORPG. 
 ### Multiplayer and social
 - Nearby player visibility, party formation, guilds, friends, chat/report/mute/block, secure trade and cooperative expeditions.
 - Public world bosses and events with contribution rules that prevent last-hit theft and reward exploit loops.
-- Player market with escrow-like server transactions, idempotency keys, price/quantity validation and audit logs.
+- Player market with escrow-like server transactions, unique request identifiers, price/quantity validation and audit logs.
 - Guild land or shared facilities only after permissions, ownership, abuse recovery and persistence are designed.
 - Anti-griefing: safe zones, opt-in PvP only if later approved, protected quest objects, rate limits and moderation tools.
 

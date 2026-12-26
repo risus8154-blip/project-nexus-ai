@@ -4,11 +4,13 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } from "./game/auth";
 import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
+import { stepPlayerMovement } from "./game/playerMovement";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
 export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, animals, onPlotSelect, onOpenTools }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const movementKeysRef = useRef<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
   const [selectedPropLabel, setSelectedPropLabel] = useState("");
@@ -836,9 +838,34 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     selectedRing.rotation.x=-Math.PI/2;selectedRing.position.y=1.09;selectedRing.visible=false;scene.add(selectedRing);
     const screenRay=(e:PointerEvent)=>{const rect=renderer.domElement.getBoundingClientRect();const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);};
     const animalTargets=[cow,calf,chicken,sheep,rabbit];
+    // Local exploration avatar: movement is a client prototype, not trusted multiplayer state.
+    const playerAvatar = new THREE.Group();
+    playerAvatar.name = "NOVARA local exploration avatar";
+    const playerSkin = new THREE.MeshStandardMaterial({ color: "#c98d62", roughness: .78 });
+    const playerCloth = new THREE.MeshStandardMaterial({ color: "#355c78", roughness: .88 });
+    const playerLeather = new THREE.MeshStandardMaterial({ color: "#5b4030", roughness: .92 });
+    const playerBoots = new THREE.MeshStandardMaterial({ color: "#302c2a", roughness: .96 });
+    const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .62, 4, 8), playerCloth);
+    playerBody.position.y = 1.02; playerBody.castShadow = true; playerAvatar.add(playerBody);
+    const playerHead = new THREE.Mesh(new THREE.SphereGeometry(.23, 16, 12), playerSkin);
+    playerHead.position.y = 1.66; playerHead.castShadow = true; playerAvatar.add(playerHead);
+    const playerHair = new THREE.Mesh(new THREE.SphereGeometry(.235, 14, 10, 0, Math.PI * 2, 0, Math.PI * .52), playerLeather);
+    playerHair.position.y = 1.75; playerHair.castShadow = true; playerAvatar.add(playerHair);
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.095, .38, 3, 6), playerLeather);
+      leg.position.set(side * .13, .36, 0); leg.castShadow = true; playerAvatar.add(leg);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(.19, .12, .32), playerBoots);
+      boot.position.set(side * .13, .08, -.055); boot.castShadow = true; playerAvatar.add(boot);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .34, 3, 6), playerSkin);
+      arm.position.set(side * .34, 1.02, 0); arm.rotation.z = side * -.12; arm.castShadow = true; playerAvatar.add(arm);
+    }
+    const playerMarker = new THREE.Mesh(new THREE.RingGeometry(.34, .43, 28), new THREE.MeshBasicMaterial({ color: "#d9f3ff", transparent: true, opacity: .8, side: THREE.DoubleSide }));
+    playerMarker.rotation.x = -Math.PI / 2; playerMarker.position.y = .025; playerAvatar.add(playerMarker);
+    playerAvatar.position.set(0, 1.04, 5.2); scene.add(playerAvatar);
     const animalFeedUntil=(animal:THREE.Group)=>{animal.userData.feedUntil=clock.getElapsedTime()+4.5;};
     const target=new THREE.Vector3(0,1,0);
     const updateCamera=()=>{camera.position.set(target.x+Math.sin(azimuth)*Math.cos(elevation)*distance,target.y+Math.sin(elevation)*distance,target.z+Math.cos(azimuth)*Math.cos(elevation)*distance);camera.lookAt(target);};
+    let previousPlayerTime = 0;
     updateCamera();
     cameraControlsRef.current={
       zoom:(delta)=>{distance=THREE.MathUtils.clamp(distance+delta,8.5,46);updateCamera();},
@@ -908,6 +935,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     };
     const wheel=(e:WheelEvent)=>{distance=Math.max(8.5,Math.min(46,distance+e.deltaY*.018));updateCamera();};
     const keydown=(e:KeyboardEvent)=>{
+      const movementKey = e.key.toLowerCase();
+      if (["w", "a", "s", "d"].includes(movementKey)) { e.preventDefault(); movementKeysRef.current.add(movementKey); return; }
       if(e.key==="ArrowLeft"){e.preventDefault();azimuth-=.08;updateCamera();}
       else if(e.key==="ArrowRight"){e.preventDefault();azimuth+=.08;updateCamera();}
       else if(e.key==="ArrowUp"){e.preventDefault();elevation=Math.min(1.15,elevation+.05);updateCamera();}
@@ -917,7 +946,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       else if(e.key==="Home"){e.preventDefault();azimuth=.68;elevation=.58;distance=27;target.set(0,1,0);updateCamera();}
       else if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenToolsRef.current();setInteractionMessage("Farm management opened.");}
     };
+    const keyup=(e:KeyboardEvent)=>{movementKeysRef.current.delete(e.key.toLowerCase());};
+    const clearMovement=()=>movementKeysRef.current.clear();
     renderer.domElement.addEventListener("keydown",keydown);
+    renderer.domElement.addEventListener("keyup",keyup);
+    window.addEventListener("blur",clearMovement);
     renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:true});
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
     let lastRenderAt=0;
@@ -926,6 +959,17 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if(lowPower&&now-lastRenderAt<1000/30)return;
       lastRenderAt=now;
       const t=prefersReducedMotion?0:clock.getElapsedTime();
+      const playerDelta = Math.min(Math.max(t - previousPlayerTime, 0), .05);
+      previousPlayerTime = t;
+      const move = stepPlayerMovement(
+        { x: playerAvatar.position.x, z: playerAvatar.position.z, yaw: playerAvatar.rotation.y },
+        { forward: movementKeysRef.current.has("w"), backward: movementKeysRef.current.has("s"), left: movementKeysRef.current.has("a"), right: movementKeysRef.current.has("d") },
+        playerDelta, azimuth,
+      );
+      playerAvatar.position.x = move.x; playerAvatar.position.z = move.z;
+      if (move.moving) playerAvatar.rotation.y = move.yaw;
+      target.x = move.x; target.z = move.z; updateCamera();
+      playerMarker.rotation.z = Math.sin(t * 1.8) * .08;
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
       const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
       const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
@@ -1026,7 +1070,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
     animate();
-    return ()=>{disposed=true;disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();const disposedTextures=new Set<THREE.Texture>();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{const textured=m as THREE.MeshStandardMaterial;for(const texture of [textured.map,textured.bumpMap,textured.normalMap,textured.roughnessMap,textured.metalnessMap,textured.aoMap])if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}m.dispose();});}});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{disposed=true;disposeLandmarks?.();disposeLandmarks=null;cameraControlsRef.current=null;plotMeshesRef.current=[];animalModelsRef.current=[];savePlacementsRef.current=null;cancelAnimationFrame(frame);document.removeEventListener("visibilitychange",onVisibilityChange);renderer.domElement.removeEventListener("webglcontextlost",onContextLost);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);observer.disconnect();renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("keyup",keyup);window.removeEventListener("blur",clearMovement);movementKeysRef.current.clear();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);renderer.domElement.removeEventListener("wheel",wheel);activePointers.clear();const disposedTextures=new Set<THREE.Texture>();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{const textured=m as THREE.MeshStandardMaterial;for(const texture of [textured.map,textured.bumpMap,textured.normalMap,textured.roughnessMap,textured.metalnessMap,textured.aoMap])if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}m.dispose();});}});renderer.dispose();renderer.domElement.remove();};
   },[]);
   useEffect(()=>{
     const records=animals?.animals||[];
@@ -1049,12 +1093,20 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   },[plots,selectedPlot]);
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <span className="sr-only" id="farm-keyboard-help">Focus the 3D world and use arrow keys to orbit, plus and minus to zoom, Home to reset the camera, Enter or Space to open farm management, and tap a plot to select it.</span>
-    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Tap a soil bed to select · Drag to orbit · Pinch or wheel to zoom · Drag props to arrange</small></div></div>
+    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, and tap a plot to select it.</span>
+    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Tap plots and animals to interact</small></div></div>
+    <div style={{position:"absolute",left:14,bottom:112,zIndex:5,display:"grid",gridTemplateColumns:"repeat(3,42px)",gridTemplateRows:"repeat(2,42px)",gap:5,touchAction:"none"}} role="group" aria-label="Explorer movement controls">
+      <span />
+      <button type="button" aria-label="Move forward" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("w");}} onPointerUp={()=>movementKeysRef.current.delete("w")} onPointerCancel={()=>movementKeysRef.current.delete("w")} onPointerLeave={()=>movementKeysRef.current.delete("w")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>↑</button>
+      <span />
+      <button type="button" aria-label="Move left" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("a");}} onPointerUp={()=>movementKeysRef.current.delete("a")} onPointerCancel={()=>movementKeysRef.current.delete("a")} onPointerLeave={()=>movementKeysRef.current.delete("a")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>←</button>
+      <button type="button" aria-label="Move backward" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("s");}} onPointerUp={()=>movementKeysRef.current.delete("s")} onPointerCancel={()=>movementKeysRef.current.delete("s")} onPointerLeave={()=>movementKeysRef.current.delete("s")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>↓</button>
+      <button type="button" aria-label="Move right" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("d");}} onPointerUp={()=>movementKeysRef.current.delete("d")} onPointerCancel={()=>movementKeysRef.current.delete("d")} onPointerLeave={()=>movementKeysRef.current.delete("d")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>→</button>
+    </div>
     <div className="infinity-preview__controls" role="group" aria-label="3D world camera controls"><button type="button" aria-label="Zoom out" onClick={()=>cameraControlsRef.current?.zoom(2)}>−</button><button type="button" aria-label="Reset camera" onClick={()=>cameraControlsRef.current?.reset()}>Fit</button><button type="button" aria-label="Zoom in" onClick={()=>cameraControlsRef.current?.zoom(-2)}>+</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(1.3,-5.3,22)}>Garden</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(2.7,2.3,21)}>Animals</button><button type="button" onClick={()=>cameraControlsRef.current?.focus(-2.4,-2.1,20)}>Home</button></div>
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a garden plot, tree, animal, farmhouse or decoration"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
-    <div className="infinity-preview__label">Interactive 3D world · {sessionToken ? "Layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
+    <div className="infinity-preview__label">Local explorer prototype · movement is not yet synced to other players · {sessionToken ? "Farm layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
   </div>;
 }

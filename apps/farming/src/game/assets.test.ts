@@ -737,6 +737,10 @@ describe("NOVARA Farming visual assets", () => {
   });
 
   it("adds device-scaled PBR texture detail to the 3D barn, timber and roof landmarks", () => {
+    expect(landmarksSource).toContain('const foliageTexture = makeTexture("#5d914d", .22, .85)');
+    expect(landmarksSource).toContain('const ivyLightTexture = makeTexture("#78a85c", .18, .9)');
+    expect(landmarksSource).toContain("textured(foliageTexture, .88, .025)");
+    expect(landmarksSource).toContain("textured(ivyLightTexture, .88, .02)");
     expect(landmarksSource).toContain("const makeTexture = (base: string, variation: number, grain: number)");
     expect(landmarksSource).toContain("const size = lowPower ? 256 : 512");
     expect(landmarksSource).toContain("const woodTexture = makeTexture");

@@ -90,6 +90,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261214_novara_farming_daily_t
 
 # Forward-only account-scoped cosmetic layout persistence, isolated from game economy state.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261220_novara_farming_world_layout_cloud_sync.sql"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261226_novara_player_avatar_persistence.sql"
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $verify$
@@ -119,6 +120,24 @@ BEGIN
      OR has_table_privilege('authenticated','public.novara_farm_world_layouts','SELECT') THEN
     RAISE EXCEPTION 'World layout table must be accessible only through the reviewed security-definer RPCs';
   END IF;
+  IF to_regclass('public.novara_player_avatars') IS NULL
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.novara_player_avatars'::regclass)
+     OR has_table_privilege('service_role','public.novara_player_avatars','SELECT')
+     OR has_table_privilege('anon','public.novara_player_avatars','SELECT')
+     OR has_table_privilege('authenticated','public.novara_player_avatars','SELECT') THEN
+    RAISE EXCEPTION 'Avatar store must exist with RLS and no direct table access';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.novara_player_avatar_get(bigint)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.novara_player_avatar_save(bigint,jsonb,integer)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.novara_player_avatar_reset(bigint,integer)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_player_avatar_get(bigint)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_player_avatar_get(bigint)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_player_avatar_save(bigint,jsonb,integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_player_avatar_save(bigint,jsonb,integer)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_player_avatar_reset(bigint,integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_player_avatar_reset(bigint,integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'Avatar RPC grants must be restricted to service_role';
+  END IF;
   IF NOT has_function_privilege('service_role','public.novara_farm_world_layout_get(bigint)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.novara_farm_world_layout_get(bigint)','EXECUTE')
@@ -139,5 +158,5 @@ BEGIN
 END
 $verify$;
 
-SELECT 'NOVARA Farming/Championship migration replay plus daily-reward and world-layout cloud-sync migrations: PASS' AS result;
+SELECT 'NOVARA Farming/Championship migration replay plus world-layout and avatar persistence migrations: PASS' AS result;
 SQL

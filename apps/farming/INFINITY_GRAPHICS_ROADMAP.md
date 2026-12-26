@@ -4,9 +4,29 @@
 
 This document defines the staged implementation path for the NOVARA INFINITY visual direction. It is a technical plan, not a claim that the 3D transformation is already complete.
 
+## User-approved direction — full 3D world
+
+The approved visual direction is now a complete transition away from the 2.5D/pixel-art farm. The default player experience must ultimately be one continuous, fully 3D farm/island world. Pixel-art sprites, pixel tiles, billboard-style buildings/animals and 2D scene rendering are not the target and must not be used for the final world.
+
+### Full 3D requirements
+
+- Three.js/WebGL2 is the baseline renderer; WebGPU is optional progressive enhancement only.
+- All visible world content is real 3D geometry or authored 3D assets: terrain, island coast, water, paths, buildings/interiors, fences, trees, crops, flowers, rocks, tools, furniture, market stalls, animals and player/NPC characters.
+- Production assets should use glTF 2.0 / GLB with PBR materials; use KTX2 textures and Meshopt/Draco compression where they improve measured loading/memory.
+- Use original NOVARA art direction, coherent scale, clean silhouettes, high-resolution textures, proper UVs, normal/roughness/metalness maps where appropriate, believable lighting and contact shadows.
+- Animals require rigged or well-structured procedural animation, expressive faces, locomotion/idle states and interaction hooks. Static primitive animals are prototypes only.
+- Camera supports orbit/zoom/pan with sensible limits; close zoom must retain geometry and texture detail rather than upscale tiny sprites.
+- Keep the entire farm as the primary viewport. Inventory, shop, tasks, market, animal care and building controls remain contextual in-world panels/overlays, never separate dashboard pages.
+- Use instancing, LOD, frustum culling, texture budgets and adaptive render quality to keep mobile Telegram WebViews usable.
+- All game actions continue through existing authoritative APIs. No change to Mining, wallet, farming economy, player progress, auth or token rules.
+
+### Migration safety
+
+The current Phaser world remains only as a temporary compatibility fallback during migration. Do not expose the 2.5D world as the final experience. Do not remove the fallback or switch production traffic until 3D gameplay interaction parity, save/load, Telegram Android/iOS and desktop tests, accessibility and performance gates pass. This is a staged renderer migration, not permission to break working gameplay.
+
 ## Existing architecture inspected
 
-- The current farming world is rendered by Phaser 3.90 in `src/game/FarmScene.ts`.
+- The current legacy farming world is rendered by Phaser 3.90 in `src/game/FarmScene.ts`; it is scheduled for retirement after full 3D parity.
 - React owns the HUD, inventory, shop, market, animal management and other contextual interfaces.
 - The existing Phaser world already contains authored island scenery, crops, buildings, animals, ambient effects, seasons, weather, camera navigation and movable tree/decor placement.
 - The current farm scene is a working 2D/2.5D implementation. It is not yet a physically rendered 3D world.
@@ -24,7 +44,7 @@ This document defines the staged implementation path for the NOVARA INFINITY vis
 
 ## Target rendering architecture
 
-Adopt a progressive hybrid renderer rather than replacing the working game in one risky rewrite.
+Migrate the default world to Three.js as the full 3D renderer. Keep Phaser only as a temporary rollback/fallback until the complete 3D world passes parity and acceptance gates.
 
 ### Renderer evaluation
 
@@ -126,4 +146,65 @@ The 3D migration is not complete until:
 
 ## Current honest status
 
-The default gameplay remains the Phaser 2.5D farm. An opt-in Three.js 3D lab preview is implemented on the feature branch with a procedural island, animated ocean, trees with wind sway, drifting clouds, bushes, rocks, crop bed, detailed cottage and adult-cow/calf prototypes. Two-finger pinch zoom is supported in addition to pointer orbit and wheel zoom. This is still procedural prototype art; final detailed assets, full animal rigs/AI, gameplay interaction parity and device performance validation remain pending. The browser-smoke workflow passed on commit `dfccaa44e047e63eba3e684690a5510187b7c9af`, including desktop, Pixel 7 and Telegram-authenticated startup coverage; the smoke also verifies that the opt-in 3D lab opens and returns to the Phaser farm. This verifies the current prototype integration and tested navigation path, not final art quality or production gameplay parity. Final detailed models, PBR asset pipeline, animation systems, advanced atmosphere, gameplay interaction parity and device performance validation remain pending.
+The feature branch now makes the Three.js island the default full-screen Farming world, with sixteen server-backed plots, camera navigation, animal state visibility and contextual management overlays. The legacy Phaser scene remains only as a guarded migration fallback until full parity and device acceptance are complete; it is not the intended player-facing 3D art direction.
+
+The latest visual-quality pass adds locally generated, deterministic 512×512 PBR surface maps with mipmaps and anisotropic filtering for orchard bark, farmhouse plaster, roof surfaces, cow coat, sheep fleece, chicken feathers and rabbit fur. Bump detail is applied to break up flat primitive shading at close zoom, and texture resources are explicitly disposed with the scene. These are procedural surface materials, not a claim that final authored GLB assets are finished.
+
+The latest feature-branch work is on `feature/novara-full-3d-world` at commit `539ead7b00b5acd3320e5c82044d99e147a45ad2`. Staging gameplay/load verification passed on the preceding verified code snapshot, including farming mutations, duplicate-action replay, 12-pair market settlement and disposable-player cleanup. Fresh frontend/browser/security checks for the latest visual-material changes are still running; do not describe them as passed until their workflow results are complete.
+
+Still pending before final visual acceptance: authored high-detail GLB environment and animal assets, full animal rigs and locomotion, expanded crop/prop/building detail, interiors and interaction parity, actual Telegram Android/iOS close-zoom screenshot inspection, and measured FPS/memory/thermal performance on representative devices. Production has not been deployed or merged.
+
+## Verified implementation update — 24 December 2026
+
+This section is authoritative where older planning notes above conflict with the current feature branch.
+
+### New authored 3D asset milestone — 24 December 2026
+- Added an original NOVARA farmhouse glTF 2.0 binary asset at `apps/farming/public/assets/novara/novara-farmhouse.glb` (about 131 KiB).
+- The cottage asset contains seven PBR material groups and 1,830 triangles, including plaster walls, gabled terracotta roof, roof courses, stone foundation, timber framing, glazed windows, shutters, porch, door and chimney.
+- The Three.js world now loads this GLB asynchronously through `GLTFLoader`. It attaches to the existing movable farmhouse root, preserving layout save/restore, selection and rotation. If loading fails, the detailed procedural farmhouse remains visible.
+- A test validates the GLB container header, embedded glTF JSON, mesh/material structure and runtime fallback integration.
+- This is the first authored GLB asset, not completion of the full asset library. Trees, crops, animals, props, interiors and full skeletal rigs remain outstanding.
+
+### Delivered on the feature branch
+- Branch: `feature/novara-full-3d-world`; PR #211. The latest application-code commit verified by CI is `9b9805707f087b32e150d9645059d3b24e3a456e`; a subsequent documentation-only roadmap update records the verification results.
+- Three.js is the default full-screen farm world, with sixteen selectable server-backed plots, camera orbit/zoom/focus controls, contextual overlays and authoritative farm/animal snapshots.
+- Procedural geometry and locally generated PBR maps cover orchard bark, farmhouse plaster, roof, timber/barn landmarks, cow coat, sheep fleece, chicken feathers and rabbit fur. Textures use mipmaps/anisotropic filtering and explicit GPU resource cleanup.
+- Procedural idle animation includes cow/calf legs, heads and tails; sheep legs/head/ears; chicken legs/wings/tail plumage; rabbit head/ears/tail.
+- Automated source tests cover texture creation, material assignments, cleanup and animal idle animation.
+- A TypeScript escaped-newline regression in the animal animation source was fixed in commit `9b980570...`.
+
+### Verified CI and Staging results on current head
+- Frontend build and tests: PASS — run 51370948389.
+- Desktop and Pixel 7 browser automation: PASS — run 51370948428. These are emulated browser viewports, not physical-device acceptance.
+- PR static checks: PASS — run 51370948396.
+- CodeQL: PASS — run 51370948338.
+- Security/integrity checks: PASS — run 51370948514.
+- Full-history secret scan: PASS — run 51370948488.
+- Cloudflare Production/Staging separation readiness: PASS — run 51370948458.
+- Supply-chain workflow: PASS — run 51370948366.
+- Dedicated Staging deployment and end-to-end run: PASS — run 51370938809. Staging health confirmed the Worker, Primary/Audit DB, Telegram/session and Turnstile configuration reachable; five repeated API security passes rejected forged Telegram initData, cross-origin calls and invalid webhook/bootstrap access.
+- Staging load checks: 25-user farm-state reads (589 requests, 0% failed), farming mutations (200 requests, 0% failed), market (84 requests, 0% failed). Market settlement verified 12 trades, 12 buyer debits and 12 seller credits. Disposable test players were cleaned up.
+- Dedicated Staging browser smoke verified the deployed `/farming/` route and full-viewport canvas at desktop 1440×1000, Pixel 7 viewport 412×839 and Telegram-authenticated startup viewport 390×844. The separate PR browser run also passed those viewport classes.
+- These checks do not establish 1,000,000 DAU or 500,000 concurrent-user capacity.
+
+### Still pending before final visual/gameplay acceptance
+- Authored high-detail production GLB assets for trees, crops, props and animals; the farmhouse is now the first authored GLB. Other world models remain procedural geometry.
+- Full skeletal animal rigs, natural locomotion/pathfinding and richer behaviour; current motion is procedural idle animation.
+- Expanded building interiors and full interaction parity for all world objects, including inventory-backed animal feeding.
+- Real Telegram Android/iOS WebView screenshot inspection and physical-device FPS, GPU-memory, loading and thermal measurements.
+- Visual acceptance at close zoom on representative real devices.
+
+### Safety and rollout
+- PR #211 remains open and unmerged. No production deployment has been made.
+- No changes were made to Mining, wallet, Telegram authentication, player records, tokenomics, server-authoritative farming rules or production.
+- Keep remaining asset, parity, physical-device and performance acceptance gates open. Do not merge or deploy production without explicit user approval.
+
+
+## Verified visual update — 26 December 2026
+
+- Added device-scaled procedural PBR foliage maps to the greenhouse planting, ivy and herb-bed leaves in `NovaraLandmarks3D.ts`.
+- Desktop uses 512px generated foliage maps; low-power devices use the existing 256px texture path. Mipmaps, repeat wrapping and bump detail reuse the established landmark material pipeline.
+- The shared foliage textures are included in the existing deduplicated GPU texture disposal path.
+- Added source-level regression assertions for the foliage texture creation and material assignments.
+- Latest confirmed browser smoke and dedicated Staging E2E runs on the preceding farmhouse commit passed. The new foliage commit has been pushed to the feature branch and its own CI must pass before this change is considered verified.
+- Branch: `feature/novara-full-3d-world`; PR #211 remains open and unmerged. Production remains untouched.

@@ -2,8 +2,8 @@ import http from "k6/http";
 import { check } from "k6";
 
 // Each VU operates on one seller/buyer pair from the isolated Staging fixture.
-// The preceding 25-VU mutation test leaves one harvested sunflower in each
-// seller's inventory. Buyers receive only a run-tagged temporary test balance.
+// The preceding mutation test harvests one fast seasonal crop per seller. Discover
+// that crop from authoritative state so the market test follows the real season.
 const BASE_URL = "https://novara-staging-mini-game.risus8154.workers.dev";
 const sessions = JSON.parse(open("/work/sessions.json"));
 if (!Array.isArray(sessions) || sessions.length !== 25 ||
@@ -57,17 +57,26 @@ export default function () {
   const buyer = sessions[pairIndex * 2 + 1];
   const sellerState = post("/api/farming/state", seller, {}, "seller state preflight");
   const buyerState = post("/api/farming/state", buyer, {}, "buyer state preflight");
+
+  const itemId = ["sunflower", "potato"].find((candidate) =>
+    Number(sellerState.inventory?.[candidate]) >= 1
+  );
+  if (!itemId) {
+    throw new Error("Seller has no harvested seasonal test crop in inventory; refusing to guess a listing item.");
+  }
+  const sellerCountBefore = Number(sellerState.inventory[itemId]);
+  const buyerCountBefore = Number(buyerState.inventory?.[itemId] ?? 0);
   check(sellerState, {
-    "seller has the harvested sunflower reserved by the preceding test":
-      (value) => Number(value.inventory?.sunflower) === 1,
+    "seller has the harvested seasonal crop from the preceding test": (value) =>
+      Number(value.inventory?.[itemId]) === sellerCountBefore && sellerCountBefore >= 1,
   });
   check(buyerState, { "buyer preflight state is available": (value) => value.ok === true });
 
   const listed = post("/api/farming/market", seller, {
-    action: "list", actionId: uuid(), itemId: "sunflower", quantity: 1, priceEach: 0.01,
+    action: "list", actionId: uuid(), itemId, quantity: 1, priceEach: 0.01,
   }, "seller market listing");
   const listing = Array.isArray(listed.market)
-    ? listed.market.find((item) => item.isMine === true && item.itemId === "sunflower" &&
+    ? listed.market.find((item) => item.isMine === true && item.itemId === itemId &&
       Number(item.quantity) === 1)
     : null;
   check(listed, { "seller listing appears in market state": () => !!listing?.id });
@@ -78,7 +87,8 @@ export default function () {
     action: "buy", actionId: buyActionId, listingId: listing.id,
   }, "buyer market purchase");
   check(bought, {
-    "buyer receives the purchased sunflower": (value) => Number(value.inventory?.sunflower) === 2,
+    "buyer receives exactly one purchased seasonal crop": (value) =>
+      Number(value.inventory?.[itemId]) === buyerCountBefore + 1,
     "purchase action is reported as buy": (value) => value.actionResult?.action === "buy",
   });
 
@@ -91,10 +101,12 @@ export default function () {
   const finalBuyer = post("/api/farming/state", buyer, {}, "buyer final state");
   const finalSeller = post("/api/farming/state", seller, {}, "seller final state");
   check(finalBuyer, {
-    "duplicate replay did not duplicate purchased inventory": (value) => Number(value.inventory?.sunflower) === 2,
+    "duplicate replay did not duplicate purchased crop inventory": (value) =>
+      Number(value.inventory?.[itemId]) === buyerCountBefore + 1,
   });
   check(finalSeller, {
-    "seller inventory was debited exactly once": (value) => Number(value.inventory?.sunflower) === 0,
+    "seller inventory was debited exactly once": (value) =>
+      Number(value.inventory?.[itemId]) === sellerCountBefore - 1,
     "sold listing is no longer active": (value) =>
       Array.isArray(value.market) && !value.market.some((item) => item.id === listing.id),
   });

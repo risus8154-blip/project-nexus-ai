@@ -78,6 +78,41 @@ export async function establishTelegramSession(webApp?: TelegramWebApp): Promise
   return { sessionToken, stats };
 }
 
+export type PlayerAvatarAppearance = {
+  schemaVersion: 2;
+  faceWidth: number; jaw: number; eyeScale: number; eyeSpacing: number; eyeShape: number; browShape: number;
+  nose: number; noseWidth: number; mouthWidth: number; lipFullness: number; earSize: number;
+  bodyHeight: number; bodyBuild: number; shoulderWidth: number; torsoLength: number; legLength: number;
+  skin: string; hair: string; hairStyle: "short" | "long" | "curly" | "braided" | "bun";
+  browStyle: "soft" | "straight" | "arched" | "thick";
+  facialHair: "none" | "stubble" | "beard";
+  outfitStyle: "traveler" | "guard" | "royal";
+  outfitColor: string;
+  accessory: "none" | "scarf" | "cape" | "shoulder-guard";
+};
+export type PlayerAvatarState = {
+  ok: true;
+  appearance: PlayerAvatarAppearance;
+  version: number;
+};
+export async function getPlayerAvatar(sessionToken: string): Promise<PlayerAvatarState> {
+  return postJson<PlayerAvatarState>("/api/player/avatar", { action: "get" }, sessionToken);
+}
+export async function savePlayerAvatar(
+  sessionToken: string, appearance: PlayerAvatarAppearance, expectedVersion: number
+): Promise<PlayerAvatarState> {
+  return postJson<PlayerAvatarState>("/api/player/avatar", {
+    action: "save", appearance, expectedVersion
+  }, sessionToken);
+}
+export async function resetPlayerAvatar(
+  sessionToken: string, expectedVersion: number
+): Promise<PlayerAvatarState> {
+  return postJson<PlayerAvatarState>("/api/player/avatar", {
+    action: "reset", expectedVersion
+  }, sessionToken);
+}
+
 export async function saveTelegramPlayerProfile(sessionToken: string, playerName: string, ageYears: number): Promise<PlayerStats> {
   const cleanName = playerName.trim();
   if (!cleanName || cleanName.length > 100 || !Number.isSafeInteger(ageYears) || ageYears < 18 || ageYears > 120) {
@@ -128,7 +163,7 @@ export type FarmApiState = {
   deliveryOrderCount: number;
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
   chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
-  gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string} };
+  gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string}; progress:{wood:number;stone:number;fiber:number} };
   animals: Array<{id:string;type:"chicken"|"cow"|"sheep";sex:"female"|"male";matureAt:string;mature:boolean;motherId:string|null;fatherId:string|null;breedReadyAt:string|null;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool";disease:string|null;sick:boolean}>;
   maxAnimals:number;
   barnLevel:number;

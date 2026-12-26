@@ -59,14 +59,14 @@ export default function App() {
   const [farmSceneReady,setFarmSceneReady] = useState(false);
   const [farmToolsOpen,setFarmToolsOpen] = useState(false);
   const [treePlacementMode,setTreePlacementMode] = useState(false);
-  const [infinityPreviewOpen,setInfinityPreviewOpen] = useState(false);
+  const [infinityPreviewOpen] = useState(true);
   const fromApiState = (data:FarmApiState,current:Snapshot=snapshot):Snapshot => ({
     plots:Array.from({length:16},(_,i)=>{const p=(data.plots||[]).find(x=>x.plotIndex===i);return {cropId:p?.cropId??null,plantedAt:p?.plantedAt?Date.parse(p.plantedAt):null,watered:p?.watered===true};}),
     selected:current.selected,fruitPlots:(data.fruitPlots||[]).map(p=>({...p})),seeds:data.seeds||{},inventory:data.inventory||{},tokens:Number(data.tokens||0),xp:Number(data.xp||0),
     xpLevel:Number(data.xpLevel||1),xpIntoLevel:Number(data.xpIntoLevel||0),xpToNextLevel:Number(data.xpToNextLevel??1206),xpDailyCap:Number(data.xpDailyCap||25),xpEarnedToday:Number(data.xpEarnedToday||0),xpRemainingToday:Number(data.xpRemainingToday??25),
     landLevel:Number(data.landLevel||1),nextLandLevel:data.nextLandLevel??null,landUpgradeEligible:data.landUpgradeEligible===true,
     landUpgradeConfigured:data.landUpgradeConfigured===true,landUpgradeCost:data.landUpgradeCost===null||data.landUpgradeCost===undefined?null:String(data.landUpgradeCost),dailyTokenRewardConfigured:data.dailyTokenRewardConfigured===true,seedShop:data.seedShop||[],
-    selectedSeed:snapshot.selectedSeed,market:data.market||[],taskDay:data.taskDay||"",deliveryOrderCount:Number(data.deliveryOrderCount||2),season:normalizeSeasonInfo(data.season)?{...normalizeSeasonInfo(data.season)!,receivedAtMs:Date.now()}:null,deliveries:data.deliveries||[],chores:data.chores||[],gathering:data.gathering||null,animals:{animals:data.animals||[],maxAnimals:data.maxAnimals||10,barnLevel:data.barnLevel||1,buildings:data.animalBuildings||{}}
+    selectedSeed:snapshot.selectedSeed,market:data.market||[],taskDay:data.taskDay||"",deliveryOrderCount:Number(data.deliveryOrderCount||2),season:normalizeSeasonInfo(data.season)?{...normalizeSeasonInfo(data.season)!,receivedAtMs:Date.now()}:null,deliveries:data.deliveries||[],chores:data.chores||[],gathering:data.gathering?{...data.gathering,progress:data.gathering.progress||{wood:0,stone:0,fiber:0}}:null,animals:{animals:data.animals||[],maxAnimals:data.maxAnimals||10,barnLevel:data.barnLevel||1,buildings:data.animalBuildings||{}}
   });
   const applyFarmingActionResponse = async (data:FarmingActionResponse):Promise<boolean> => {
     let state:FarmApiState|null = null;
@@ -140,6 +140,7 @@ export default function App() {
     return()=>window.clearInterval(timer);
   },[authState,farmLoaded,sessionToken]);
   useEffect(()=>{
+    if (infinityPreviewOpen) { setGame(null); setFarmSceneReady(false); return; }
     if ((authState !== "ready" && authState !== "preview") || (authState==="ready"&&!farmLoaded)) return;
     let disposed=false;
     let instance:Phaser.Game|null=null;
@@ -224,7 +225,7 @@ export default function App() {
       setGame(null);
       setFarmSceneReady(false);
     };
-  },[authState,farmLoaded]);
+  },[authState,farmLoaded,infinityPreviewOpen]);
   const scene = () => game?.scene.getScene("FarmScene") as FarmScene | undefined;
   useEffect(()=>{
     const syncPlacementMode=(enabled:boolean)=>setTreePlacementMode(enabled);
@@ -382,7 +383,7 @@ export default function App() {
   if (authState === "checking") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun"><FarmIcon name="sunflower" aria-hidden="true"/></span><h1>Opening your farm…</h1><p>Verifying your secure Telegram session.</p></section></main>;
   if (authState === "error") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun"><FarmIcon name="sunflower" aria-hidden="true"/></span><h1>Farm could not be opened</h1><p>{authError}</p><button className="action-primary" onClick={()=>window.location.reload()}>Try again</button></section></main>;
   if (authState === "profile-required") return <main className="auth-shell"><section className="auth-card"><span className="brand-sun"><FarmIcon name="sunflower" aria-hidden="true"/></span><h1>Welcome, future farmer!</h1><p>Complete your NOVARA player profile to enter the farm.</p><form onSubmit={submitProfile} className="profile-form"><label htmlFor="novara-player-name">Player name<input id="novara-player-name" name="playerName" autoComplete="name" value={profileName} onChange={event=>setProfileName(event.target.value)} maxLength={100} required /></label><label htmlFor="novara-player-age">Age<input id="novara-player-age" name="ageYears" type="number" inputMode="numeric" min={18} max={120} aria-describedby="novara-age-help" value={profileAge} onChange={event=>setProfileAge(event.target.value)} required /></label><p id="novara-age-help" className="field-help">You must be 18 or older to play.</p><label className="adult-check" htmlFor="novara-adult-confirm"><input id="novara-adult-confirm" name="adultAttested" type="checkbox" checked={adultConfirmed} onChange={event=>setAdultConfirmed(event.target.checked)} /> I confirm that I am 18 years old or older.</label>{authError && <p role="alert" className="auth-error">{authError}</p>}<button className="action-primary" type="submit" disabled={profileSaving}>{profileSaving?"Saving profile…":"Save profile & enter farm"}</button></form></section></main>;
-  return <main className="farm-shell">
+  return <main className="farm-shell farm-shell--3d">
     <header className="game-topbar">
       <a className="brand-mark" href="/" aria-label="Back to NOVARA Mine" title="Back to NOVARA Mine"><span className="brand-sun"><FarmIcon name="sunflower" aria-hidden="true"/></span><span>NOVARA<small>BACK TO MINE</small></span></a>
       <nav className="top-nav" aria-label="Farm sections"><a className="nav-active" href="#farm">Farm</a><button type="button" onClick={()=>setFarmToolsOpen(true)}>Market</button><button type="button" onClick={()=>setFarmToolsOpen(true)}>Storage</button></nav>
@@ -398,9 +399,9 @@ export default function App() {
       <section className="farm-column" id="farm">
         <div className="section-title"><div><span className="eyebrow">NOVARA LIVING WORLD</span><h2>Meadowbrook Farm</h2></div><span className="plot-count"><FarmIcon name="seedling" aria-hidden="true"/> 16 plots</span></div>
         <div className="world-frame">
-          <div id="farm-game" role="group" tabIndex={0} aria-label="Interactive pixel-art farm with sixteen plots" aria-describedby="farm-keyboard-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -" onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus();}else if(event.key==="+"||event.key==="="){event.preventDefault();scene()?.zoomCamera(0.15);}else if(event.key==="-"){event.preventDefault();scene()?.zoomCamera(-0.15);}else if(event.key==="Home"){event.preventDefault();scene()?.resetCamera();}}}/>
+          <div id="farm-game" aria-hidden="true"/>
 
-          {infinityPreviewOpen && <Suspense fallback={<div className="infinity-preview-loading">Preparing the 3D island…</div>}><InfinityWorldPreview sessionToken={sessionToken} onClose={()=>setInfinityPreviewOpen(false)} /></Suspense>}
+          {infinityPreviewOpen && <Suspense fallback={<div className="infinity-preview-loading">Preparing your 3D farm world…</div>}><InfinityWorldPreview sessionToken={sessionToken} plots={snapshot.plots} selectedPlot={snapshot.selected} animals={snapshot.animals} onPlotSelect={(index)=>setSnapshot(current=>({...current,selected:index}))} onOpenTools={()=>setFarmToolsOpen(true)} /></Suspense>}
           <div className="world-hud" aria-label="Farmer status">
             <div className="world-hud-brand"><b>NOVARA</b><small>{displayName}</small></div>
             <div className="world-hud-stat"><small>NOVARA</small><b>{snapshot.tokens}</b></div>
@@ -416,7 +417,7 @@ export default function App() {
               <button type="button" onClick={()=>{scene()?.focusWorldLocation(790,290,1.0);scene()?.openWorldInterior("glasshouse");}} title="Explore the glasshouse"><FarmIcon name="glasshouse" aria-hidden="true"/> <span>Glasshouse</span></button>
               <button type="button" onClick={()=>scene()?.focusWorldLocation(860,680,0.9)} title="Explore the orchard"><FarmIcon name="apple" aria-hidden="true"/> <span>Orchard</span></button>
               <button type="button" onClick={()=>{scene()?.focusWorldLocation(1000,400,0.9);scene()?.openWorldInterior("market");}} title="Explore the orchard market"><FarmIcon name="market" aria-hidden="true"/> <span>Market</span></button>
-              <button type="button" onClick={()=>setInfinityPreviewOpen(true)} title="Open experimental 3D living world preview">3D World</button>
+              <button type="button" onClick={()=>setFarmToolsOpen(false)} title="3D world is the primary farm view">3D World</button>
             </>}
           </div>
           <div className="world-controls" aria-label="Farm camera controls">
@@ -435,6 +436,7 @@ export default function App() {
           <button type="button" className="world-dock-arrange" onClick={toggleTreePlacement} aria-pressed={treePlacementMode} title={treePlacementMode?"Finish arranging objects":"Arrange farm objects"}>{treePlacementMode?"Done":"Arrange"}</button>
         </div>
         {farmToolsOpen && <><div className="farm-tools-overlay">
+        <div className="farm-tools-overlay__header"><b>Farm management</b><button type="button" onClick={()=>setFarmToolsOpen(false)}>Close tools</button></div>
         <div className="notice-bar" role="status"><span><FarmIcon name="notice" aria-hidden="true"/></span>{message}</div>
         <section className="tool-card">
           <div className="tool-heading"><div><span className="eyebrow">GARDENING</span><h3>Plot {snapshot.selected+1} <span className="plot-status">{crop ? (selectedPlot.watered?"WATERED":"NEEDS WATER") : "EMPTY"}</span></h3><span className="sr-only" role="status" aria-live="polite" aria-atomic="true">Selected plot {snapshot.selected+1}: {crop ? (selectedPlot.watered ? "watered" : "needs water") : "empty"}{crop ? `, ${crop.name}` : ""}</span></div><span className="tool-art"><FarmIcon name="farmer" aria-hidden="true"/></span></div>

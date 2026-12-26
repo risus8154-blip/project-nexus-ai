@@ -5,19 +5,20 @@ const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
 const scene = readFileSync(new URL("./game/FarmScene.ts", import.meta.url), "utf8");
 
 describe("NOVARA Farming mobile startup and rendering safeguards", () => {
-  it("lazy-loads Phaser, the scene and Rex UI instead of importing the game engine in the initial entry", () => {
+  it("keeps the legacy Phaser fallback lazy while making the 3D world the default renderer", () => {
     expect(app).toContain('import("phaser")');
     expect(app).toContain('import("phaser3-rex-plugins/templates/ui/ui-plugin.js")');
     expect(app).toContain('import("./game/FarmScene")');
     expect(app).toContain("Promise.all([");
+    expect(app).toContain("useState(true)");
+    expect(app).toContain("if (infinityPreviewOpen) { setGame(null); setFarmSceneReady(false); return; }");
+    expect(app).toContain("<InfinityWorldPreview sessionToken={sessionToken} plots={snapshot.plots}");
   });
 
-  it("resizes the pixel-art world to fill its responsive stage without antialiasing", () => {
-    expect(app).toContain("pixelArt:true");
-    expect(app).toContain("antialias:false");
-    expect(app).toContain("roundPixels:true");
-    expect(app).toContain("mode:PhaserRuntime.Scale.RESIZE");
-    expect(app).not.toContain("mode:PhaserRuntime.Scale.FIT");
+  it("renders the 3D farm as the full-screen primary world", () => {
+    expect(app).toContain("farm-shell farm-shell--3d");
+    expect(css).toContain(".farm-shell--3d .world-frame{position:fixed");
+    expect(css).toContain(".farm-shell--3d .infinity-preview__canvas canvas");
     expect(scene).toContain("fitCameraToViewport");
     expect(scene).toContain("zoomCamera");
   });
@@ -36,12 +37,13 @@ describe("NOVARA Farming mobile startup and rendering safeguards", () => {
     expect(css).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
-  it("keeps mobile breakpoints, touch-safe controls and crisp pixel canvas rendering", () => {
+  it("keeps mobile breakpoints and touch-safe full-screen 3D controls", () => {
     expect(css).toContain("@media(max-width:760px)");
     expect(css).toContain("@media(max-width:440px)");
     expect(css).toContain("@media(max-width:360px)");
     expect(css).toContain("touch-action:manipulation");
-    expect(css).toContain("image-rendering:pixelated");
+    expect(css).toContain("image-rendering:auto");
+    expect(css).toContain("touch-action:none");
     expect(css).toContain("min-height:44px");
   });
 

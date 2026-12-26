@@ -230,7 +230,7 @@ BEGIN
   DELETE FROM public.novara_telegram_account_bindings WHERE telegram_user_id = v_user_id;
   DELETE FROM public.novara_players WHERE telegram_user_id = v_user_id;
 END
-$avatar_runtime_test$
+$avatar_runtime_test$;
 
 SELECT 'NOVARA Farming/Championship migration replay plus world-layout and avatar persistence migrations: PASS' AS result;
 SQL

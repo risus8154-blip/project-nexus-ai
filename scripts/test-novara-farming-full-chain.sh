@@ -164,16 +164,22 @@ DECLARE
   v_user_id bigint := 8999999999999999;
   v_result jsonb;
   v_default jsonb := jsonb_build_object(
-    'schemaVersion', 1,
-    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'nose', 50,
-    'bodyHeight', 50, 'bodyBuild', 50,
-    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short'
+    'schemaVersion', 2,
+    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'eyeSpacing', 50, 'eyeShape', 50, 'browShape', 50,
+    'nose', 50, 'noseWidth', 50, 'mouthWidth', 50, 'lipFullness', 50, 'earSize', 50,
+    'bodyHeight', 50, 'bodyBuild', 50, 'shoulderWidth', 50, 'torsoLength', 50, 'legLength', 50,
+    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short',
+    'browStyle', 'soft', 'facialHair', 'none', 'outfitStyle', 'traveler',
+    'outfitColor', '#355c78', 'accessory', 'none'
   );
   v_custom jsonb := jsonb_build_object(
-    'schemaVersion', 1,
-    'faceWidth', 72, 'jaw', 61, 'eyeScale', 64, 'nose', 43,
-    'bodyHeight', 55, 'bodyBuild', 58,
-    'skin', '#dba47d', 'hair', '#795039', 'hairStyle', 'long'
+    'schemaVersion', 2,
+    'faceWidth', 72, 'jaw', 61, 'eyeScale', 64, 'eyeSpacing', 56, 'eyeShape', 45, 'browShape', 60,
+    'nose', 43, 'noseWidth', 48, 'mouthWidth', 55, 'lipFullness', 52, 'earSize', 40,
+    'bodyHeight', 55, 'bodyBuild', 58, 'shoulderWidth', 62, 'torsoLength', 51, 'legLength', 57,
+    'skin', '#dba47d', 'hair', '#795039', 'hairStyle', 'braided',
+    'browStyle', 'arched', 'facialHair', 'stubble', 'outfitStyle', 'guard',
+    'outfitColor', '#3f6b4f', 'accessory', 'shoulder-guard'
   );
 BEGIN
   INSERT INTO public.novara_players
@@ -186,7 +192,7 @@ BEGIN
   IF v_result->>'ok' IS DISTINCT FROM 'true'
      OR (v_result->>'version')::integer <> 0
      OR v_result->'appearance' <> v_default THEN
-    RAISE EXCEPTION 'Avatar get did not return the default version-zero appearance: %', v_result;
+    RAISE EXCEPTION 'Avatar get did not return the v2 default appearance: %', v_result;
   END IF;
 
   v_result := public.novara_player_avatar_save(v_user_id, v_custom, 0);
@@ -224,7 +230,7 @@ BEGIN
   DELETE FROM public.novara_telegram_account_bindings WHERE telegram_user_id = v_user_id;
   DELETE FROM public.novara_players WHERE telegram_user_id = v_user_id;
 END
-$avatar_runtime_test$;
+$avatar_runtime_test$
 
 SELECT 'NOVARA Farming/Championship migration replay plus world-layout and avatar persistence migrations: PASS' AS result;
 SQL

@@ -88,6 +88,7 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
       }
       setCameraState("ready");
     } catch (error) {
+      stopCamera();
       setCameraState("error");
       setCameraError(error instanceof Error && error.name === "NotAllowedError"
         ? "Camera permission was not granted. You can still build your character manually."
@@ -144,6 +145,7 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     } catch (error) {
       setCameraError(error instanceof Error ? error.message : "Local face fitting failed. You can continue manually.");
       setScanMessage("");
+      stopCamera();
     } finally {
       setScanBusy(false);
     }
@@ -224,13 +226,13 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
             </div>}
           <span style={{position:"absolute",left:8,bottom:8,fontSize:10,background:"rgba(0,0,0,.55)",padding:"4px 7px",borderRadius:6}}>{referencePhoto?"Camera reference · local only":"Appearance preview"}</span>
         </div>
+        <p style={{fontSize:11,lineHeight:1.4,opacity:.78}}>By choosing Open front camera, you grant camera access for one local face-fitting step. No microphone is requested.</p>
         <div style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:9}}>
           <button type="button" onClick={startCamera} disabled={cameraState==="starting"||scanBusy} style={btn}>{cameraState==="starting"?"Opening camera…":"Open front camera"}</button>
           {cameraState==="ready"&&<button type="button" onClick={scanFace} disabled={scanBusy} style={btn}>{scanBusy?"Fitting face…":"Scan & fit avatar"}</button>}
           {referencePhoto&&<button type="button" onClick={deleteReference} style={btn}>Delete photo</button>}
         </div>
-        {cameraState==="ready"&&<video ref={videoRef} autoPlay playsInline muted aria-label="Front camera live preview" style={{width:"100%",maxHeight:155,objectFit:"cover",borderRadius:10,marginTop:8}}/>}
-        {cameraState!=="ready"&&<video ref={videoRef} playsInline muted style={{display:"none"}}/>}
+        <video ref={videoRef} autoPlay playsInline muted aria-label="Front camera live preview" style={{display:cameraState==="ready"?"block":"none",width:"100%",maxHeight:155,objectFit:"cover",borderRadius:10,marginTop:8}}/>
         {cameraError&&<p role="alert" style={{fontSize:12,color:"#ffbf9f"}}>{cameraError}</p>}
         {scanMessage&&<p role="status" style={{fontSize:12,color:"#c5e7d5"}}>{scanMessage}</p>}
         <p style={{fontSize:11,lineHeight:1.45,opacity:.72}}>Camera is optional. Face fitting runs locally with files served by NOVARA itself. Camera frames and landmarks are not uploaded or saved. The result is an approximate editable likeness, not a photorealistic identity clone.</p>

@@ -25,10 +25,13 @@ declare
   v_appearance jsonb;
   v_version integer;
   v_default jsonb := jsonb_build_object(
-    'schemaVersion', 1,
-    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'nose', 50,
-    'bodyHeight', 50, 'bodyBuild', 50,
-    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short'
+    'schemaVersion', 2,
+    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'eyeSpacing', 50, 'eyeShape', 50, 'browShape', 50,
+    'nose', 50, 'noseWidth', 50, 'mouthWidth', 50, 'lipFullness', 50, 'earSize', 50,
+    'bodyHeight', 50, 'bodyBuild', 50, 'shoulderWidth', 50, 'torsoLength', 50, 'legLength', 50,
+    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short',
+    'browStyle', 'soft', 'facialHair', 'none', 'outfitStyle', 'traveler',
+    'outfitColor', '#355c78', 'accessory', 'none'
   );
 begin
   if p_telegram_user_id is null or p_telegram_user_id <= 0 or not exists (
@@ -70,10 +73,13 @@ declare
   v_current_version integer := 0;
   v_current_appearance jsonb;
   v_default jsonb := jsonb_build_object(
-    'schemaVersion', 1,
-    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'nose', 50,
-    'bodyHeight', 50, 'bodyBuild', 50,
-    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short'
+    'schemaVersion', 2,
+    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'eyeSpacing', 50, 'eyeShape', 50, 'browShape', 50,
+    'nose', 50, 'noseWidth', 50, 'mouthWidth', 50, 'lipFullness', 50, 'earSize', 50,
+    'bodyHeight', 50, 'bodyBuild', 50, 'shoulderWidth', 50, 'torsoLength', 50, 'legLength', 50,
+    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short',
+    'browStyle', 'soft', 'facialHair', 'none', 'outfitStyle', 'traveler',
+    'outfitColor', '#355c78', 'accessory', 'none'
   );
 begin
   if p_telegram_user_id is null or p_telegram_user_id <= 0
@@ -81,27 +87,46 @@ begin
     or p_appearance is null
     or jsonb_typeof(p_appearance) is distinct from 'object'
     or not (p_appearance ?& array[
-      'schemaVersion','faceWidth','jaw','eyeScale','nose',
-      'bodyHeight','bodyBuild','skin','hair','hairStyle'
+      'schemaVersion','faceWidth','jaw','eyeScale','eyeSpacing','eyeShape','browShape','nose','noseWidth','mouthWidth','lipFullness','earSize','bodyHeight','bodyBuild','shoulderWidth','torsoLength','legLength','skin','hair','hairStyle','browStyle','facialHair','outfitStyle','outfitColor','accessory'
     ])
     or (p_appearance - array[
-      'schemaVersion','faceWidth','jaw','eyeScale','nose',
-      'bodyHeight','bodyBuild','skin','hair','hairStyle'
+      'schemaVersion','faceWidth','jaw','eyeScale','eyeSpacing','eyeShape','browShape','nose','noseWidth','mouthWidth','lipFullness','earSize','bodyHeight','bodyBuild','shoulderWidth','torsoLength','legLength','skin','hair','hairStyle','browStyle','facialHair','outfitStyle','outfitColor','accessory'
     ]::text[]) <> '{}'::jsonb
     or jsonb_typeof(p_appearance->'schemaVersion') is distinct from 'number'
-    or p_appearance->>'schemaVersion' is distinct from '1'
+    or p_appearance->>'schemaVersion' is distinct from '2'
     or not (case when jsonb_typeof(p_appearance->'faceWidth') = 'number' then (p_appearance->>'faceWidth')::numeric between 0 and 100 and trunc((p_appearance->>'faceWidth')::numeric) = (p_appearance->>'faceWidth')::numeric else false end)
     or not (case when jsonb_typeof(p_appearance->'jaw') = 'number' then (p_appearance->>'jaw')::numeric between 0 and 100 and trunc((p_appearance->>'jaw')::numeric) = (p_appearance->>'jaw')::numeric else false end)
     or not (case when jsonb_typeof(p_appearance->'eyeScale') = 'number' then (p_appearance->>'eyeScale')::numeric between 0 and 100 and trunc((p_appearance->>'eyeScale')::numeric) = (p_appearance->>'eyeScale')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'eyeSpacing') = 'number' then (p_appearance->>'eyeSpacing')::numeric between 0 and 100 and trunc((p_appearance->>'eyeSpacing')::numeric) = (p_appearance->>'eyeSpacing')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'eyeShape') = 'number' then (p_appearance->>'eyeShape')::numeric between 0 and 100 and trunc((p_appearance->>'eyeShape')::numeric) = (p_appearance->>'eyeShape')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'browShape') = 'number' then (p_appearance->>'browShape')::numeric between 0 and 100 and trunc((p_appearance->>'browShape')::numeric) = (p_appearance->>'browShape')::numeric else false end)
     or not (case when jsonb_typeof(p_appearance->'nose') = 'number' then (p_appearance->>'nose')::numeric between 0 and 100 and trunc((p_appearance->>'nose')::numeric) = (p_appearance->>'nose')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'noseWidth') = 'number' then (p_appearance->>'noseWidth')::numeric between 0 and 100 and trunc((p_appearance->>'noseWidth')::numeric) = (p_appearance->>'noseWidth')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'mouthWidth') = 'number' then (p_appearance->>'mouthWidth')::numeric between 0 and 100 and trunc((p_appearance->>'mouthWidth')::numeric) = (p_appearance->>'mouthWidth')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'lipFullness') = 'number' then (p_appearance->>'lipFullness')::numeric between 0 and 100 and trunc((p_appearance->>'lipFullness')::numeric) = (p_appearance->>'lipFullness')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'earSize') = 'number' then (p_appearance->>'earSize')::numeric between 0 and 100 and trunc((p_appearance->>'earSize')::numeric) = (p_appearance->>'earSize')::numeric else false end)
     or not (case when jsonb_typeof(p_appearance->'bodyHeight') = 'number' then (p_appearance->>'bodyHeight')::numeric between 0 and 100 and trunc((p_appearance->>'bodyHeight')::numeric) = (p_appearance->>'bodyHeight')::numeric else false end)
     or not (case when jsonb_typeof(p_appearance->'bodyBuild') = 'number' then (p_appearance->>'bodyBuild')::numeric between 0 and 100 and trunc((p_appearance->>'bodyBuild')::numeric) = (p_appearance->>'bodyBuild')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'shoulderWidth') = 'number' then (p_appearance->>'shoulderWidth')::numeric between 0 and 100 and trunc((p_appearance->>'shoulderWidth')::numeric) = (p_appearance->>'shoulderWidth')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'torsoLength') = 'number' then (p_appearance->>'torsoLength')::numeric between 0 and 100 and trunc((p_appearance->>'torsoLength')::numeric) = (p_appearance->>'torsoLength')::numeric else false end)
+    or not (case when jsonb_typeof(p_appearance->'legLength') = 'number' then (p_appearance->>'legLength')::numeric between 0 and 100 and trunc((p_appearance->>'legLength')::numeric) = (p_appearance->>'legLength')::numeric else false end)
     or jsonb_typeof(p_appearance->'skin') is distinct from 'string'
     or p_appearance->>'skin' not in ('#f0c7a4','#dba47d','#b97855','#87543f','#633d32')
     or jsonb_typeof(p_appearance->'hair') is distinct from 'string'
     or p_appearance->>'hair' not in ('#211b19','#493027','#795039','#b28a54','#d5c5a1')
     or jsonb_typeof(p_appearance->'hairStyle') is distinct from 'string'
-    or p_appearance->>'hairStyle' not in ('short','long','curly') then
+    or p_appearance->>'hairStyle' not in ('short','long','curly','braided','bun')
+    or jsonb_typeof(p_appearance->'browStyle') is distinct from 'string'
+    or p_appearance->>'browStyle' not in ('soft','straight','arched','thick')
+    or jsonb_typeof(p_appearance->'facialHair') is distinct from 'string'
+    or p_appearance->>'facialHair' not in ('none','stubble','beard')
+    or jsonb_typeof(p_appearance->'outfitStyle') is distinct from 'string'
+    or p_appearance->>'outfitStyle' not in ('traveler','guard','royal')
+    or jsonb_typeof(p_appearance->'outfitColor') is distinct from 'string'
+    or p_appearance->>'outfitColor' not in ('#355c78','#3f6b4f','#8b4b36','#6d4c8d','#b08a45','#343b48')
+    or jsonb_typeof(p_appearance->'accessory') is distinct from 'string'
+    or p_appearance->>'accessory' not in ('none','scarf','cape','shoulder-guard')
+    then
     return jsonb_build_object('ok', false, 'code', 'invalid_avatar_appearance');
   end if;
 
@@ -161,10 +186,13 @@ declare
   v_current_version integer := 0;
   v_current_appearance jsonb;
   v_default jsonb := jsonb_build_object(
-    'schemaVersion', 1,
-    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'nose', 50,
-    'bodyHeight', 50, 'bodyBuild', 50,
-    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short'
+    'schemaVersion', 2,
+    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'eyeSpacing', 50, 'eyeShape', 50, 'browShape', 50,
+    'nose', 50, 'noseWidth', 50, 'mouthWidth', 50, 'lipFullness', 50, 'earSize', 50,
+    'bodyHeight', 50, 'bodyBuild', 50, 'shoulderWidth', 50, 'torsoLength', 50, 'legLength', 50,
+    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short',
+    'browStyle', 'soft', 'facialHair', 'none', 'outfitStyle', 'traveler',
+    'outfitColor', '#355c78', 'accessory', 'none'
   );
 begin
   if p_telegram_user_id is null or p_telegram_user_id <= 0

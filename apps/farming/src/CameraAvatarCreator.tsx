@@ -21,6 +21,7 @@ const SLIDER_GROUPS: Array<{ title: string; controls: Array<[NumericLookKey, str
 export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: () => void; sessionToken?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const componentActiveRef = useRef(true);
   const landmarkerRef = useRef<import("@mediapipe/tasks-vision").FaceLandmarker | null>(null);
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "ready" | "error">("idle");
   const [cameraError, setCameraError] = useState("");
@@ -60,11 +61,15 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraState("idle");
   };
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
-    landmarkerRef.current?.close();
-    landmarkerRef.current = null;
+  useEffect(() => {
+    componentActiveRef.current = true;
+    return () => {
+      componentActiveRef.current = false;
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      landmarkerRef.current?.close();
+      landmarkerRef.current = null;
+    };
   }, []);
 
   const startCamera = async () => {
@@ -81,13 +86,22 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
         audio: false,
         video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
       });
+      if (!componentActiveRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
-      setCameraState("ready");
+      if (componentActiveRef.current) setCameraState("ready");
     } catch (error) {
+      if (!componentActiveRef.current) {
+        streamRef.current?.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+        return;
+      }
       stopCamera();
       setCameraState("error");
       setCameraError(error instanceof Error && error.name === "NotAllowedError"

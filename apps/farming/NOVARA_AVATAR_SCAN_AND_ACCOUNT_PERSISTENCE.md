@@ -20,12 +20,12 @@ The camera is optional. Manual creation must remain fully usable when permission
 - Explain that camera-derived proportions are approximate and never lock the player out of manual editing.
 
 ## On-device scan pipeline
-1. Use a maintained, locally bundled/open-source face-landmark model that runs in the browser/device (candidate: MediaPipe Tasks Vision Face Landmarker). Before adding it, pin an exact package version and model asset, verify its license and redistribution terms, and ensure the model can be self-hosted from the NOVARA app rather than fetched from a third-party runtime CDN.
+1. Implemented on the feature branch with @mediapipe/tasks-vision 0.10.21 pinned exactly. The build copies the WASM runtime and downloads a checksum-pinned model into same-origin public assets; no runtime CDN/model URL is used. Artifact-level WASM notices remain a public-distribution gate.
 2. Load the model only after explicit camera-assisted setup. Lazy-load it and dispose the detector when the flow closes.
 3. Use a single front-facing face result. If no face or multiple faces are detected, show a clear instruction and do not guess.
-4. Derive only coarse, non-identifying proportions for the editable controls (face width, jaw width, eye spacing/scale, nose width). Do not generate or retain a face embedding.
-5. Show a before/after preview and require the player to press Apply. Never silently overwrite manual settings.
-6. Keep body height/build, skin tone, hair, clothing and other non-face choices manual. Do not infer skin tone or sensitive traits from the camera.
+4. Implemented: derive coarse, non-identifying proportions for editable face width, jaw, eye spacing/scale, nose and mouth sliders. No face embedding is generated or retained.
+5. The fitted result updates editable sliders and the player can manually adjust before saving. It never overwrites account data until the player presses Save.
+6. Body height/build, skin tone, hair, facial hair, clothing, armour and accessories remain manual. Skin tone and sensitive traits are never inferred from the camera.
 
 ## Avatar account persistence contract
 - The game client sends only a versioned, allow-listed appearance document; never send image/video/landmark data.
@@ -39,8 +39,8 @@ The camera is optional. Manual creation must remain fully usable when permission
 - Reset action writes the default appearance and increments the version; it does not delete the player account.
 - Do not tie avatar appearance to wallet, Mining, NOVARA balance, referrals, or farming progression.
 
-## Required tests before enabling
-- Camera permission denied, unavailable camera, unsupported browser, model download/load failure, no face, multiple faces, low light, and successful single-face estimate.
+## Required tests before public release
+- Browser smoke initializes the local model using a fake camera while blocking all third-party network requests. Add physical Android tests for permission denied, unsupported browser, model load failure, no face, multiple faces, low light and a successful single-face estimate.
 - Confirm camera tracks stop in every exit/error path.
 - Assert no photo, frame, landmark or embedding is written to storage, logs, analytics, or network requests.
 - API tests: unauthenticated rejection, malformed/oversized payload rejection, allow-list enforcement, player A cannot access player B, atomic upsert, version conflict, delete/reset, rate limiting.
@@ -48,11 +48,11 @@ The camera is optional. Manual creation must remain fully usable when permission
 - Test on a real Android handset, not only an emulated viewport, before calling the camera path accepted.
 
 ## Delivery order
-A. Verify the face-landmarker package/model version, license, browser compatibility, model size and offline/self-hosting approach.
-B. Implement and test local inference + consent/privacy lifecycle.
-C. Add the database migration and authenticated avatar API after confirming the actual player primary key and existing SQL conventions.
-D. Connect creator load/save to the API, retaining local draft fallback only where safe.
-E. Run build, unit, security, staging E2E and physical Android checks.
+A. Package/model are pinned and self-hosted on the feature branch; artifact-level WASM notices remain to be completed before public release.
+B. Local inference and camera-consent lifecycle are implemented; browser network-isolation smoke is being added.
+C. Versioned avatar SQL/API and account load/save/reset are implemented on the feature branch.
+D. The detailed editor is connected to the procedural 3D avatar and account save.
+E. Run build, unit, security, migration replay, browser scan, staging E2E and physical Android checks.
 
 
 ## Face-landmarker dependency review (2026-12-26)
@@ -62,4 +62,4 @@ E. Run build, unit, security, staging E2E and physical Android checks.
 - Decision: a pinned local-only implementation is now on the feature branch. The model build script verifies SHA-256 before copying it into the app; the exact SDK version is pinned. Artifact-level third-party notices for the compiled WASM are still under review (MediaPipe issue #6424), so production/public distribution must wait for a completed notice review and successful network-isolation CI.
 
 ## Current prototype boundary
-The existing character creator captures a temporary local reference photo and offers manual sliders/palettes. It now sends only the allow-listed appearance parameters to the account API and renders a procedural Three.js avatar. It is not a face scan and is not yet a production-ready realistic avatar. Account persistence remains pending CI and Staging migration verification.
+The character creator now offers detailed face, body, hair, facial-hair, outfit, armour and accessory controls. An optional single-frame 478-point face-landmark fit runs from same-origin WASM/model assets; it adjusts sliders only and does not create a photorealistic scanned head. The camera frame and landmarks remain transient in browser memory. The procedural 3D avatar uses the selected parameters. Account persistence and model loading still require CI, Staging migration verification and physical Android testing.

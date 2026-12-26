@@ -22,6 +22,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/novara_core_schema_preview.sql"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/novara_telegram_account_only.sql"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_hourly_mining_referrals_supply.sql"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_token_ledger_source_index.sql"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_adult_profile_referral_join.sql"
 
 # Exact Staging Farming/Championship history order from list_migrations.
 migrations=(

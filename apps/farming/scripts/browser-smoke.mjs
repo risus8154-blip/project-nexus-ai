@@ -174,9 +174,11 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
       await page.getByRole("button", { name: "Create Character" }).click();
       const creator = page.getByRole("dialog", { name: "NOVARA character creator" });
       await creator.waitFor({ state: "visible", timeout: 5000 });
-      for (const label of ["Face width","Brow thickness","Eye spacing","Lip fullness","Shoulder width","Facial hair","Outfit","Outfit colour","Accessory"]) {
+      for (const label of ["Face width","Brow thickness","Eye spacing","Lip fullness","Shoulder width","Facial hair","Outfit","Accessory"]) {
         if (!(await creator.getByLabel(label, { exact: true }).isVisible())) throw new Error("[" + name + "] character editor control is missing: " + label);
       }
+      if (!(await creator.getByText("Outfit colour", { exact: true }).isVisible())) throw new Error("[" + name + "] outfit colour palette heading is missing");
+      if (await creator.getByRole("button", { name: /^Outfit colour #/ }).count() !== 6) throw new Error("[" + name + "] outfit colour palette must expose six accessible colour choices");
       const localAssets = await page.evaluate(async () => {
         const root = new URL("models/novara-face/", document.baseURI);
         const results = await Promise.all([

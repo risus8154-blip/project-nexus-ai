@@ -5,6 +5,8 @@ type AvatarLook = {
   jaw: number;
   eyeScale: number;
   nose: number;
+  bodyHeight: number;
+  bodyBuild: number;
   skin: string;
   hair: string;
   hairStyle: "short" | "long" | "curly";
@@ -20,7 +22,7 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
   const [cameraError, setCameraError] = useState("");
   const [referencePhoto, setReferencePhoto] = useState("");
   const [look, setLook] = useState<AvatarLook>({
-    faceWidth: 50, jaw: 48, eyeScale: 50, nose: 50,
+    faceWidth: 50, jaw: 48, eyeScale: 50, nose: 50, bodyHeight: 50, bodyBuild: 50,
     skin: SKIN_TONES[2], hair: HAIR_TONES[1], hairStyle: "short",
   });
 
@@ -89,7 +91,7 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
       <div style={{minWidth:0}}>
         <div style={{height:210,borderRadius:14,overflow:"hidden",background:"#263d3a",display:"grid",placeItems:"center",position:"relative"}}>
           {referencePhoto ? <img src={referencePhoto} alt="Private camera reference preview" style={{width:"100%",height:"100%",objectFit:"cover"}}/> :
-            <div style={{width:118,height:156,borderRadius:"48% 48% 43% 43%",background:look.skin,position:"relative",transform:"scaleX("+(.82+look.faceWidth/280)+")",boxShadow:"inset 0 -18px 0 rgba(0,0,0,.08)"}}>
+            <div style={{width:118,height:156,borderRadius:"48% 48% 43% 43%",background:look.skin,position:"relative",borderRadius:"48% 48% "+(35+look.jaw*.25)+"% "+(35+look.jaw*.25)+"%",transform:"scale("+(.9+look.bodyBuild/500)+","+(.9+look.bodyHeight/500)+") scaleX("+(.82+look.faceWidth/280)+")",boxShadow:"inset 0 -18px 0 rgba(0,0,0,.08)"}}>
               <div style={{position:"absolute",top:31,left:16,right:16,height:35,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <span style={{width:17,height:look.eyeScale*.22+3,borderRadius:"50%",background:"#33251f"}}/><span style={{width:17,height:look.eyeScale*.22+3,borderRadius:"50%",background:"#33251f"}}/>
               </div>
@@ -121,7 +123,7 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
       </div>
     </div>
     <div style={{marginTop:14,padding:10,borderRadius:10,background:"rgba(255,255,255,.07)",fontSize:12,lineHeight:1.5}}>
-      <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The current appearance controls are a local preview; account saving, full-body rigged 3D output, and cross-device sync are not connected yet.
+      <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The current appearance controls are a local preview; account saving, a full-body rigged 3D avatar output, biometric face landmark fitting, and cross-device sync are not connected yet.
     </div>
   </section>;
 }

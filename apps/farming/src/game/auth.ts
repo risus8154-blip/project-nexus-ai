@@ -128,7 +128,7 @@ export type FarmApiState = {
   deliveryOrderCount: number;
   deliveries: Array<{ orderNo:number; itemId:CropId; quantity:number; xpReward:number; completed:boolean }>;
   chores: Array<{ choreId:"plant"|"water"|"harvest"; title:string; target:number; progress:number; xpReward:number; claimed:boolean }>;
-  gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string} };
+  gathering: { tools:Array<{toolId:"axe"|"pickaxe"|"sickle";durability:number;maxDurability:number}>; daily:{wood:number;stone:number;fiber:number;limit:number;resetsAt:string}; progress:{wood:number;stone:number;fiber:number} };
   animals: Array<{id:string;type:"chicken"|"cow"|"sheep";sex:"female"|"male";matureAt:string;mature:boolean;motherId:string|null;fatherId:string|null;breedReadyAt:string|null;fedAt:string|null;readyAt:string|null;productReady:boolean;needsFeed:boolean;product:"egg"|"milk"|"wool";disease:string|null;sick:boolean}>;
   maxAnimals:number;
   barnLevel:number;

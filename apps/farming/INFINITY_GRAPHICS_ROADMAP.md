@@ -198,3 +198,13 @@ This section is authoritative where older planning notes above conflict with the
 - PR #211 remains open and unmerged. No production deployment has been made.
 - No changes were made to Mining, wallet, Telegram authentication, player records, tokenomics, server-authoritative farming rules or production.
 - Keep remaining asset, parity, physical-device and performance acceptance gates open. Do not merge or deploy production without explicit user approval.
+
+
+## Verified visual update — 26 December 2026
+
+- Added device-scaled procedural PBR foliage maps to the greenhouse planting, ivy and herb-bed leaves in `NovaraLandmarks3D.ts`.
+- Desktop uses 512px generated foliage maps; low-power devices use the existing 256px texture path. Mipmaps, repeat wrapping and bump detail reuse the established landmark material pipeline.
+- The shared foliage textures are included in the existing deduplicated GPU texture disposal path.
+- Added source-level regression assertions for the foliage texture creation and material assignments.
+- Latest confirmed browser smoke and dedicated Staging E2E runs on the preceding farmhouse commit passed. The new foliage commit has been pushed to the feature branch and its own CI must pass before this change is considered verified.
+- Branch: `feature/novara-full-3d-world`; PR #211 remains open and unmerged. Production remains untouched.

@@ -9,10 +9,59 @@ const BOT_TOKEN = "123456:novara-avatar-contract-token";
 const SESSION_SECRET = "novara-avatar-contract-secret-at-least-32-characters";
 const USER_ID = "123456789";
 const DEFAULT_APPEARANCE = {
-  schemaVersion: 1, faceWidth: 50, jaw: 48, eyeScale: 50, nose: 50,
-  bodyHeight: 50, bodyBuild: 50, skin: "#b97855", hair: "#493027", hairStyle: "short"
+  "schemaVersion": 2,
+  "faceWidth": 50,
+  "jaw": 48,
+  "eyeScale": 50,
+  "eyeSpacing": 50,
+  "eyeShape": 50,
+  "browShape": 50,
+  "nose": 50,
+  "noseWidth": 50,
+  "mouthWidth": 50,
+  "lipFullness": 50,
+  "earSize": 50,
+  "bodyHeight": 50,
+  "bodyBuild": 50,
+  "shoulderWidth": 50,
+  "torsoLength": 50,
+  "legLength": 50,
+  "skin": "#b97855",
+  "hair": "#493027",
+  "hairStyle": "short",
+  "browStyle": "soft",
+  "facialHair": "none",
+  "outfitStyle": "traveler",
+  "outfitColor": "#355c78",
+  "accessory": "none"
 };
-const CUSTOM_APPEARANCE = { ...DEFAULT_APPEARANCE, faceWidth: 72, jaw: 61, hairStyle: "long" };
+const CUSTOM_APPEARANCE = {
+  "schemaVersion": 2,
+  "faceWidth": 72,
+  "jaw": 61,
+  "eyeScale": 64,
+  "eyeSpacing": 56,
+  "eyeShape": 45,
+  "browShape": 60,
+  "nose": 43,
+  "noseWidth": 48,
+  "mouthWidth": 55,
+  "lipFullness": 52,
+  "earSize": 40,
+  "bodyHeight": 55,
+  "bodyBuild": 58,
+  "shoulderWidth": 62,
+  "torsoLength": 51,
+  "legLength": 57,
+  "skin": "#dba47d",
+  "hair": "#795039",
+  "hairStyle": "braided",
+  "browStyle": "arched",
+  "facialHair": "stubble",
+  "outfitStyle": "guard",
+  "outfitColor": "#3f6b4f",
+  "accessory": "shoulder-guard"
+};
 
 async function hmac(keyBytes, message) {
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);

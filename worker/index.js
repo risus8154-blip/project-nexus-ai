@@ -884,7 +884,7 @@ function securityHeaders(response) {
   headers.set("x-content-type-options", "nosniff");
   headers.set("cross-origin-resource-policy", "same-origin");
   headers.set("referrer-policy", "no-referrer");
-  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  headers.set("permissions-policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=()");
   headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
   headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org https://challenges.cloudflare.com https://libtl.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://challenges.cloudflare.com https://libtl.com; frame-src https://challenges.cloudflare.com https://libtl.com; form-action 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors https://web.telegram.org https://*.telegram.org");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });

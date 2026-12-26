@@ -105,7 +105,13 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
 
   const saveAvatar = async () => {
     if (!sessionToken) {
-      setSaveMessage("No active NOVARA account session. Sign in to save this character across devices.");
+      try {
+        window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(look));
+        window.dispatchEvent(new CustomEvent("novara-avatar-updated", { detail: look }));
+        setSaveMessage("Saved on this device only. Sign in to sync this appearance to your NOVARA account.");
+      } catch {
+        setCameraError("Could not save this character on this device. Check available storage.");
+      }
       return;
     }
     setSaving(true);
@@ -191,7 +197,7 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
         <label style={{fontSize:12}}>Hairstyle<select value={look.hairStyle} onChange={e=>update("hairStyle",e.target.value)} style={{display:"block",width:"100%",padding:9,marginTop:5,borderRadius:8}}><option value="short">Short</option><option value="long">Long</option><option value="curly">Curly</option></select></label>
       </div>
     </div>
-    <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginTop:14}}><button type="button" disabled={saving} onClick={resetAvatar} style={btn}>Reset appearance</button><button type="button" disabled={saving} onClick={saveAvatar} style={{...btn,padding:"11px 18px",fontWeight:700}}>{saving?"Saving…":"Save to NOVARA account"}</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginTop:14}}><button type="button" disabled={saving} onClick={resetAvatar} style={btn}>Reset appearance</button><button type="button" disabled={saving} onClick={saveAvatar} style={{...btn,padding:"11px 18px",fontWeight:700}}>{saving?"Saving…":sessionToken?"Save to NOVARA account":"Save on this device"}</button></div>
     {saveMessage&&<p role="status" style={{fontSize:12,color:"#c5e7d5"}}>{saveMessage}</p>}
     <div style={{marginTop:14,padding:10,borderRadius:10,background:"rgba(255,255,255,.07)",fontSize:12,lineHeight:1.5}}>
       <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The saved appearance drives a procedural 3D player model in this prototype. Automatic face-landmark fitting is not connected yet. Appearance parameters now save to the authenticated NOVARA account; the camera reference image is never sent.

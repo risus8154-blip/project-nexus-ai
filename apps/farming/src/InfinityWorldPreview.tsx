@@ -8,7 +8,8 @@ import { stepPlayerMovement } from "./game/playerMovement";
 import { HAVEN_NPCS, getNpcTopic, isNpcInInteractionRange, type HavenNpcProfile } from "./game/havenNpc";
 import { getNpcSchedule, stepNpcTowards } from "./game/havenNpcSchedule";
 import { CameraAvatarCreator } from "./CameraAvatarCreator";
-import { createNovaraAvatar } from "./game/novaraAvatar";
+import { createNovaraAvatar, sanitizeAvatarLook } from "./game/novaraAvatar";
+import { getPlayerAvatar } from "./game/auth";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -29,6 +30,20 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   const onOpenToolsRef = useRef(onOpenTools); onOpenToolsRef.current = onOpenTools;
   const animalModelsRef = useRef<Array<{group:THREE.Group;type:AnimalType;baby:boolean}>>([]);
   const cameraControlsRef = useRef<{zoom:(delta:number)=>void;reset:()=>void;focus:(x:number,z:number,distance:number)=>void}|null>(null);
+  useEffect(() => {
+    if (!sessionToken) return;
+    let active = true;
+    getPlayerAvatar(sessionToken).then(remote => {
+      if (!active || remote.version <= 0) return;
+      const safe = sanitizeAvatarLook(remote.appearance);
+      try { window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(safe)); } catch { /* Cloud copy remains authoritative. */ }
+      window.dispatchEvent(new CustomEvent("novara-avatar-updated", { detail: safe }));
+    }).catch(() => {
+      // Keep the last locally cached avatar visible during temporary account-sync outages.
+    });
+    return () => { active = false; };
+  }, [sessionToken]);
+
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;

@@ -101,19 +101,12 @@ export function CameraAvatarCreator({ onClose, sessionToken = "" }: { onClose: (
     const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
     const localAssets = `${import.meta.env.BASE_URL}models/novara-face/`;
     const fileset = await FilesetResolver.forVisionTasks(`${localAssets}wasm`);
-    const options = {
-      baseOptions: { modelAssetPath: `${localAssets}face_landmarker.task`, delegate: "GPU" as const },
-      runningMode: "IMAGE" as const,
+    landmarkerRef.current = await FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: `${localAssets}face_landmarker.task`, delegate: "CPU" },
+      runningMode: "IMAGE",
       numFaces: 1,
       outputFaceBlendshapes: false,
-    };
-    try {
-      landmarkerRef.current = await FaceLandmarker.createFromOptions(fileset, options);
-    } catch {
-      landmarkerRef.current = await FaceLandmarker.createFromOptions(fileset, {
-        ...options, baseOptions: { ...options.baseOptions, delegate: "CPU" as const },
-      });
-    }
+    });
     return landmarkerRef.current;
   };
 

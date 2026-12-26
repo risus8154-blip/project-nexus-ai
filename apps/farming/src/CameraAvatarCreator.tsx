@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { NovaraAvatarLook } from "./game/novaraAvatar";
 
-type AvatarLook = {
+type AvatarLook = NovaraAvatarLook;
+/* type AvatarLook = {
   faceWidth: number;
   jaw: number;
   eyeScale: number;
@@ -10,7 +12,7 @@ type AvatarLook = {
   skin: string;
   hair: string;
   hairStyle: "short" | "long" | "curly";
-};
+}; */
 
 const SKIN_TONES = ["#f0c7a4", "#dba47d", "#b97855", "#87543f", "#633d32"];
 const HAIR_TONES = ["#211b19", "#493027", "#795039", "#b28a54", "#d5c5a1"];
@@ -79,6 +81,17 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
     setCameraState("idle");
   };
 
+  const saveAvatar = () => {
+    try {
+      window.localStorage.setItem("novara.player.avatar.v1", JSON.stringify(look));
+      window.dispatchEvent(new CustomEvent("novara-avatar-updated", { detail: look }));
+      stopCamera();
+      onClose();
+    } catch {
+      setCameraError("Could not save this character on this device. Check available storage.");
+    }
+  };
+
   const update = (key: keyof AvatarLook, value: number | string) =>
     setLook(current => ({ ...current, [key]: value } as AvatarLook));
 
@@ -122,8 +135,9 @@ export function CameraAvatarCreator({ onClose }: { onClose: () => void }) {
         <label style={{fontSize:12}}>Hairstyle<select value={look.hairStyle} onChange={e=>update("hairStyle",e.target.value)} style={{display:"block",width:"100%",padding:9,marginTop:5,borderRadius:8}}><option value="short">Short</option><option value="long">Long</option><option value="curly">Curly</option></select></label>
       </div>
     </div>
+    <div style={{display:"flex",justifyContent:"flex-end",marginTop:14}}><button type="button" onClick={saveAvatar} style={{...btn,padding:"11px 18px",fontWeight:700}}>Save character to this device</button></div>
     <div style={{marginTop:14,padding:10,borderRadius:10,background:"rgba(255,255,255,.07)",fontSize:12,lineHeight:1.5}}>
-      <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The current appearance controls are a local preview; account saving, a full-body rigged 3D avatar output, biometric face landmark fitting, and cross-device sync are not connected yet.
+      <b>Prototype boundary:</b> This is a camera-reference capture and manual avatar preview, not yet an AI/3D face-mesh scan. The saved appearance drives a procedural 3D player model in this prototype. Account/cloud saving, biometric face landmark fitting and cross-device sync are not connected yet.
     </div>
   </section>;
 }

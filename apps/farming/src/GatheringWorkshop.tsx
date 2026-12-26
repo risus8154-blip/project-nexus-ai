@@ -3,6 +3,7 @@ import { FarmIcon } from "./FarmIcon";
 export type WorkshopState = {
   tools: Array<{ toolId: "axe" | "pickaxe" | "sickle"; durability: number; maxDurability: number }>;
   daily: { wood: number; stone: number; fiber: number; limit: number; resetsAt: string };
+  progress: { wood: number; stone: number; fiber: number };
 };
 type Action = "buy_tool" | "repair" | "gather" | "craft";
 type Props = {
@@ -27,7 +28,8 @@ const recipes: Array<{ id:string; name:string; iconKey:string; ingredients:Recor
 const names: Record<string,string> = { wood:"Wood", stone:"Stone", fiber:"Fiber", plank:"Planks", stone_brick:"Stone Bricks", rope:"Rope", sturdy_crate:"Sturdy Crates" };
 export function GatheringWorkshop({ state, inventory, xpLevel, tokens, busy, onAction }: Props) {
   const owned = new Map((state?.tools || []).map(tool => [tool.toolId, tool]));
-  const daily = state?.daily || { wood:0, stone:0, fiber:0, limit:5, resetsAt:"" };
+  const daily = state?.daily || { wood:0, stone:0, fiber:0, limit:50, resetsAt:"" };
+  const progress = state?.progress || { wood:0, stone:0, fiber:0 };
   const canCraft = (ingredients: Record<string,number>) => Object.entries(ingredients).every(([id,count]) => (inventory[id] || 0) >= count);
   return <section className="workshop-panel" id="gathering-workshop">
     <div className="workshop-heading"><div><span className="eyebrow">COLLECT · REPAIR · CREATE</span><h2>Gathering & Workshop</h2><p>Resources reset daily at 00:00 UTC. Tools wear down with use.</p></div><span className="workshop-icon"><FarmIcon name="toolbox" aria-hidden="true"/></span></div>
@@ -51,11 +53,11 @@ export function GatheringWorkshop({ state, inventory, xpLevel, tokens, busy, onA
           const count = daily[tool.resource];
           return <div className="workshop-row" key={tool.resource}>
             <span className="workshop-art"><FarmIcon name={tool.resource} aria-hidden="true"/></span>
-            <div className="workshop-copy"><b>{names[tool.resource]}</b><small>{count}/{daily.limit} trips today · yield 1–{tool.resource === "fiber" ? 3 : 2}</small></div>
+            <div className="workshop-copy"><b>{names[tool.resource]}</b><small>{count}/{daily.limit} actions today · {progress[tool.resource]}/10 toward next resource bundle · yield 1–{tool.resource === "fiber" ? 3 : 2} per 10 actions</small></div>
             <button disabled={busy || !ownedTool || ownedTool.durability < 1 || count >= daily.limit || xpLevel < tool.level} onClick={() => onAction("gather",tool.resource)}>Gather</button>
           </div>;
         })}
-        <small className="workshop-footnote">Gathering gives at most 1 XP per trip, within the shared 25 XP daily cap.</small>
+        <small className="workshop-footnote">Each 10 successful gathering actions award one former resource bundle. The 50-action daily cap preserves the previous daily resource ceiling; XP remains within the shared 25 XP daily cap.</small>
       </div>
       <div className="workshop-card workshop-recipes">
         <h3>Crafting Recipes</h3>

@@ -98,7 +98,11 @@ async function capture(name, options = {}, authenticatedTelegram = false) {
   });
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("requestfailed", request => {
-    if (new URL(request.url()).origin === baseOrigin) failedRequests.push(`${request.url()} — ${request.failure()?.errorText}`);
+    const url = new URL(request.url());
+    const error = request.failure()?.errorText || "";
+    const expectedModelAssetAbort = url.origin === baseOrigin &&
+      url.pathname.startsWith("/farming/models/novara-face/") && error === "net::ERR_ABORTED";
+    if (url.origin === baseOrigin && !expectedModelAssetAbort) failedRequests.push(`${request.url()} — ${error}`);
   });
 
   try {

@@ -5,6 +5,7 @@ import { getFarmingWorldLayout, saveFarmingWorldLayout, type FarmWorldLayout } f
 import type { PlotState } from "./game/crops";
 import type { AnimalYardState, AnimalType } from "./AnimalYard";
 import { stepPlayerMovement } from "./game/playerMovement";
+import { HAVEN_NPCS, getNpcTopic, isNpcInInteractionRange, type HavenNpcProfile } from "./game/havenNpc";
 
 type Props = { sessionToken?: string; plots: PlotState[]; selectedPlot: number; animals: AnimalYardState | null; onPlotSelect: (index: number) => void; onOpenTools: () => void };
 
@@ -13,6 +14,7 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   const movementKeysRef = useRef<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [interactionMessage, setInteractionMessage] = useState("");
+  const [npcDialogue, setNpcDialogue] = useState<{ npc: HavenNpcProfile; response: string } | null>(null);
   const [selectedPropLabel, setSelectedPropLabel] = useState("");
   const selectedObjectRef = useRef<THREE.Group | null>(null);
   const savePlacementsRef = useRef<(() => void) | null>(null);
@@ -838,6 +840,31 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     selectedRing.rotation.x=-Math.PI/2;selectedRing.position.y=1.09;selectedRing.visible=false;scene.add(selectedRing);
     const screenRay=(e:PointerEvent)=>{const rect=renderer.domElement.getBoundingClientRect();const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);};
     const animalTargets=[cow,calf,chicken,sheep,rabbit];
+    // First authored Haven resident: Mira. This is a local visual prototype; no server NPC simulation is implied.
+    const mira = new THREE.Group();
+    mira.name = "NOVARA NPC · mira";
+    mira.position.set(HAVEN_NPCS[0].position.x, 1.08, HAVEN_NPCS[0].position.z);
+    const miraCoat = new THREE.MeshStandardMaterial({ color: "#527b72", roughness: .9 });
+    const miraCloth = new THREE.MeshStandardMaterial({ color: "#d8bd91", roughness: .94 });
+    const miraSkin = new THREE.MeshStandardMaterial({ color: "#d9a47e", roughness: .82 });
+    const miraHair = new THREE.MeshStandardMaterial({ color: "#49352d", roughness: .96 });
+    const miraBody = new THREE.Mesh(new THREE.CapsuleGeometry(.25, .58, 4, 8), miraCoat);
+    miraBody.position.y = .83; miraBody.castShadow = true; mira.add(miraBody);
+    const miraApron = new THREE.Mesh(new THREE.BoxGeometry(.31, .48, .045), miraCloth);
+    miraApron.position.set(0, .78, .245); mira.add(miraApron);
+    const miraHead = new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 12), miraSkin);
+    miraHead.position.y = 1.42; miraHead.castShadow = true; mira.add(miraHead);
+    const miraHairCap = new THREE.Mesh(new THREE.SphereGeometry(.235, 14, 10, 0, Math.PI * 2, 0, Math.PI * .62), miraHair);
+    miraHairCap.position.y = 1.51; mira.add(miraHairCap);
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.065, .3, 3, 6), miraSkin);
+      arm.position.set(side * .3, .88, .015); arm.rotation.z = side * -.16; mira.add(arm);
+    }
+    const miraMarker = new THREE.Mesh(new THREE.TorusGeometry(.36, .035, 7, 28), new THREE.MeshBasicMaterial({ color: "#f4d78d", transparent: true, opacity: .9 }));
+    miraMarker.position.y = 1.92; mira.add(miraMarker);
+    mira.userData.marker = miraMarker;
+    scene.add(mira);
+    const npcTargets = [mira];
     // Local exploration avatar: movement is a client prototype, not trusted multiplayer state.
     const playerAvatar = new THREE.Group();
     playerAvatar.name = "NOVARA local exploration avatar";
@@ -912,6 +939,21 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       const wasTap=activePointers.size===1&&Math.hypot(e.clientX-pointerStartX,e.clientY-pointerStartY)<7;
       if(wasTap){
         screenRay(e);
+        const npcHit=movingProp?null:raycaster.intersectObjects(npcTargets,true)[0];
+        if(npcHit){
+          let npcRoot:THREE.Object3D|null=npcHit.object;
+          while(npcRoot&&!npcTargets.includes(npcRoot as THREE.Group))npcRoot=npcRoot.parent;
+          if(npcRoot){
+            const profile=HAVEN_NPCS.find(item=>item.id==="mira");
+            if(profile && isNpcInInteractionRange({x:playerAvatar.position.x,z:playerAvatar.position.z},profile.position)){
+              setNpcDialogue({npc:profile,response:profile.greeting});
+              setInteractionMessage("Mira · Field guide");
+            }else{
+              setInteractionMessage("Mira is too far away. Move closer to talk.");
+              window.setTimeout(()=>setInteractionMessage(""),1500);
+            }
+          }
+        }
         const plotHit=movingProp?null:raycaster.intersectObjects(plotTargets,true)[0];
         if(plotHit){
           let plotRoot:THREE.Object3D|null=plotHit.object;
@@ -970,6 +1012,9 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
       if (move.moving) playerAvatar.rotation.y = move.yaw;
       target.x = move.x; target.z = move.z; updateCamera();
       playerMarker.rotation.z = Math.sin(t * 1.8) * .08;
+      mira.position.y = 1.08 + Math.sin(t * .9) * .018;
+      miraHead.rotation.z = Math.sin(t * .55) * .025;
+      miraMarker.rotation.y = t * .35;
       // A slow, visual-only 3-minute day/night cycle; it never changes crop or reward rules.
       const cycle=(t/180)%1, daylight=Math.max(0,Math.sin(cycle*Math.PI*2-Math.PI/2));
       const sunHeight=Math.sin(cycle*Math.PI*2-Math.PI/2);
@@ -1093,8 +1138,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
   },[plots,selectedPlot]);
   return <div className="infinity-preview infinity-preview--primary" role="region" aria-label="NOVARA interactive 3D farm world">
     <div className="infinity-preview__canvas" ref={hostRef}/>
-    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, and tap a plot to select it.</span>
-    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Tap plots and animals to interact</small></div></div>
+    <span className="sr-only" id="farm-keyboard-help">Use W A S D or the on-screen direction pad to move your local explorer, drag to orbit, pinch or wheel to zoom, arrow keys to adjust the camera, plus and minus to zoom, Home to reset, Enter or Space to open farm management, tap Mira when nearby to talk, or tap a plot to select it.</span>
+    <div className="infinity-preview__top"><div><b>NOVARA · 3D FARM WORLD</b><small>Move with W A S D or direction pad · Drag to orbit · Pinch to zoom · Approach Mira and tap to talk · Tap plots and animals to interact</small></div></div>
     <div style={{position:"absolute",left:14,bottom:112,zIndex:5,display:"grid",gridTemplateColumns:"repeat(3,42px)",gridTemplateRows:"repeat(2,42px)",gap:5,touchAction:"none"}} role="group" aria-label="Explorer movement controls">
       <span />
       <button type="button" aria-label="Move forward" onPointerDown={e=>{e.preventDefault();movementKeysRef.current.add("w");}} onPointerUp={()=>movementKeysRef.current.delete("w")} onPointerCancel={()=>movementKeysRef.current.delete("w")} onPointerLeave={()=>movementKeysRef.current.delete("w")} style={{borderRadius:10,background:"rgba(25,49,42,.82)",color:"#fff",border:"1px solid rgba(255,255,255,.45)",fontSize:20}}>↑</button>
@@ -1107,6 +1152,11 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     <div className="infinity-preview__label" style={{top:"auto",bottom:"58px",display:"flex",alignItems:"center",gap:"8px"}}><span>{selectedPropLabel||"Select a garden plot, tree, animal, farmhouse or decoration"}</span><button type="button" disabled={!selectedPropLabel} onClick={()=>{if(selectedObjectRef.current){const object=selectedObjectRef.current;object.userData.userRotationY=(object.userData.userRotationY||0)+Math.PI/4;object.rotation.y=object.userData.userRotationY;savePlacementsRef.current?.();}}} style={{border:"1px solid rgba(255,255,255,.5)",borderRadius:"8px",padding:"7px 10px",background:"#344d35",color:"#fff",opacity:selectedPropLabel?1:.5}}>Rotate 45°</button></div>
     {error&&<div className="infinity-preview__error" role="alert">{error}</div>}
     {interactionMessage&&<div className="infinity-preview__label" role="status">{interactionMessage}</div>}
+    {npcDialogue&&<section role="dialog" aria-modal="false" aria-label={"Talk to "+npcDialogue.npc.name} style={{position:"absolute",left:"50%",bottom:150,transform:"translateX(-50%)",zIndex:8,width:"min(440px,calc(100% - 28px))",padding:16,borderRadius:16,background:"rgba(28,39,34,.96)",border:"1px solid rgba(255,255,255,.28)",color:"#fff",boxShadow:"0 12px 36px rgba(0,0,0,.35)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><b>{npcDialogue.npc.name}</b><div style={{fontSize:12,opacity:.78}}>{npcDialogue.npc.role} · Haven Island</div></div><button type="button" aria-label="Close conversation" onClick={()=>setNpcDialogue(null)} style={{border:0,borderRadius:8,padding:"6px 10px",background:"#52665a",color:"#fff"}}>✕</button></div>
+      <p style={{fontSize:14,lineHeight:1.5,margin:"12px 0"}}>{npcDialogue.response}</p>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{npcDialogue.npc.topics.map((topic,index)=><button key={topic.label} type="button" onClick={()=>setNpcDialogue(current=>current?{...current,response:getNpcTopic(current.npc,index)}:null)} style={{border:"1px solid rgba(255,255,255,.35)",borderRadius:9,padding:"8px 10px",background:"#3c6255",color:"#fff",fontSize:12}}>{topic.label}</button>)}</div>
+    </section>}
     <div className="infinity-preview__label">Local explorer prototype · movement is not yet synced to other players · {sessionToken ? "Farm layout syncs to your Telegram account" : "Preview mode · layout saves on this device"}</div>
   </div>;
 }

@@ -25,4 +25,16 @@ private:
         const FVector& Scale, const FRotator& Rotation = FRotator::ZeroRotator);
     UPROPERTY()
     TObjectPtr<USceneComponent> SceneRoot;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> CubeMesh;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> CylinderMesh;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> SphereMesh;
+
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> PlaneMesh;
 };

@@ -110,8 +110,8 @@ function makePersonality(random: () => number, index: number): NpcPersonality {
 function makeSchedule(npcId: NpcIdentity["id"], settlementId: NpcSettlementId, random: () => number, occupationId: string): NpcSchedule {
   const workStart = 360 + Math.floor(random() * 180);
   const workEnd = Math.min(1080, workStart + 360 + Math.floor(random() * 180));
-  const primaryActivity = occupationId === "student" || occupationId === "apprentice" ? "study" : occupationId === "retired" ? "community" : "work";
-  const primaryLocation = primaryActivity === "study" ? `${settlementId}:school` : `${settlementId}:work`;
+  const primaryActivity = occupationId === "dependent" ? "home" : occupationId === "student" || occupationId === "apprentice" ? "study" : occupationId === "retired" ? "community" : "work";
+  const primaryLocation = primaryActivity === "home" ? `${settlementId}:home` : primaryActivity === "study" ? `${settlementId}:school` : primaryActivity === "community" ? `${settlementId}:commons` : `${settlementId}:work`;
   const blocks: NpcScheduleBlock[] = [
     { id: "morning_home", activityId: "home", locationId: `${settlementId}:home`, startMinute: 0, endMinute: workStart, priority: 2, interruptible: true, requiredRoleTags: [] },
     { id: "daily_primary", activityId: primaryActivity, locationId: primaryLocation, startMinute: workStart, endMinute: workEnd, priority: 5, interruptible: true, requiredRoleTags: [occupationId] },
@@ -154,7 +154,7 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
     const personality = makePersonality(random, index);
     const goals: NpcLifeGoal[] = [
       { id: `${id}_goal_family`, category: "family", descriptionKey: "goal_support_household", priority: 1, status: "active", createdAtWorldTick: config.worldStartTick ?? 0 },
-      { id: `${id}_goal_profession`, category: "profession", descriptionKey: `goal_master_${occupationId}`, priority: 2, status: "active", createdAtWorldTick: config.worldStartTick ?? 0 },
+      { id: `${id}_goal_profession`, category: "profession", descriptionKey: occupationId === "student" || occupationId === "apprentice" || occupationId === "dependent" ? "goal_grow_and_learn" : `goal_master_${occupationId}`, priority: 2, status: "active", createdAtWorldTick: config.worldStartTick ?? 0 },
     ];
     const identity: NpcIdentity = {
       id, canonicalName: makeName(random), locale: "novara_common", lifeStage, ageBand: age < 2 ? "infant" : age < 13 ? "child" : age < 18 ? "teen" : age < 25 ? "young_adult" : age < 45 ? "adult" : age < 66 ? "mature" : "elder",

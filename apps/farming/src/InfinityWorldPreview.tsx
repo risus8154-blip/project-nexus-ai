@@ -48,7 +48,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     const host = hostRef.current;
     if (!host) return;
     const device = navigator as Navigator & { deviceMemory?: number };
-    const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || (device.deviceMemory ?? 8) <= 4;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || (device.deviceMemory ?? 8) <= 4 || connection?.saveData === true;
     const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let renderer: THREE.WebGLRenderer;
     let disposeLandmarks: (() => void) | null = null;
@@ -60,7 +61,8 @@ export function InfinityWorldPreview({ sessionToken = "", plots, selectedPlot, a
     }
     // Keep the WebGL drawing buffer sharp on high-DPI phones without an unbounded GPU cost.
     const devicePixelRatio = window.devicePixelRatio || 1;
-    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, lowPower ? 1.5 : 1.75), lowPower ? 1.75 : 2));
+    // Never upscale a low-resolution display buffer: on mobile this can waste GPU fill-rate without adding real detail.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.25 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;

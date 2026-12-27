@@ -1,0 +1,61 @@
+name: NOVARA Autonomous Quality Loop
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */12 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novara-autonomous-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-integrity:
+    name: Repository policy and security regression checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Verify NOVARA scope and guardrails
+        run: npm run check:novara
+      - name: Run policy and integrity tests
+        run: npm run test:novara
+      - name: Check JavaScript syntax
+        run: npm run check:worker
+      - name: Validate Mini App HTML
+        run: npm run check:html
+
+  farming-quality:
+    name: Farming World build and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/farming
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/farming/package.json
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: TypeScript and production build
+        run: npm run build
+      - name: Unit tests
+        run: npm test

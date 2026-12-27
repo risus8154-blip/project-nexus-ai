@@ -1,0 +1,33 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "NOVARAPlayerCharacter.generated.h"
+
+class UInputComponent;
+class USpringArmComponent;
+class UCameraComponent;
+
+UCLASS()
+class NOVARA_API ANOVARAPlayerCharacter : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    ANOVARAPlayerCharacter();
+
+protected:
+    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+    void MoveForward(float Value);
+    void MoveRight(float Value);
+    void Turn(float Value);
+    void LookUp(float Value);
+
+private:
+    UPROPERTY(VisibleAnywhere, Category = "NOVARA|Camera")
+    TObjectPtr<USpringArmComponent> CameraBoom;
+
+    UPROPERTY(VisibleAnywhere, Category = "NOVARA|Camera")
+    TObjectPtr<UCameraComponent> FollowCamera;
+};

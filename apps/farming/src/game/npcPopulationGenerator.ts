@@ -107,12 +107,14 @@ function makePersonality(random: () => number, index: number): NpcPersonality {
   };
 }
 
-function makeSchedule(npcId: NpcIdentity["id"], settlementId: NpcSettlementId, random: () => number): NpcSchedule {
+function makeSchedule(npcId: NpcIdentity["id"], settlementId: NpcSettlementId, random: () => number, occupationId: string): NpcSchedule {
   const workStart = 360 + Math.floor(random() * 180);
   const workEnd = Math.min(1080, workStart + 360 + Math.floor(random() * 180));
+  const primaryActivity = occupationId === "student" || occupationId === "apprentice" ? "study" : occupationId === "retired" ? "community" : "work";
+  const primaryLocation = primaryActivity === "study" ? `${settlementId}:school` : `${settlementId}:work`;
   const blocks: NpcScheduleBlock[] = [
     { id: "morning_home", activityId: "home", locationId: `${settlementId}:home`, startMinute: 0, endMinute: workStart, priority: 2, interruptible: true, requiredRoleTags: [] },
-    { id: "daily_work", activityId: "work", locationId: `${settlementId}:work`, startMinute: workStart, endMinute: workEnd, priority: 5, interruptible: true, requiredRoleTags: ["employed"] },
+    { id: "daily_primary", activityId: primaryActivity, locationId: primaryLocation, startMinute: workStart, endMinute: workEnd, priority: 5, interruptible: true, requiredRoleTags: [occupationId] },
     { id: "evening_social", activityId: "community", locationId: `${settlementId}:commons`, startMinute: workEnd, endMinute: 1260, priority: 3, interruptible: true, requiredRoleTags: [] },
     { id: "night_rest", activityId: "rest", locationId: `${settlementId}:home`, startMinute: 1260, endMinute: 1440, priority: 4, interruptible: false, requiredRoleTags: [] },
   ];
@@ -146,16 +148,16 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
     householdCounts.set(householdRegionKey, householdMemberIndex + 1);
     const householdKey = `household_${realm.id}_${settlementName}_${Math.floor(householdMemberIndex / 4).toString(36)}`;
     const id = `npc_${seed}_${index.toString(36)}` as NpcIdentity["id"];
-    const age = 18 + Math.floor(random() * 58);
-    const lifeStage = age >= 66 ? "elder" : "adult";
-    const occupationId = pick(OCCUPATIONS, random());
+    const age = Math.floor(random() * 86);
+    const lifeStage = age < 2 ? "infant" : age < 13 ? "child" : age < 18 ? "teen" : age >= 66 ? "elder" : "adult";
+    const occupationId = age < 6 ? "dependent" : age < 13 ? "student" : age < 18 ? "apprentice" : age >= 70 ? "retired" : pick(OCCUPATIONS, random());
     const personality = makePersonality(random, index);
     const goals: NpcLifeGoal[] = [
       { id: `${id}_goal_family`, category: "family", descriptionKey: "goal_support_household", priority: 1, status: "active", createdAtWorldTick: config.worldStartTick ?? 0 },
       { id: `${id}_goal_profession`, category: "profession", descriptionKey: `goal_master_${occupationId}`, priority: 2, status: "active", createdAtWorldTick: config.worldStartTick ?? 0 },
     ];
     const identity: NpcIdentity = {
-      id, canonicalName: makeName(random), locale: "novara_common", lifeStage, ageBand: age < 25 ? "young_adult" : age < 45 ? "adult" : age < 66 ? "mature" : "elder",
+      id, canonicalName: makeName(random), locale: "novara_common", lifeStage, ageBand: age < 2 ? "infant" : age < 13 ? "child" : age < 18 ? "teen" : age < 25 ? "young_adult" : age < 45 ? "adult" : age < 66 ? "mature" : "elder",
       realmId, originSettlementId: settlementId, currentSettlementId: settlementId,
       householdId: householdKey as NpcIdentity["householdId"],
       importance: "individual_population", createdAtWorldTick: config.worldStartTick ?? 0,
@@ -172,7 +174,7 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
       affiliations: [`community_${settlementName}`], goals,
       biographyKey: `bio_${occupationId}_${index % 64}`, knowledgeDomainIds: [`domain_${realm.id}`, `trade_${occupationId}`],
     };
-    yield { identity, profile, schedule: makeSchedule(id, settlementId, random), householdKey };
+    yield { identity, profile, schedule: makeSchedule(id, settlementId, random, occupationId), householdKey };
   }
 }
 

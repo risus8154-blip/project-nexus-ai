@@ -15,6 +15,12 @@ describe("NOVARA Farming mobile startup and rendering safeguards", () => {
     expect(app).toContain("<InfinityWorldPreview sessionToken={sessionToken} plots={snapshot.plots}");
   });
 
+  it("uses data-saver mode as a low-power signal and never upscales the WebGL buffer", () => {
+    const world = readFileSync(new URL("./InfinityWorldPreview.tsx", import.meta.url), "utf8");
+    expect(world).toContain("connection?.saveData === true");
+    expect(world).toContain("Math.min(devicePixelRatio, lowPower ? 1.25 : 2)");
+  });
+
   it("renders the 3D farm as the full-screen primary world", () => {
     expect(app).toContain("farm-shell farm-shell--3d");
     expect(css).toContain(".farm-shell--3d .world-frame{position:fixed");

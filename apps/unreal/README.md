@@ -33,19 +33,19 @@ Before packaging:
 - Space or gamepad bottom face button: jump.
 - Android: default Unreal virtual joystick interface; verify touch bindings on device.
 
-The initial character is a gameplay foundation only. It has no final NOVARA mesh, animation blueprint, combat, inventory, quests, NPCs, network replication or account sign-in yet.
+The initial character is a gameplay foundation only. It has no final NOVARA mesh, animation blueprint, combat, inventory, network replication or account sign-in yet. A first Mira NPC actor is now included: it exposes authored dialogue/story data and broadcasts a Blueprint event when interacted with. A Blueprint widget can bind to that event to display the dialogue.
 
 ## Security and integration boundary
 
 Do not put Supabase service-role keys, Telegram bot tokens, Cloudflare secrets or any server credentials in the Unreal client. The client will receive only short-lived player sessions and public gameplay state. Inventory, NOVARA balances, rewards, trades, NPC stock and quest completion remain server-authoritative.
 
-The first online milestone must use a test/staging environment and a minimal authenticated read-only profile request before adding any player-state mutation. Do not migrate player records or balances as part of this starter.
+The first online milestone must use a test/staging environment and a minimal authenticated read-only profile request before adding any player-state mutation. Mira's current interaction only broadcasts dialogue presentation data and does not change inventory, currency, quest state, or player records. Do not migrate player records or balances as part of this starter.
 
 ## Next implementation milestones
 
 1. Build and launch the empty Havenstead test map on Android.
 2. Add a placeholder third-person mannequin and camera tuning.
-3. Add one interactable NPC using a server-authenticated, read-only dialogue/profile endpoint.
+3. Place `ANOVARAMiraNPC` in the Havenstead test map, author her topic responses in the Details panel, and bind `OnDialogueRequested` to a dialogue widget. The current actor is local presentation scaffolding only; connect it to a server-authenticated, read-only dialogue/profile endpoint before using persistent player story state.
 4. Add a two-client test session with server-authoritative movement/interaction.
 5. Only then add economy actions, with idempotent server validation and dedicated tests.
 

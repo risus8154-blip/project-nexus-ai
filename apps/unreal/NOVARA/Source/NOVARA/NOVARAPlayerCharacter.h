@@ -16,6 +16,10 @@ class NOVARA_API ANOVARAPlayerCharacter : public ACharacter
 public:
     ANOVARAPlayerCharacter();
 
+    /** Trace from the camera and invoke an interactable target. Safe to call from a mobile UI button. */
+    UFUNCTION(BlueprintCallable, Category = "NOVARA|Interaction")
+    void TryInteract();
+
 protected:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
@@ -23,6 +27,7 @@ protected:
     void MoveRight(float Value);
     void Turn(float Value);
     void LookUp(float Value);
+    void InteractPressed();
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "NOVARA|Camera")
@@ -30,4 +35,7 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "NOVARA|Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(EditDefaultsOnly, Category = "NOVARA|Interaction", meta = (ClampMin = "100.0", ClampMax = "1000.0"))
+    float InteractionDistance = 350.0f;
 };

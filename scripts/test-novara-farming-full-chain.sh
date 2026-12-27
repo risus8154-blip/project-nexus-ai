@@ -22,6 +22,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/novara_core_schema_preview.sql"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/novara_telegram_account_only.sql"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_hourly_mining_referrals_supply.sql"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_token_ledger_source_index.sql"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261212_novara_adult_profile_referral_join.sql"
 
 # Exact Staging Farming/Championship history order from list_migrations.
 migrations=(
@@ -90,6 +91,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261214_novara_farming_daily_t
 
 # Forward-only account-scoped cosmetic layout persistence, isolated from game economy state.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261220_novara_farming_world_layout_cloud_sync.sql"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$SQL/20261226_novara_player_avatar_persistence.sql"
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 DO $verify$
@@ -119,6 +121,24 @@ BEGIN
      OR has_table_privilege('authenticated','public.novara_farm_world_layouts','SELECT') THEN
     RAISE EXCEPTION 'World layout table must be accessible only through the reviewed security-definer RPCs';
   END IF;
+  IF to_regclass('public.novara_player_avatars') IS NULL
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.novara_player_avatars'::regclass)
+     OR has_table_privilege('service_role','public.novara_player_avatars','SELECT')
+     OR has_table_privilege('anon','public.novara_player_avatars','SELECT')
+     OR has_table_privilege('authenticated','public.novara_player_avatars','SELECT') THEN
+    RAISE EXCEPTION 'Avatar store must exist with RLS and no direct table access';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.novara_player_avatar_get(bigint)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.novara_player_avatar_save(bigint,jsonb,integer)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.novara_player_avatar_reset(bigint,integer)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_player_avatar_get(bigint)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_player_avatar_get(bigint)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_player_avatar_save(bigint,jsonb,integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_player_avatar_save(bigint,jsonb,integer)','EXECUTE')
+     OR has_function_privilege('anon','public.novara_player_avatar_reset(bigint,integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.novara_player_avatar_reset(bigint,integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'Avatar RPC grants must be restricted to service_role';
+  END IF;
   IF NOT has_function_privilege('service_role','public.novara_farm_world_layout_get(bigint)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.novara_farm_world_layout_save(bigint,jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.novara_farm_world_layout_get(bigint)','EXECUTE')
@@ -139,5 +159,78 @@ BEGIN
 END
 $verify$;
 
-SELECT 'NOVARA Farming/Championship migration replay plus daily-reward and world-layout cloud-sync migrations: PASS' AS result;
+DO $avatar_runtime_test$
+DECLARE
+  v_user_id bigint := 8999999999999999;
+  v_result jsonb;
+  v_default jsonb := jsonb_build_object(
+    'schemaVersion', 2,
+    'faceWidth', 50, 'jaw', 48, 'eyeScale', 50, 'eyeSpacing', 50, 'eyeShape', 50, 'browShape', 50,
+    'nose', 50, 'noseWidth', 50, 'mouthWidth', 50, 'lipFullness', 50, 'earSize', 50,
+    'bodyHeight', 50, 'bodyBuild', 50, 'shoulderWidth', 50, 'torsoLength', 50, 'legLength', 50,
+    'skin', '#b97855', 'hair', '#493027', 'hairStyle', 'short',
+    'browStyle', 'soft', 'facialHair', 'none', 'outfitStyle', 'traveler',
+    'outfitColor', '#355c78', 'accessory', 'none'
+  );
+  v_custom jsonb := jsonb_build_object(
+    'schemaVersion', 2,
+    'faceWidth', 72, 'jaw', 61, 'eyeScale', 64, 'eyeSpacing', 56, 'eyeShape', 45, 'browShape', 60,
+    'nose', 43, 'noseWidth', 48, 'mouthWidth', 55, 'lipFullness', 52, 'earSize', 40,
+    'bodyHeight', 55, 'bodyBuild', 58, 'shoulderWidth', 62, 'torsoLength', 51, 'legLength', 57,
+    'skin', '#dba47d', 'hair', '#795039', 'hairStyle', 'braided',
+    'browStyle', 'arched', 'facialHair', 'stubble', 'outfitStyle', 'guard',
+    'outfitColor', '#3f6b4f', 'accessory', 'shoulder-guard'
+  );
+BEGIN
+  INSERT INTO public.novara_players
+    (telegram_user_id, status, display_name, declared_age_years, age_attested_at)
+  VALUES (v_user_id, 'active', 'Avatar QA', 18, clock_timestamp());
+  INSERT INTO public.novara_telegram_account_bindings (telegram_user_id)
+  VALUES (v_user_id);
+
+  v_result := public.novara_player_avatar_get(v_user_id);
+  IF v_result->>'ok' IS DISTINCT FROM 'true'
+     OR (v_result->>'version')::integer <> 0
+     OR v_result->'appearance' <> v_default THEN
+    RAISE EXCEPTION 'Avatar get did not return the v2 default appearance: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_save(v_user_id, v_custom, 0);
+  IF v_result->>'ok' IS DISTINCT FROM 'true'
+     OR (v_result->>'version')::integer <> 1
+     OR v_result->'appearance' <> v_custom THEN
+    RAISE EXCEPTION 'Avatar save did not create version one: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_save(v_user_id, v_custom, 0);
+  IF v_result->>'code' IS DISTINCT FROM 'avatar_version_conflict'
+     OR (v_result->>'version')::integer <> 1 THEN
+    RAISE EXCEPTION 'Avatar stale-version write was not rejected: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_save(v_user_id, v_custom || jsonb_build_object('extra', true), 1);
+  IF v_result->>'code' IS DISTINCT FROM 'invalid_avatar_appearance' THEN
+    RAISE EXCEPTION 'Avatar unexpected-key payload was not rejected: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_reset(v_user_id, 1);
+  IF v_result->>'ok' IS DISTINCT FROM 'true'
+     OR (v_result->>'version')::integer <> 2
+     OR v_result->'appearance' <> v_default THEN
+    RAISE EXCEPTION 'Avatar reset did not restore the default at version two: %', v_result;
+  END IF;
+
+  v_result := public.novara_player_avatar_get(v_user_id);
+  IF (v_result->>'version')::integer <> 2
+     OR v_result->'appearance' <> v_default THEN
+    RAISE EXCEPTION 'Avatar get did not return the reset appearance: %', v_result;
+  END IF;
+
+  DELETE FROM public.novara_player_avatars WHERE telegram_user_id = v_user_id;
+  DELETE FROM public.novara_telegram_account_bindings WHERE telegram_user_id = v_user_id;
+  DELETE FROM public.novara_players WHERE telegram_user_id = v_user_id;
+END
+$avatar_runtime_test$;
+
+SELECT 'NOVARA Farming/Championship migration replay plus world-layout and avatar persistence migrations: PASS' AS result;
 SQL

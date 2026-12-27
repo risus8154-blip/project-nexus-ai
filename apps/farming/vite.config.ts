@@ -13,6 +13,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep the modern 3D renderer vendor separate from the farm scene code.
+          // This lets browsers cache Three.js independently while the legacy Phaser
+          // runtime remains in its own on-demand chunks for rollback compatibility.
+          if (id.includes("/node_modules/three/")) return "three-vendor";
           if (id.includes("/node_modules/phaser3-rex-plugins/")) return "rex-ui";
           if (id.includes("/node_modules/phaser/")) return "phaser";
           if (id.includes("/node_modules/react/") || id.includes("/node_modules/react-dom/")) return "react-vendor";

@@ -306,7 +306,7 @@ begin
 
   select count(*) into v_trades
   from public.novara_farm_market_trades t
-  where t.item_id = 'sunflower' and t.quantity = 1 and t.total_price = 0.01
+  where t.item_id in ('sunflower', 'potato') and t.quantity = 1 and t.total_price = 0.01
     and t.seller_user_id between v_base + 1 and v_base + 23
     and mod(t.seller_user_id - v_base, 2) = 1
     and t.buyer_user_id = t.seller_user_id + 1;
@@ -316,7 +316,7 @@ begin
   join public.novara_farm_market_trades t on t.listing_id = l.reference_id
   where l.event_type = 'farm_market_buy' and l.delta = -0.01
     and l.telegram_user_id = t.buyer_user_id
-    and t.item_id = 'sunflower' and t.quantity = 1 and t.total_price = 0.01
+    and t.item_id in ('sunflower', 'potato') and t.quantity = 1 and t.total_price = 0.01
     and t.seller_user_id between v_base + 1 and v_base + 23
     and mod(t.seller_user_id - v_base, 2) = 1
     and t.buyer_user_id = t.seller_user_id + 1;
@@ -326,7 +326,7 @@ begin
   join public.novara_farm_market_trades t on t.listing_id = l.reference_id
   where l.event_type = 'farm_market_sale' and l.delta = 0.01
     and l.telegram_user_id = t.seller_user_id
-    and t.item_id = 'sunflower' and t.quantity = 1 and t.total_price = 0.01
+    and t.item_id in ('sunflower', 'potato') and t.quantity = 1 and t.total_price = 0.01
     and t.seller_user_id between v_base + 1 and v_base + 23
     and mod(t.seller_user_id - v_base, 2) = 1
     and t.buyer_user_id = t.seller_user_id + 1;

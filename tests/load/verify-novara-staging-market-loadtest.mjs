@@ -8,8 +8,18 @@ if (!SERVICE_KEY.startsWith("sb_secret_")) headers.Authorization = "Bearer " + S
 const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/novara_staging_market_loadtest_verify", {
   method: "POST", headers, body: JSON.stringify({ p_run_id: RUN_ID }), signal: AbortSignal.timeout(20000),
 });
-if (!response.ok) throw new Error("Staging market settlement verification RPC failed with HTTP " + response.status + ".");
-const result = await response.json();
+const responseText = await response.text();
+if (!response.ok) {
+  let detail = responseText;
+  try {
+    const body = JSON.parse(responseText);
+    detail = String(body.message || body.details || body.hint || body.code || JSON.stringify(body));
+  } catch { /* Preserve a bounded raw PostgREST error if it is not JSON. */ }
+  throw new Error("Staging market settlement verification RPC failed with HTTP " + response.status + ": " + detail.slice(0, 600));
+}
+let result;
+try { result = JSON.parse(responseText); }
+catch { throw new Error("Staging market settlement verification RPC returned invalid JSON."); }
 const expected = { ok: true, marketTrades: 12, buyerDebits: 12, sellerCredits: 12, temporaryFundingRows: 12, coreTokenLedgerRows: 0 };
 for (const [key, value] of Object.entries(expected)) {
   if (result?.[key] !== value) throw new Error("Staging market settlement verification mismatch for " + key + ".");

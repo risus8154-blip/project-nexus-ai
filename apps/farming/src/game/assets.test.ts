@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 const publicRoot = resolve(process.cwd(), "public");
 const sceneSource = readFileSync(resolve(process.cwd(), "src/game/FarmScene.ts"), "utf8");
 const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+const previewSource = readFileSync(resolve(process.cwd(), "src/InfinityWorldPreview.tsx"), "utf8");
+const landmarksSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
 const npcDeliverySource = readFileSync(resolve(process.cwd(), "src/NpcDeliveryBoard.tsx"), "utf8");
 const fruitPatchSource = readFileSync(resolve(process.cwd(), "src/FruitPatch.tsx"), "utf8");
 const cssSource = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
@@ -27,6 +29,36 @@ function assetPath(url: string): string {
 }
 
 describe("NOVARA Farming visual assets", () => {
+  it("ships an original glTF 2.0 farmhouse and loads it with a movable procedural fallback", () => {
+    const file = resolve(publicRoot, "assets/novara/novara-farmhouse.glb");
+    expect(existsSync(file), "Missing original NOVARA farmhouse GLB").toBe(true);
+    const bytes = readFileSync(file);
+    expect(bytes.readUInt32LE(0)).toBe(0x46546c67);
+    expect(bytes.readUInt32LE(4)).toBe(2);
+    expect(bytes.readUInt32LE(8)).toBe(bytes.length);
+    const jsonLength = bytes.readUInt32LE(12);
+    const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8"));
+    expect(gltf.asset.version).toBe("2.0");
+    expect(gltf.meshes.length).toBeGreaterThanOrEqual(6);
+    expect(gltf.materials.length).toBeGreaterThanOrEqual(6);
+    expect(gltf.accessors.some((accessor: { type: string }) => accessor.type === "VEC3")).toBe(true);
+    expect(previewSource).toContain('import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"');
+    expect(previewSource).toContain("assets/novara/novara-farmhouse.glb");
+    expect(previewSource).toContain("houseGroup.add(gltf.scene)");
+    expect(previewSource).toContain("proceduralFallback.forEach");
+    expect(previewSource).toContain('renderer.domElement.dataset.novaraFarmhouseAsset = "glb"');
+    expect(smokeSource).toContain('dataset.novaraFarmhouseAsset === "glb"');
+  });
+
+  it("keeps the legacy Phaser and Rex runtimes out of the primary 3D startup bundle", () => {
+    expect(appSource).toContain('if (infinityPreviewOpen) { setGame(null); setFarmSceneReady(false); return; }');
+    expect(appSource).toContain('import("phaser")');
+    expect(appSource).toContain('import("phaser3-rex-plugins/templates/ui/ui-plugin.js")');
+    expect(appSource).toContain('import("./game/FarmScene")');
+    expect(appSource).not.toMatch(/^import\\s+(?:Phaser|\\{[^}]*\\})\\s+from\\s+["']phaser["']/m);
+    expect(appSource).not.toContain('from "phaser3-rex-plugins/templates/ui/ui-plugin.js"');
+  });
+
   it("ships the original NOVARA glasshouse, orchard tree and market stall art", () => {
     for (const asset of ["glasshouse.svg", "orchard-tree.svg", "orchard-stall.svg"]) {
       const file = resolve(publicRoot, "assets/novara-pixel/" + asset);
@@ -72,18 +104,44 @@ describe("NOVARA Farming visual assets", () => {
     expect(cssSource).toContain('.world-placement-controls');
   });
 
-  it("opens responsive, illustrated glasshouse and orchard market interiors without changing trading APIs", () => {
-    expect(sceneSource).toContain('kind:"farmhouse"|"barn"|"glasshouse"|"market"');
-    expect(sceneSource).toContain('this.add.container(0,0).setDepth(80).setScrollFactor(0)');
-    expect(sceneSource).toContain("private layoutBuildingInterior()");
-    expect(sceneSource).toContain("this.layoutBuildingInterior();");
-    expect(sceneSource).toContain("NOVARA GLASSHOUSE");
-    expect(sceneSource).toContain("Seedling nursery");
-    expect(sceneSource).toContain("MEADOWBROOK ORCHARD MARKET");
-    expect(sceneSource).toContain("Use Farm tools > NOVARA Market to trade");
-    expect(smokeSource).toContain("glasshouse-interior.png");
-    expect(smokeSource).toContain("market-interior.png");
-    expect(smokeSource).toContain('page.locator(".world-place-controls").getByRole("button",{name:/Market/})');
+  it("provides 3D camera focus presets and opens the existing farm management panels", () => {
+    expect(previewSource).toContain("cameraControlsRef.current={");
+    expect(previewSource).toContain("focus:(x,z,nextDistance)=>");
+    expect(previewSource).toContain("onOpenToolsRef.current();");
+    expect(previewSource).toContain("focus(1.3,-5.3,22)");
+    expect(previewSource).toContain("focus(2.7,2.3,21)");
+    expect(smokeSource).toContain("-tools.png");
+  });
+
+  it("loads detailed 3D landmarks as a separate async chunk and disposes late-loaded geometry", () => {
+    expect(previewSource).toContain('void import("./game/NovaraLandmarks3D")');
+    expect(previewSource).toContain("if(disposed)return;");
+    expect(previewSource).toContain("disposeLandmarks?.()");
+    expect(previewSource).toContain("landmarks.dispose");
+  });
+
+  it("builds original detailed 3D landmarks for the island", () => {
+    const landmarksSource = readFileSync(resolve(process.cwd(), "src/game/NovaraLandmarks3D.ts"), "utf8");
+    expect(previewSource).toContain("addNovaraLandmarks(scene,lowPower)");
+    expect(landmarksSource).toContain("Glasshouse");
+    expect(landmarksSource).toContain("Timber barn");
+    expect(landmarksSource).toContain("Open-air market stall");
+    expect(landmarksSource).toContain("MeshPhysicalMaterial");
+    expect(landmarksSource).toContain("transmission: 0.18");
+    expect(previewSource).toContain("Bark ridges and angled limbs");
+    expect(previewSource).toContain("interiorShelf");
+    expect(previewSource).toContain("interiorLamp");
+    expect(previewSource).toContain("Sheep idle/graze cycle");
+    expect(previewSource).toContain("sheep.userData.legs");
+    expect(previewSource).toContain("sheep.userData.ears");
+    expect(previewSource).toContain("rabbitBlink");
+    expect(previewSource).toContain("chickenBlink");
+    expect(previewSource).toContain("clearcoat:.9");
+    expect(previewSource).toContain("fruitColors");
+    expect(landmarksSource).toContain("Recessed, warmly lit barn interior");
+    expect(landmarksSource).toContain("stacked hay bales");
+    expect(landmarksSource).toContain("barnLamp");
+    expect(landmarksSource).toContain("dispose: () =>");
   });
 
   it("loads the LDtk map from the configured Farming base path", () => {
@@ -266,12 +324,12 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('crop.name');
   });
 
-  it("offers keyboard shortcuts from the farm canvas to enabled plot actions", () => {
-    expect(appSource).toContain('aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -"');
-    expect(appSource).toContain('event.key==="Enter"||event.key===" "');
-    expect(appSource).toContain('document.querySelector<HTMLButtonElement>("#farm-actions button:not(:disabled)")?.focus()');
-    expect(appSource).toContain('id="farm-actions"');
-    expect(appSource).toContain("Enter/Space moves to actions · Tab to choose");
+  it("offers keyboard shortcuts for orbit, zoom, reset and farm management in the 3D world", () => {
+    expect(previewSource).toContain('aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Home + -"');
+    expect(previewSource).toContain('e.key==="ArrowLeft"');
+    expect(previewSource).toContain('e.key==="Home"');
+    expect(previewSource).toContain('e.key==="Enter"||e.key===" "');
+    expect(previewSource).toContain('id="farm-keyboard-help"');
   });
 
   it("clearly explains keyboard movement from the farm to plot actions", () => {
@@ -313,15 +371,16 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('id="novara-adult-confirm" name="adultAttested" type="checkbox"');
   });
 
-  it("associates visible keyboard guidance with the interactive farm region", () => {
-    expect(appSource).toContain('aria-describedby="farm-keyboard-help"');
-    expect(appSource).toContain('id="farm-keyboard-help"');
-    expect(appSource).toContain("Tap or use arrow keys · Enter/Space moves to actions · Tab to choose");
+  it("associates keyboard guidance with the primary 3D world canvas", () => {
+    expect(previewSource).toContain('aria-describedby","farm-keyboard-help"');
+    expect(previewSource).toContain('id="farm-keyboard-help"');
+    expect(previewSource).toContain("use arrow keys to orbit");
   });
 
-  it("exposes the interactive farm as a keyboard-focusable accessible group", () => {
-    expect(appSource).toContain('id="farm-game" role="group" tabIndex={0}');
-    expect(appSource).toContain('aria-label="Interactive pixel-art farm with sixteen plots"');
+  it("exposes the interactive 3D farm canvas as a keyboard-focusable accessible group", () => {
+    expect(previewSource).toContain('renderer.domElement.tabIndex = 0;');
+    expect(previewSource).toContain('setAttribute("role","group")');
+    expect(previewSource).toContain('setAttribute("aria-label","Interactive 3D farm world');
   });
 
   it("uses touch-friendly browser input behavior for buttons", () => {
@@ -427,6 +486,43 @@ describe("NOVARA Farming visual assets", () => {
 
 
 
+  it("supports closer high-detail camera inspection without near-plane clipping", () => {
+    expect(previewSource).toContain('new THREE.Fog("#a9d9e8", 46, 105)');
+    expect(previewSource).toContain("new THREE.PerspectiveCamera(38, 1, 0.05, 140)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(distance+delta,8.5,46)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(nextDistance,8.5,46)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(pinchDistance*pinchStart/Math.max(1,span),8.5,46)");
+    expect(previewSource).toContain("Math.max(8.5,Math.min(46,distance+e.deltaY*.018))");
+  });
+
+  it("improves 3D daylight fill, close-range shadow definition and stable material exposure", () => {
+    expect(previewSource).toContain('const fillLight = new THREE.DirectionalLight("#d8edff", lowPower ? 0.28 : 0.42)');
+    expect(previewSource).toContain("fillLight.intensity=(lowPower?.18:.28)+daylight*(lowPower?.16:.22)");
+    expect(previewSource).toContain("sun.shadow.mapSize.set(lowPower ? 512 : 2048");
+    expect(previewSource).toContain("sun.shadow.camera.left = -16; sun.shadow.camera.right = 16");
+    expect(previewSource).toContain("sun.shadow.normalBias = 0.035");
+    expect(previewSource).toContain("renderer.toneMappingExposure = 1.12");
+  });
+
+  it("adds a wet-sand waterline and gently shimmering broken shoreline foam", () => {
+    expect(previewSource).toContain("const wetSand = new THREE.Mesh(");
+    expect(previewSource).toContain("new THREE.TorusGeometry(10.43, 0.075");
+    expect(previewSource).toContain("const foamFragments:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[]");
+    expect(previewSource).toContain("const foamFragmentCount=lowPower?8:16");
+    expect(previewSource).toContain("foamFragments.forEach(({mesh,phase,material})=>");
+    expect(previewSource).toContain("material.opacity=.24+shimmer*.28");
+  });
+
+  it("adds a layered 3D shoreline with foam, sand and individually shaped stones", () => {
+    expect(previewSource).toContain("const shoreFoam = new THREE.Mesh(");
+    expect(previewSource).toContain("new THREE.TorusGeometry(10.55, 0.12");
+    expect(previewSource).toContain("const sandLip = new THREE.Mesh(");
+    expect(previewSource).toContain("new THREE.TorusGeometry(10.28, 0.22");
+    expect(previewSource).toContain("const shoreStoneCount = lowPower ? 18 : 36");
+    expect(previewSource).toContain("new THREE.DodecahedronGeometry(0.16");
+    expect(previewSource).toContain("stone.castShadow = true; stone.receiveShadow = true");
+  });
+
   it("adds an original animated Cloud Sheep companion without changing animal gameplay", () => {
     expect(sceneSource).toContain("private addSheepCompanion()");
     expect(sceneSource).toContain("this.addSheepCompanion();");
@@ -495,6 +591,198 @@ describe("NOVARA Farming visual assets", () => {
     expect(appSource).toContain('import { FarmIcon } from "./FarmIcon"');
     expect(cssSource).toContain(".farm-icon{");
     expect(cssSource).toContain(".fishing-bobber-core");
+  });
+
+
+  it("adds articulated cow and calf ear detail with natural blinking", () => {
+    expect(previewSource).toContain("ears:THREE.Mesh[]=[]");
+    expect(previewSource).toContain("const innerEar=new THREE.Mesh(new THREE.SphereGeometry(.105");
+    expect(previewSource).toContain("group.userData.ears=ears");
+    expect(previewSource).toContain("ear.rotation.x=(index===0?-1:1)*.18");
+    expect(previewSource).toContain("const blink=Math.sin(t*.29+phase+1.7)>.997?.12:1");
+    expect(previewSource).toContain("eye.scale.y=blink");
+  });
+
+
+  it("adds a shaped muzzle, lower jaw and curved mouth to cow and calf models", () => {
+    expect(previewSource).toContain("const lowerJaw=new THREE.Mesh(new THREE.SphereGeometry(.16");
+    expect(previewSource).toContain("const mouthCurve=new THREE.CatmullRomCurve3");
+    expect(previewSource).toContain("new THREE.TubeGeometry(mouthCurve,12,.012,6,false)");
+  });
+
+  it("adds close-view greenhouse roof glazing, structural ribs and leafy planters", () => {
+    expect(landmarksSource).toContain("Close-view greenhouse glazing, roof ribs and leafy bench planters.");
+    expect(landmarksSource).toContain("const roofPane = new THREE.Mesh");
+    expect(landmarksSource).toContain("const rib = new THREE.Mesh");
+    expect(landmarksSource).toContain("const vine = new THREE.Group()");
+  });
+
+  it("adds a detailed interactive-world orchard fence with iron joinery, climbing ivy and a herb bed", () => {
+    expect(landmarksSource).toContain("const orchardFence = new THREE.Group()");
+    expect(landmarksSource).toContain("const fencePosts = lowPower ? 5 : 7");
+    expect(landmarksSource).toContain("const ivyStem = new THREE.Mesh(new THREE.TubeGeometry");
+    expect(landmarksSource).toContain("const ivyLeaves = lowPower ? 9 : 18");
+    expect(landmarksSource).toContain("const herbBed = new THREE.Group()");
+    expect(landmarksSource).toContain("const bedSoil = new THREE.Mesh(new THREE.BoxGeometry(.82, .16, .62)");
+    expect(landmarksSource).toContain("decorative world geometry only; it never blocks movement");
+  });
+
+  it("adds layered close-zoom sheep fleece curls and individually shaped chicken feathers", () => {
+    expect(previewSource).toContain("const fleeceCurls=lowPower?12:24");
+    expect(previewSource).toContain("Fine layered fleece curls break up the smooth silhouette");
+    expect(previewSource).toContain("const featherCount=lowPower?3:5");
+    expect(previewSource).toContain("Individually layered flight feathers");
+    expect(previewSource).toContain("Small breast plumage adds a soft layered transition");
+  });
+
+  it("allows closer 3D inspection while preserving a safe near clipping plane and bounded zoom", () => {
+    expect(previewSource).toContain("new THREE.PerspectiveCamera(38, 1, 0.05, 140)");
+    expect(previewSource).toContain("THREE.MathUtils.clamp(distance+delta,8.5,46)");
+    expect(previewSource).toContain("distance=THREE.MathUtils.clamp(nextDistance,8.5,46)");
+    expect(previewSource).toContain("distance=THREE.MathUtils.clamp(pinchDistance*pinchStart/Math.max(1,span),8.5,46)");
+    expect(previewSource).toContain("Math.max(8.5,Math.min(46,distance+e.deltaY*.018))");
+    expect(previewSource).toContain("renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, lowPower ? 1.5 : 1.75), lowPower ? 1.75 : 2))");
+  });
+
+  it("uses one consistent close-zoom range for camera buttons, pinch, wheel and keyboard", () => {
+    expect(previewSource).toContain("zoom:(delta)=>{distance=THREE.MathUtils.clamp(distance+delta,8.5,46);updateCamera();}");
+    expect(previewSource).toContain("distance=THREE.MathUtils.clamp(pinchDistance*pinchStart/Math.max(1,span),8.5,46)");
+    expect(previewSource).toContain("distance=Math.max(8.5,Math.min(46,distance+e.deltaY*.018))");
+    expect(previewSource).toContain('distance=THREE.MathUtils.clamp(distance-1.5,8.5,46)');
+    expect(previewSource).toContain('distance=THREE.MathUtils.clamp(distance+1.5,8.5,46)');
+    expect(previewSource).not.toContain("distance=Math.max(17,distance-1.5)");
+    expect(previewSource).not.toContain("distance=Math.min(42,distance+1.5)");
+  });
+
+  it("limits low-power 3D rendering to a battery-conscious frame rate", () => {
+    expect(previewSource).toContain("Cap low-power devices at 30 rendered frames per second");
+    expect(previewSource).toContain("if(lowPower&&now-lastRenderAt<1000/30)return;");
+    expect(previewSource).toContain("lastRenderAt=now;");
+  });
+
+  it("adds lightweight animated ocean ripples and close-up cloven hoof details", () => {
+    expect(previewSource).toContain("const waterRipples:{mesh:THREE.Mesh;phase:number;material:THREE.MeshBasicMaterial}[]=[]");
+    expect(previewSource).toContain("const rippleCount=lowPower?3:6");
+    expect(previewSource).toContain("waterRipples.forEach(({mesh,phase,material})=>");
+    expect(previewSource).toContain("material.opacity=(1-pulse)*.2");
+    expect(previewSource).toContain("Split rounded toe lobes and a narrow cleft");
+    expect(previewSource).toContain("const hoofCleft=new THREE.Mesh");
+  });
+
+  it("adds close-zoom 3D crop leaf veins, fruit stems, botanical calyxes and soil clods", () => {
+    expect(previewSource).toContain("Close-zoom crop craftsmanship: raised leaf veins, petioles and a botanical fruit calyx.");
+    expect(previewSource).toContain("new THREE.TubeGeometry(veinCurve,8,.009,5,false)");
+    expect(previewSource).toContain("const fruitStem=new THREE.Mesh");
+    expect(previewSource).toContain("const calyx=new THREE.Group()");
+    expect(previewSource).toContain("new THREE.DodecahedronGeometry(.035+(clod%2)*.012,0)");
+    expect(previewSource).toContain("if(!lowPower)");
+  });
+
+  it("adds refined close-up dairy-cow horns, eyes, muzzle and hoof coronets", () => {
+    expect(previewSource).toContain("const hornBase=new THREE.Mesh");
+    expect(previewSource).toContain("const eyeRim=new THREE.Mesh");
+    expect(previewSource).toContain("const blaze=new THREE.Mesh");
+    expect(previewSource).toContain("const muzzleHighlight=new THREE.Mesh");
+    expect(previewSource).toContain("const coronet=new THREE.Mesh");
+  });
+
+  it("adds sheep cloven hoof, fetlock, brow and cheek close-up details", () => {
+    expect(previewSource).toContain("Cloven hooves, fetlock wool and subtle knee transitions");
+    expect(previewSource).toContain("const fetlock=new THREE.Mesh");
+    expect(previewSource).toContain("const toe=new THREE.Mesh(new THREE.SphereGeometry(.06");
+    expect(previewSource).toContain("const cleft=new THREE.Mesh");
+    expect(previewSource).toContain("const brow=new THREE.Mesh");
+    expect(previewSource).toContain("const cheek=new THREE.Mesh");
+  });
+
+  it("adds close-up chicken beak, comb, wattle, nostril and articulated foot details", () => {
+    expect(previewSource).toContain("Close-up poultry details: a lower mandible, nostrils, scalloped comb and paired wattles.");
+    expect(previewSource).toContain("const lowerBeak=new THREE.Mesh");
+    expect(previewSource).toContain("const wattle=new THREE.Mesh");
+    expect(previewSource).toContain("const combLobe=new THREE.Mesh");
+    expect(previewSource).toContain("const footPad=new THREE.Mesh");
+    expect(previewSource).toContain("const rearToe=new THREE.Mesh");
+  });
+
+  it("adds close-up rabbit paw, curved whiskers, cheek detail and chicken eye highlights", () => {
+    expect(previewSource).toContain("Soft paw pads and toe shapes give the rabbit a readable grounded silhouette");
+    expect(previewSource).toContain("const rabbitPawMat=mat");
+    expect(previewSource).toContain("const rabbitMouth=new THREE.Mesh");
+    expect(previewSource).toContain("Fine curved whiskers, cheek pads and eye catchlights improve the rabbit face at close zoom.");
+    expect(previewSource).toContain("new THREE.TubeGeometry(curve,10,.0055,5,false)");
+    expect(previewSource).toContain("const rabbitPhiltrum=new THREE.Mesh");
+    expect(previewSource).toContain("const eyeSocket=new THREE.Mesh");
+    expect(previewSource).toContain("const glint=new THREE.Mesh");
+    expect(previewSource).toContain("const sheepNoseMat=mat");
+    expect(previewSource).toContain("const sheepSmileCurve=new THREE.CatmullRomCurve3");
+  });
+
+  it("adds individually modeled orchard leaf blades and detailed selectable-plot crops", () => {
+    expect(previewSource).toContain("const canopyLeafCount=lowPower?10:22");
+    expect(previewSource).toContain("Individually modeled leaf blades add a crisp botanical edge");
+    expect(previewSource).toContain("const leafVein=new THREE.Mesh");
+    expect(previewSource).toContain("const crown=new THREE.Group();crown.position.set(0,.37,.015)");
+    expect(previewSource).toContain("const stem=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.075,6)");
+    expect(previewSource).toContain("fruit.castShadow=true;plant.add(fruit)");
+  });
+
+  it("adds close-zoom farmhouse craftsmanship and forked orchard tree geometry", () => {
+    expect(previewSource).toContain("Forked secondary limbs, bark knots and leaf sprays");
+    expect(previewSource).toContain("const barkKnot=new THREE.Mesh");
+    expect(previewSource).toContain("Close-up farmhouse craftsmanship: stone plinth, layered roof seams, shutters and porch joinery");
+    expect(previewSource).toContain("const stoneBlock=new THREE.Mesh");
+    expect(previewSource).toContain("const roofTile=new THREE.Mesh");
+    expect(previewSource).toContain("const porchPost=new THREE.Mesh");
+    expect(previewSource).toContain("const chimneyCap=new THREE.Mesh");
+  });
+
+  it("adds device-scaled PBR texture detail to the 3D barn, timber and roof landmarks", () => {
+    expect(landmarksSource).toContain('const foliageTexture = makeTexture("#5d914d", .22, .85)');
+    expect(landmarksSource).toContain('const ivyLightTexture = makeTexture("#78a85c", .18, .9)');
+    expect(landmarksSource).toContain("textured(foliageTexture, .88, .025)");
+    expect(landmarksSource).toContain("textured(ivyLightTexture, .88, .02)");
+    expect(landmarksSource).toContain("const makeTexture = (base: string, variation: number, grain: number)");
+    expect(landmarksSource).toContain("const size = lowPower ? 256 : 512");
+    expect(landmarksSource).toContain("const woodTexture = makeTexture");
+    expect(landmarksSource).toContain("const barnTexture = makeTexture");
+    expect(landmarksSource).toContain("const roofTexture = makeTexture");
+    expect(landmarksSource).toContain("const timber = textured(woodTexture, .94, .04)");
+    expect(landmarksSource).toContain("textured(barnTexture, .93, .035)");
+    expect(landmarksSource).toContain("const disposed = new Set<THREE.Texture>()");
+    expect(landmarksSource).toContain("texture.dispose()");
+  });
+
+  it("uses deterministic high-resolution PBR surface maps for close-zoom 3D materials and disposes GPU textures", () => {
+    expect(previewSource).toContain("const makeSurfaceTexture = (base: string, variation: number, grain: number)");
+    expect(previewSource).toContain("const size = 512");
+    expect(previewSource).toContain("new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat)");
+    expect(previewSource).toContain("texture.generateMipmaps = true");
+    expect(previewSource).toContain("texture.minFilter = THREE.LinearMipmapLinearFilter");
+    expect(previewSource).toContain("const barkTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const plasterTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const roofTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const cowCoatTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const fleeceTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const featherTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("const rabbitFurTexture = makeSurfaceTexture");
+    expect(previewSource).toContain("texturedMaterial(cowCoatTexture,.94,.018)");
+    expect(previewSource).toContain("texturedMaterial(fleeceTexture,.96,.022)");
+    expect(previewSource).toContain("texturedMaterial(featherTexture,.92,.012)");
+    expect(previewSource).toContain("texturedMaterial(rabbitFurTexture,.95,.016)");
+    expect(previewSource).toContain("texturedMaterial(barkTexture,.94,.045)");
+    expect(previewSource).toContain("texturedMaterial(plasterTexture,.91,.018)");
+    expect(previewSource).toContain("texturedMaterial(roofTexture,.88,.035)");
+    expect(previewSource).toContain("const disposedTextures=new Set<THREE.Texture>()");
+    expect(previewSource).toContain("texture.dispose()");
+  });
+
+
+  it("animates chicken tail plumage and rabbit tail as living-world idle details", () => {
+    expect(previewSource).toContain('chicken.userData.tailFeathers=tailFeathers');
+    expect(previewSource).toContain('(chicken.userData.tailFeathers as THREE.Group).rotation.z=Math.sin(t*1.35+.6)*.12');
+    expect(previewSource).toContain('rabbit.userData.tail=rabbitTail');
+    expect(previewSource).toContain('(rabbit.userData.tail as THREE.Mesh).scale.setScalar(.92+Math.max(0,Math.sin(t*2.2))*.14)');
+    expect(previewSource).toContain('(rabbit.userData.tail as THREE.Mesh).rotation.z=Math.sin(t*1.7)*.16');
   });
 
 });

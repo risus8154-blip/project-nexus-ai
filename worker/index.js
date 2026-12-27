@@ -708,6 +708,98 @@ async function handlePlayerProfile(request, env) {
   }
   return json(result);
 }
+const AVATAR_APPEARANCE_KEYS = [
+  "schemaVersion",
+  "faceWidth",
+  "jaw",
+  "eyeScale",
+  "eyeSpacing",
+  "eyeShape",
+  "browShape",
+  "nose",
+  "noseWidth",
+  "mouthWidth",
+  "lipFullness",
+  "earSize",
+  "bodyHeight",
+  "bodyBuild",
+  "shoulderWidth",
+  "torsoLength",
+  "legLength",
+  "skin",
+  "hair",
+  "hairStyle",
+  "browStyle",
+  "facialHair",
+  "outfitStyle",
+  "outfitColor",
+  "accessory"
+];
+function sanitizePlayerAvatarAppearance(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.length !== AVATAR_APPEARANCE_KEYS.length ||
+      !AVATAR_APPEARANCE_KEYS.every(key => Object.hasOwn(value, key)) ||
+      keys.some(key => !AVATAR_APPEARANCE_KEYS.includes(key)) ||
+      value.schemaVersion !== 2) return null;
+  for (const key of ["faceWidth","jaw","eyeScale","eyeSpacing","eyeShape","browShape","nose","noseWidth","mouthWidth","lipFullness","earSize","bodyHeight","bodyBuild","shoulderWidth","torsoLength","legLength"]) {
+    if (!Number.isSafeInteger(value[key]) || value[key] < 0 || value[key] > 100) return null;
+  }
+  if (!["#f0c7a4","#dba47d","#b97855","#87543f","#633d32"].includes(value.skin) ||
+      !["#211b19","#493027","#795039","#b28a54","#d5c5a1"].includes(value.hair) ||
+      !["short","long","curly","braided","bun"].includes(value.hairStyle) ||
+      !["soft","straight","arched","thick"].includes(value.browStyle) ||
+      !["none","stubble","beard"].includes(value.facialHair) ||
+      !["traveler","guard","royal"].includes(value.outfitStyle) ||
+      !["#355c78","#3f6b4f","#8b4b36","#6d4c8d","#b08a45","#343b48"].includes(value.outfitColor) ||
+      !["none","scarf","cape","shoulder-guard"].includes(value.accessory)) return null;
+  return Object.fromEntries(AVATAR_APPEARANCE_KEYS.map(key => [key, value[key]]));
+}
+async function handlePlayerAvatar(request, env) {
+  const session = await sessionFromRequest(request, env);
+  const body = await parseJson(request);
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      typeof body.action !== "string") {
+    return json({ ok: false, code: "invalid_avatar_request" }, 400);
+  }
+  const allowedKeys = body.action === "save"
+    ? ["action", "appearance", "expectedVersion"]
+    : body.action === "reset" ? ["action", "expectedVersion"] : ["action"];
+  if (Object.keys(body).some(key => !allowedKeys.includes(key))) {
+    return json({ ok: false, code: "invalid_avatar_request" }, 400);
+  }
+  if (body.action === "get") {
+    const result = await supabaseRpc(env, "novara_player_avatar_get", {
+      p_telegram_user_id: session.userId
+    });
+    return json(result, result?.ok ? 200 : 403, { "cache-control": "no-store" });
+  }
+  if ((body.action === "save" || body.action === "reset") &&
+      (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0)) {
+    return json({ ok: false, code: "invalid_avatar_version" }, 400, { "cache-control": "no-store" });
+  }
+  if (body.action === "save") {
+    const appearance = sanitizePlayerAvatarAppearance(body.appearance);
+    if (!appearance) return json({ ok: false, code: "invalid_avatar_appearance" }, 400, { "cache-control": "no-store" });
+    const result = await supabaseRpc(env, "novara_player_avatar_save", {
+      p_telegram_user_id: session.userId,
+      p_appearance: appearance,
+      p_expected_version: body.expectedVersion
+    });
+    const status = result?.ok ? 200 : result?.code === "avatar_version_conflict" ? 409 : 400;
+    return json(result, status, { "cache-control": "no-store" });
+  }
+  if (body.action === "reset") {
+    const result = await supabaseRpc(env, "novara_player_avatar_reset", {
+      p_telegram_user_id: session.userId,
+      p_expected_version: body.expectedVersion
+    });
+    const status = result?.ok ? 200 : result?.code === "avatar_version_conflict" ? 409 : 400;
+    return json(result, status, { "cache-control": "no-store" });
+  }
+  return json({ ok: false, code: "invalid_avatar_action" }, 400, { "cache-control": "no-store" });
+}
+
 async function handleApplyReferralCode(request, env) {
   const session = await sessionFromRequest(request, env);
   const body = await parseJson(request);
@@ -884,9 +976,9 @@ function securityHeaders(response) {
   headers.set("x-content-type-options", "nosniff");
   headers.set("cross-origin-resource-policy", "same-origin");
   headers.set("referrer-policy", "no-referrer");
-  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  headers.set("permissions-policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=()");
   headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
-  headers.set("content-security-policy", "default-src 'self'; script-src 'self' https://telegram.org https://challenges.cloudflare.com https://libtl.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://challenges.cloudflare.com https://libtl.com; frame-src https://challenges.cloudflare.com https://libtl.com; form-action 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors https://web.telegram.org https://*.telegram.org");
+  headers.set("content-security-policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://telegram.org https://challenges.cloudflare.com https://libtl.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://challenges.cloudflare.com https://libtl.com; frame-src https://challenges.cloudflare.com https://libtl.com; form-action 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors https://web.telegram.org https://*.telegram.org");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 export default {
@@ -927,6 +1019,7 @@ export default {
         if (url.pathname === "/api/session" && request.method === "POST") return await handleSession(request, env);
         if (url.pathname === "/api/me" && request.method === "POST") return await handleMe(request, env);
         if (url.pathname === "/api/profile" && request.method === "POST") return await handlePlayerProfile(request, env);
+        if (url.pathname === "/api/player/avatar" && request.method === "POST") return await handlePlayerAvatar(request, env);
         if (url.pathname === "/api/referral/apply" && request.method === "POST") return await handleApplyReferralCode(request, env);
         if ((url.pathname === "/api/mine" || url.pathname === "/api/tap") && request.method === "POST") return await handleMining(request, env);
         if (url.pathname === "/api/challenge/solve" && request.method === "POST") return await handleChallengeSolve(request, env, url.hostname);

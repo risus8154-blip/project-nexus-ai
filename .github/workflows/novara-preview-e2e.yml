@@ -19,7 +19,7 @@ on:
       - supabase/**
       - docs/**
   push:
-    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load, feature/novara-farm-world-immersion]
+    branches: [main, integration/novara-farming-clean-main, test/novara-staging-auth-farming-load, feature/novara-farm-world-immersion, feature/novara-full-3d-world]
     paths:
       - .github/workflows/novara-preview-e2e.yml
       - apps/farming/**
@@ -68,7 +68,7 @@ jobs:
       group: novara-staging-worker-deploy
       cancel-in-progress: false
     # Shared Staging is never deployed from pull_request events. PRs run the static-checks job only.
-    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main' || github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-farm-world-immersion')
+    if: github.repository == 'risus8154-blip/project-nexus-ai' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/novara-farming-clean-main' || github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-farm-world-immersion' || github.ref == 'refs/heads/feature/novara-full-3d-world')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -318,7 +318,7 @@ jobs:
         run: node scripts/browser-smoke.mjs
 
       - name: Run 25-VU authenticated Farming access-gate load test (Staging only)
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         env:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
         shell: bash
@@ -374,7 +374,7 @@ jobs:
           rm -f "$RUNNER_TEMP/novara-farming-auth-load-sessions.json"
 
       - name: Prepare 25 eligible disposable Staging Farming identities
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         env:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
         shell: bash
@@ -385,7 +385,7 @@ jobs:
           node tests/load/prepare-novara-staging-farming.mjs
 
       - name: Run 25-VU eligible Farming state-read load test (Staging only)
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         shell: bash
         run: |
           set -euo pipefail
@@ -398,7 +398,7 @@ jobs:
             grafana/k6:0.55.0 run /work/test.js
 
       - name: Run 25-VU Farming gameplay mutation load test (Staging only)
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         shell: bash
         run: |
           set -euo pipefail
@@ -412,7 +412,7 @@ jobs:
             grafana/k6:0.55.0 run /work/test.js
 
       - name: Fund 12 disposable Staging market buyers (temporary tagged balance only)
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         env:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
         shell: bash
@@ -421,8 +421,45 @@ jobs:
           node --check tests/load/fund-novara-staging-market-loadtest.mjs
           node tests/load/fund-novara-staging-market-loadtest.mjs
 
+      - name: Refresh short-lived disposable Staging sessions before Market test
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+          import { createSessionToken, verifySessionToken } from './worker/index.js';
+
+          const runId = Number(process.env.GITHUB_RUN_ID);
+          if (!Number.isSafeInteger(runId) || runId <= 0) throw new Error('GitHub workflow run ID is invalid.');
+          const sessionPath = process.env.RUNNER_TEMP + '/novara-staging-farming-load-sessions.json';
+          const secretPath = process.env.RUNNER_TEMP + '/novara-staging-secrets.json';
+          const sessions = JSON.parse(readFileSync(sessionPath, 'utf8'));
+          const secretBundle = JSON.parse(readFileSync(secretPath, 'utf8'));
+          const sessionSecret = secretBundle.NOVARA_SESSION_SECRET;
+          if (typeof sessionSecret !== 'string' || sessionSecret.length < 32) throw new Error('Staging session signing secret is missing.');
+          if (!Array.isArray(sessions) || sessions.length !== 25) throw new Error('Expected exactly 25 disposable Staging sessions.');
+
+          const base = 8000000000000000n + (BigInt(runId) % 1000000n) * 100n;
+          for (let index = 0; index < 25; index++) {
+            const expectedId = String(base + BigInt(index + 1));
+            if (sessions[index]?.userId !== expectedId) throw new Error('Disposable Staging session identity range is invalid.');
+            const token = await createSessionToken(expectedId, sessionSecret);
+            const verified = await verifySessionToken(token, sessionSecret);
+            if (verified.userId !== expectedId) throw new Error('Refreshed Staging session did not verify for its expected player.');
+            sessions[index] = { userId: expectedId, token };
+          }
+
+          const temporaryPath = sessionPath + '.refreshed';
+          writeFileSync(temporaryPath, JSON.stringify(sessions), { mode: 0o600, flag: 'wx' });
+          chmodSync(temporaryPath, 0o600);
+          renameSync(temporaryPath, sessionPath);
+          chmodSync(sessionPath, 0o600);
+          console.log('Refreshed and verified 25 short-lived disposable Staging sessions immediately before the Market test; token values were not logged.');
+          NODE
+
       - name: Run 12-pair Staging market purchase and settlement load test
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         shell: bash
         run: |
           set -euo pipefail
@@ -436,7 +473,7 @@ jobs:
             grafana/k6:0.55.0 run /work/test.js
 
       - name: Verify Staging market trades, buyer debits and seller credits
-        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world'
         env:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
         shell: bash
@@ -446,7 +483,7 @@ jobs:
           node tests/load/verify-novara-staging-market-loadtest.mjs
 
       - name: Always clean up disposable eligible Staging Farming identities
-        if: always() && github.ref == 'refs/heads/test/novara-staging-auth-farming-load'
+        if: always() && (github.ref == 'refs/heads/test/novara-staging-auth-farming-load' || github.ref == 'refs/heads/feature/novara-full-3d-world')
         env:
           SUPABASE_PREVIEW_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PREVIEW_SERVICE_ROLE_KEY }}
         shell: bash

@@ -17,7 +17,7 @@ export const options = {
       executor: "per-vu-iterations",
       vus: 25,
       iterations: 1,
-      maxDuration: "3m",
+      maxDuration: "8m",
       gracefulStop: "10s",
     },
   },
@@ -66,71 +66,91 @@ function post(path, session, body, label) {
 export default function () {
   const session = sessions[(__VU - 1) % sessions.length];
 
-  // State initialization grants two starter sunflower seeds without spending NOVARA.
   const initial = post("/api/farming/state", session, {}, "eligible Farming state preflight");
+
+  // Select a fast crop that the authoritative server seed shop confirms is in season.
+  const seedShop = Array.isArray(initial.seedShop) ? initial.seedShop : [];
+  const preferredCrop = ["sunflower", "potato"].find((cropId) =>
+    seedShop.some((item) => item?.itemId === cropId && Number(item.stockRemaining) > 0)
+  );
+  if (!preferredCrop) {
+    throw new Error("Staging fixture precondition failed: no stocked fast seasonal crop; no mutations sent for this VU.");
+  }
   const plots = Array.isArray(initial.plots) ? initial.plots : [];
   const emptyPlotIndex = plots.findIndex((plot) => plot?.cropId == null);
-  if (emptyPlotIndex < 0 || Number(initial.seeds?.sunflower) < 1) {
-    throw new Error("Staging fixture precondition failed: no empty plot or starter sunflower seed; no mutations sent for this VU.");
-  }
-  // Some state serializers omit plotIndex and preserve the canonical 0-based
-  // position in the plots array. Prefer the explicit field when present.
+  if (emptyPlotIndex < 0) throw new Error("Staging fixture precondition failed: no empty plot.");
   const explicitPlotIndex = plots[emptyPlotIndex]?.plotIndex;
   const plotIndex = Number.isSafeInteger(explicitPlotIndex) ? explicitPlotIndex : emptyPlotIndex;
   if (!Number.isSafeInteger(plotIndex) || plotIndex < 0 || plotIndex > 15) {
-    throw new Error("Staging fixture precondition failed: empty plot has no valid 0-based plot index; no mutations sent for this VU.");
+    throw new Error("Staging fixture precondition failed: invalid plot index.");
   }
+  // Buy the seasonal seed through the real endpoint; never bypass server rules.
+  post("/api/farming/action", session, {
+    action: "buy_seed", actionId: uuid(), cropId: preferredCrop,
+  }, preferredCrop + " seasonal seed purchase");
 
   const plantId = uuid();
   const planted = post("/api/farming/action", session, {
-    action: "plant", actionId: plantId, plotIndex, cropId: "sunflower",
-  }, "sunflower planting");
+    action: "plant", actionId: plantId, plotIndex, cropId: preferredCrop,
+  }, preferredCrop + " planting");
   check(planted, {
     "plant action returns updated farm state": (value) => Array.isArray(value.plots) &&
-      value.plots.some((plot) => plot.plotIndex === plotIndex && plot.cropId === "sunflower"),
+      value.plots.some((plot) => plot.plotIndex === plotIndex && plot.cropId === preferredCrop),
   });
 
-  // Replay the exact same action ID. The server must return the original result
-  // and must not consume another seed or award another mutation.
+  // Capture the post-plant balance. Replaying the same action ID must preserve
+  // this exact balance; hard-coding a seed count would confuse stock with spend.
+  const seedsAfterPlant = Number(planted.seeds?.[preferredCrop]);
+  const plantBalanceKnown = Number.isFinite(seedsAfterPlant);
+  check(planted, {
+    "plant response exposes a numeric remaining seed balance": () => plantBalanceKnown,
+  });
+
   const replay = post("/api/farming/action", session, {
-    action: "plant", actionId: plantId, plotIndex, cropId: "sunflower",
-  }, "plant idempotency replay");
+    action: "plant", actionId: plantId, plotIndex, cropId: preferredCrop,
+  }, preferredCrop + " planting idempotency replay");
   check(replay, {
     "replayed plant is marked duplicate": (value) => value.actionResult?.duplicate === true,
-    "replayed plant did not consume a second seed": (value) => Number(value.seeds?.sunflower) === 1,
+    "replayed plant did not consume a second seed": (value) => {
+      // The Worker may return a fresh top-level state or, when its optional
+      // post-mutation refresh is unavailable, the committed idempotent RPC
+      // snapshot under actionResult. Both are valid successful responses.
+      const replayState = value?.seeds ? value : value?.actionResult;
+      return plantBalanceKnown && Number(replayState?.seeds?.[preferredCrop]) === seedsAfterPlant;
+    },
   });
 
   sleep(0.35); // The server enforces a 250 ms per-player mutation interval.
   post("/api/farming/action", session, {
     action: "water", actionId: uuid(), plotIndex,
-  }, "sunflower watering");
+  }, preferredCrop + " watering");
 
-  // Sunflower's configured minimum growth interval is 78 seconds.
-  sleep(80);
+  // Wait for the selected crop's configured minimum growth interval.
+  sleep(preferredCrop === "sunflower" ? 82 : 400);
   const harvested = post("/api/farming/action", session, {
     action: "harvest", actionId: uuid(), plotIndex,
-  }, "sunflower harvesting");
+  }, preferredCrop + " harvesting");
   check(harvested, {
     "harvest clears the field plot": (value) => Array.isArray(value.plots) &&
       value.plots.some((plot) => plot.plotIndex === plotIndex && plot.cropId === null),
-    "harvest adds produce to inventory": (value) => Number(value.inventory?.sunflower) >= 1,
+    "harvest adds produce to inventory": (value) => Number(value.inventory?.[preferredCrop]) >= 1,
   });
 
   const listed = post("/api/farming/market", session, {
-    action: "list", actionId: uuid(), itemId: "sunflower", quantity: 1, priceEach: 0.01,
-  }, "market listing");
+    action: "list", actionId: uuid(), itemId: preferredCrop, quantity: 1, priceEach: 0.01,
+  }, preferredCrop + " market listing");
   const listing = Array.isArray(listed.market)
-    ? listed.market.find((item) => item.isMine === true && item.itemId === "sunflower" && Number(item.quantity) === 1)
+    ? listed.market.find((item) => item.isMine === true && item.itemId === preferredCrop && Number(item.quantity) === 1)
     : null;
   check(listed, { "market listing appears in the player's market state": () => !!listing });
   if (!listing?.id) throw new Error("Market listing ID was not returned; refusing to send a guessed cancel request.");
 
   const cancelled = post("/api/farming/market", session, {
     action: "cancel", actionId: uuid(), listingId: listing.id,
-  }, "market listing cancellation");
+  }, preferredCrop + " market listing cancellation");
   check(cancelled, {
     "cancelled listing is absent from active market state": (value) =>
       Array.isArray(value.market) && !value.market.some((item) => item.id === listing.id),
-    "cancelled produce is returned to inventory": (value) => Number(value.inventory?.sunflower) >= 1,
+    "cancelled produce is returned to inventory": (value) => Number(value.inventory?.[preferredCrop]) >= 1,
   });
 }

@@ -1,4 +1,7 @@
 #include "NOVARAPlayerCharacter.h"
+#include "NOVARAInteractable.h"
+#include "Engine/World.h"
+#include "DrawDebugHelpers.h"
 
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -51,6 +54,7 @@ void ANOVARAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &ANOVARAPlayerCharacter::LookUp);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &ANOVARAPlayerCharacter::InteractPressed);
 }
 
 void ANOVARAPlayerCharacter::MoveForward(float Value)
@@ -83,4 +87,33 @@ void ANOVARAPlayerCharacter::Turn(float Value)
 void ANOVARAPlayerCharacter::LookUp(float Value)
 {
     AddControllerPitchInput(Value);
+}
+
+void ANOVARAPlayerCharacter::InteractPressed()
+{
+    TryInteract();
+}
+
+void ANOVARAPlayerCharacter::TryInteract()
+{
+    if (!FollowCamera || !GetWorld())
+    {
+        return;
+    }
+
+    const FVector Start = FollowCamera->GetComponentLocation();
+    const FVector End = Start + FollowCamera->GetForwardVector() * InteractionDistance;
+
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(NOVARAInteraction), false, this);
+    FHitResult Hit;
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+    {
+        return;
+    }
+
+    AActor* Target = Hit.GetActor();
+    if (Target && Target->GetClass()->ImplementsInterface(UNOVARAInteractable::StaticClass()))
+    {
+        INOVARAInteractable::Execute_Interact(Target, this);
+    }
 }

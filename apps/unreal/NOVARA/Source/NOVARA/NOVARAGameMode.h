@@ -11,4 +11,7 @@ class NOVARA_API ANOVARAGameMode : public AGameModeBase
 
 public:
     ANOVARAGameMode();
+
+protected:
+    virtual void BeginPlay() override;
 };

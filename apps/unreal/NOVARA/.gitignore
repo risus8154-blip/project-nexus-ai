@@ -1,0 +1,12 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.xcodeproj
+*.xcworkspace
+*.ipa
+*.apk
+*.aab
+*.obb

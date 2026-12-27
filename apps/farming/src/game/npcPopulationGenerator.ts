@@ -142,7 +142,7 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
     const settlementId = settlementName as NpcSettlementId;
     const id = `npc_${seed}_${index.toString(36)}` as NpcIdentity["id"];
     const age = 18 + Math.floor(random() * 58);
-    const lifeStage = age < 25 ? "teen" : age >= 66 ? "elder" : "adult";
+    const lifeStage = age >= 66 ? "elder" : "adult";
     const occupationId = pick(OCCUPATIONS, random());
     const personality = makePersonality(random, index);
     const goals: NpcLifeGoal[] = [

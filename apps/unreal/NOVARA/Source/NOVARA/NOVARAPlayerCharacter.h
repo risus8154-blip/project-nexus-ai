@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "NOVARAPlayerCharacter.generated.h"
 
+class UInputComponent;
 class USpringArmComponent;
 class UCameraComponent;
 

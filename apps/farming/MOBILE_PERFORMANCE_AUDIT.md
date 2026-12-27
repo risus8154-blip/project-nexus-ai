@@ -30,3 +30,10 @@ The latest CI browser-smoke artifact was visually inspected at the Pixel 7 mobil
 The review also caught an unrelated, unconfirmed "$100,000 USD Prize Pool" promotion at the top of the Farming page. That banner and its eligibility/payment copy have now been removed, along with the normal sign-in request to the public-IP championship eligibility endpoint. A regression test prevents that cash-prize copy from returning.
 
 This remains an automated emulation screenshot review, not a physical Android/Telegram WebView performance benchmark. The full page is long and requires vertical scrolling; actual device FPS, cold-start latency, memory and thermal performance remain unmeasured.
+
+## Mobile GPU budget update — 2026-12-27
+
+- Three.js quality selection now treats the browser's Save-Data preference as a low-power signal, alongside reported CPU cores and device memory.
+- The WebGL drawing-buffer pixel ratio is capped at the actual device pixel ratio (never artificially raised). The low-power profile is capped at 1.25× and the standard profile at 2×.
+- A source regression test checks both the Save-Data signal and the non-upscaling pixel-ratio cap.
+- This is a conservative GPU fill-rate safeguard, not a measured FPS improvement claim. Physical Android/iQOO 13 testing, frame-time capture, GPU memory and thermal checks are still required.

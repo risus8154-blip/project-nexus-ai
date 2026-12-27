@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "NOVARA native Android-first shared-world game client",
+  "Modules": [
+    {
+      "Name": "NOVARA",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "TargetPlatforms": [
+    "Android",
+    "Windows"
+  ]
+}

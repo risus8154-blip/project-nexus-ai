@@ -132,6 +132,7 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
   if (!Number.isSafeInteger(authored) || authored < 0 || authored > target) throw new Error("majorAuthoredTarget must be between zero and targetPopulation");
 
   const generatedCount = target - authored;
+  const householdCounts = new Map<string, number>();
   for (let index = 0; index < generatedCount; index += 1) {
     const npcKey = `population:${index.toString().padStart(6, "0")}`;
     const seed = stableNpcSeed(config.worldSeed, npcKey);
@@ -140,6 +141,10 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
     const settlementName = realm.settlements[Math.floor(random() * realm.settlements.length)]!;
     const realmId = realm.id as NpcRealmId;
     const settlementId = settlementName as NpcSettlementId;
+    const householdRegionKey = `${realm.id}:${settlementName}`;
+    const householdMemberIndex = householdCounts.get(householdRegionKey) ?? 0;
+    householdCounts.set(householdRegionKey, householdMemberIndex + 1);
+    const householdKey = `household_${realm.id}_${settlementName}_${Math.floor(householdMemberIndex / 4).toString(36)}`;
     const id = `npc_${seed}_${index.toString(36)}` as NpcIdentity["id"];
     const age = 18 + Math.floor(random() * 58);
     const lifeStage = age >= 66 ? "elder" : "adult";
@@ -152,7 +157,7 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
     const identity: NpcIdentity = {
       id, canonicalName: makeName(random), locale: "novara_common", lifeStage, ageBand: age < 25 ? "young_adult" : age < 45 ? "adult" : age < 66 ? "mature" : "elder",
       realmId, originSettlementId: settlementId, currentSettlementId: settlementId,
-      householdId: `household_${Math.floor(index / 4).toString(36)}` as NpcIdentity["householdId"],
+      householdId: householdKey as NpcIdentity["householdId"],
       importance: "individual_population", createdAtWorldTick: config.worldStartTick ?? 0,
       schemaVersion: 1, generatorVersion: config.generatorVersion ?? "population-v1", identitySeed: seed,
     };
@@ -167,7 +172,7 @@ export function* generateNpcPopulation(config: NpcPopulationConfig): Generator<G
       affiliations: [`community_${settlementName}`], goals,
       biographyKey: `bio_${occupationId}_${index % 64}`, knowledgeDomainIds: [`domain_${realm.id}`, `trade_${occupationId}`],
     };
-    yield { identity, profile, schedule: makeSchedule(id, settlementId, random), householdKey: String(identity.householdId) };
+    yield { identity, profile, schedule: makeSchedule(id, settlementId, random), householdKey };
   }
 }
 

@@ -60,7 +60,6 @@ const OCCUPATIONS = ["farmer", "herbalist", "carpenter", "fisher", "mason", "wea
 const VALUES = ["family", "craft", "honour", "curiosity", "community", "freedom", "tradition", "knowledge", "kindness", "justice"];
 const FEARS = ["storms", "being_forgotten", "deep_water", "fire", "betrayal", "illness", "scarcity", "isolation"];
 const PREFERENCES = ["early_mornings", "busy_markets", "quiet_evenings", "coastal_walks", "music", "old_stories", "gardening", "shared_meals"];
-const ACTIVITIES = ["home", "work", "market", "community", "rest", "travel"];
 
 function hash32(value: string): number {
   let hash = 2166136261;

@@ -49,6 +49,14 @@ export interface NpcLifeHistoryAppendResult {
 
 const EVENT_MEMORY_KIND: Partial<Record<NpcLifeEvent["type"], NpcMemoryKind>> = {
   relationship_changed: "relationship",
+  job_lost: "work",
+  employment_changed: "work",
+  marriage: "relationship",
+  family_dispute: "conflict",
+  friendship_formed: "relationship",
+  migration: "personal",
+  business_opened: "work",
+  business_closed: "work",
   work_completed: "work",
   trade_committed: "trade",
   goal_changed: "personal",

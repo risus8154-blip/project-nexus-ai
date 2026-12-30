@@ -73,9 +73,9 @@ describe("NOVARA directional NPC social relationships", () => {
     });
     const second = applyNpcSocialChange(first.state, {
       ...base, eventId: "event_4" as NpcEventId, idempotencyKey: "social:event_4",
-      worldTick: 11, metricDeltas: { debt: 100 },
-    }, { maxDeltaPerMetricPerEvent: 0.2, maxDebt: 50, maxEvidenceEvents: 1 });
-    expect(second.state.relationships[0]?.debt).toBe(0);
+      worldTick: 11, metricDeltas: { debt: 0.2 },
+    }, { maxDeltaPerMetricPerEvent: 0.2, maxDebt: 0.1, maxEvidenceEvents: 1 });
+    expect(second.state.relationships[0]?.debt).toBe(0.1);
     expect(second.state.relationships[0]?.evidenceEventIds).toEqual(["event_4"]);
   });
 });

@@ -127,13 +127,17 @@ export function appendNpcLifeEvent(
       kind,
       summaryKey: `memory.${event.type}`,
       sourceEventId: event.id,
-      sourceNpcId: event.actorNpcId,
+      ...(event.actorNpcId ? { sourceNpcId: event.actorNpcId } : {}),
       confidence,
       emotionalWeight,
       visibility,
       occurredAtWorldTick: event.worldTick,
       relatedNpcIds: event.relatedNpcIds,
-      facts: event.payload,
+      facts: Object.fromEntries(
+        Object.entries(event.payload).filter((entry): entry is [string, string | number | boolean] =>
+          typeof entry[1] === "string" || typeof entry[1] === "number" || typeof entry[1] === "boolean",
+        ),
+      ),
     };
     const retention = memoryRetention(draft.kind, draft.emotionalWeight);
     if (retention !== "routine" || draft.emotionalWeight >= policy.routineMinimumEmotionalWeight) {
@@ -143,7 +147,7 @@ export function appendNpcLifeEvent(
         kind: draft.kind,
         summaryKey: draft.summaryKey,
         sourceEventId: draft.sourceEventId,
-        sourceNpcId: draft.sourceNpcId,
+        ...(draft.sourceNpcId ? { sourceNpcId: draft.sourceNpcId } : {}),
         confidence: draft.confidence,
         emotionalWeight: draft.emotionalWeight,
         visibility: draft.visibility,

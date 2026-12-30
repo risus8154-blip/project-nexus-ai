@@ -74,7 +74,7 @@ describe("NOVARA dynamic NPC life event validation", () => {
   it("rejects malformed family, dispute and business event details", () => {
     expect(validateNpcLifeEventProposal(proposal({
       type: "family_dispute", payload: { disputeId: "dispute-1" },
-    })).reason).toBe("missing_details");
+    }))).toMatchObject({ accepted: false, reason: "missing_details" });
     expect(validateNpcLifeEventProposal(proposal({
       type: "business_opened", relatedNpcIds: [], payload: { businessId: "shop-1", businessTypeId: "bakery" },
     })).accepted).toBe(true);
@@ -84,7 +84,7 @@ describe("NOVARA dynamic NPC life event validation", () => {
   });
 
   it("rejects invalid timestamps and duplicate participants", () => {
-    expect(validateNpcLifeEventProposal(proposal({ worldTick: -1 })).reason).toBe("invalid_tick");
+    expect(validateNpcLifeEventProposal(proposal({ worldTick: -1 }))).toMatchObject({ accepted: false, reason: "invalid_tick" });
     expect(validateNpcLifeEventProposal(proposal({ relatedNpcIds: [tovan, tovan] })).reason).toBe("invalid_identity");
   });
 });

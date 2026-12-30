@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { commitNpcLifeEventAtomically, planNpcLifeEventAtomicWrite, type NpcLifeEventAggregateSnapshot, type NpcLifeEventProposal } from "./npcLifeEventAtomicCoordinator";
 import { createEmptyFamilyLifecycleState } from "./npcFamilyLifecycle";
 import { createEmptyNpcSocialRelationshipState } from "./npcSocialRelationships";
-import type { NpcId } from "./npcPopulationContracts";
+import type { NpcId, NpcLifeStage } from "./npcPopulationContracts";
 import type { NpcLifeHistoryState } from "./npcLifeHistory";
 
 const a = "npc_mira" as NpcId;
@@ -12,7 +12,7 @@ const snapshot: NpcLifeEventAggregateSnapshot = {
   aggregateVersions: { "npc:npc_mira": 1, "npc:npc_tovan": 1, "npc-family": 3, "npc-social": 5 },
   lifeHistoryByNpcId: { [a]: empty, [b]: empty },
   family: createEmptyFamilyLifecycleState(), social: createEmptyNpcSocialRelationshipState(),
-  familyFacts: { lifeStageByNpcId: new Map([[a, "adult"], [b, "adult"]]) },
+  familyFacts: { lifeStageByNpcId: new Map<NpcId, NpcLifeStage>([[a, "adult"], [b, "adult"]]) },
 };
 function proposal(overrides: Partial<NpcLifeEventProposal> = {}): NpcLifeEventProposal {
   return {

@@ -215,6 +215,13 @@ export type NpcEventType =
   | "injury_recorded"
   | "home_changed"
   | "employment_changed"
+  | "job_lost"
+  | "marriage"
+  | "family_dispute"
+  | "friendship_formed"
+  | "migration"
+  | "business_opened"
+  | "business_closed"
   | "world_event_witnessed"
   | "story_flag_changed";
 
